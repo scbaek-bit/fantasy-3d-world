@@ -1,4 +1,4 @@
-/* ?v=159 — 🎁 보물 뽑기 화면 전면 리뉴얼 (실기기 43829 · #62575 · #62585)
+/* ?v=160 — 🎁 보물 뽑기 화면 전면 리뉴얼 (실기기 43829 · #62575 · #62585)
    ① 텅 빈 노란 네모 → 보물상자 무대(바운스·광선·글로우·반짝이) + 대표 전설·신화 보상 미리보기 3칸
    ② 스킵 버튼은 뽑기 애니메이션(busy) 중에만 표시
    ③ 뽑기 버튼 4종 치비 아이콘 + 비활성 대비 상향
@@ -133,11 +133,11 @@ if (fs.existsSync(diag)) {
 }
 const diagSvg = fs.existsSync(path.join(ROOT, 'assets/ui/hud-icons/fullscreen_diag.svg')) ? fs.readFileSync(path.join(ROOT, 'assets/ui/hud-icons/fullscreen_diag.svg'), 'utf8') : '';
 ok('SVG 원본 — 둥근 네모 + 대각선 양방향 화살표 + 진갈색 둥근 외곽선', /stroke="#4A3122" stroke-width="9" stroke-linejoin="round"/.test(diagSvg) && /stroke-linecap="round"/.test(diagSvg) && diagSvg.indexOf('M43 85 L85 43') > 0 && diagSvg.indexOf('M62 43 L85 43 L85 66') > 0 && diagSvg.indexOf('M66 85 L43 85 L43 62') > 0);
-ok('CSS: #optFullscreenTop / .on ::before → fullscreen_diag.png?v=159', /html body:is\(\.mode-field, \.mode-dungeon\) #hud #hudTR #optFullscreenTop::before,\s*html body:is\(\.mode-field, \.mode-dungeon\) #hud #hudTR #optFullscreenTop\.on::before \{\s*background-image: url\('assets\/ui\/hud-icons\/fullscreen_diag\.png\?v=159'\) !important;/.test(css));
+ok('CSS: #optFullscreenTop / .on ::before → fullscreen_diag.png?v=160', /html body:is\(\.mode-field, \.mode-dungeon\) #hud #hudTR #optFullscreenTop::before,\s*html body:is\(\.mode-field, \.mode-dungeon\) #hud #hudTR #optFullscreenTop\.on::before \{\s*background-image: url\('assets\/ui\/hud-icons\/fullscreen_diag\.png\?v=160'\) !important;/.test(css));
 ok('CSS: 40px 원 버튼 · background-size 27px · 정중앙(50%/translate)', /background-size: 27px 27px !important; background-position: center center !important; background-repeat: no-repeat !important;\s*width: 40px !important; height: 40px !important;[\s\S]{0,160}?left: 50% !important; top: 50% !important; transform: translate\(-50%, -50%\) !important;/.test(css));
 ok('64% 계산 — 40px × 0.64 = 25.6px · PNG 잉크 122/128 × 27px = 25.7px', Math.abs(40 * 0.64 - (122 / 128) * 27) < 0.5);
 const v125css = fs.readFileSync(path.join(ROOT, 'style-v125-hud.css'), 'utf8');
-ok('기존 v125 fullscreen_arrows 규칙 유지 (v130 테스트 호환)', v125css.indexOf('fullscreen_arrows.png?v=159') > 0);
+ok('기존 v125 fullscreen_arrows 규칙 유지 (v130 테스트 호환)', v125css.indexOf('fullscreen_arrows.png?v=160') > 0);
 
 console.log('\n=== ⑨ 카페 받아치기↔자막 바 분리 · 본게임 조이스틱 +22px (#62936 · 43861) ===');
 const v98 = fs.readFileSync(path.join(ROOT, 'style-v98-hub.css'), 'utf8');

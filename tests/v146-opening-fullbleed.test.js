@@ -28,7 +28,7 @@ console.log('\n=== [A] 파일 · 문법 · 로드 순서 · 무접촉 ===');
   ok('node --check js/petland-v96-onboarding.js', okc, okc ? undefined : err);
 }
 ok('style-v146-opening.css 존재 · index.html 마지막 CSS (v145-emblem-title 뒤 · head 안)',
-  HTML.indexOf('style-v146-opening.css?v=159') > HTML.indexOf('style-v145-emblem-title.css?v=159') && HTML.indexOf('style-v146-opening.css?v=159') < HTML.indexOf('</head>'));
+  HTML.indexOf('style-v146-opening.css?v=160') > HTML.indexOf('style-v145-emblem-title.css?v=160') && HTML.indexOf('style-v146-opening.css?v=160') < HTML.indexOf('</head>'));
 ok('index.html: style-v146-opening.css 링크 정확히 1회', (HTML.match(/style-v146-opening\.css/g) || []).length === 1);
 ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', CORE.includes("D.SAVE_KEY = 'cube-pet-land-v37-save'") && CORE.includes('D.SAVE_VERSION = 37'));
 ok('petland-world.js 무접촉 (타이틀 무대·카메라·바닥 코드 그대로 — 컷신 전용 오버라이드는 onboarding.js 안에서만)', !WORLD.includes('v146CutStage') && !WORLD.includes('v146-opening'));

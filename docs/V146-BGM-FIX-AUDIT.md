@@ -1,6 +1,6 @@
 # v146 병렬 4 — 음악(BGM) 무음 버그 근본 수정 감사 (`#65250`)
 
-기준: `origin/main` `ba0c8ea`(?v=159) · 브랜치 `dev/pickle-v146-bgm-fix` · 워크트리 `/workspace/work-v146-bgm-fix`
+기준: `origin/main` `ba0c8ea`(?v=160) · 브랜치 `dev/pickle-v146-bgm-fix` · 워크트리 `/workspace/work-v146-bgm-fix`
 무접촉: `SAVE_KEY`(`cube-pet-land-v37-save`) · `SAVE_VERSION`(37) · `index.html` · `js/petland-*.js` · `/preview/`
 
 ## 1. 실제 원인 (전부 `js/audio.js`)
@@ -59,7 +59,7 @@
 | 시나리오 | 결과 |
 |---|---|
 | **A. 재방문 세션(오프닝 스킵 `sessionStorage`) → 타이틀 빈 곳 한 번 클릭(시작하기/소리 버튼 아님)** | **수정 후 PASS 6/0**: 클릭 직후 `state=running` · `started=true` · `mood=plaza` · `scheduled=true` · `barsPlayed=1` → 1.7초 뒤 게인 0.364·env 1·musicGain 0.6·master 0.92 → 3.9초 뒤 barsPlayed 2(누적) |
-| 같은 시나리오를 **구 `audio.js`(?v=159, `origin/main`)로 재현** | **FAIL 3**(A2·A3·A4): `started=false` · `scheduled=false` · `barsPlayed=0` · `gain=0` — 타이틀 BGM 완전 무음 재현 성공 |
+| 같은 시나리오를 **구 `audio.js`(?v=160, `origin/main`)로 재현** | **FAIL 3**(A2·A3·A4): `started=false` · `scheduled=false` · `barsPlayed=0` · `gain=0` — 타이틀 BGM 완전 무음 재현 성공 |
 | **B. 첫 방문(오프닝 재생) → 오프닝 탭 건너뛰기 → 시작하기 → 필드** | **PASS 7/0**: 오프닝 중 `started=true` → 탭 건너뛰기 직후 `running`·`unlocked`·`barsPlayed≥1`·게인 0.364 → `#btnStart` 클릭 → `mode=field`·`mood=plaza`·`barsPlayed` 3→4 (2.5초 뒤) · 페이지 오류 0 |
 
 실행법:

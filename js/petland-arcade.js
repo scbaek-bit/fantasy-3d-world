@@ -658,7 +658,7 @@ const _RUSH_GLB = {};
 function rushLoadGLB(rel, ok, fail){
   try {
     const VW = D.V134W || W.V134W; if (!VW || !rel) { fail && fail(); return; }
-    const url = 'assets/models/weapons/' + rel + (VW.VERSION || '?v=159');
+    const url = 'assets/models/weapons/' + rel + (VW.VERSION || '?v=160');
     const rec = _RUSH_GLB[url];
     if (rec && rec.ok) { ok(rec.gltf); return; }
     if (rec) { rec.waiting.push([ok, fail]); return; }
@@ -1057,7 +1057,7 @@ function rush143HudEnsure(){
       hud = document.createElement('div'); hud.id = 'rush143Hud'; hud.setAttribute('aria-hidden', 'true');
       hud.innerHTML =
         '<div class="r143-chip" id="rushWpnChip" aria-hidden="true" data-tier="1">' +
-          '<span class="r143-ico" aria-hidden="true"><img id="rushWpnIcon" alt="" draggable="false" src="assets/icons/weapons3d/128/rogue_w0.png?v=159"></span>' +
+          '<span class="r143-ico" aria-hidden="true"><img id="rushWpnIcon" alt="" draggable="false" src="assets/icons/weapons3d/128/rogue_w0.png?v=160"></span>' +
           '<span class="r143-txt" aria-hidden="true"><b id="rushWpnLv" aria-hidden="true">Lv.1 낡은 단검</b><span class="r143-sub" aria-hidden="true"><i id="rushWpnFire" aria-hidden="true">화력 ×1.0</i><span class="r143-stars" id="rushWpnStars" aria-hidden="true"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></span></span></span>' +
         '</div>' +
         '<div class="r143-evo" id="rushEvoBanner" aria-hidden="true" data-tier="1"><small aria-hidden="true">무기 진화!</small><b aria-hidden="true">Lv.2 쌍검</b></div>' +
@@ -1089,7 +1089,7 @@ function rush143HudSync(R, force){
     const aw = (R.wLv || 0) > 0 ? ' ×' + (1 + R.wLv * RUSH_AWAKEN_DMG).toFixed(2) : '';
     const lvTxt = 'Lv.' + tier + ' ' + (wp ? wp.ko : '낡은 단검') + aw;
     if (force || S.lv !== lvTxt) { S.lv = lvTxt; if (E.lv) E.lv.textContent = lvTxt; }
-    const iconSrc = (wp && wp.art ? wp.art : 'assets/icons/weapons3d/128/rogue_w0.png') + '?v=159';
+    const iconSrc = (wp && wp.art ? wp.art : 'assets/icons/weapons3d/128/rogue_w0.png') + '?v=160';
     if (force || S.icon !== iconSrc) { S.icon = iconSrc; if (E.icon) E.icon.setAttribute('src', iconSrc); }
     const hTxt = '화력 ×' + rushFirepowerH(R).toFixed(1);
     if (force || S.h !== hTxt) { S.h = hTxt; if (E.fire) E.fire.textContent = hTxt; }
@@ -7378,7 +7378,13 @@ W.arcadeDebug = {
     eliteAlive(){ return svEliteAlive(AR.sv); },
     eliteAllowed(t){ const S = AR.sv; if (!S) return true; const old = S.t; if (t != null) S.t = t; const r = svEliteAllowed(S); S.t = old; return r; },
     contactDmg(role, elite, t){ const S = AR.sv || { t: t != null ? t : 0 }; const RT = SV_ROLES[role] || SV_ROLES.minion; return svContactDmg({ t: t != null ? t : (S.t || 0) }, { dmg: RT.dmg, elite: !!elite, boss: role === 'boss' }); },
-    auraSparkIs3D(){ const S = AR.sv; if (!S || !S.auraSparks || !S.auraSparks.length) return null; const s = S.auraSparks[0]; return { mesh: !!s.isMesh, sprite: !!s.isSprite, geom: s.geometry ? s.geometry.type : null, map: !!(s.material && s.material.map) }; }
+    auraSparkIs3D(){ const S = AR.sv; if (!S || !S.auraSparks || !S.auraSparks.length) return null; const s = S.auraSparks[0]; return { mesh: !!s.isMesh, sprite: !!s.isSprite, geom: s.geometry ? s.geometry.type : null, map: !!(s.material && s.material.map) }; },
+    /* v160(44202 감사) — 분대·화력 소프트캡 검증 훅 */
+    squadSoft: RUSH_SQUAD_SOFT, squadSoftFull: RUSH_SQUAD_SOFT_FULL, squadSoftMinK: RUSH_SQUAD_SOFT_MIN_K,
+    fireCdFloor: RUSH_FIRE_CD_FLOOR, extraSoft: RUSH_EXTRA_SOFT, extraSoftK: RUSH_EXTRA_SOFT_K,
+    softExtra: rushSoftExtra, squadGainK: rushSquadGainK, liveAtkBoost: rushLiveAtkBoost,
+    dps: rushSquadDps, firepower: rushFirepowerH,
+    enemyDps(){ const R = AR.rush; return R ? rushSquadDps(R) : null; }
   },
   /* v148 — 몬스터 웨이브! 자석 반경 · 젬 병합 · 저사양 예산 검증 훅 */
   v148: {
@@ -7395,14 +7401,6 @@ W.arcadeDebug = {
   },
   /* v111(#43659): POP 별 가림·콤보 리뉴얼·분대 시각 캡 — 순수 로직 유닛 테스트 훅 */
   /* v127: 팡팡 러시!·몬스터 웨이브! 최종 손맛·밸런스 — 순수 훅 */
-  /* v160(44202 감사) — 분대·화력 소프트캡 검증 훅 */
-  v160: {
-    squadSoft: RUSH_SQUAD_SOFT, squadSoftFull: RUSH_SQUAD_SOFT_FULL, squadSoftMinK: RUSH_SQUAD_SOFT_MIN_K,
-    fireCdFloor: RUSH_FIRE_CD_FLOOR, extraSoft: RUSH_EXTRA_SOFT, extraSoftK: RUSH_EXTRA_SOFT_K,
-    softExtra: rushSoftExtra, squadGainK: rushSquadGainK, liveAtkBoost: rushLiveAtkBoost,
-    dps: rushSquadDps, firepower: rushFirepowerH,
-    enemyDps(){ const R = AR.rush; return R ? rushSquadDps(R) : null; }
-  },
   v127: {
     squadCap: RUSH_SQUAD_CAP, visCap: RUSH_SQUAD_VIS_CAP, ratePulseDur: RUSH_RATE_PULSE_DUR, ratePulseKConst: RUSH_RATE_PULSE_K,
     gateApply: rushGateApplySquad, volleySpec: rushVolleySpec, ratePulseK: rushRatePulseK, dps: rushSquadDps,

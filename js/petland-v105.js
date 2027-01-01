@@ -56,12 +56,12 @@ function buildQuickBar(){
   const el = document.createElement('div'); el.id = 'v105Quick'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', '전투 퀵슬롯');
   el.innerHTML =
     '<div class="v105-qlist" id="v105QList">' +
-      '<button type="button" class="v105-qslot" id="v105Qpotion" aria-label="회복 물약 즉시 사용 (HP +50)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/potion.png?v=159" alt="" draggable="false"><b class="v105-qn" id="v105QpN">×5</b><span class="v105-ql">물약</span></button>' +
-      '<button type="button" class="v105-qslot" id="v105Qsnack" aria-label="펫 간식 주기"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/snack.png?v=159" alt="" draggable="false"><b class="v105-qn" id="v105QsN">×0</b><span class="v105-ql">간식</span></button>' +
-      '<button type="button" class="v105-qslot" id="v105Qmp" aria-label="마력 물약 즉시 사용 (MP +30)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/mp_potion.png?v=159" alt="" draggable="false"><b class="v105-qn" id="v105QmN">×0</b><span class="v105-ql">마력</span><span class="v105-qbuff" id="v105QmBuff"></span></button>' +
+      '<button type="button" class="v105-qslot" id="v105Qpotion" aria-label="회복 물약 즉시 사용 (HP +50)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/potion.png?v=160" alt="" draggable="false"><b class="v105-qn" id="v105QpN">×5</b><span class="v105-ql">물약</span></button>' +
+      '<button type="button" class="v105-qslot" id="v105Qsnack" aria-label="펫 간식 주기"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/snack.png?v=160" alt="" draggable="false"><b class="v105-qn" id="v105QsN">×0</b><span class="v105-ql">간식</span></button>' +
+      '<button type="button" class="v105-qslot" id="v105Qmp" aria-label="마력 물약 즉시 사용 (MP +30)"><i class="v105-qcd"></i><img src="assets/icons/chibi/128/mp_potion.png?v=160" alt="" draggable="false"><b class="v105-qn" id="v105QmN">×0</b><span class="v105-ql">마력</span><span class="v105-qbuff" id="v105QmBuff"></span></button>' +
     '</div>' +
     '<button type="button" class="v105-qtoggle" id="v105QToggle" aria-label="전투 퀵슬롯 펼치기" aria-expanded="false" aria-controls="v105QList">' +
-      '<img src="assets/icons/chibi/128/potion.png?v=159" alt="" draggable="false">' +
+      '<img src="assets/icons/chibi/128/potion.png?v=160" alt="" draggable="false">' +
       '<svg class="v105-qchev" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 6 8 10.8 12.8 6"/></svg>' +
     '</button>';
   document.body.appendChild(el);
@@ -183,7 +183,7 @@ V.poolFor = function(cls){
   const cd = (D.HERO_CLASSES && D.HERO_CLASSES[cls]) || D.HERO_CLASSES.knight;
   const art = (D.COMBAT_ART && D.COMBAT_ART[cls]) || {};
   /* v134(#62395): 고유 스킬 아이콘 = 직업 스킬명·동작에서 유추 가능한 치비 아이콘 1:1 (D.SKILL_ICON, 칼 금지) */
-  const _sigIcon = (D.SKILL_ICON && D.SKILL_ICON[cls]) ? ('assets/icons/chibi/128/' + D.SKILL_ICON[cls] + '.png?v=159') : (art.skill || KIND_ICON.nova);
+  const _sigIcon = (D.SKILL_ICON && D.SKILL_ICON[cls]) ? ('assets/icons/chibi/128/' + D.SKILL_ICON[cls] + '.png?v=160') : (art.skill || KIND_ICON.nova);
   const list = [{ id: 'sig', kind: 'sig', ko: cd.skill, desc: cd.skillDesc || '클래스 고유 스킬', icon: _sigIcon, cd: 6.0 }];
   (SKILL_EXTRA[cls] || SKILL_EXTRA.knight).forEach(s => list.push({ id: s.id, kind: s.id, ko: s.ko, desc: s.desc, icon: KIND_ICON[s.id] || KIND_ICON.nova, cd: 6.0 }));
   return list;
@@ -348,9 +348,9 @@ const LOOT_DEF = {
   coin:      { icon: 'assets/icons/chibi/128/coin.png',                          rarity: 'common', col: 0xFFD23A, popCol: '#FFD43B', nm: '' },
   treat:     { icon: 'assets/icons/chibi/128/evo_candy.png',          rarity: 'rare',   col: 0x6FD3FF, popCol: '#8FE6FF', nm: '사탕' },
   potion:    { icon: 'assets/icons/chibi/128/potion.png',           rarity: 'rare',   col: 0x59E08A, popCol: '#7CE86A', nm: '물약' },
-  scroll:    { icon: 'assets/icons/chibi/128/upgrade_stone.png?v=159',      rarity: 'rare',   col: 0x8FD3FF, popCol: '#A8DEFF', nm: '주문서' },
+  scroll:    { icon: 'assets/icons/chibi/128/upgrade_stone.png?v=160',      rarity: 'rare',   col: 0x8FD3FF, popCol: '#A8DEFF', nm: '주문서' },
   charm:     { icon: 'assets/icons/chibi/128/amulet.png',            rarity: 'epic',   col: 0xC08CFF, popCol: '#D6B0FF', nm: '부적' },
-  goldcandy: { icon: 'assets/icons/chibi/128/gold_candy.png?v=159',     rarity: 'legend', col: 0xFFC83D, popCol: '#FFD43B', nm: '황금 사탕' },
+  goldcandy: { icon: 'assets/icons/chibi/128/gold_candy.png?v=160',     rarity: 'legend', col: 0xFFC83D, popCol: '#FFD43B', nm: '황금 사탕' },
   dinoegg:   { icon: 'assets/icons/chibi/128/egg.png',            rarity: 'legend', col: 0xFFC83D, popCol: '#FFD43B', nm: '공룡 알' }, /* v110: 설원 수호자 전설 황금 빛기둥 드랍 */
   gear:      { icon: 'assets/icons/chibi/128/longsword.png',              rarity: 'legend', col: 0xFFC83D, popCol: '#FFE27A', nm: '장비' }
 };
