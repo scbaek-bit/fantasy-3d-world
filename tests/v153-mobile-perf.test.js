@@ -47,25 +47,26 @@ console.log('\n[1] 구문 · 무접촉 파일 · SAVE_KEY 불변');
   const r = cp.spawnSync(process.execPath, ['--check', MOD_PATH], { encoding: 'utf8' });
   ok('node --check 구문 통과 (exit 0)', r.status === 0, r.stderr && r.stderr.slice(0, 200));
   const base = {
-    /* v161 통합(v160 라이브 b981295c + v161 4갈래 병합 + 캐시버스터 160→161) 기준 — index·world·arcade·lowspec 는 캐시버스터 승격으로 변경
-       v162 병렬 4: world 는 노을 틴트(duskAmt) 지속 구간 축소 1곳만 변경 → 해시 갱신 */
-    'index.html': '43d827642242c413e10a989003cea73f48601b99641c4124d512d0f449e0dd42',
-    'js/petland-world.js': '2ae3fceb1e71f06a69d0d98ea8b6a50682f47a1bfdf9f6f8dcab97fed9aef8e8',
-    'js/petland-arcade.js': '26444f7a0d09660ba27731b4d7b50e8369eb83e469d4fc93c474977fa8d89d0a',
+    /* v162 통합 기준 — index.html(캐시버스터 162 승격 + 병렬5 theme-color·스플래시 + 병렬9 HUD 편집/던전 지도 SVG)
+       · js/petland-world.js(병렬4 노을 틴트 축소) · js/petland-arcade.js(병렬8 러시 시작 거리·DPR 가드·탄환 예산·fit 래퍼·LowPolyVFX)
+       · js/petland-lowspec.js(병렬8 러시 최소 DPR 클램프) 는 v162 소유가 되어 해시 갱신 · js/petland-data.js 는 무접촉 유지 */
+    'index.html': '67e21b610b6691c0abab49b146e989cff505b582336e696056d507f4c8a19694',
+    'js/petland-world.js': '702a00aa8dd68edd4b009fb837a8ec43c5d34a147bed319be25ca63eb69741fa',
+    'js/petland-arcade.js': 'a340a446818457e3398a4fe11af48573630cd3c34492e8824a0c6eeaab98f40d',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
-    'js/petland-lowspec.js': 'ecc0347cb6623bd8aca603ab70c976e832fe6d57ef1d926b9bfd8aec8a099e0a'
+    'js/petland-lowspec.js': '0c357eceb5d845a78a80a18e7820e9ffb28fad726ebc1579c3cf04a4a07e8eee'
   };
   let same = true; const bad = [];
   for (const f in base) if (sha(f) !== base[f]) { same = false; bad.push(f); }
-  ok('무접촉 5파일 해시 = v161 통합+v162 world 갱신 기준과 동일 (world·arcade·index·data·lowspec)', same, bad);
+  ok('5파일 해시 = v162 통합 기준과 동일 (index·world·arcade·data·lowspec)', same, bad);
   const data = fs.readFileSync(path.join(ROOT, 'js/petland-data.js'), 'utf8');
   ok('SAVE_KEY 불변 = cube-pet-land-v24-save', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v24-save'/.test(data));
   ok('SAVE_VERSION 불변 = 24', /D\.SAVE_VERSION\s*=\s*24\s*;/.test(data));
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  ok('index.html 에 신규 모듈 script 1줄 주입(?v=161 · dungeon 뒤 · arcade 앞) — v153 통합 단계',
-    (html.match(/petland-v153-mobile-perf\.js\?v=161/g) || []).length === 1 &&
-    html.indexOf('js/petland-dungeon.js') < html.indexOf('js/petland-v153-mobile-perf.js?v=161') &&
-    html.indexOf('js/petland-v153-mobile-perf.js?v=161') < html.indexOf('js/petland-arcade.js'));
+  ok('index.html 에 신규 모듈 script 1줄 주입(?v=162 · dungeon 뒤 · arcade 앞) — v153 통합 단계',
+    (html.match(/petland-v153-mobile-perf\.js\?v=162/g) || []).length === 1 &&
+    html.indexOf('js/petland-dungeon.js') < html.indexOf('js/petland-v153-mobile-perf.js?v=162') &&
+    html.indexOf('js/petland-v153-mobile-perf.js?v=162') < html.indexOf('js/petland-arcade.js'));
 }
 
 /* ================================================================ [2] API 표면 */

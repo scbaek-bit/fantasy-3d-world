@@ -94,7 +94,7 @@ console.log('=== [2] index.html CSS 링크 · style-v143-rush-evo.css 규칙 ===
   /* .v120-caret — 메인 HUD와 동일한 치비 chevron_up 22×22 · 열림 0deg / 닫힘 180deg · 36×36 투명 히트박스 */
   ok(/\.arc-card\.v98-row\.open \.v120-caret \{[\s\S]*?transform: translateY\(-50%\) rotate\(0deg\) !important;/.test(flat), '⑦ .v120-caret 열림 = 0deg');
   ok(/\.arc-card\.v98-row \.v120-caret,[\s\S]*?\.v120-caret \{[\s\S]*?width: 36px !important; height: 36px !important;[\s\S]*?background: transparent !important;[\s\S]*?transform: translateY\(-50%\) rotate\(180deg\) !important;/.test(flat), '⑦ .v120-caret 닫힘 = 180deg · 36×36 투명 히트박스');
-  ok(/content: '' !important; display: block !important; width: 22px !important; height: 22px !important;[\s\S]*?url\('assets\/icons\/chibi\/128\/chevron_up\.png\?v=161'\) center \/ 22px 22px no-repeat !important;/.test(flat), '⑦ .v120-caret::before = chevron_up.png 22×22 (배경 원 없음)');
+  ok(/content: '' !important; display: block !important; width: 22px !important; height: 22px !important;[\s\S]*?url\('assets\/icons\/chibi\/128\/chevron_up\.png\?v=162'\) center \/ 22px 22px no-repeat !important;/.test(flat), '⑦ .v120-caret::before = chevron_up.png 22×22 (배경 원 없음)');
   ok(fs.existsSync(path.join(ROOT, 'assets/icons/chibi/128/chevron_up.png')), '⑦ chevron_up.png 실재');
   for (const ic of ['rogue_w0', 'rogue_w2', 'blackknight_w0', 'mage_w0', 'mage_w1']) ok(fs.existsSync(path.join(ROOT, 'assets/icons/weapons3d/128', ic + '.png')), '⑦ 무기 칩 128 PNG ' + ic);
   for (const glb of ['kaykit_weapon_bits/dagger_a.glb', 'kaykit_weapon_bits/sword_c.glb', 'kaykit_weapon_bits/dagger_b.glb', 'medieval_weapons_pack/Sword_Big.glb', 'kaykit_weapon_bits/staff_a.glb', 'kaykit_weapon_bits/wand_a.glb']) ok(fs.existsSync(path.join(ROOT, 'assets/models/weapons', glb)), '⑦ 진화 GLB 실재 ' + glb);
@@ -156,7 +156,8 @@ console.log('=== [5] 계획표 — 확정 진화 게이트(S.2·5·10) · 압박
   const p8 = planOf(8);
   ok(p8.events.indexOf('wave') >= 0 && p8.events.filter(e => e === 'wave').length === 1, 'S.8 — 웨이브 1회', p8.events);
   const p10 = planOf(10);
-  ok(p10.gates[0].kind === 'evolve' && p10.gates[1].kind === 'evolve' && p10.gates[2].kind === 'evolve' && p10.gates[3].kind !== 'evolve', 'S.10 — 첫 세 게이트 확정 진화(쌍검→화염→Lv4)', p10.gates.slice(0, 5));
+  /* v162(44250) 오프닝 거리 4.6→11m·첫 게이트 16→22 로 게이트 위치가 밀리며 2막 랜덤 각성(15%)이 4번째 게이트에 걸릴 수 있다 — 확정 진화는 첫 세 게이트까지, 그 뒤 evolve 는 Lv4 각성 강화 게이트(최대 4개) */
+  ok(p10.gates[0].kind === 'evolve' && p10.gates[1].kind === 'evolve' && p10.gates[2].kind === 'evolve' && p10.gates[3].kind !== 'weapon' && p10.gates.filter(g => g.kind === 'evolve').length <= 4, 'S.10 — 첫 세 게이트 확정 진화(쌍검→화염→Lv4) · 4번째부터 확정 진화 0(2막 랜덤 각성만)', p10.gates.slice(0, 5));
   ok(p10.events.indexOf('presswall') >= 0 && p10.events.indexOf('wave') >= 0, 'S.10 — 압박 장벽 + 웨이브', p10.events);
   const p15 = planOf(15);
   ok(p15.events.filter(e => e === 'wave').length === 2 && p15.events.indexOf('bonuswall') >= 0, 'S.15 — 웨이브 2회 + 보너스 벽 ×3', p15.events);
@@ -286,8 +287,8 @@ console.log('=== [8] 톱날 −2 고정 · 압박 장벽 · 웨이브 · 보너�
   v.spawnEvent('presswall'); DBG.rushStep(280, 0.016, 0);
   ok(R.press === null && R.pressHits === 1 && R.squadN === 14, '장벽에 닿으면 분대 −30%(20→14) · 벽 소모', { squadN: R.squadN, hits: R.pressHits });
   ok(R.overCause === '압착 벽!' && R.pressHits >= 1, '압착 피해 원인 「압착 벽!」 표기', { cause: R.overCause, hits: R.pressHits });
-  /* 웨이브 */
-  DBG.rushClearEnemies(); R.squadN = 20; R.bestSquad = 20; R.invulnT = 0;
+  /* 웨이브 — 앞선 하위 테스트에서 날아온 마력탄(R.shots)이 끼어들지 않게 함께 비운다(테스트 격리) */
+  DBG.rushClearEnemies(); for (const sh of (R.shots || [])) sh.alive = false; R.squadN = 20; R.bestSquad = 20; R.invulnT = 0;
   const wv = v.spawnEvent('wave');
   ok(wv && wv.rows === 3 && wv.live.every(n => n >= 4 && n <= 5), '웨이브 3줄 · 줄마다 4~5마리(빈 칸 1~2 = 틈 찾기)', wv);
   DBG.rushStep(1, 0.016, 0);

@@ -185,7 +185,8 @@ function loadV152() {
     const K = env.K;
     ok('TONE 계약 노출 — env 0.20 · roughness 0.62~0.92 · metalness 0', K.TONE && K.TONE.envMapIntensity === 0.20 && K.TONE.roughnessMin === 0.62 && K.TONE.roughnessMax === 0.92 && K.TONE.metalness === 0, K.TONE);
     const rF = await K.applyTheme('forest');
-    ok('forest 적용 — placed 24 · toneMaterials > 0', rF.ok === true && rF.placed === 24 && K.stats.toneMaterials > 0, { placed: rF.placed, tm: K.stats.toneMaterials });
+    /* v162 통합: 병렬6 근경 랜드마크 5종이 더해져 테마당 소품 24 → 29 */
+    ok('forest 적용 — placed 29 · toneMaterials > 0', rF.ok === true && rF.placed === 29 && K.stats.toneMaterials > 0, { placed: rF.placed, tm: K.stats.toneMaterials });
     const g = K.getGroup();
     let meshes = 0, badEnv = 0, badRough = 0, badMetal = 0, sharedOk = 0, untagged = 0;
     g.traverse((n) => {
@@ -199,22 +200,22 @@ function loadV152() {
       /* 클론 재질 = 카탈로그 원본 재질 그대로 공유 */
       if (env.cat.cache['forest/' + (n.name || '').replace(/^mesh:/, '').toLowerCase()]) sharedOk++;
     });
-    ok('forest 메시 ' + meshes + '개 재질 전부 — envMapIntensity 0.20 (구 1.0 과노출 제거)', meshes === 24 && badEnv === 0, { meshes, badEnv });
+    ok('forest 메시 ' + meshes + '개 재질 전부 — envMapIntensity 0.20 (구 1.0 과노출 제거)', meshes === 29 && badEnv === 0, { meshes, badEnv });
     ok('forest 전 재질 roughness 0.62~0.92 (구 0.4~0.6 유광 → 매트)', badRough === 0, { badRough });
-    ok('forest 전 재질 metalness 0 · _v162Tone 표식', badMetal === 0 && untagged === 24, { badMetal, untagged });
-    ok('클론 재질 = 카탈로그 원본 재질 공유(복제 0) 유지', sharedOk === 24, sharedOk);
+    ok('forest 전 재질 metalness 0 · _v162Tone 표식', badMetal === 0 && untagged === 29, { badMetal, untagged });
+    ok('클론 재질 = 카탈로그 원본 재질 공유(복제 0) 유지', sharedOk === 29, sharedOk);
     /* 같은 원본 재질이 다음 테마 전환 뒤에도 유지 · 중복 조정 0 */
     const tm1 = K.stats.toneMaterials;
     const rM = await K.applyTheme('medieval');
     const gM = K.getGroup();
     let mBad = 0, mN = 0;
     gM.traverse((n) => { if (!n.isMesh) return; mN++; const m = n.material; if (!m.isMeshStandardMaterial) return; if (m.envMapIntensity !== 0.20 || m.roughness < 0.62 - 1e-9 || m.roughness > 0.92 + 1e-9 || m.metalness !== 0) mBad++; });
-    ok('medieval 24개 재질 — env 0.20 · roughness 0.62~0.92 · metalness 0', rM.ok === true && mN === 24 && mBad === 0, { mN, mBad });
+    ok('medieval 29개 재질 — env 0.20 · roughness 0.62~0.92 · metalness 0', rM.ok === true && mN === 29 && mBad === 0, { mN, mBad });
     const rC = await K.applyTheme('city');
     const gC = K.getGroup();
     let cBad = 0, cN = 0, road = null;
     gC.traverse((n) => { if (!n.isMesh) return; cN++; const m = n.material; if (!m.isMeshStandardMaterial) return; if (m.name === '' && m.roughness === 0.98) road = m; if (m.envMapIntensity !== 0.20 || m.roughness < 0.62 - 1e-9 || m.roughness > 0.92 + 1e-9 || m.metalness !== 0) cBad++; });
-    ok('city 24개 재질 — 유광·금속 가정 road_straight(0.98/0.35) → roughness 0.92 · metalness 0 클램프', rC.ok === true && cN === 24 && cBad === 0, { cN, cBad });
+    ok('city 29개 재질 — 유광·금속 가정 road_straight(0.98/0.35) → roughness 0.92 · metalness 0 클램프', rC.ok === true && cN === 29 && cBad === 0, { cN, cBad });
     ok('재질 톤 조정은 재질당 1회만 — 통계 누적 무한 증가 0 (medieval→city 에서 새 원본 재질만 가산)', tm1 > 0 && K.stats.toneMaterials >= tm1 && K.stats.toneMaterials <= 100, { tm1, tm2: K.stats.toneMaterials });
     /* 분위기 전환 중에도 조명 값은 낮 기준 이하(무드만) */
     const f = env.field;

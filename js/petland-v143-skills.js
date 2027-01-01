@@ -1,4 +1,4 @@
-/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=161 — 병렬 C: 다중 액티브 스킬 3슬롯 + 궁극기 + 12클래스 고유 3D 모션
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=162 — 병렬 C: 다중 액티브 스킬 3슬롯 + 궁극기 + 12클래스 고유 3D 모션
    ────────────────────────────────────────────────────────────────────────────────
    ① 액티브 스킬 슬롯 3개(①②③) + 궁극기(ULT) — 12클래스 전부
       · 저장: D.game.hero.skills = ['sig','dash','nova'] (additive · 로드 시 기본값 보충)
@@ -22,7 +22,7 @@ window.CPL = window.CPL || {};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const CHIBI = 'assets/icons/chibi/128/';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const VER = '?v=161';
+  const VER = '?v=162';
 
   /* ================================================================ 0) 수치 규칙
      sig 피해 = 기존 유지(hero.js starterFieldAction 3.84×) · dash/nova 2.2× · volley 1.5××3 · heal 20%+넉백 · ULT 8.0× + 범위 5.5m */

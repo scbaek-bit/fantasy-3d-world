@@ -114,8 +114,8 @@ console.log('\n=== [A] 문법 · 정책 — 신규 3파일 · 무접촉 · 저�
   ok('node --check ' + JS_FILE, synOK, synMsg);
   ok('신규 3파일 존재 — style-v152-landscape.css · js/petland-v152-landscape.js · tests/v152-landscape.test.js',
     fs.existsSync(P(CSS_FILE)) && fs.existsSync(P(JS_FILE)) && fs.existsSync(P('tests/v152-landscape.test.js')));
-  ok('통합 주입 확인 — index.html 에 js/petland-v152-landscape.js?v=161 1줄 · 뒤에는 v161 병렬4 2줄(char-anims → skill-icons)만 · 새 CSS 는 <link> 미추가(JS 자동 주입)',
-    (() => { const i = HTML.indexOf('js/petland-v152-landscape.js?v=161'); const after = [...HTML.slice(i + 1).matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1].split('?')[0]); return i > 0 && HTML.indexOf('style-v152-landscape') < 0 && JSON.stringify(after) === JSON.stringify(['js/petland-v161-char-anims.js', 'js/petland-v161-skill-icons.js']) && HTML.indexOf('</body>', i) > i && (HTML.match(/petland-v152-landscape\.js/g) || []).length === 1; })());
+  ok('통합 주입 확인 — index.html 에 js/petland-v152-landscape.js?v=162 1줄 · 뒤에는 v161 병렬4 2줄(char-anims → skill-icons)만 · 새 CSS 는 <link> 미추가(JS 자동 주입)',
+    (() => { const i = HTML.indexOf('js/petland-v152-landscape.js?v=162'); const after = [...HTML.slice(i + 1).matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1].split('?')[0]); return i > 0 && HTML.indexOf('style-v152-landscape') < 0 && JSON.stringify(after) === JSON.stringify(['js/petland-v161-char-anims.js', 'js/petland-v161-skill-icons.js']) && HTML.indexOf('</body>', i) > i && (HTML.match(/petland-v152-landscape\.js/g) || []).length === 1; })());
   ok('SAVE_KEY · SAVE_VERSION · localStorage · sessionStorage 무접촉',
     !/SAVE_KEY|SAVE_VERSION|localStorage|sessionStorage|indexedDB/.test(JS) && !/SAVE_KEY|SAVE_VERSION|localStorage|sessionStorage/.test(CSS));
   ok('CSS 자원 url() · @import 0 (외부 요청 없음)', !/url\s*\(/i.test(CSS) && !/@import/i.test(CSS));
@@ -610,8 +610,8 @@ function evalQuery(q, w, h) {
   const env = makeEnv({ w: 844, h: 390 });
   vm.runInContext(JS, env.ctx, { filename: JS_FILE });
   const links = env.links();
-  ok('① 첫 실행 — <head> 에 <link> 1개 주입 (id=v152LandscapeCss · rel=stylesheet · href=style-v152-landscape.css?v=161 · data-v152-landscape)',
-    links.length === 1 && links[0].id === 'v152LandscapeCss' && links[0].rel === 'stylesheet' && links[0].href === 'style-v152-landscape.css?v=161' && links[0].attrs['data-v152-landscape'] === '1', links);
+  ok('① 첫 실행 — <head> 에 <link> 1개 주입 (id=v152LandscapeCss · rel=stylesheet · href=style-v152-landscape.css?v=162 · data-v152-landscape)',
+    links.length === 1 && links[0].id === 'v152LandscapeCss' && links[0].rel === 'stylesheet' && links[0].href === 'style-v152-landscape.css?v=162' && links[0].attrs['data-v152-landscape'] === '1', links);
   ok('② 844×390 — html.is-landscape 추가 · data-landscape="on" · --v152-vw/vh 기록 · state.on',
     env.htmlHasClass('is-landscape') && env.htmlAttrs['data-landscape'] === 'on' && env.htmlStyles['--v152-vw'] === '844px' && env.htmlStyles['--v152-vh'] === '390px' &&
     env.PetlandLandscape.state().on === true && env.PetlandLandscape.state().source === 'matchMedia');
@@ -669,8 +669,8 @@ function evalQuery(q, w, h) {
 
 /* D-6) JS 문자열 계약 */
 {
-  ok('JS 소스 계약 — 미디어 쿼리 원문 · max-height 560 · is-landscape · style-v152-landscape.css?v=161 1회 참조',
-    JS_NO_COMMENTS.indexOf("'(orientation: landscape) and (max-height: 560px)'") >= 0 && JS_NO_COMMENTS.indexOf('style-v152-landscape.css?v=161') >= 0 && JS_NO_COMMENTS.indexOf("var HTML_CLASS = 'is-landscape'") >= 0 &&
+  ok('JS 소스 계약 — 미디어 쿼리 원문 · max-height 560 · is-landscape · style-v152-landscape.css?v=162 1회 참조',
+    JS_NO_COMMENTS.indexOf("'(orientation: landscape) and (max-height: 560px)'") >= 0 && JS_NO_COMMENTS.indexOf('style-v152-landscape.css?v=162') >= 0 && JS_NO_COMMENTS.indexOf("var HTML_CLASS = 'is-landscape'") >= 0 &&
     (JS_NO_COMMENTS.match(/style-v152-landscape\.css/g) || []).length === 1, (JS_NO_COMMENTS.match(/style-v152-landscape\.css/g) || []).length);
 }
 

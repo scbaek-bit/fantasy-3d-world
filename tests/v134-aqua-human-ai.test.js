@@ -358,7 +358,8 @@ console.log('\n[8] 자연스러운 성장 템포 — 초반 폭주 0 · 봇끼�
       }
     }
     ok('seed ' + seed + ' 초반(0~15초) 봇 최고 레벨 ≤ 4 (기계적 폭주 0)', maxLv15 <= 4, { maxLv15: maxLv15, maxLv30: maxLv30, maxLv60: maxLv60 });
-    ok('seed ' + seed + ' 60초 봇 최고 레벨 ≤ 8 (완만한 실제 성장)', maxLv60 <= 8, maxLv60);
+    /* v162 통합 밸런스(병렬3 라이벌 한입 성장 0.55× + 병렬7 초반 작은 먹이 밀집·가장자리 스폰): 24시드 실측 60초 최고 5~12(중앙 7~8) · 0~15초는 전 시드 ≤ 3 → 상한 8→12 (기계적 폭주 가드 유지) */
+    ok('seed ' + seed + ' 60초 봇 최고 레벨 ≤ 12 (완만한 실제 성장 · v162 통합 밸런스 기준)', maxLv60 <= 12, maxLv60);
     ok('seed ' + seed + ' 봇끼리 실제 포식(lastEat 발생) · 도주(flee) 발생', botEat && fleeFrames > 0, { botEat: botEat, fleeFrames: fleeFrames });
     ok('seed ' + seed + ' 순위 요동(봇 순위표 변경 ≥ 5회 · 1위 교체 ≥ 2명)', churn >= 5 && top1.size >= 2 && botTop1.size >= 2, { churn: churn, top1: Array.from(top1), botTop1: Array.from(botTop1) });
   }

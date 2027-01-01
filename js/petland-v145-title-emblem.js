@@ -1,4 +1,4 @@
-/* 👑 팡팡 펫 월드 ?v=161 — petland-v145-title-emblem.js
+/* 👑 팡팡 펫 월드 ?v=162 — petland-v145-title-emblem.js
    --------------------------------------------------------------------------
    · 타이틀 메인 로고 = 사용자 확정 `D · 클린 엠블럼` (assets/ui/title-emblem-v145.webp)
      — index.html `#titleEmblem` <img> · 숨쉬기/팝은 style-v145-emblem-title.css
