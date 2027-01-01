@@ -132,7 +132,9 @@ console.log('\n[0] 문법·파일·보존');
       'js/petland-dungeon.js', 'tests/v152-lowpoly-vfx-wire.test.js', 'tests/v165-no2d-dungeon-world.test.js', 'docs/V165-NO2D-DUNGEON-WORLD.md',
       /* v165 병렬2: 러시·아쿠아·야생 잔여 2D Sprite/Sakuga 소탕(arcade 러시 · aqua3d · wild-v93 · mobile-perf 해시 핀 갱신 + 신규 v165 테스트/문서) 소유 파일 */
       'js/petland-v108-aqua3d.js', 'js/petland-wild-v93.js', 'tests/v165-no2d-rush-aqua.test.js', 'docs/V165-NO2D-RUSH-AQUA.md',
-      /* v166 긴급 핫픽스: 3D 글로우 화이트아웃 제거 문서 */ 'docs/V166-GLOW-HOTFIX.md']);
+      /* v166 긴급 핫픽스: 3D 글로우 화이트아웃 제거 문서 */ 'docs/V166-GLOW-HOTFIX.md',
+      /* v167 병렬1: 던전 마을 말풍선 차단(v163-village-life) + hero 스킬 Sakuga 저사양 3D(v143-vfx) + v143-skills sak3d + v105 던전 드랍 3D + 신규 테스트/문서 */
+      'js/petland-v143-vfx.js', 'js/petland-v105.js', 'tests/v167-dungeon-hero.test.js', 'docs/V167-DUNGEON-HERO.md']);
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;

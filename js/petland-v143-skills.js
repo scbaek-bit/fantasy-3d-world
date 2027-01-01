@@ -214,7 +214,53 @@ window.CPL = window.CPL || {};
       return true;
     } catch (e) { return false; }
   }
+  /* v167: Sakuga 2D 스프라이트시트 → LowPolyVFX 3D 로우폴리(초승달 리본 · 불티 · 충격파). 처리했으면 true.
+     LowPolyVFX 미탑재(단독 로드 · 구형 · Node 테스트)에서는 false → 기존 Sakuga 폴백(안전 강등 계약). */
+  const SAK3D_COL = { impact_amber: 0xffd45e, azure_steel: 0x9fe8ff, crimson_fury: 0xff6a4a, void_violet: 0xc78bff, stone_dust: 0xd8c2a0 };
+  const SAK3D_SLASH = { slash_horizontal: 1, slash_cross: 1, slash_rising: 1, slash_overhead: 1, slash_spin: 1, thrust_pierce: 1 };
+  function lp3d() {
+    try {
+      const LP = (typeof window !== 'undefined' && window.LowPolyVFX) ? window.LowPolyVFX : (D.LowPolyVFX || null);
+      if (!LP || typeof LP.attach !== 'function' || typeof LP.slashRibbon !== 'function' || typeof LP.sparks !== 'function') return null;
+      return LP;
+    } catch (e) { return null; }
+  }
+  function sak3d(opt) {
+    try {
+      const LP = lp3d(); const Fd = combatHolder(); const scene = Fd && Fd.scene;
+      if (!LP || !scene) return false;
+      opt = opt || {};
+      const x = +opt.x || 0, y = opt.y == null ? 1.1 : +opt.y, z = +opt.z || 0;
+      const col = SAK3D_COL[opt.pal] != null ? SAK3D_COL[opt.pal] : 0xffd45e;
+      const size = Math.max(0.4, +opt.size || 3);
+      const fx = String(opt.fx || '');
+      LP.attach(scene);
+      if (SAK3D_SLASH[fx]) {
+        const dir = (opt.rot != null ? +opt.rot : 0) + (opt.flip ? Math.PI : 0);
+        LP.slashRibbon({ x: x, y: y - 0.15, z: z }, dir, { radius: Math.max(0.5, Math.min(4.5, size * 0.42)), width: Math.max(0.25, Math.min(1.2, size * 0.16)), arc: fx === 'slash_spin' ? 4.6 : 2.2, life: fx === 'slash_spin' ? 0.34 : 0.24, color: col, color2: 0xffffff, opacity: 0.88 });
+        return true;
+      }
+      if (fx === 'critical_hit' || fx === 'hit_spark_heavy' || fx === 'hit_spark_light' || fx === 'impact_splash') {
+        const heavy = fx === 'critical_hit' || fx === 'hit_spark_heavy';
+        LP.sparks({ x: x, y: y, z: z }, { count: heavy ? 8 : 5, size: 0.16, power: heavy ? 1.2 : 1.05, life: 0.42, spread: 0.22, colors: [col, 0xffffff] });
+        return true;
+      }
+      if (fx === 'ground_slam' || fx === 'ko_finisher') {
+        try { const V14 = D.V144VFX; if (V14 && V14.shockwave) V14.shockwave(scene, x, z, { color: col, r0: 0.3, r1: Math.max(2.4, Math.min(6.5, size * 0.55)), life: 0.45, opacity: 0.85, y: 0.55 }); } catch (e) {}
+        LP.sparks({ x: x, y: Math.max(0.5, y * 0.5), z: z }, { count: fx === 'ko_finisher' ? 12 : 8, size: 0.17, power: 1.25, life: 0.5, spread: 0.3, colors: [col, 0xffffff] });
+        try { LP.smoke({ x: x, y: 0.25, z: z }, { count: 3, size: 0.34, power: 0.8, life: 0.75, spread: 0.3 }); } catch (e) {}
+        return true;
+      }
+      if (fx === 'charge_aura' || fx === 'dash_burst') {
+        LP.sparks({ x: x, y: y, z: z }, { count: fx === 'dash_burst' ? 6 : 5, size: 0.14, power: 1.0, life: 0.42, spread: 0.22, colors: fx === 'dash_burst' ? [0xd8c2a0, 0xffffff] : [col, 0xffffff] });
+        return true;
+      }
+      LP.sparks({ x: x, y: y, z: z }, { count: 5, size: 0.15, power: 1.05, life: 0.4, spread: 0.2, colors: [col, 0xffffff] });
+      return true;
+    } catch (e) { return false; }
+  }
   function sak(opt) {
+    try { if (sak3d(opt)) return; } catch (e) {}
     try {
       const Fd = combatHolder(); if (!D.Sakuga || !Fd || !Fd.scene) return;
       D.Sakuga.play(Fd.scene, opt.fx, { x: opt.x, y: opt.y == null ? 1.1 : opt.y, z: opt.z, pal: opt.pal, size: opt.size || 3, flip: !!opt.flip, rot: opt.rot || 0, dur: opt.dur, loop: !!opt.loop, fade: opt.fade !== false, follow: opt.follow || null });
@@ -831,6 +877,7 @@ window.CPL = window.CPL || {};
   V143.closeSheet = closeSheet;
   V143.syncHud = syncHud;
   V143.tick = tick;
+  V143.sak3d = sak3d;   /* v167 QA 훅 — Sakuga 2D → LowPolyVFX 3D 라우팅 단일 검증점 */
   V143.state = function () {
     const cls = clsOf(); const _stMode = modeOf(); const Fd = (_stMode === 'dungeon') ? (W.dungeon || null) : W.field;
     return {
