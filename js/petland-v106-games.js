@@ -811,15 +811,37 @@ function aqRivalTargetSize(G, r, i){
   const rvk = aqVisKof(r.art, idx + (((G && G.stage) | 0))) || 1;
   if (r.intruder) return Math.max(1, (r.startEff || aqSizeFor(1)) / rvk); /* v142: 난입 강적은 스폰 크기 고정 — 살아 있는 바다에서 커진 봇을 먹고 레벨업하면 시작 배율(1.26~1.81×)×레벨 곡선이 겹쳐 순식간에 괴물(280cm+)이 되던 문제 차단 */
   const k = (r.startEff || aqSizeFor(1)) / aqSizeFor(1);
-  return Math.max(1, aqSizeFor(Math.max(1, r.lv || 1)) * k / rvk);
+  /* v162: 한입 성장(eatEff)도 레벨 목표에 더해진다 — 플레이어(effTarget = base + eatEff)와 같은 eff 단위 */
+  return Math.max(1, (aqSizeFor(Math.max(1, r.lv || 1)) * k + (r.eatEff || 0)) / rvk);
+}
+/* v162: 라이벌 한입 성장 — aqRivalGainXp 는 XP 만 받으므로 XP 로 공칭 한입 cm 를 복원한다.
+   AQ_FOOD 의 (xp → aqEatGrowCm(type)) 표와 1:1(황금 금붕어 44 는 0.80) · 표 밖(무지개 240 등)은 플레이어 폴백 0.30+xp×0.006 과 같은 식으로 0.30~0.80 클램프 */
+const AQ_RIVAL_EAT_BY_XP = { 3: 0.30, 5: 0.35, 8: 0.40, 9: 0.45, 14: 0.50, 18: 0.55, 26: 0.60, 44: 0.80, 50: 0.70, 80: 0.80 };
+const AQ_RIVAL_EAT_K = 0.55; /* v162: 라이벌 한입 성장 완화 비율 — 플레이어 한입 성장의 55% 만큼만 커져 1~5위 순위가 엎치락뒤치락한다 */
+function aqRivalEatGrowCm(xp){
+  const v = +xp || 0; if (!(v > 0)) return 0;
+  const t = AQ_RIVAL_EAT_BY_XP[v];
+  if (t != null) return t;
+  return Math.round(Math.min(0.80, Math.max(0.30, 0.30 + v * 0.006)) * 100) / 100;
 }
 function aqRivalGainXp(r, amount){
   if (r.intruder) return 0; /* v142: 난입 강적은 성장하지 않는다(고정 크기 도전장) */
-  r.xp += Math.max(0, amount || 0);
+  const amt = Math.max(0, amount || 0);
+  r.xp += amt;
+  /* v162: 라이벌도 한입 성장 — 플레이어와 같은 공칭 한입 cm(0.3~0.8) · 같은 소프트 포화(1/(1+eatCm/30))를 0.55× 로 적용.
+     타이머·고무줄 성장 0 — 실제로 먹은 XP 만큼만 cm 가 소수점 단위로 오른다 */
+  if (amt > 0) {
+    const nomCm = aqRivalEatGrowCm(amt);
+    const prevCm = r.eatCm > 0 ? r.eatCm : 0;
+    const dim = 1 / (1 + prevCm / AQ_EAT_GROW_SOFT);
+    r.eatCm = prevCm + nomCm * dim * AQ_RIVAL_EAT_K;
+    r.eatEff = r.eatCm / AQ_CM_K;
+  }
   let up = 0;
   while (r.xp >= aqRivalNeed(r.lv) && r.lv < 999) { r.xp -= aqRivalNeed(r.lv); r.lv++; up++; }
   return up;
 }
+const aqRivalXpAdd = aqRivalGainXp; /* v162: 디버그 훅용 별칭 — 호출처 계약(aqRivalGainXp 호출 2곳) 유지 */
 function aqFmtElapsed(sec){ sec = Math.max(0, Math.floor(sec)); const m = Math.floor(sec / 60), s = sec % 60; return m + ':' + String(s).padStart(2, '0'); }
 function aqFmtTime(sec){ sec = Math.max(0, Math.ceil(sec)); const m = Math.floor(sec / 60), s = sec % 60; return m + ':' + String(s).padStart(2, '0'); }
 function aqFrenzyAt(t){
@@ -1218,7 +1240,7 @@ function aqSpawnRival(G, i, keepName){
     i: i, name: keepName || aqTakeNick(G), art: def.art, base: startSize, startSize: startSize, startEff: startEff, spd: def.spd, col: AQ_RIVAL_COL[i % AQ_RIVAL_COL.length],
     /* v134: 개인별 성향 + 인간미 상태 — 같은 이름·같은 i 는 리스폰돼도 성향 유지 */
     trait: aqTraitForIndex(i), hdA: a, hdX: Math.cos(a), hdY: Math.sin(a), hangT: 0, hangDur: 0, hangN: 0, hangCd: rnd(1.5, 5), evadeT: 0, evadeCd: rnd(1.0, 3.0), stolenT: 0, chatCd: rnd(2, 7), chat: null, _tgtFood: null,
-    lv: 1, xp: 0, size: startSize, x: x, y: y, vx: Math.cos(a) * 40, vy: Math.sin(a) * 40, _szSet: false,
+    lv: 1, xp: 0, eatCm: 0, eatEff: 0, size: startSize, x: x, y: y, vx: Math.cos(a) * 40, vy: Math.sin(a) * 40, _szSet: false,
     dx: Math.cos(a), dy: Math.sin(a), think: rnd(0.1, 0.6), dirT: rnd(0.8, 2.2), phase: Math.random() * TAU,
     alive: true, respawnT: 0, squash: 0, wigSpd: 1, gold: false, intruder: false, coinT: 0
   };
@@ -2396,7 +2418,9 @@ function aqStep(dt){
   const rk = aqRanking(G);
   G.rank = rk.rank;
   /* v127(#58560): 내 순위·크기·참가 인원이 바뀌면 0.35초 주기를 기다리지 않고 미니 순위 박스를 즉시 동기화 */
-  { const _rmSig = rk.rank + '|' + G.cm + '|' + rk.list.length; if (_rmSig !== G._rmSig) { G._rmSig = _rmSig; try { aqRankMiniUpdate(G); } catch (e) {} } }
+  /* v162: 라이벌 한입 성장으로 라이벌 cm 이 수시로 바뀐다 — 순위표 각 항목 cm 까지 서명에 포함해
+     미니 순위 박스가 항상 aqRankMiniHtml 과 1:1 동기화(갱신은 실제로 달라진 프레임에만 innerHTML 1회) */
+  { let _rmSig = rk.rank + '|' + G.cm + '|' + rk.list.length; for (let _rk = 0; _rk < rk.list.length; _rk++) _rmSig += '|' + rk.list[_rk].cm; if (_rmSig !== G._rmSig) { G._rmSig = _rmSig; try { aqRankMiniUpdate(G); } catch (e) {} } }
   const uiStr = 'Lv.' + G.lv + '|' + Math.floor(G.t) + '|' + rk.rank + '|' + (G.coins || 0);
   { G._eggUiT = (G._eggUiT || 0) - dt; if (G._eggUiT <= 0) { G._eggUiT = 0.35; try { const ce = document.getElementById('aquaEggCount'); if (ce) { const t0 = '코인 ' + (G.coins || 0); if (ce.textContent !== t0) ce.textContent = t0; } const mc = document.getElementById('aegCoins'); if (mc && mc.textContent !== String(G.coins || 0)) mc.textContent = String(G.coins || 0); } catch (e) {} try { aqRankMiniUpdate(G); } catch (e) {} } } /* v116: 우상단 실시간 미니 순위 박스 0.35초 갱신 */
   if (uiStr !== G.lastUi) {
@@ -4561,7 +4585,7 @@ W.aquaState = function(){
     rankMini: { rows: (function(){ try { return aqRankMiniRows(G).length; } catch (e) { return 0; } })(), meRow: (function(){ try { const rs = aqRankMiniRows(G); const i = rs.findIndex(r => r.me); return i >= 0 ? rs[i] : null; } catch (e) { return null; } })() },
     world: { w: AWW, h: AWH }, player: { x: +G.p.x.toFixed(1), y: +G.p.y.toFixed(1), vx: +G.p.vx.toFixed(1), vy: +G.p.vy.toFixed(1) },
     foods: G.foods.filter(f => !f.dead).length, golds: G.foods.filter(f => f.gold && !f.dead).length, foodsGoldT: +G.goldT.toFixed(1),
-    rivals: G.rivals.map((r, i) => { const rel = aqRelVis(G, r, i); return { name: r.name, art: r.art, lv: r.lv, xp: r.xp, size: +r.size.toFixed(1), sizeRaw: r.size, base: r.base, eff: +rel.rEff.toFixed(1), cm: rel.rCm, pCm: rel.pCm, alive: r.alive, x: +r.x.toFixed(0), y: +r.y.toFixed(0), intruder: !!r.intruder, kind: r.tKind || null, lastEat: r.lastEat || null, rel: +rel.ratio.toFixed(3), danger: rel.dangerous, edible: rel.canEat, dash: r.dashPhase || null, dashCd: +(r.dashCd || 0).toFixed(1), stunT: +(r.stunT || 0).toFixed(2), hidden: !!r.hidden, hideId: r.hideId || null, labelColor: rel.dangerous ? '#FF4D4F' : rel.canEat ? '#2CE574' : '#FFE169', trait: r.trait || null, traitKo: AQ_TRAIT_KO[r.trait] || null, hangT: +(r.hangT || 0).toFixed(2), evadeT: +(r.evadeT || 0).toFixed(2), stolenT: +(r.stolenT || 0).toFixed(2), chat: r.chat ? { text: r.chat.text, t: +r.chat.t.toFixed(2), dur: r.chat.dur } : null, hd: r.hdA != null ? +r.hdA.toFixed(3) : null }; }),
+    rivals: G.rivals.map((r, i) => { const rel = aqRelVis(G, r, i); return { name: r.name, art: r.art, lv: r.lv, xp: r.xp, size: +r.size.toFixed(1), sizeRaw: r.size, base: r.base, eatCm: +(r.eatCm || 0).toFixed(1), eatEff: +(r.eatEff || 0).toFixed(3), eff: +rel.rEff.toFixed(1), cm: rel.rCm, pCm: rel.pCm, alive: r.alive, x: +r.x.toFixed(0), y: +r.y.toFixed(0), intruder: !!r.intruder, kind: r.tKind || null, lastEat: r.lastEat || null, rel: +rel.ratio.toFixed(3), danger: rel.dangerous, edible: rel.canEat, dash: r.dashPhase || null, dashCd: +(r.dashCd || 0).toFixed(1), stunT: +(r.stunT || 0).toFixed(2), hidden: !!r.hidden, hideId: r.hideId || null, labelColor: rel.dangerous ? '#FF4D4F' : rel.canEat ? '#2CE574' : '#FFE169', trait: r.trait || null, traitKo: AQ_TRAIT_KO[r.trait] || null, hangT: +(r.hangT || 0).toFixed(2), evadeT: +(r.evadeT || 0).toFixed(2), stolenT: +(r.stolenT || 0).toFixed(2), chat: r.chat ? { text: r.chat.text, t: +r.chat.t.toFixed(2), dur: r.chat.dur } : null, hd: r.hdA != null ? +r.hdA.toFixed(3) : null }; }),
     rivalsAlive: G.rivals.filter(r => r.alive).length,
     human: (function(){ const h = aqHumanState(G); return { hangs: h.hangs, steals: h.steals, evades: h.evades, chats: h.chats, chatLog: h.chatLog.slice(), chatGap: +(G._chatGap || 0).toFixed(2) }; })(),
     top5: rk.top5.map((e, i) => ({ rank: i + 1, name: e.name, isPlayer: !!e.isPlayer, cm: e.cm, lv: e.lv })),
@@ -4627,6 +4651,7 @@ V106.aquaRel = {
   rel: function(G, r, i){ return aqRelVis(G, r, i); },
   relOf: aqRelOf, /* v160: eff 두 개 → 소수점 1자리 cm 비교(초록/노랑/빨강 판정 단일 함수) */
   eatGrowCm: aqEatGrowCm, fmtCm: aqFmtCm, /* v160: 한입 성장 공칭값(cm) · cm 소수점 1자리 포맷 */
+  rivalEatK: AQ_RIVAL_EAT_K, rivalEatGrowCm: aqRivalEatGrowCm, /* v162: 라이벌 한입 성장 완화 비율 · XP → 공칭 한입 cm */
   playerCm: function(G){ return aqPlayerCm(G); },
   /* v115: cm ↔ 3D 메시 크기·화면 체감 비율 단일 함수 + 은신처 목록 */
   cmK: AQ_CM_K, worldS: AQ_WORLD_S, meshLenK: AQ_MESH_LEN_K, autoZoomMin: AQ_AUTOZOOM_MIN, autoZoomEnd: AQ_EFF_ZOOM_END,
@@ -4667,7 +4692,9 @@ V106.aquaDebug = {
   setRivalTrait(i, trait){ const G = AQ.G; const r = G && G.rivals[i]; if (!r || AQ_TRAITS.indexOf(trait) < 0) return null; r.trait = trait; r.think = 0; return r.trait; },
   pickFor(i){ const G = AQ.G; const r = G && G.rivals[i]; if (!r) return null; const rel = aqRelVis(G, r, i); const dp = Math.hypot(G.p.x - r.x, G.p.y - r.y) || 1; const p = aqRivalPick(G, r, rel, i, dp); return p ? { kind: p.kind, x: Math.round(p.target.x), y: Math.round(p.target.y), name: p.target.name || p.target.type || null } : null; },
   setRivalField(i, k, v){ const G = AQ.G; const r = G && G.rivals[i]; if (!r) return null; r[k] = v; return r[k]; },
-  rival(i){ const G = AQ.G; const r = G && G.rivals[i]; if (!r) return null; const rel = aqRelVis(G, r, i); return { name: r.name, trait: r.trait || null, x: +r.x.toFixed(1), y: +r.y.toFixed(1), vx: +(r.vx || 0).toFixed(1), vy: +(r.vy || 0).toFixed(1), speed: +Math.hypot(r.vx || 0, r.vy || 0).toFixed(1), hd: +(r.hdX || 0).toFixed(3), hdY: +(r.hdY || 0).toFixed(3), hdA: r.hdA != null ? +r.hdA.toFixed(3) : null, hangT: +(r.hangT || 0).toFixed(2), evadeT: +(r.evadeT || 0).toFixed(2), evadeCd: +(r.evadeCd || 0).toFixed(2), stolenT: +(r.stolenT || 0).toFixed(2), tKind: r.tKind || null, chat: r.chat ? { text: r.chat.text, t: +r.chat.t.toFixed(2), dur: r.chat.dur } : null, cm: rel.rCm, alive: !!r.alive, hidden: !!r.hidden, hideId: r.hideId || null }; },
+  rival(i){ const G = AQ.G; const r = G && G.rivals[i]; if (!r) return null; const rel = aqRelVis(G, r, i); return { name: r.name, trait: r.trait || null, x: +r.x.toFixed(1), y: +r.y.toFixed(1), vx: +(r.vx || 0).toFixed(1), vy: +(r.vy || 0).toFixed(1), speed: +Math.hypot(r.vx || 0, r.vy || 0).toFixed(1), hd: +(r.hdX || 0).toFixed(3), hdY: +(r.hdY || 0).toFixed(3), hdA: r.hdA != null ? +r.hdA.toFixed(3) : null, hangT: +(r.hangT || 0).toFixed(2), evadeT: +(r.evadeT || 0).toFixed(2), evadeCd: +(r.evadeCd || 0).toFixed(2), stolenT: +(r.stolenT || 0).toFixed(2), tKind: r.tKind || null, chat: r.chat ? { text: r.chat.text, t: +r.chat.t.toFixed(2), dur: r.chat.dur } : null, cm: rel.rCm, lv: r.lv, xp: r.xp, eatCm: +(r.eatCm || 0).toFixed(2), eatEff: +(r.eatEff || 0).toFixed(3), alive: !!r.alive, hidden: !!r.hidden, hideId: r.hideId || null }; },
+  /* v162: 라이벌 한입 성장 단위 검증 — aqRivalGainXp 직접 호출(같은 XP 를 플레이어도 먹었을 때와 비교) */
+  rivalGainXp(i, amount){ const G = AQ.G; const r = G && G.rivals[i]; if (!r) return null; const up = aqRivalXpAdd(r, amount); return { lv: r.lv, xp: r.xp, eatCm: +(r.eatCm || 0).toFixed(3), eatEff: +(r.eatEff || 0).toFixed(3), up: up, target: +aqRivalTargetSize(G, r, i).toFixed(3) }; },
   syncBots(immediate){ return AQ.G ? aqSyncBots(AQ.G, immediate) : 0; },
   desiredBots(){ return AQ.G ? aqDesiredBots(AQ.G) : 0; }, countBots(){ return AQ.G ? aqCountBots(AQ.G) : 0; },
   hiddenOpacity(){ return AQ_HIDDEN_OPACITY; },

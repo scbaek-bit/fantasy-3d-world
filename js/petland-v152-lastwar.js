@@ -79,6 +79,10 @@ var BOSS_HOLD_Z = -13.0, BOSS_DASH_Z = -4.6, BOSS_HALF_W = 1.72;
 var SQUAD_CAP = 140;
 var ATK_MULT_CAP = 8, RATE_MUL_CAP = 4;
 var FIRECD_FLOOR = 0.022;
+/* v162: 배럴 파괴 손맛 — 연속 격파 콤보 창 · 미세 셰이크 세기/쿨다운(상한 RUSH_SHAKE_MAX 0.03 이하) */
+var LW_BREAK_COMBO_WINDOW = 2.6;   /* 초 안에 다음 장벽을 부수면 연속 격파 */
+var LW_BREAK_SHAKE = 0.02;         /* 미세 흔들림(≤0.03) — 일반 피격 0.03 보다 약하게 */
+var LW_BREAK_SHAKE_CD = 0.16;      /* 연속 격파가 겹쳐도 셰이크는 0.16초에 1회만(과도한 진동 0) */
 
 /* ================================================================ 2) 순수 로직 (업그레이드 · 장벽 · 진행도 · 별) */
 function cost(id, lv) {
@@ -609,7 +613,9 @@ function beginRun(stage) {
     atkMult: 1, rateMul: 1,
     barriers: [], spawned: {}, rescue: null, rescueSpawned: false,
     boss: null, bossSpawned: false, bossDead: false,
-    prevFireCd: num(R.fireCd, 0), prevAlive: new Set(), hero: null, lastHitSfx: -9, pops: []
+    prevFireCd: num(R.fireCd, 0), prevAlive: new Set(), hero: null, lastHitSfx: -9, pops: [],
+    /* v162: 배럴 파괴 손맛 — 연속 격파 콤보 · 숫자 팝 스케일 펀치 · 셰이크 쿨다운 */
+    breakCombo: 0, bestBreakCombo: 0, lastBreakT: -99, lastBreakShakeT: -99, punchN: 0, lastPunch: null
   };
   try { V._lastRes = null; } catch (e) {}
   if (run.startSquad > 1) {
@@ -684,6 +690,8 @@ function moveBarriers(R, dt) {
       bar.group.position.z = bar.z;
       var s = 1 + 0.07 * (bar.hitT / 0.12);
       bar.group.scale.set(s, s, 1);
+      /* v162: 타격 순간 HP 숫자 판이 톡 튀는 스케일 펀치(피격 중에만, 끝나면 1 로 복귀) */
+      if (bar.hpMesh) { var ps2 = 1 + 0.10 * (bar.hitT > 0 ? bar.hitT / 0.12 : 0); bar.hpMesh.scale.set(ps2, ps2, 1); }
       if (bar.star) bar.star.rotation.y = run.t * 4.2;
     }
     if (bar.expired && bar.z > 6) removeBarrierAt(i);
@@ -746,8 +754,22 @@ function breakBarrier(R, bar) {
   var info = applyReward(run, bar.reward, R, run.stage, run.revK);
   bar.rewardInfo = info;
   lwSfx.barrelBreak();
-  popFx(info.text, info.sub, info.color, 'reward');
-  try { R.hitstop = Math.max(R.hitstop || 0, 0.035); } catch (e) {}
+  /* v162: 연속 격파 콤보 — 2.6초 안에 다음 장벽을 부수면 콤보 누적 · 최고 기록 유지 */
+  if (run.lastBreakT != null && (run.t - run.lastBreakT) <= LW_BREAK_COMBO_WINDOW) run.breakCombo = (run.breakCombo | 0) + 1;
+  else run.breakCombo = 1;
+  run.lastBreakT = run.t;
+  if (run.breakCombo > (run.bestBreakCombo | 0)) run.bestBreakCombo = run.breakCombo;
+  /* v162: 짧은 숫자 팝 스케일 펀치(popFx punch) + 연속 격파 문구 */
+  run.punchN = (run.punchN | 0) + 1;
+  run.lastPunch = { t: Math.round(run.t * 100) / 100, combo: run.breakCombo };
+  var bSub = info.sub + (run.breakCombo >= 2 ? ' · ' + run.breakCombo + '연속 격파!' : '');
+  popFx(info.text, bSub, info.color, 'reward', { punch: true, combo: run.breakCombo });
+  /* v162: 미세 화면 셰이크 — 쿨다운 0.16초에 1회만 · 세기 0.02(≤0.03) — 연타로도 과도한 흔들림 0 */
+  if (run.t - (run.lastBreakShakeT == null ? -9 : run.lastBreakShakeT) >= LW_BREAK_SHAKE_CD) {
+    run.lastBreakShakeT = run.t;
+    R.shake = Math.max(R.shake || 0, LW_BREAK_SHAKE);
+  }
+  try { R.hitstop = Math.max(R.hitstop || 0, 0.035 + Math.min(0.02, Math.max(0, (run.breakCombo | 0) - 1) * 0.006)); } catch (e) {}
 }
 function applyReward(runObj, key, R, stage, revK) {
   runObj = runObj || run; revK = revK == null ? 1 : revK;
@@ -1056,14 +1078,17 @@ function showHud(on) {
 function hideHud() {
   try { if (ui.prog) ui.prog.classList.remove('on'); if (ui.boss) ui.boss.classList.remove('on'); if (ui.fx) ui.fx.classList.remove('on'); } catch (e) {}
 }
-function popFx(text, sub, color, kind) {
+function popFx(text, sub, color, kind, opts) {
+  opts = opts || {};
   if (run) { run.pops = run.pops || []; run.pops.push(String(text == null ? '' : text)); if (run.pops.length > 24) run.pops.shift(); }
   try {
     if (!ui.fx) ensureDom();
     var doc = getDoc(); if (!doc || !ui.fx) return;
     var k = kind || 'reward';
     var d = doc.createElement('div');
-    d.className = 'lw-pop ' + k;
+    /* v162: punch = 짧은 숫자 팝 스케일 펀치 · combo(2+) = 연속 격파 강조 */
+    d.className = 'lw-pop ' + k + (opts.punch ? ' punch' : '') + (opts.combo >= 2 ? ' combo' : '');
+    if (opts.combo >= 2) { try { d.setAttribute('data-combo', String(opts.combo)); } catch (e) {} }
     if (color) { try { d.style.setProperty('--pc', color); } catch (e) { try { d.style.color = color; } catch (e2) {} } }
     d.innerHTML = '<b></b>' + (sub ? '<span></span>' : '');
     var b = d.querySelector ? d.querySelector('b') : null; if (b) b.textContent = String(text == null ? '' : text);
@@ -1290,7 +1315,9 @@ function snapshot() {
     rescue: run.rescue ? { hp: Math.max(0, Math.round(run.rescue.hp)), maxHp: run.rescue.maxHp, done: !!run.rescue.done, z: Math.round(run.rescue.z * 10) / 10 } : null,
     hero: !!(run.hero && run.hero.group),
     boss: run.boss ? { hp: Math.max(0, Math.round(run.boss.hp)), maxHp: run.boss.maxHp, x: Math.round(run.boss.x * 100) / 100, z: Math.round(run.boss.z * 100) / 100, state: run.boss.state, dead: !!run.boss.dead, halfW: run.boss.halfW } : null,
-    bossSpawned: !!run.bossSpawned, bossDead: !!run.bossDead, pops: (run.pops || []).slice()
+    bossSpawned: !!run.bossSpawned, bossDead: !!run.bossDead, pops: (run.pops || []).slice(),
+    /* v162: 배럴 파괴 손맛 상태 — 연속 격파 콤보 · 숫자 팝 펀치 횟수 · 마지막 펀치 */
+    breakCombo: run.breakCombo | 0, bestBreakCombo: run.bestBreakCombo | 0, punchN: run.punchN | 0, lastPunch: run.lastPunch || null
   };
 }
 
@@ -1363,6 +1390,7 @@ var V = {
   COL: COL, UPGRADES: UPGRADES, REWARD_CYCLE: REWARD_CYCLE.slice(), REWARD_META: REWARD_META,
   BARRIER_FRACS: BARRIER_FRACS.slice(), RESCUE_FRAC: RESCUE_FRAC, BOSS_FRAC: BOSS_FRAC,
   BARRIER_HALF_W: BARRIER_HALF_W, BARRIER_LANE_X: BARRIER_LANE_X, RESCUE_X: RESCUE_X, BOSS_HALF_W: BOSS_HALF_W,
+  BREAK_COMBO_WINDOW: LW_BREAK_COMBO_WINDOW, BREAK_SHAKE: LW_BREAK_SHAKE, BREAK_SHAKE_CD: LW_BREAK_SHAKE_CD,
   cost: cost, maxLv: maxLv, upgradeEffect: upgradeEffect, estimateDps: estimateDps, popupText: popupText, effText: effText, statValue: statValue,
   barrierHP: barrierHP, fmtHP: fmtHP, fmtNum: fmtNum, rewardOf: rewardOf, barrierXOf: barrierXOf,
   rescueHP: rescueHP, bossHP: bossHP, starsFor: starsFor, pctOf: pctOf, starGlyphs: starGlyphs,

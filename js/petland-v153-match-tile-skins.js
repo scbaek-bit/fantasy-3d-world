@@ -55,8 +55,8 @@ var M3_COMBO_GAP_MS = 140;
 var S = {
   booted: false, timer: null, observer: null, game: null, canvasRect: null,
   m3: { stage: 0, charges: {}, armed: null, comboKey: '', comboT: 0, comboTimer: null },
-  tk: { hintOn: false, hintUntil: 0, hintIds: null, layoutKey: '', marksKey: '', danger: false, filled: -1, freeLast: -1, freePos: '', feverKey: '', warnKey: '', topOn: null },
-  stats: { m3Decorated: 0, tkDecorated: 0, combos: 0, sfxCalls: 0, sfxErrors: 0, boosterFires: 0, dangerOn: 0, dangerOff: 0, hints: 0, errors: 0 }
+  tk: { hintOn: false, hintUntil: 0, hintIds: null, layoutKey: '', marksKey: '', danger: false, warn: false, chain: false, filled: -1, freeLast: -1, freePos: '', feverKey: '', warnKey: '', topOn: null },
+  stats: { m3Decorated: 0, tkDecorated: 0, combos: 0, sfxCalls: 0, sfxErrors: 0, boosterFires: 0, dangerOn: 0, dangerOff: 0, warnOn: 0, hints: 0, errors: 0 }
 };
 
 function nowMs() { try { return (root.performance && root.performance.now) ? root.performance.now() : Date.now(); } catch (e) { return Date.now(); } }
@@ -420,6 +420,14 @@ function dangerAnchorPct(state, H) {
 function tkDanger(state) {
   return !!(state && state.active && !state.over && state.trayFree === 1);
 }
+/* v162: 5/7 주의(빈칸 2) ↔ 6/7 위험(빈칸 1) 단계 구분 — 주의는 앰버(is-warn) · 위험은 레드(is-danger) */
+function tkTrayFree(state) {
+  if (!state) return TILEKING_SLOT_COUNT;
+  return state.trayFree != null ? (state.trayFree | 0) : (TILEKING_SLOT_COUNT - ((state.tray && state.tray.length) || 0));
+}
+function tkWarn(state) {
+  return !!(state && state.active !== false && !state.over && tkTrayFree(state) === 2);
+}
 
 function tkHintSet(state) {
   if (!state || !state.tileRects || !state.tileRects.length) return null;
@@ -526,13 +534,23 @@ function updateTileking() {
   }
   /* 6/7 위험 — trayFree === 1 일 때만, 2 이상이면 같은 tick 에서 즉시 해제 */
   var danger = tkDanger(state);
-  if (danger !== S.tk.danger || danger !== ov.classList.contains('is-danger')) {
-    S.tk.danger = danger;
+  var warn2 = tkWarn(state);
+  if (warn2 !== S.tk.warn || danger !== S.tk.danger || danger !== ov.classList.contains('is-danger')) {
+    S.tk.warn = warn2; S.tk.danger = danger;
     ov.classList.toggle('is-danger', danger);
+    /* v162: 5/7 주의 = 앰버 is-warn (6/7 is-danger 와 동시에 켜지지 않는다) */
+    ov.classList.toggle('is-warn', !danger && warn2);
+    ov.setAttribute('data-tray-level', danger ? 'danger' : (warn2 ? 'warn' : 'safe'));
     ov.setAttribute('data-tray-free', String(state.trayFree));
     var bd = byId('v153TkDanger'); if (bd) bd.classList.toggle('on', danger);
     if (danger) S.stats.dangerOn++; else S.stats.dangerOff++;
+    if (!danger && warn2) S.stats.warnOn = (S.stats.warnOn || 0) + 1;
   }
+  var lvl = danger ? 'danger' : (warn2 ? 'warn' : 'safe');
+  if (ov.getAttribute('data-tray-level') !== lvl) ov.setAttribute('data-tray-level', lvl);
+  /* v162: 3연속 매치 체인 — 트레이 슬롯 부드러운 반짝임(is-chain), 콤보 창이 끝나면 즉시 해제 */
+  var chain = !!(state.combo && state.combo >= 3);
+  if (chain !== S.tk.chain) { S.tk.chain = chain; ov.classList.toggle('is-chain', chain); }
   /* 힌트 마크 */
   if (S.tk.hintOn) {
     if (nowMs() > S.tk.hintUntil) clearTilekingHint();
@@ -571,6 +589,7 @@ function updateTkTop(state) {
       S.tk.warnKey = key;
       wEl.classList.toggle('on', warnOn);
       wEl.classList.toggle('warn2', warnOn && free === 2);
+      wEl.classList.toggle('danger', warnOn && free <= 1);
       if (wEl.textContent !== wTxt) wEl.textContent = wTxt;
     }
   }
@@ -604,11 +623,14 @@ function updateTkFree(state, ov) {
 function hideTkOverlay(ov) {
   if (ov) {
     ov.classList.remove('is-danger');
+    ov.classList.remove('is-warn');
+    ov.classList.remove('is-chain');
+    ov.removeAttribute('data-tray-level');
     var bd = byId('v153TkDanger'); if (bd) bd.classList.remove('on');
     var hl = ov.querySelector('.v153-tk-hintlayer'); if (hl) hl.innerHTML = '';
     ov.style.display = 'none';
   }
-  S.tk.danger = false; S.tk.filled = -1; S.tk.layoutKey = ''; S.tk.marksKey = '';
+  S.tk.danger = false; S.tk.warn = false; S.tk.chain = false; S.tk.filled = -1; S.tk.layoutKey = ''; S.tk.marksKey = '';
   S.tk.freeLast = -1; S.tk.freePos = ''; try { resetTkTop(); } catch (e) {}
   if (S.tk.hintOn) { S.tk.hintOn = false; S.tk.hintIds = null; var btn = byId('v153TkHint'); if (btn) btn.classList.remove('on'); }
 }
@@ -626,7 +648,7 @@ function leaveGame() {
   var hb = byId('v153TkHint'); if (hb && hb.parentNode) hb.parentNode.removeChild(hb);
   var tp = byId('v160TkTop'); if (tp && tp.parentNode) tp.parentNode.removeChild(tp);
   if (root.__TK_V160_DOM_TOP || root.__TK_V160_DOM_FREE) { root.__TK_V160_DOM_TOP = false; root.__TK_V160_DOM_FREE = false; markTkDirty(); }
-  S.tk.danger = false; S.tk.filled = -1; S.tk.layoutKey = ''; S.tk.marksKey = ''; S.tk.hintUntil = 0;
+  S.tk.danger = false; S.tk.warn = false; S.tk.chain = false; S.tk.filled = -1; S.tk.layoutKey = ''; S.tk.marksKey = ''; S.tk.hintUntil = 0;
   S.tk.freeLast = -1; S.tk.freePos = ''; S.tk.feverKey = ''; S.tk.warnKey = '';
   S.game = null;
 }
@@ -680,7 +702,7 @@ var api = {
   computeM3Stars: computeM3Stars,
   armM3Booster: armM3Booster, fireM3Booster: fireM3Booster, boosterCells: boosterCells,
   getM3Charges: function () { return copy(S.m3.charges); }, resetM3Charges: resetM3Charges,
-  traySlotsPct: traySlotsPct, dangerAnchorPct: dangerAnchorPct, tkDanger: tkDanger, tkHintSet: tkHintSet,
+  traySlotsPct: traySlotsPct, dangerAnchorPct: dangerAnchorPct, tkDanger: tkDanger, tkWarn: tkWarn, tkHintSet: tkHintSet,
   updateTkTop: updateTkTop, updateTkFree: updateTkFree,
   toggleTilekingHint: toggleTilekingHint, clearTilekingHint: clearTilekingHint, renderTilekingHint: renderTilekingHint,
   _setCanvasRect: function (r) { S.canvasRect = r || null; },
@@ -688,7 +710,7 @@ var api = {
     return {
       game: S.game, armed: S.m3.armed, charges: copy(S.m3.charges), stage: S.m3.stage,
       hintOn: S.tk.hintOn, hintIds: S.tk.hintIds ? S.tk.hintIds.slice() : null,
-      danger: S.tk.danger, filled: S.tk.filled, stats: copy(S.stats)
+      danger: S.tk.danger, warn: !!S.tk.warn, chain: !!S.tk.chain, filled: S.tk.filled, stats: copy(S.stats)
     };
   },
   stats: S.stats
