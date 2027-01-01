@@ -404,7 +404,7 @@ V98.rowHtml = function(gid, a, g){
           '<span class="v98-chip ch-star">★ ' + stars + '/90</span>' +
         '</span>' +
       '</button>' +
-      '<i class="v117-caret v120-caret" aria-hidden="true">▾</i>' +
+      '<i class="v117-caret v120-caret" aria-hidden="true"><svg class="v162-gl v162-gl-up" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 15L12 8.5 18.5 15"/></svg></i>' +
     '</div>' +
     '<div class="v98-detail"><div class="v120-roll">' +
       '<div class="v120-sel">' +

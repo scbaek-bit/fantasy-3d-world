@@ -597,7 +597,7 @@ function chestPopHtml(gid, th){
       '<em class="v135-rm-cpop-st">' + (x.claimed ? '획득!' : (x.left > 0 ? x.left + '개 남음' : '열림!')) + '</em></div>';
   });
   return '<div class="v135-rm-cpop-card" role="dialog" aria-modal="true" aria-label="' + sel.th + ' 별 상자 보상">' +
-    '<button type="button" class="v135-rm-cpop-x" data-rm-cpop-close aria-label="닫기">✕</button>' +
+    '<button type="button" class="v135-rm-cpop-x" data-rm-cpop-close aria-label="닫기"><svg class="v162-gl v162-gl-close" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>' +
     '<div class="v135-rm-cpop-head"><b>' + sel.th + ' 별 상자</b><span>' + (sel.claimed ? '획득 완료!' : (sel.left > 0 ? '별 ' + sel.left + '개 더 모으면 자동 지급!' : '곧 지급!')) + '</span></div>' +
     '<div class="v135-rm-cpop-list">' + rows + '</div>' +
     '<p class="v135-rm-cpop-note">별 10·30·50개를 모으면 상자 보상이 자동으로 들어와요. 누적 ' + esc(ths.join('·') + counterKo) + ' 보상과 같은 보상이라 먼저 달성한 쪽에서 1회만 드려요.</p>' +
@@ -1181,7 +1181,7 @@ V101.v149 = {
       wrap.innerHTML =
         itemHtml('class', g.skill || '클래스 스킬', g.ko + ' · 쿨다운', '<span class="ico">' + (UI.ICON[g.icon] || UI.ICON.sword || '') + '</span>') +
         itemHtml('pet', sigName, sigOk ? '대표 펫 필살기!' : '진화 Lv.5 해금', purl ? '<img src="' + purl + '" alt="">' : '<span class="ico">' + (UI.ICON.paw || '') + '</span>') +
-        '<button type="button" class="v101-rad-close" aria-label="닫기">✕</button>';
+        '<button type="button" class="v101-rad-close" aria-label="닫기"><svg class="v162-gl v162-gl-close" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>';
       wrap.querySelectorAll('.v101-rad-item').forEach((b, i) => { b.style.setProperty('--ang', (i === 0 ? -125 : -55) + 'deg'); b.classList.toggle('off', b.getAttribute('data-v101-rad') === 'pet' && !sigOk); });
       /* v10.2: ✕ 닫기 버튼 실제 동작 (v10.1 누락) */
       const cb0 = wrap.querySelector('.v101-rad-close'); if (cb0) cb0.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); close(); });

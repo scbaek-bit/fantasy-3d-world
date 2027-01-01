@@ -41,6 +41,9 @@
 'use strict';
 if (!root) return;
 if (root.CPL_RANKING) return; /* 중복 로드 멱등 */
+/* v162(#68762·#68772): 기능성 폰트 기호(▲·▼) 금지 — 균일 2.4px 선 인라인 SVG */
+var V162_ARROW_UP = '<svg class="v162-gl v162-gl-aup" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+var V162_ARROW_DOWN = '<svg class="v162-gl v162-gl-adown" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
 
 var VERSION = '114';
 var STORE_KEY = 'cpl-ranking-v1';
@@ -632,8 +635,8 @@ function renderSheet(){
 
     var deltaHtml = '<span class="cplrk-delta flat"></span>';
     if (!r.me) {
-      if (r.delta > 0) deltaHtml = '<span class="cplrk-delta up">▲' + r.delta + '</span>';
-      else if (r.delta < 0) deltaHtml = '<span class="cplrk-delta down">▼' + Math.abs(r.delta) + '</span>';
+      if (r.delta > 0) deltaHtml = '<span class="cplrk-delta up">' + V162_ARROW_UP + r.delta + '</span>';
+      else if (r.delta < 0) deltaHtml = '<span class="cplrk-delta down">' + V162_ARROW_DOWN + Math.abs(r.delta) + '</span>';
       else deltaHtml = '<span class="cplrk-delta flat">—</span>';
     }
     var meta = r.me ? esc(r.meta || '내 최고 기록') : esc(r.meta || ('Lv.' + r.lv));

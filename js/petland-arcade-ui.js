@@ -12,6 +12,11 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
 const AV = '?v=161'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+/* v162(#68762·#68772): 기능성 폰트 기호(▾·▴·× 등) 금지 — 균일 2.4px 선 인라인 SVG.
+   공용 UI.GLYPH 가 있으면 그것을 쓰고, 단품 테스트 샌드박스에선 같은 리터널 폴백을 쓴다. */
+const GL = UI.GLYPH || {};
+const G_DOWN = GL.chevDown || '<svg class="v162-gl v162-gl-down" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 9L12 15.5 18.5 9"/></svg>';
+const G_UP = GL.chevUp || '<svg class="v162-gl v162-gl-up" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 15L12 8.5 18.5 15"/></svg>';
 
 
 /* v150(#66375): 출전 모달 초상화 로드 실패 시 같은 클래스 무기 아이콘으로 폴백(캐릭터 사라짐 0) */
@@ -128,7 +133,7 @@ function evoStrip(){
   const chips = list.map(e => '<button type="button" class="svf-chip" data-evo-wid="' + e.wid + '" aria-label="' + esc(e.name) + ' 조합식 더보기">' + svImg(e.wid, 'svf-ic') + '<i>+</i>' + svImg(e.pid, 'svf-ic') + '<i>=</i>' + svImg(e.wid, 'svf-ic ev', true) + '</button>').join('');
   /* v10.9(?v=40, #46469): 조합식 행 구조 통일 — [아이콘 3개 묶음] + [이름/설명 텍스트 블록] (flex, 넘침은 말줄임) */
   const rows = list.map(e => '<div class="svf-row" data-evo-row="' + e.wid + '"><span class="svf-icons">' + svImg(e.wid, 'svf-ic') + '<i>+</i>' + svImg(e.pid, 'svf-ic') + '<i>=</i>' + svImg(e.wid, 'svf-ic ev', true) + '</span><span class="svf-txt"><b>' + esc(e.ko) + ' + ' + esc(e.pko) + ' = <em>' + esc(e.name) + '</em></b><small>' + esc(e.desc) + '</small></span></div>').join('');
-  return '<div class="svf-head"><span>진화 조합식</span><em>무기 Lv.3 + 짝꿍 Lv.2</em><button type="button" class="svf-more" aria-expanded="false">더보기 ▾</button></div><div class="svf-grid">' + chips + '</div><div class="svf-detail" hidden>' + rows + '</div>';
+  return '<div class="svf-head"><span>진화 조합식</span><em>무기 Lv.3 + 짝꿍 Lv.2</em><button type="button" class="svf-more" aria-expanded="false">더보기' + G_DOWN + '</button></div><div class="svf-grid">' + chips + '</div><div class="svf-detail" hidden>' + rows + '</div>';
 }
 /* v160(#44188·#44190·#44192): LEVEL UP! 조합식 더보기 — 박스(#svDraftEvo) 안에서만 터치 스크롤되고
    모달 전체(#svDraft)는 넘치지 않게 맞춘다. 펼침 중에는 하단 '▼ 아래로 스크롤' 칩을 내리고, 펼칠 때 스크롤을 맨 위로. */
@@ -161,9 +166,9 @@ AUI.svSyncDraftEvoLayout = function(resetScroll){
 AUI.bindEvoStrip = function(){
   const de = $('#svDraftEvo'); if (!de) return;
   const more = de.querySelector('.svf-more'), detail = de.querySelector('.svf-detail');
-  if (more && detail && !more._bound) { more._bound = true; more.addEventListener('click', () => { const willOpen = detail.hasAttribute('hidden'); if (willOpen) detail.removeAttribute('hidden'); else detail.setAttribute('hidden', ''); more.setAttribute('aria-expanded', willOpen ? 'true' : 'false'); more.textContent = willOpen ? '접기 ▴' : '더보기 ▾'; AUI.svSyncDraftEvoLayout(true); }); }
+  if (more && detail && !more._bound) { more._bound = true; more.addEventListener('click', () => { const willOpen = detail.hasAttribute('hidden'); if (willOpen) detail.removeAttribute('hidden'); else detail.setAttribute('hidden', ''); more.setAttribute('aria-expanded', willOpen ? 'true' : 'false'); more.innerHTML = willOpen ? ('접기' + G_UP) : ('더보기' + G_DOWN); AUI.svSyncDraftEvoLayout(true); }); }
   if (!AUI._svEvoResizeBound) { AUI._svEvoResizeBound = true; window.addEventListener('resize', () => { try { AUI.svSyncDraftEvoLayout(false); } catch (e) {} }, { passive: true }); }
-  de.querySelectorAll('.svf-chip').forEach(ch => { if (ch._bound) return; ch._bound = true; ch.addEventListener('click', () => { if (!detail) return; detail.removeAttribute('hidden'); if (more) { more.setAttribute('aria-expanded', 'true'); more.textContent = '접기 ▴'; } AUI.svSyncDraftEvoLayout(true); const row = detail.querySelector('[data-evo-row="' + ch.getAttribute('data-evo-wid') + '"]'); if (row && row.scrollIntoView) { try { row.scrollIntoView({ block: 'nearest' }); } catch (e) {} } row && (row.classList.add('hot'), setTimeout(() => row.classList.remove('hot'), 900)); }); });
+  de.querySelectorAll('.svf-chip').forEach(ch => { if (ch._bound) return; ch._bound = true; ch.addEventListener('click', () => { if (!detail) return; detail.removeAttribute('hidden'); if (more) { more.setAttribute('aria-expanded', 'true'); more.innerHTML = '접기' + G_UP; } AUI.svSyncDraftEvoLayout(true); const row = detail.querySelector('[data-evo-row="' + ch.getAttribute('data-evo-wid') + '"]'); if (row && row.scrollIntoView) { try { row.scrollIntoView({ block: 'nearest' }); } catch (e) {} } row && (row.classList.add('hot'), setTimeout(() => row.classList.remove('hot'), 900)); }); });
 };
 /* v53: 영구 강화 메타 패널 — 준비 화면·결과창 공용 (생존 골드 · 보유 강화 · 다음 추천 · 강화 상점 버튼) */
 const SV_UP_ART = { atk: 'survival-aqua/power', hp: 'survival-aqua/heart', regen: 'boosters-a/healing_potion', spd: 'survival-aqua/boots', magnet: 'survival-aqua/magnet', cd: 'survival-aqua/gauntlet', proj: 'survival-aqua/orb', xp: 'survival-aqua/eye' };

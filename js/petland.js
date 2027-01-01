@@ -8,6 +8,8 @@ const W = D.W, UI = D.UI, THREE = window.THREE;
 const _elCache = new Map();
 const $ = (s) => { let e = _elCache.get(s); if (e && e.isConnected) return e; e = document.querySelector(s); if (e) _elCache.set(s, e); else _elCache.delete(s); return e; };
 const $$ = (s) => Array.from(document.querySelectorAll(s));
+/* v162(#68762·#68772): 기능성 폰트 기호(▼) 금지 — 균일 2.4px 선 인라인 SVG */
+const V162_CHEV_DOWN = (UI && UI.GLYPH && UI.GLYPH.chevDown) || '<svg class="v162-gl v162-gl-down" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 9L12 15.5 18.5 9"/></svg>';
 const Sfx = window.GameAudio;
 const app = D.app = { mode: 'boot', frames: 0, started: false, t: 0, last: 0, ready: false, joy: { x: 0, z: 0, active: false, pid: null }, keys: {}, hudShown: false, arcadeActive: false, dungeonActive: false };
 // v9.2: 오락실 허브(arcade-ui)가 D.app.enterArcade/exitArcade 를 호출 → 실제 모드 전환·게임 시작 (v9.1 미니게임 먹통의 원인)
@@ -290,7 +292,7 @@ W.onDungeonClear = function(res){
     (res.pet && D.PETS[res.pet] ? '<div class="res-pet"><img src="' + W.portrait(res.pet) + '" alt=""><b>' + safe(D.PETS[res.pet].ko) + '</b><small>새 친구 합류!</small></div>' : '') +
     (res.dinoPet && D.PETS[res.dinoPet] ? '<div class="res-pet"><img src="' + W.portrait(res.dinoPet) + '" alt=""><b>' + safe(D.PETS[res.dinoPet].ko) + '</b><small>공룡 보상 합류!</small></div>' : '') +
     ((nextLine || unlockLine) ? '<p class="res-sub">' + safe([nextLine, unlockLine].filter(Boolean).join(' · ')) + '</p>' : '') +
-    '<div class="res-btns"><button type="button" class="v9-btn" id="dgClearExit">' + ic('home') + '마을로</button><button type="button" class="v9-btn solid alt" id="dgClearNext">다음 층 도전 ▼</button><button type="button" class="v9-btn ghost" id="dgClearStay">계속 탐험 — 방 안에 머물기</button></div>' +
+    '<div class="res-btns"><button type="button" class="v9-btn" id="dgClearExit">' + ic('home') + '마을로</button><button type="button" class="v9-btn solid alt" id="dgClearNext">다음 층 도전' + V162_CHEV_DOWN + '</button><button type="button" class="v9-btn ghost" id="dgClearStay">계속 탐험 — 방 안에 머물기</button></div>' +
     '<p class="dgc-portal-hint">빛나는 <b>마을 귀환 포탈</b>로 들어가도 마을로 돌아가요</p></div>';
   cl.classList.add('on');
   const nx = $('#dgClearNext'); if (nx) nx.addEventListener('click', () => { cl.classList.remove('on'); descendFloor(nf); });

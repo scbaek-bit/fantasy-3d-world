@@ -192,7 +192,7 @@ function modal(id, title, sub, inner){
   if (!m) { m = document.createElement('div'); m.id = id; m.className = 'v9-modal v96-modal'; m.setAttribute('aria-hidden', 'true'); document.body.appendChild(m); }
   /* v90(?v=90): 우상단 플랫 × 닫기 (36×36 · radius 12 · 여백 12px) */
   m.innerHTML = '<div class="v9-sheet glass v96-sheet" role="dialog" aria-label="' + esc(title) + '">' +
-    '<div class="sheet-head"><button type="button" class="v9-back v96-x" data-v96-close="1" aria-label="닫기">×</button><div class="sheet-title"><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></div><span class="sheet-band"></span></div>' +
+    '<div class="sheet-head"><button type="button" class="v9-back v96-x" data-v96-close="1" aria-label="닫기"><svg class="v162-gl v162-gl-close" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><div class="sheet-title"><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></div><span class="sheet-band"></span></div>' +
     '<div class="v96-body">' + inner + '</div></div>';
   return m;
 }

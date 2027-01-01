@@ -975,7 +975,8 @@ function tabsHTML(av) {
         '<button type="button" class="v152-fl-tab' + (onM ? ' on' : '') + '" data-fl-tab="missions" role="tab" aria-selected="' + (onM ? 'true' : 'false') + '">오늘의 미션</button>' +
         '<button type="button" class="v152-fl-tab' + (onA ? ' on' : '') + '" data-fl-tab="attendance" role="tab" aria-selected="' + (onA ? 'true' : 'false') + '">출석 7일' + dot + '</button>' +
       '</div>' +
-      '<button type="button" class="v152-fl-x" id="flClose" aria-label="미션 카드 닫기">✕</button>' +
+      /* v162(#68762·#68772): 닫기 ✕ 폰트 기호 금지 — 이 모듈의 규칙(인라인 SVG 0 · 치비 PNG만)에 맞춰 치비 close_x PNG */
+      '<button type="button" class="v152-fl-x" id="flClose" aria-label="미션 카드 닫기">' + iconImg('close_x') + '</button>' +
     '</div>';
 }
 

@@ -26,9 +26,28 @@ const ICON = {
   heart: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.9c0 5.4-7.5 10-7.5 10z"/></svg>',
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5L12 4l8 7.5"/><path d="M6 10v9.5h12V10"/><path d="M10 19.5v-5h4v5"/></svg>',
   spark: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2z"/></svg>',
-  crown: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 18l-1-9 5 4 4-7 4 7 5-4-1 9z"/><rect x="4" y="19" width="16" height="2.4" rx="1"/></svg>'
+  crown: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 18l-1-9 5 4 4-7 4 7 5-4-1 9z"/><rect x="4" y="19" width="16" height="2.4" rx="1"/></svg>',
+  /* v162(#68762·#68772): 닫기 × — 폰트 문자 금지 · 균일 2.4px 인라인 SVG (카페 도크 cd-close/pc-close 가 그대로 사용) */
+  close: '<svg class="v162-gl v162-gl-close" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'
 };
 UI.ICON = ICON;
+/* v162(#68762·#68772) 영구 규칙 — 기능성 폰트 기호(< > ‹ › « » ⌄ ⌃ ▴ ▾ ▲ ▼ × ✕ ✖ ← →) 금지.
+   버튼·탭·아코디언·닫기·정렬·네비의 기호는 전부 이 균일 2.4px 스트로크 인라인 SVG 로 통일한다.
+   (게임 데이터 문자열 — 수학식 · Lv.3 + Lv.2 · 데미지 숫자 · 대사/채팅 · 주석/테스트 단언 — 은 건드리지 않는다) */
+const GLYPH = {
+  close:      ICON.close,
+  chevDown:   '<svg class="v162-gl v162-gl-down" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 9L12 15.5 18.5 9"/></svg>',
+  chevUp:     '<svg class="v162-gl v162-gl-up" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 15L12 8.5 18.5 15"/></svg>',
+  chevLeft:   '<svg class="v162-gl v162-gl-left" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>',
+  chevRight:  '<svg class="v162-gl v162-gl-right" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg>',
+  arrowLeft:  '<svg class="v162-gl v162-gl-aleft" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+  arrowRight: '<svg class="v162-gl v162-gl-aright" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  arrowUp:    '<svg class="v162-gl v162-gl-aup" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+  arrowDown:  '<svg class="v162-gl v162-gl-adown" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
+  play:       '<svg class="v162-gl v162-gl-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5l10 6.5-10 6.5z"/></svg>'
+};
+UI.GLYPH = GLYPH;
+UI.glyph = function(name){ return GLYPH[name] || ''; }; // 기능성 기호 → 인라인 SVG
 UI.PLACEHOLDER_PORTRAIT = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#2a3446"/><g fill="#8b97ab" transform="translate(18 16) scale(1.15)"><ellipse cx="6" cy="16" rx="4.5" ry="5.5"/><ellipse cx="22" cy="16" rx="4.5" ry="5.5"/><ellipse cx="11" cy="8" rx="4.2" ry="5.2"/><ellipse cx="17" cy="8" rx="4.2" ry="5.2"/><path d="M14 16c5 0 9.5 4 9.5 8 0 3-2.4 4.6-5 4.6-1.8 0-2.8-.8-4.5-.8s-2.7.8-4.5.8c-2.6 0-5-1.6-5-4.6 0-4 4.5-8 9.5-8z"/></g></svg>');
 
 /* ---------------------------------------------------------------
@@ -277,7 +296,8 @@ UI.renderCodex = function(){
   const ms = $('#codexMilestones'); if (ms) {
     ms.innerHTML = D.MILESTONES.map(m => {
       const on = cnt >= m.at; const next = !on && D.MILESTONES.find(x => cnt < x.at) === m;
-      return '<div class="ms-item ' + (on ? 'on' : next ? 'next' : '') + '"><span class="ms-at">도감 ' + m.at + '/' + D.PET_TOTAL + '</span><span class="ms-arrow">→</span><b>' + esc(m.text) + '</b><i class="ms-mark">' + (on ? ICON.check : ICON.lock) + '</i></div>';
+      /* v162(#68762·#68772): 단계 목록 화살표 → 폰트 → → 인라인 SVG */
+      return '<div class="ms-item ' + (on ? 'on' : next ? 'next' : '') + '"><span class="ms-at">도감 ' + m.at + '/' + D.PET_TOTAL + '</span><span class="ms-arrow">' + GLYPH.arrowRight + '</span><b>' + esc(m.text) + '</b><i class="ms-mark">' + (on ? ICON.check : ICON.lock) + '</i></div>';
     }).join('');
   }
   // 4×6 그리드

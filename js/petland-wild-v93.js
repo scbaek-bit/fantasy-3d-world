@@ -441,7 +441,7 @@ function raidBannerHide(){ const R = WILD.raid; const el = R && R.bannerEl; if (
 function raidBannerDismiss(){ const R = WILD.raid; if (!R) return; R.bannerDismissed = true; R.bannerT = 0; raidBannerClear(); raidBannerHide(); }
 function raidBannerSet(cls, html){
   const R = WILD.raid; if (!R || !R.bannerEl || R.bannerDismissed) return;
-  R.bannerCls = 'field-raid-banner ' + (cls || ''); R.bannerHtml = (html || '') + '<button type="button" class="frb-x" aria-label="레이드 알림 닫기">×</button>';
+  R.bannerCls = 'field-raid-banner ' + (cls || ''); R.bannerHtml = (html || '') + '<button type="button" class="frb-x" aria-label="레이드 알림 닫기"><svg class="v162-gl v162-gl-close" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>';
   try { if (UI && UI.alert) UI.alert.show('raid', 60, raidBannerApply, raidBannerHide, 0); else raidBannerApply(); } catch (e) { raidBannerApply(); }
 }
 function raidBannerClear(){ try { if (UI && UI.alert) UI.alert.clear('raid'); else raidBannerHide(); } catch (e) {} }

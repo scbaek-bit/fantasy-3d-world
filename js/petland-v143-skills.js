@@ -679,7 +679,7 @@ window.CPL = window.CPL || {};
     const el = document.getElementById('v143SkillSheet'); if (!el || !el.classList.contains('open')) return;
     const cls = clsOf(); const cd = (D.HERO_CLASSES && D.HERO_CLASSES[cls]) || { ko: '모험가' };
     const arr = heroSkills(cls); const kinds = poolKinds(cls); const ud = ultDef(cls);
-    let html = '<div class="v143-ss-card"><div class="v143-ss-head"><b>' + esc(cd.ko || '모험가') + ' 스킬 편성</b><button type="button" class="v143-ss-close" data-v143-close aria-label="닫기">✕</button></div>' +
+    let html = '<div class="v143-ss-card"><div class="v143-ss-head"><b>' + esc(cd.ko || '모험가') + ' 스킬 편성</b><button type="button" class="v143-ss-close" data-v143-close aria-label="닫기"><svg class="v162-gl v162-gl-close" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>' +
       '<p class="v143-ss-sub">슬롯 ①②③ 에 액티브 스킬을 배치하세요. 스킬마다 MP 소모·쿨타임이 다릅니다. 같은 스킬을 고르면 자리가 바뀝니다.</p>';
     for (let i = 0; i < 3; i++) {
       const cur = slotDef(cls, i);

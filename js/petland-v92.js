@@ -1226,7 +1226,7 @@ UI.openNoTicketPrompt = function(kind){
       '<div class="notk-ico">' + (UI.icon ? UI.icon('ticket') : '') + '</div>' +
       '<b class="notk-title">' + what + ' 변경권이 없어요!</b>' +
       '<p class="notk-text">상점에서 구매할까요?</p>' +
-      '<div class="notk-btns"><button type="button" class="v9-btn" data-notk-close="1">닫기</button><button type="button" class="v9-btn solid alt" data-notk-shop="1">상점으로 가기 →</button></div>' +
+      '<div class="notk-btns"><button type="button" class="v9-btn" data-notk-close="1">닫기</button><button type="button" class="v9-btn solid alt" data-notk-shop="1">상점으로 가기<svg class="v162-gl v162-gl-aright" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>' +
       '</div>';
     m.classList.add('open'); m.setAttribute('aria-hidden', 'false');
   } catch (e) {}
