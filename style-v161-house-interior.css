@@ -259,6 +259,25 @@ html body.is-landscape #v161HouseInterior .v161hi-top { padding-top: calc(env(sa
 html body.is-landscape #v161HouseInterior .v161hi-hint { top: calc(env(safe-area-inset-top, 0px) + 56px) !important; }
 html body.is-landscape #v161HouseInterior .v161hi-ctrl { bottom: calc(env(safe-area-inset-bottom, 0px) + 8px) !important; }
 
+/* v161 통합 머지 후속: 세로(390×844 등)에서 상단 배지 이름·부제가 말줄임("달이…")으로 잘리지 않도록 2줄 그리드 —
+   아이콘은 왼쪽 세로 span · 이름 위 · 부제 아래. (측정: 390px 에서 name/sub scrollWidth == clientWidth · clipped 0) */
+@media (orientation: portrait) {
+  html body #v161HouseInterior .v161hi-badge {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    grid-template-rows: auto auto !important;
+    column-gap: 6px !important;
+    row-gap: 0 !important;
+    align-content: center !important;
+    align-items: center !important;
+    max-width: calc(100vw - 186px) !important;
+    padding: 0 12px !important;
+  }
+  html body #v161HouseInterior .v161hi-badge-ico { grid-row: 1 / span 2 !important; grid-column: 1 !important; align-self: center !important; }
+  html body #v161HouseInterior .v161hi-badge b { grid-row: 1 !important; grid-column: 2 !important; }
+  html body #v161HouseInterior .v161hi-badge em { grid-row: 2 !important; grid-column: 2 !important; }
+}
+
 @media (max-width: 389px) {
   html body #v161HouseInterior .v161hi-badge em { display: none !important; }
   html body #v161HouseInterior .v161hi-badge { max-width: calc(100vw - 178px) !important; }
