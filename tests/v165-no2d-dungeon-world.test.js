@@ -50,7 +50,7 @@ section('[0] 문법·불변 — node --check · SAVE 불변 · petland-arcade.js
   ok('world · dungeon 에 SAVE_KEY/SAVE_VERSION 대입 0', !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(WORLD) && !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(DUN));
   ok('petland-arcade.js = v165 병렬2 머지 결과 해시 그대로 (병렬1 수정 0 · 병렬2 러시 3D 소탕분 포함)',
     sha('js/petland-arcade.js') === '27a3f7f927abc9ca8225e6e39ac6ac96fdebbaf132a4f064d292466fe9dd29f2');
-  ok('index.html 무접촉 — ?v=166 유지', read('index.html').includes('js/petland-v101.js?v=166') && read('index.html').includes('js/petland-v152-lowpoly-vfx.js?v=166'));
+  ok('index.html 무접촉 — ?v=167 유지', read('index.html').includes('js/petland-v101.js?v=167') && read('index.html').includes('js/petland-v152-lowpoly-vfx.js?v=167'));
 }
 
 /* ================================================================ [1] 정적 — dungeon */

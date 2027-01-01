@@ -49,8 +49,8 @@ console.log('\n[0] 문법·보존');
   ok('SAVE_VERSION 불변 — 37 / 24', /D\.SAVE_VERSION = 37;/.test(core) && /D\.SAVE_VERSION = 24;/.test(data));
   const cat = read('js/petland-v153-kaykit-catalog.js'), kw = read('js/petland-v153-kaykit-worlds.js'), wh = read('js/petland-v153-world-hub.js');
   ok('세 모듈 localStorage 직접 접근 0', !/localStorage/.test(cat) && !/localStorage/.test(kw) && !/localStorage/.test(wh));
-  ok('index.html 로드 순서 — catalog → world-hub → kaykit-worlds → wardrobe (전부 ?v=166)',
-    ['js/petland-v153-kaykit-catalog.js?v=166', 'js/petland-v153-world-hub.js?v=166', 'js/petland-v153-kaykit-worlds.js?v=166', 'js/petland-v153-wardrobe.js?v=166']
+  ok('index.html 로드 순서 — catalog → world-hub → kaykit-worlds → wardrobe (전부 ?v=167)',
+    ['js/petland-v153-kaykit-catalog.js?v=167', 'js/petland-v153-world-hub.js?v=167', 'js/petland-v153-kaykit-worlds.js?v=167', 'js/petland-v153-wardrobe.js?v=167']
       .map(s => read('index.html').indexOf(s)).every((i, k, a) => i > 0 && (k === 0 || i > a[k - 1])));
   ok('world-hub 의 옷장 버튼 → Wardrobe.open 연결 존재', /#v153WhWardrobe/.test(wh) && /wd\.open\(\)/.test(wh));
 }

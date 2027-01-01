@@ -1360,12 +1360,12 @@ function injectCss() {
   var doc = getDoc(); if (!doc || !doc.head || !doc.createElement) return false;
   try {
     if (!doc.getElementById('lwStyle') && !(doc.querySelector && doc.querySelector('link[href*="style-v152-lastwar.css"]'))) {
-      var l = doc.createElement('link'); l.id = 'lwStyle'; l.rel = 'stylesheet'; l.href = 'style-v152-lastwar.css?v=166';
+      var l = doc.createElement('link'); l.id = 'lwStyle'; l.rel = 'stylesheet'; l.href = 'style-v152-lastwar.css?v=167';
       doc.head.appendChild(l);
     }
     /* v164(44298): 러시 HUD 토스트 간격 · 행동 규칙 CSS 1장 추가 주입(index.html 링크 수 불변) */
     if (!doc.getElementById('lw164Style') && !(doc.querySelector && doc.querySelector('link[href*="style-v164-rush-44298.css"]'))) {
-      var l2 = doc.createElement('link'); l2.id = 'lw164Style'; l2.rel = 'stylesheet'; l2.href = 'style-v164-rush-44298.css?v=166';
+      var l2 = doc.createElement('link'); l2.id = 'lw164Style'; l2.rel = 'stylesheet'; l2.href = 'style-v164-rush-44298.css?v=167';
       doc.head.appendChild(l2);
     }
     return true;

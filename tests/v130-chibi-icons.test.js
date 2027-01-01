@@ -1,12 +1,12 @@
-/* ?v=166(구 v130 규칙) — 치비 게임 아이콘 12종 상단·하단·결투장 전면 통일 (딥틸 단색 선형 SVG 0)
+/* ?v=167(구 v130 규칙) — 치비 게임 아이콘 12종 상단·하단·결투장 전면 통일 (딥틸 단색 선형 SVG 0)
    실행: node tests/v130-chibi-icons.test.js   (브라우저 0 · Node 단독)
    검증:
      ① 신규 7종 PNG — assets/icons/chibi/128/ 존재 · 128×128 RGBA · 잉크 최대변 108±1px · 정중앙(64±1.5) · 모서리 alpha 0
      ② 기존 6종(오락실·트로피·발바닥·검·부츠·물약)도 같은 잉크 상자(108~121px) → 30px 박스에서 25~28px 잉크
      ③ index.html — 상단 원형 9개 + 우하단 4버튼(#btnAttack·#btnSkill·#btnDodge·#btnJump) 안에 <svg> 0개
-     ④ style-v125-hud.css — 상단 9개 + 점프가 새 치비 PNG(?v=166) 30px 정중앙 · 딥틸 선형 SVG(data:image/svg+xml) 0
+     ④ style-v125-hud.css — 상단 9개 + 점프가 새 치비 PNG(?v=167) 30px 정중앙 · 딥틸 선형 SVG(data:image/svg+xml) 0
         (모달 닫기 ✕ --v125-svg-x 만 예외) · 상단 원 40px · --v125-cream = rgba(255,249,239,.92)
-     ⑤ 치비 아이콘 참조 URL 전부 ?v=166 이고 ?v=129 잔존 0 · SAVE_KEY = cube-pet-land-v37-save 불변
+     ⑤ 치비 아이콘 참조 URL 전부 ?v=167 이고 ?v=129 잔존 0 · SAVE_KEY = cube-pet-land-v37-save 불변
      ⑥ manifest.json — customIcons 20종(+v130 7종) · totalAll 68 */
 'use strict';
 const fs = require('fs');
@@ -117,33 +117,33 @@ ok('v151: data:image/svg+xml 는 닫기 × 벡터 2곳만 · 나머지 치비 PN
 ok(':) --v125-cream = rgba(255, 249, 239, .92)', /--v125-cream:\s*rgba\(255,\s*249,\s*239,\s*\.92\)/.test(css));
 ok('상단 원형 40×40 (v9-roundbtn)', /\.v9-roundbtn\s*\{[^}]*width:\s*40px !important;\s*height:\s*40px !important;/.test(css));
 const iconUses = {
-  '#chatBtn': { file: 'chat_bubble', re: /#hudTL \.v9-roundbtn::before\s*\{[^}]*url\('assets\/icons\/chibi\/128\/chat_bubble\.png\?v=166'\)[^}]*background-size:\s*30px 30px !important;[^}]*background-position:\s*center !important/ },
-  '#codexChip': { file: 'paw', re: /#codexChip\.v9-roundbtn::before\s*\{[^}]*paw\.png\?v=166[^}]*background-size:\s*30px 30px !important/ },
-  '#btnArcade': { file: 'arcade_machine', re: /#btnArcade::before\s*\{[^}]*arcade_machine\.png\?v=166[^}]*background-size:\s*30px 30px !important/ },
-  '#btnArena': { file: 'trophy', re: /#btnArena::before\s*\{[^}]*trophy\.png\?v=166[^}]*background-size:\s*30px 30px !important/ },
-  '#btnCafe': { file: 'cafe_cup', re: /#btnCafe::before\s*\{[^}]*cafe_cup\.png\?v=166[^}]*background-size:\s*30px 30px !important/ },
-  '#btnBag': { file: 'bag_pack', re: /#btnBag::before\s*\{[^}]*bag_pack\.png\?v=166[^}]*background-size:\s*30px 30px !important/ },
-  '#optFullscreenTop': { file: 'fullscreen_arrows', re: /#optFullscreenTop::before\s*\{[^}]*fullscreen_arrows\.png\?v=166[^}]*background-size:\s*30px 30px !important/ },
-  '#optFullscreenTop.on': { file: 'fullscreen_arrows', re: /#optFullscreenTop\.on::before\s*\{[^}]*fullscreen_arrows\.png\?v=166[^}]*background-size:\s*30px 30px !important/ },
-  '#btnMenu': { file: 'settings_gear', re: /#btnMenu::before\s*\{[^}]*settings_gear\.png\?v=166[^}]*background-size:\s*30px 30px !important/ },
-  '#btnHudMenu': { file: 'menu_grid', re: /#btnHudMenu::before\s*\{[^}]*menu_grid\.png\?v=166[^}]*background-size:\s*30px 30px !important/ },
-  '#btnJump': { file: 'jump_up', re: /#btnJump::before\s*\{[^}]*width:\s*42px !important;[^}]*height:\s*42px !important;[^}]*jump_up\.png\?v=166[^}]*background-size:\s*42px 42px !important/ }
+  '#chatBtn': { file: 'chat_bubble', re: /#hudTL \.v9-roundbtn::before\s*\{[^}]*url\('assets\/icons\/chibi\/128\/chat_bubble\.png\?v=167'\)[^}]*background-size:\s*30px 30px !important;[^}]*background-position:\s*center !important/ },
+  '#codexChip': { file: 'paw', re: /#codexChip\.v9-roundbtn::before\s*\{[^}]*paw\.png\?v=167[^}]*background-size:\s*30px 30px !important/ },
+  '#btnArcade': { file: 'arcade_machine', re: /#btnArcade::before\s*\{[^}]*arcade_machine\.png\?v=167[^}]*background-size:\s*30px 30px !important/ },
+  '#btnArena': { file: 'trophy', re: /#btnArena::before\s*\{[^}]*trophy\.png\?v=167[^}]*background-size:\s*30px 30px !important/ },
+  '#btnCafe': { file: 'cafe_cup', re: /#btnCafe::before\s*\{[^}]*cafe_cup\.png\?v=167[^}]*background-size:\s*30px 30px !important/ },
+  '#btnBag': { file: 'bag_pack', re: /#btnBag::before\s*\{[^}]*bag_pack\.png\?v=167[^}]*background-size:\s*30px 30px !important/ },
+  '#optFullscreenTop': { file: 'fullscreen_arrows', re: /#optFullscreenTop::before\s*\{[^}]*fullscreen_arrows\.png\?v=167[^}]*background-size:\s*30px 30px !important/ },
+  '#optFullscreenTop.on': { file: 'fullscreen_arrows', re: /#optFullscreenTop\.on::before\s*\{[^}]*fullscreen_arrows\.png\?v=167[^}]*background-size:\s*30px 30px !important/ },
+  '#btnMenu': { file: 'settings_gear', re: /#btnMenu::before\s*\{[^}]*settings_gear\.png\?v=167[^}]*background-size:\s*30px 30px !important/ },
+  '#btnHudMenu': { file: 'menu_grid', re: /#btnHudMenu::before\s*\{[^}]*menu_grid\.png\?v=167[^}]*background-size:\s*30px 30px !important/ },
+  '#btnJump': { file: 'jump_up', re: /#btnJump::before\s*\{[^}]*width:\s*42px !important;[^}]*height:\s*42px !important;[^}]*jump_up\.png\?v=167[^}]*background-size:\s*42px 42px !important/ }
 };
 for (const [sel, o] of Object.entries(iconUses)) {
-  ok(sel + ' → ' + o.file + '.png?v=166 · 30px 정중앙', o.re.test(css));
+  ok(sel + ' → ' + o.file + '.png?v=167 · 30px 정중앙', o.re.test(css));
   ok(sel + ' 치비 PNG 실존', fs.existsSync(path.join(ICON_DIR, o.file + '.png')));
 }
 const lines = css.split('\n').filter(l => /#hudTR #btn|#hudTL .v9-roundbtn|#codexChip|#chatBtn|#btnJump|#actionCluster #btn/.test(l));
 ok('HUD 버튼 아이콘 줄에 svg 변수 참조 0', lines.every(l => !/--v125-svg-/.test(l)), lines.filter(l => /--v125-svg-/.test(l)).slice(0, 3));
 ok('상단 원형 9개 치비 30px 규칙 수 = 10(전체화면 .on 포함)', (css.match(/background-size:\s*30px 30px !important/g) || []).length >= 10, (css.match(/background-size:\s*30px 30px !important/g) || []).length);
 ok('우하단 4버튼 배경 = 플랫 웜크림 · border 0 (v125-cream + border: 0)', /\.v9-act\.main,[\s\S]{0,1400}?\.v9-act\.sub\.jump\.ready\s*\{[^}]*background:\s*var\(--v125-cream\) !important;[^}]*border:\s*0 !important;/.test(css));
-ok('#btnJump(점프) 과거 윙드헬멧(svg) 규칙은 v125가 덮어씀 — 점프 규칙에 url(?v=166)', /#btnJump::before\s*\{[^}]*jump_up\.png\?v=166/.test(css));
-ok('#btnSkill 은 장착 스킬 치비 PNG 변수(--v125-skill-icon) 유지', /#btnSkill\[data-art\]::before\s*\{[^}]*var\(--v125-skill-icon, url\('assets\/icons\/chibi\/128\/fire_staff\.png\?v=166'\)\)/.test(css));
+ok('#btnJump(점프) 과거 윙드헬멧(svg) 규칙은 v125가 덮어씀 — 점프 규칙에 url(?v=167)', /#btnJump::before\s*\{[^}]*jump_up\.png\?v=167/.test(css));
+ok('#btnSkill 은 장착 스킬 치비 PNG 변수(--v125-skill-icon) 유지', /#btnSkill\[data-art\]::before\s*\{[^}]*var\(--v125-skill-icon, url\('assets\/icons\/chibi\/128\/fire_staff\.png\?v=167'\)\)/.test(css));
 const v125 = fs.readFileSync(path.join(ROOT, 'js/petland-v125-hud.js'), 'utf8');
-ok('petland-v125-hud.js V = ?v=166', /var V = '\?v=166'/.test(v125));
+ok('petland-v125-hud.js V = ?v=167', /var V = '\?v=167'/.test(v125));
 
-console.log('\n=== ⑤ 캐시버스터 ?v=166 · ?v=129 잔존 0 · SAVE_KEY ===');
-ok('index.html 에 ?v=166 존재', (html.match(/\?v=166/g) || []).length > 50, (html.match(/\?v=166/g) || []).length);
+console.log('\n=== ⑤ 캐시버스터 ?v=167 · ?v=129 잔존 0 · SAVE_KEY ===');
+ok('index.html 에 ?v=167 존재', (html.match(/\?v=167/g) || []).length > 50, (html.match(/\?v=167/g) || []).length);
 ok('index.html 에 ?v=129 0', html.indexOf('?v=129') < 0);
 ok('style-v125-hud.css 에 ?v=129 0', css.indexOf('?v=129') < 0);
 const core = fs.readFileSync(path.join(ROOT, 'js/petland-v96-core.js'), 'utf8');
