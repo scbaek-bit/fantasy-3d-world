@@ -1004,7 +1004,8 @@ async function runConfig(browser, cfg, states, url, shotsDir) {
       await sleep(page, 4200);
       await waitFor(page, () => !document.querySelector('#cplFtueTip.on'), 2500);
       await J(page, () => { try { const R = CPL.W && CPL.W.arcade && CPL.W.arcade.rush; if (R && R.cfg) R.traveled = R.cfg.length * 0.94; } catch (e) {} });
-      const rushBossOn = await waitFor(page, () => { const b = document.getElementById('rushBoss'); return !!(b && b.classList.contains('on')); }, 18000);
+      /* v164: 보스 HP 바 단일화 — 보스전 표시는 LAST WAR 워로드 바(#lwBossBar.on) 1개 · 구 #rushBoss.on 은 중복으로 꺼짐 */
+      const rushBossOn = await waitFor(page, () => { const b = document.getElementById('lwBossBar') || document.getElementById('rushBoss'); return !!(b && b.classList.contains('on')); }, 18000);
       if (!rushBossOn) setupIssues.push('펫 러시 보스 등장 실패');
       await sleep(page, 900);
       await snap('rush-boss');
