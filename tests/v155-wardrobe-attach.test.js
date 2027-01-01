@@ -97,7 +97,9 @@ console.log('\n[0] 문법·파일·보존');
       'tests/v152-village-expand.test.js', 'tests/v161-village-interior.test.js',
       'js/petland-v143-skills.js', 'js/petland-v161-char-anims.js', 'js/petland-v161-skill-icons.js',
       'tests/v144-title-hud.test.js', 'tests/v152-dungeon-entrance.test.js', 'tests/v152-landscape.test.js', 'tests/v153-perf-fixes.test.js', 'tests/v152-village-safezone-bgm.test.js',
-      'tests/v161-char-anims-icons.test.js']);
+      'tests/v161-char-anims-icons.test.js',
+      /* v163 병렬 3: 마을 생활감 독립 모듈(등불·산책·꽃잎/반딧불) 소유 파일 */
+      'js/petland-v163-village-life.js', 'tests/v163-village-life.test.js']);
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;

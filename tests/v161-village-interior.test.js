@@ -60,10 +60,10 @@ section('=== [A] 문법 · 파일 · index.html 주입 · CSS 자동 주입 · S
   const iTitle = HTML.indexOf('js/petland-v145-title-emblem.js?v=161');
   ok('index.html — js/petland-v161-house-interior.js?v=161 정확히 1줄 · title-emblem 뒤 · safezone-bgm 앞', iHi > 0 && iTitle > 0 && iHi > iTitle && iHi < iSz && (HTML.match(/petland-v161-house-interior\.js/g) || []).length === 1);
   ok('index.html — CSS <link> 미추가(JS 자동 주입) · safezone-bgm → cafe-3d 인접 유지', HTML.indexOf('style-v161-house-interior') < 0 && HTML.indexOf('</script>', iSz) < HTML.indexOf('js/petland-cafe-3d.js'));
-  const TAIL = ['js/petland-v152-dungeon-entrance.js', 'js/petland-v152-sfx-juice.js', 'js/petland-v152-village-expand.js', 'js/petland-v152-myhome-visit.js', 'js/petland-v152-lastwar.js', 'js/petland-v152-fun-loop.js', 'js/petland-v152-landscape.js', 'js/petland-v161-char-anims.js', 'js/petland-v161-skill-icons.js'];
+  const TAIL = ['js/petland-v152-dungeon-entrance.js', 'js/petland-v152-sfx-juice.js', 'js/petland-v152-village-expand.js', 'js/petland-v152-myhome-visit.js', 'js/petland-v152-lastwar.js', 'js/petland-v152-fun-loop.js', 'js/petland-v152-landscape.js', 'js/petland-v161-char-anims.js', 'js/petland-v161-skill-icons.js', 'js/petland-v163-village-life.js'];
   const icafe = HTML.indexOf('js/petland-cafe-3d.js');
   const after = [...HTML.slice(icafe + 1).matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1].split('?')[0]);
-  ok('cafe-3d 이후 스크립트 꼬리 9줄 불변 (v152 통합 7줄 + v161 병렬4 char-anims → skill-icons)', JSON.stringify(after) === JSON.stringify(TAIL), after);
+  ok('cafe-3d 이후 스크립트 꼬리 10줄 불변 (v152 통합 7줄 + v161 병렬4 char-anims → skill-icons + v163 병렬3 마을 생활감)', JSON.stringify(after) === JSON.stringify(TAIL), after);
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37) · 새 모듈이 저장 키를 쓰지 않는다', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE) && !/SAVE_KEY\s*=|SAVE_VERSION\s*=|localStorage|sessionStorage/.test(HI_MOD));
 
   /* 금지 토큰 — 평면/스프라이트/무작위/캡처 API 0 */

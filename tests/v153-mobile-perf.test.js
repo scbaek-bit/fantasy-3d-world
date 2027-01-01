@@ -48,7 +48,8 @@ console.log('\n[1] 구문 · 무접촉 파일 · SAVE_KEY 불변');
   ok('node --check 구문 통과 (exit 0)', r.status === 0, r.stderr && r.stderr.slice(0, 200));
   const base = {
     /* v161 통합(v160 라이브 b981295c + v161 4갈래 병합 + 캐시버스터 160→161) 기준 — index·world·arcade·lowspec 는 캐시버스터 승격으로 변경 */
-    'index.html': '43d827642242c413e10a989003cea73f48601b99641c4124d512d0f449e0dd42',
+    /* v163: index.html 에 v163-village-life.js?v=163 script 1줄 주입(마을 생활감 독립 모듈) 외 변경 0 */
+    'index.html': 'ad4bf3164c95e2dec18259b6a0dd72af9600a509b1e69358b793a1bffc5a3ee0',
     'js/petland-world.js': 'd5c5951d96bf3fc4d2c74ab6289a0f7c19a0aaff71a7c32a699cf23c7cb0ec82',
     'js/petland-arcade.js': '26444f7a0d09660ba27731b4d7b50e8369eb83e469d4fc93c474977fa8d89d0a',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
