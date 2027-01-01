@@ -5,9 +5,12 @@
       · 세로: right 104 · top safe+216 (FunLoop 칩 right 12 · 84×28 오른쪽 옆, 간격 8px) · 84×32
       · 가로(max-height 560px): left calc(50% - 56px) · top 4 · 112×28 (상단 중앙)
       · js 실측 placeUI() 가 겹침을 찾으면 슬롯을 바꾸거나 .v153-wh-noslot 으로 숨긴다
-   ② 「게임 속 세상」 월드 선택 모달 #v153WorldModal.v9-modal
+   ② 「게임 속 세상」 월드 선택 모달 #v153WorldModal.v9-modal  [v162 디자인 리뉴얼]
       · 100% 불투명 웜크림(#FFF9EF) / 딥틸(#0F766E) · 상단 sticky 헤더 + ✕ 인라인 SVG
       · 2열(세로) · 3열(가로 max-height 560px) · 카드 100% 불투명 #FCFAF7
+      · 카드 = 16:10 그라디언트 썸네일 헤더(--v153-g1→--v153-g2) + 미니 SVG 실루엣 엠블럼 + 짧은 이름 + 상태 배지
+        딱 1개(썸네일 안쪽 하단 칩) + 짧은 소개 한 줄 · 카드 이모지 0 · 좌측 색띠(::before) 0 · 중복 배지 0
+      · 카드 안쪽 정렬: 왼쪽 정렬 · 균형 잡힌 하단 여백(10px) · 이름/소개 한 줄 말줄이기 · 가로 3열은 64px 높이 배너
    ③ 테마 배경 색감 #v153WorldTint — 가장자리 틴트 alpha ≤ .14 · pointer-events none · mode-field 전용
    평면 링/라인원 0 (border-radius:50% · 999px · <circle> 없음) · 호버/팝 애니메이션은 transform·opacity 만
    ──────────────────────────────────────────────────────────────────────────────────────────── */
@@ -355,13 +358,15 @@ html body #v153WorldModal .v153-wh-grid {
 html body #v153WorldModal .v153-wh-card {
   position: relative !important;
   display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 0 !important;
   width: 100% !important;
   min-width: 0 !important;
-  min-height: 92px !important;
+  min-height: 0 !important;
   margin: 0 !important;
-  padding: 9px 9px 9px 12px !important;
+  padding: 0 !important;
   box-sizing: border-box !important;
   border: 2px solid #ECE7DF !important;
   border-radius: 16px !important;
@@ -383,19 +388,67 @@ html body #v153WorldModal .v153-wh-card {
   isolation: isolate;
   transition: transform .12s ease !important;
 }
-/* 월드 강조색 띠 — 평면 왼쪽 스트립(테두리 색상 아님 · 색상 변수 --v153-c) */
-html body #v153WorldModal .v153-wh-card::before {
-  content: '' !important;
-  position: absolute !important;
-  left: 0 !important;
-  top: 0 !important;
-  bottom: 0 !important;
-  width: 6px !important;
+/* v162: 좌측 색띠(::before) 삭제 · 썸네일 헤더 16:10 컬러 그라디언트 + 미니 SVG 실루엣 엠블럼 */
+html body #v153WorldModal .v153-wh-card::before { content: none !important; display: none !important; }
+html body #v153WorldModal .v153-wh-thumb {
+  position: relative !important;
   display: block !important;
-  background: var(--v153-c, #0F766E) !important;
-  border: 0 !important;
-  border-radius: 0 !important;
+  width: 100% !important;
+  aspect-ratio: 16 / 10 !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  background-color: var(--v153-g2, #0F766E) !important;
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, .26) 0%, rgba(255, 255, 255, 0) 46%), linear-gradient(135deg, var(--v153-g1, #3BB3A5) 0%, var(--v153-g2, #0F766E) 100%) !important;
+  background-repeat: no-repeat !important;
+  overflow: hidden !important;
   pointer-events: none !important;
+}
+html body #v153WorldModal .v153-wh-emblem {
+  position: absolute !important;
+  left: 50% !important;
+  top: 46% !important;
+  display: block !important;
+  width: 50% !important;
+  height: auto !important;
+  aspect-ratio: 64 / 40 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: translate(-50%, -50%) !important;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .16)) !important;
+  pointer-events: none !important;
+}
+/* 상태 배지 — 카드당 딱 1개 · 썸네일 안쪽 좌하단 칩(넘침 0) */
+html body #v153WorldModal .v153-wh-tag {
+  position: absolute !important;
+  left: 6px !important;
+  bottom: 6px !important;
+  display: inline-block !important;
+  max-width: calc(100% - 12px) !important;
+  margin: 0 !important;
+  padding: 3px 7px !important;
+  box-sizing: border-box !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  font-family: 'Jalnan', 'yg-jalnan', 'Jua', sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  text-shadow: none !important;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .14) !important;
+  pointer-events: none !important;
+}
+html body #v153WorldModal .v153-wh-tag.preview {
+  background: #FFF3D6 !important;
+  color: #7A4A00 !important;
+}
+html body #v153WorldModal .v153-wh-tag.ready {
+  background: #FFF9EF !important;
+  color: #0B5F59 !important;
 }
 html body #v153WorldModal .v153-wh-card:active {
   transform: translateY(1px) !important;
@@ -410,109 +463,57 @@ html body #v153WorldModal .v153-wh-card.current {
   background: #E6F5F3 !important;
   box-shadow: 0 3px 0 #0F766E !important;
 }
-html body #v153WorldModal .v153-wh-ico {
-  flex: 0 0 40px !important;
-  display: grid !important;
-  place-items: center !important;
-  width: 40px !important;
-  height: 40px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  box-sizing: border-box !important;
-  border: 0 !important;
-  border-radius: 12px !important;
-  background: #F3EFE8 !important;
-  background-image: none !important;
-  font-size: 24px !important;
-  line-height: 1 !important;
-  text-shadow: none !important;
-  pointer-events: none !important;
-}
 html body #v153WorldModal .v153-wh-info {
   flex: 1 1 auto !important;
   min-width: 0 !important;
+  width: 100% !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: flex-start !important;
-  gap: 3px !important;
+  gap: 4px !important;
+  margin: 0 !important;
+  padding: 9px 10px 11px !important;
+  box-sizing: border-box !important;
   background: transparent !important;
   pointer-events: none !important;
 }
-html body #v153WorldModal .v153-wh-nameline {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  gap: 4px !important;
-  max-width: 100% !important;
-  background: transparent !important;
-}
 html body #v153WorldModal .v153-wh-name {
-  display: inline-block !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
   color: #1F2933 !important;
   font-family: 'Jalnan', 'yg-jalnan', 'Jua', sans-serif !important;
-  font-size: 14px !important;
+  font-size: 15px !important;
   font-weight: 900 !important;
-  line-height: 1.2 !important;
+  line-height: 1.25 !important;
   letter-spacing: -.02em !important;
+  text-align: left !important;
   white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
   text-shadow: none !important;
-}
-html body #v153WorldModal .v153-wh-tag {
-  display: inline-block !important;
-  padding: 2px 6px !important;
-  border: 0 !important;
-  border-radius: 8px !important;
-  font-family: 'Jalnan', 'yg-jalnan', 'Jua', sans-serif !important;
-  font-size: 12px !important;
-  font-weight: 900 !important;
-  line-height: 1.2 !important;
-  white-space: nowrap !important;
-  text-shadow: none !important;
-}
-html body #v153WorldModal .v153-wh-tag.preview {
-  background: #FFEFC2 !important;
-  color: #7A4A00 !important;
-}
-html body #v153WorldModal .v153-wh-tag.ready {
-  background: #E6F5F3 !important;
-  color: #0B5F59 !important;
 }
 html body #v153WorldModal .v153-wh-desc {
-  display: block !important;
+  width: 100% !important;
   max-width: 100% !important;
+  margin: 0 !important;
   color: #5E6A6E !important;
   font-family: 'Jalnan', 'yg-jalnan', 'Jua', sans-serif !important;
   font-size: 12px !important;
   font-weight: 800 !important;
-  line-height: 1.3 !important;
+  line-height: 1.32 !important;
   letter-spacing: -.01em !important;
-  text-shadow: none !important;
-  word-break: keep-all !important;
-  overflow-wrap: anywhere !important;
-}
-html body #v153WorldModal .v153-wh-kk {
-  display: inline-block !important;
-  max-width: 100% !important;
-  margin-top: 1px !important;
-  padding: 3px 6px !important;
-  border: 0 !important;
-  border-radius: 8px !important;
-  background: #E6F5F3 !important;
-  background-image: none !important;
-  color: #0B5F59 !important;
-  font-family: 'Jalnan', 'yg-jalnan', 'Jua', sans-serif !important;
-  font-size: 12px !important;
-  font-weight: 900 !important;
-  line-height: 1.25 !important;
-  letter-spacing: -.01em !important;
+  text-align: left !important;
   text-shadow: none !important;
   white-space: normal !important;
   word-break: keep-all !important;
   overflow-wrap: anywhere !important;
-}
-html body #v153WorldModal .v153-wh-kk.note {
-  background: #F3EFE8 !important;
-  color: #0B5F59 !important;
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 2 !important;
+  overflow: hidden !important;
 }
 html body #v153WorldModal .v153-wh-foot {
   flex: 0 0 auto !important;
@@ -556,21 +557,28 @@ html body #v153WorldModal .v153-wh-foot {
     padding: 8px 10px 6px !important;
   }
   html body #v153WorldModal .v153-wh-card {
-    min-height: 78px !important;
-    padding: 7px 7px 7px 11px !important;
-    gap: 6px !important;
+    min-height: 0 !important;
     border-radius: 14px !important;
   }
-  html body #v153WorldModal .v153-wh-ico { flex-basis: 34px !important; width: 34px !important; height: 34px !important; font-size: 20px !important; border-radius: 10px !important; }
+  html body #v153WorldModal .v153-wh-thumb {
+    aspect-ratio: auto !important;
+    height: 64px !important;
+  }
+  html body #v153WorldModal .v153-wh-emblem { width: 42% !important; top: 48% !important; }
+  html body #v153WorldModal .v153-wh-tag { left: 5px !important; bottom: 5px !important; padding: 2px 6px !important; }
+  html body #v153WorldModal .v153-wh-info { padding: 6px 8px 8px !important; gap: 2px !important; }
   html body #v153WorldModal .v153-wh-name { font-size: 13px !important; }
+  html body #v153WorldModal .v153-wh-desc { -webkit-line-clamp: 1 !important; }
   html body #v153WorldModal .v153-wh-foot { padding: 4px 10px 8px !important; }
 }
 
 /* 좁은 세로 화면 — 카드 여백만 살짝 압축(2열 유지) */
 @media (max-width: 340px) {
-  html body #v153WorldModal .v153-wh-grid { gap: 8px !important; padding: 10px 10px 6px !important; }
-  html body #v153WorldModal .v153-wh-card { padding: 8px 6px 8px 10px !important; gap: 6px !important; min-height: 96px !important; }
-  html body #v153WorldModal .v153-wh-ico { flex-basis: 34px !important; width: 34px !important; height: 34px !important; font-size: 20px !important; }
+  html body #v153WorldModal .v153-wh-grid { gap: 8px !important; padding: 10px 10px 8px !important; }
+  html body #v153WorldModal .v153-wh-card { border-radius: 14px !important; }
+  html body #v153WorldModal .v153-wh-info { padding: 8px 8px 10px !important; gap: 3px !important; }
+  html body #v153WorldModal .v153-wh-name { font-size: 14px !important; }
+  html body #v153WorldModal .v153-wh-tag { left: 5px !important; bottom: 5px !important; }
 }
 
 /* 모션 최소화 */

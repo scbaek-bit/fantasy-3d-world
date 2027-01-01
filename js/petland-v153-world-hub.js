@@ -3,20 +3,22 @@
    사용자 비전 #67426: "로블록스 처럼 나중에는 그런 게임 방식으로 확장할거야 게임속 세상"
 
    ■ 1) 테마 월드 6종 레지스트리 — window.WorldHub.WORLDS
-        plaza    햇살 광장   🌞  기본 홈 (필드 · 광장)
-        forest   에메랄드 숲  🌲  KayKit forest 105모델  (미리보기 · 테마 색감)
-        medieval 중세 왕국   🏰  KayKit medieval 159모델 (미리보기 · 테마 색감)
-        city     모던 시티   🏙️  KayKit city 41모델      (미리보기 · 테마 색감)
-        arcade   오락실 파크  🕹️  5대 장르 정석 미니게임 허브 → UI.arcade.openHub()
-        aqua     오션 먹방   🐠  심해 아쿠아 → 오션 먹방! 미니게임
-        각 월드: id · name · emoji · accentColor · desc · kaykitTheme · status('ready'|'preview') · badge · enter()
+        plaza    햇살 광장   기본 홈 (필드 · 광장)
+        forest   에메랄드 숲  숲 테마 월드  (v162 근경 랜드마크 + 외곽 자연 소품 + 테마 색감)
+        medieval 중세 왕국   중세 테마 월드 (v162 근경 랜드마크 + 외곽 성·마을 소품 + 테마 색감)
+        city     모던 시티   도시 테마 월드 (v162 근경 랜드마크 + 외곽 빌딩·도로 소품 + 테마 색감)
+        arcade   오락실 파크  미니게임 허브 → UI.arcade.openHub()
+        aqua     오션 먹방   심해 아쿠아 → 오션 먹방! 미니게임
+        각 월드: id · name · emoji(버튼·토스트용) · accentColor · desc · kaykitTheme · status('ready'|'preview') · badge · enter()
 
-   ■ 2) 「게임 속 세상」 월드 선택 모달 — open() / close() / toggle()
+   ■ 2) 「게임 속 세상」 월드 선택 모달 — open() / close() / toggle()  [v162 디자인 리뉴얼]
         · #v153WorldModal.v9-modal (기존 .v9-modal.open → worldBlocked() 가 뒤쪽 3D rAF 를 자동 스킵)
         · 100% 불투명 웜크림(#FFF9EF) / 딥틸(#0F766E) 카드 · 상단 고정(sticky) 헤더 + ✕ 인라인 SVG 닫기
         · 월드 카드 2열(세로) · 가로모드(max-height 560px) 3열 · 카드마다 현재 테마 'current' 표시
-        · KayKitCatalog 연동 준비 상태: "3D 에셋 105종 준비됨" (카탈로그 있으면 실제 counts.total,
-          없거나 예외면 정적 상수 105/159/41 로 안전 폴백 · loadCatalog() 는 조용히 prime)
+        · 카드 = 16:10 컬러 그라디언트 썸네일 헤더(미니 SVG 실루엣 엠블럼) + 짧은 이름 + 상태 배지 딱 1개 + 짧은 소개 한 줄
+          — 카드 이모지 0 · 좌측 색띠 0 · 중복 배지 0 · 개발자 문구(에셋 수/CC0) 0
+        · KayKitCatalog 연동 준비 상태(counts.total, 없으면 정적 105/159/41)는 kaykitInfo() 숫자만 유지(화면 미노출)
+          · loadCatalog() 는 조용히 prime
         · 선택 시 안전 이동
             plaza/forest/medieval/city → (다른 모드면 exit* 로 복귀) + 광장 스폰(0, 5.6) + 테마 뱃지/배경 색감
             arcade → 오락실 허브(UI.arcade.openHub) · aqua → 오션 먹방!(UI.arcade.startFromHub('aqua', stage))
@@ -85,51 +87,103 @@ var LAYOUT = {
   landFun:  { left: 8,  top: 76, w: 84, h: 28 }
 };
 
-/* ================================================================ 1) 월드 레지스트리 (6종) */
+/* ================================================================ 1) 월드 레지스트리 (6종)
+   v162: 카드 = 16:10 그라디언트 썸네일(실루엣 엠블럼) + 짧은 이름 + 상태 배지 딱 1개 + 짧은 소개.
+   `badge` 는 월드마다 정확히 1개 · `gradient` 는 썸네일 배경 2색(위→아래 밝음→진함) · `emblem` 은 실루엣 SVG 키. */
 var WORLDS = [
   {
     id: 'plaza', name: '햇살 광장', emoji: '🌞', accentColor: '#E0A020',
-    desc: '햇살 가득한 기본 홈 광장',
+    desc: '햇살 가득한 기본 홈',
+    gradient: ['#FFD35C', '#E58A16'], emblem: 'sun',
     kaykitTheme: null, kaykitCount: 0,
     status: 'ready', badge: '기본 홈', kind: 'field',
     enter: function (opts) { return enterWorld('plaza', opts); }
   },
   {
     id: 'forest', name: '에메랄드 숲', emoji: '🌲', accentColor: '#2F8F5B',
-    desc: '초록 숲 · KayKit 자연 팩',
+    desc: '초록 숲 테마 마을',
+    gradient: ['#63C78A', '#1F7A4D'], emblem: 'forest',
     kaykitTheme: 'forest', kaykitCount: 105,
-    status: 'preview', badge: '미리보기', kind: 'field',
+    status: 'preview', badge: '숲 테마', kind: 'field',
     enter: function (opts) { return enterWorld('forest', opts); }
   },
   {
     id: 'medieval', name: '중세 왕국', emoji: '🏰', accentColor: '#6B4FA8',
-    desc: '육각 타일 중세 마을 · 성과 시장',
+    desc: '성과 시장이 있는 마을',
+    gradient: ['#A88BE0', '#5B3E9E'], emblem: 'castle',
     kaykitTheme: 'medieval', kaykitCount: 159,
-    status: 'preview', badge: '미리보기', kind: 'field',
+    status: 'preview', badge: '중세 테마', kind: 'field',
     enter: function (opts) { return enterWorld('medieval', opts); }
   },
   {
     id: 'city', name: '모던 시티', emoji: '🏙️', accentColor: '#3B7DD8',
-    desc: '현대 건물과 도로 블록 도심',
+    desc: '빌딩과 도로가 있는 도시',
+    gradient: ['#7DB7FF', '#2D6BC4'], emblem: 'city',
     kaykitTheme: 'city', kaykitCount: 41,
-    status: 'preview', badge: '미리보기', kind: 'field',
+    status: 'preview', badge: '도시 테마', kind: 'field',
     enter: function (opts) { return enterWorld('city', opts); }
   },
   {
     id: 'arcade', name: '오락실 파크', emoji: '🕹️', accentColor: '#E8703D',
-    desc: '5대 장르 미니게임 오락실 허브',
+    desc: '미니게임 5종 오락실',
+    gradient: ['#FF9A6B', '#D9541F'], emblem: 'arcade',
     kaykitTheme: null, kaykitCount: 0,
     status: 'ready', badge: '미니게임 허브', kind: 'arcade',
     enter: function (opts) { return enterWorld('arcade', opts); }
   },
   {
     id: 'aqua', name: '오션 먹방', emoji: '🐠', accentColor: '#12A6D8',
-    desc: '심해 아쿠아에서 먹고 크기',
+    desc: '심해에서 먹고 커져요',
+    gradient: ['#5BD5F2', '#0B7EB5'], emblem: 'fish',
     kaykitTheme: null, kaykitCount: 0,
     status: 'ready', badge: '심해 아쿠아', kind: 'aqua',
     enter: function (opts) { return enterWorld('aqua', opts); }
   }
 ];
+
+/* v162: 카드 썸네일 실루엣 엠블럼 — 64×40 viewBox · <circle> 0 (path/polygon/rect 만) · 흰 실루엣 */
+var EMBLEMS = {
+  sun: '<path d="M4 37 L19 25 L28 32 L40 21 L60 37 Z" fill="#FFFFFF" fill-opacity=".38"/>' +
+    '<polygon points="32,3 35.4,12.2 45,10.5 38.4,18.2 43.6,27 32,22.6 20.4,27 25.6,18.2 19,10.5 28.6,12.2" fill="#FFFFFF" fill-opacity=".94"/>' +
+    '<polygon points="32,9 34,14.6 32,19.4 30,14.6" fill="#FFFFFF" fill-opacity=".55"/>',
+  forest: '<polygon points="19,4 29.5,20 8.5,20" fill="#FFFFFF" fill-opacity=".94"/>' +
+    '<polygon points="19,12 32.5,31 5.5,31" fill="#FFFFFF" fill-opacity=".94"/>' +
+    '<rect x="16" y="31" width="6" height="7" fill="#FFFFFF" fill-opacity=".72"/>' +
+    '<polygon points="45,15 52.5,26 37.5,26" fill="#FFFFFF" fill-opacity=".7"/>' +
+    '<polygon points="45,22 54.5,34 35.5,34" fill="#FFFFFF" fill-opacity=".7"/>' +
+    '<rect x="43" y="34" width="4" height="4" fill="#FFFFFF" fill-opacity=".55"/>' +
+    '<rect x="4" y="37.5" width="56" height="2" rx="1" fill="#FFFFFF" fill-opacity=".45"/>',
+  castle: '<path d="M7 37 V16 H12 V20 H16 V16 H21 V20 H24 V9 H29 V4 L33 7.5 V9 H35 V20 H38 V16 H43 V20 H48 V16 H52 V20 H57 V37 Z" fill="#FFFFFF" fill-opacity=".94"/>' +
+    '<path d="M27 37 V27 Q27 22.5 32 22.5 Q37 22.5 37 27 V37 Z" fill="#FFFFFF" fill-opacity=".42"/>' +
+    '<rect x="12" y="25" width="4" height="6" rx="1.5" fill="#FFFFFF" fill-opacity=".42"/>' +
+    '<rect x="48" y="25" width="4" height="6" rx="1.5" fill="#FFFFFF" fill-opacity=".42"/>',
+  city: '<rect x="6" y="15" width="13" height="23" rx="1.5" fill="#FFFFFF" fill-opacity=".8"/>' +
+    '<rect x="21" y="7" width="15" height="31" rx="1.5" fill="#FFFFFF" fill-opacity=".94"/>' +
+    '<rect x="38" y="19" width="11" height="19" rx="1.5" fill="#FFFFFF" fill-opacity=".8"/>' +
+    '<rect x="51" y="12" width="8" height="26" rx="1.5" fill="#FFFFFF" fill-opacity=".72"/>' +
+    '<rect x="24.5" y="11" width="3.2" height="3.6" fill="#2D6BC4" fill-opacity=".55"/><rect x="30" y="11" width="3.2" height="3.6" fill="#2D6BC4" fill-opacity=".55"/>' +
+    '<rect x="24.5" y="18" width="3.2" height="3.6" fill="#2D6BC4" fill-opacity=".55"/><rect x="30" y="18" width="3.2" height="3.6" fill="#2D6BC4" fill-opacity=".55"/>' +
+    '<rect x="24.5" y="25" width="3.2" height="3.6" fill="#2D6BC4" fill-opacity=".55"/><rect x="30" y="25" width="3.2" height="3.6" fill="#2D6BC4" fill-opacity=".55"/>' +
+    '<rect x="9.5" y="19" width="3" height="3.2" fill="#2D6BC4" fill-opacity=".45"/><rect x="13" y="19" width="3" height="3.2" fill="#2D6BC4" fill-opacity=".45"/>' +
+    '<rect x="9.5" y="25" width="3" height="3.2" fill="#2D6BC4" fill-opacity=".45"/><rect x="13" y="25" width="3" height="3.2" fill="#2D6BC4" fill-opacity=".45"/>',
+  arcade: '<rect x="11" y="13" width="42" height="22" rx="11" fill="#FFFFFF" fill-opacity=".94"/>' +
+    '<rect x="16.5" y="21.2" width="11" height="3.6" rx="1.4" fill="#D9541F" fill-opacity=".75"/>' +
+    '<rect x="20.3" y="17.4" width="3.6" height="11" rx="1.4" fill="#D9541F" fill-opacity=".75"/>' +
+    '<polygon points="39.5,19 42,22.2 39.5,25.4 37,22.2" fill="#D9541F" fill-opacity=".75"/>' +
+    '<polygon points="45,22.5 47.5,25.7 45,28.9 42.5,25.7" fill="#D9541F" fill-opacity=".75"/>' +
+    '<rect x="29" y="18.5" width="4" height="3" rx="1.2" fill="#D9541F" fill-opacity=".6"/>' +
+    '<rect x="31" y="31" width="4" height="6" rx="1.4" fill="#FFFFFF" fill-opacity=".72"/>',
+  fish: '<polygon points="6,20 21,9 34,12 40,20 34,28 21,31" fill="#FFFFFF" fill-opacity=".94"/>' +
+    '<polygon points="39,20 56,9 51,20 56,31" fill="#FFFFFF" fill-opacity=".8"/>' +
+    '<polygon points="23,12 30,5 33,13" fill="#FFFFFF" fill-opacity=".6"/>' +
+    '<polygon points="16,20 19,17.4 22,20 19,22.6" fill="#0B7EB5" fill-opacity=".75"/>' +
+    '<polygon points="47,6 48.4,8.4 47,10.8 45.6,8.4" fill="#FFFFFF" fill-opacity=".6"/>' +
+    '<polygon points="54,3 55,4.6 54,6.2 53,4.6" fill="#FFFFFF" fill-opacity=".45"/>'
+};
+function emblemSvg(w) {
+  var inner = (w && own(EMBLEMS, w.emblem)) ? EMBLEMS[w.emblem] : EMBLEMS.sun;
+  return '<svg class="v153-wh-emblem" viewBox="0 0 64 40" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">' + inner + '</svg>';
+}
 var WORLD_BY_ID = {};
 for (var wi = 0; wi < WORLDS.length; wi++) WORLD_BY_ID[WORLDS[wi].id] = WORLDS[wi];
 var FIELD_IDS = { plaza: 1, forest: 1, medieval: 1, city: 1 };
@@ -220,9 +274,10 @@ function kaykitInfo(world) {
       else if (typeof KC.isReady === 'function' && !KC.isReady()) source = 'catalog-pending';
     } catch (e) { stats.kaykitErrors++; }
   }
+  /* v162: 개발자 문구(에셋 수/CC0)는 화면에 내보내지 않는다 — count·source 는 진단용 숫자만 유지, text 는 빈 문자열 */
   return {
     ready: count > 0, count: count, theme: world.kaykitTheme, source: source,
-    text: '3D 에셋 ' + count + '종 준비됨', note: ''
+    text: '', note: ''
   };
 }
 function kaykitCount(theme) {
@@ -374,7 +429,7 @@ function modalHTML() {
         '<button type="button" id="v153WhClose" class="v153-wh-close" aria-label="닫기">' + SVG_X + '</button>' +
       '</header>' +
       '<div class="v153-wh-grid" id="v153WhGrid" role="list" aria-label="월드 목록"></div>' +
-      '<p class="v153-wh-foot" id="v153WhFoot">월드를 고르면 바로 이동해요 · 3D 에셋 KayKit (CC0)</p>' +
+      '<p class="v153-wh-foot" id="v153WhFoot">월드를 고르면 바로 이동해요</p>' +
     '</div>';
 }
 
@@ -438,19 +493,18 @@ function renderCards() {
   var html = '';
   for (var i = 0; i < WORLDS.length; i++) {
     var w = WORLDS[i];
-    var kk = kaykitInfo(w);
     var isCur = w.id === cur;
-    var meta = kk.text ? '<span class="v153-wh-kk">' + esc(kk.text) + '</span>'
-                       : '<span class="v153-wh-kk note">' + esc(kk.note) + '</span>';
+    var g = (w.gradient && w.gradient.length >= 2) ? w.gradient : [w.accentColor, w.accentColor];
     html += '<button type="button" class="v153-wh-card' + (isCur ? ' current' : '') + '" role="listitem"' +
-      ' data-world="' + w.id + '" style="--v153-c:' + w.accentColor + '"' +
-      (isCur ? ' aria-current="true"' : '') + ' aria-label="' + esc(w.name + ' — ' + w.desc) + '">' +
-      '<span class="v153-wh-ico" aria-hidden="true">' + w.emoji + '</span>' +
+      ' data-world="' + w.id + '" data-kind="' + w.kind + '"' +
+      ' style="--v153-c:' + w.accentColor + ';--v153-g1:' + g[0] + ';--v153-g2:' + g[1] + '"' +
+      (isCur ? ' aria-current="true"' : '') + ' aria-label="' + esc(w.name + ' — ' + w.desc + ' · ' + w.badge) + '">' +
+      '<span class="v153-wh-thumb">' + emblemSvg(w) +
+        '<span class="v153-wh-tag ' + (w.status === 'preview' ? 'preview' : 'ready') + '">' + esc(w.badge) + '</span>' +
+      '</span>' +
       '<span class="v153-wh-info">' +
-        '<span class="v153-wh-nameline"><b class="v153-wh-name">' + esc(w.name) + '</b>' +
-          '<span class="v153-wh-tag ' + (w.status === 'preview' ? 'preview' : 'ready') + '">' + esc(w.badge) + '</span></span>' +
+        '<b class="v153-wh-name">' + esc(w.name) + '</b>' +
         '<span class="v153-wh-desc">' + esc(w.desc) + '</span>' +
-        meta +
       '</span>' +
     '</button>';
   }
@@ -722,7 +776,7 @@ function enterWorld(id, opts) {
   notifyFunLoop(w);
   if (!opts.silent && w.kind === 'field' && D.UI && typeof D.UI.toast === 'function') {
     try {
-      D.UI.toast(w.emoji + ' ' + w.name + (w.status === 'preview' ? ' — 미리보기 테마 적용!' : ' — 광장으로 이동!'), 'good');
+      D.UI.toast(w.emoji + ' ' + w.name + (w.status === 'preview' ? ' — 테마 적용!' : ' — 광장으로 이동!'), 'good');
     } catch (e) {}
   }
   refreshButton();

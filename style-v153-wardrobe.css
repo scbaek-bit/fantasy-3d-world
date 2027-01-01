@@ -3,6 +3,8 @@
    #v153WardrobeModal.v9-modal (기존 .v9-modal.open → worldBlocked() 자동 호환)
      · 100% 불투명 웜크림(#FFF9EF) / 딥틸(#0F766E) 카드 · 상단 sticky 헤더 + ✕ SVG
      · 탭 3개(무기·방패·액세서리) + 현재 장착 요약 바 + 「장착 해제」 버튼
+     · v162: 직업 전용/보유 필터 — 「사용 가능 (직업 N)」 구역 맨 위 → 「잠금」 구역(자물쇠 SVG + 짧은 안내)
+     · 아이콘 박스 1:1(aspect-ratio 1 / 1) · 모든 아이콘 SVG preserveAspectRatio xMidYMid meet (찌그러짐 0)
      · 장착 그리드 3열(세로) · 4열(가로 orientation:landscape + max-height:560px)
      · 현재 장착 카드 골드 림(.equipped) · 가로 max-height 560px 안전 스크롤
    평면 링/라인원 0 (border-radius:50% · 999px · <circle> 없음) · 최소 글자 12px · 대비 WCAG AA
@@ -284,6 +286,66 @@ html body #v153WardrobeModal .v153-wd-grid {
 html body #v153WardrobeModal .v153-wd-grid::-webkit-scrollbar { width: 5px !important; }
 html body #v153WardrobeModal .v153-wd-grid::-webkit-scrollbar-thumb { background: #B9A98C !important; border-radius: 10px !important; }
 
+/* v162: 구역 헤더 — 사용 가능(딥틸) → 잠금(골드) · 그리드 전체 폭 1행 */
+html body #v153WardrobeModal .v153-wd-sec {
+  grid-column: 1 / -1 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-height: 22px !important;
+  margin: 2px 0 0 !important;
+  padding: 1px 2px 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  text-align: left !important;
+}
+html body #v153WardrobeModal .v153-wd-secbar {
+  flex: 0 0 4px !important;
+  display: block !important;
+  width: 4px !important;
+  height: 14px !important;
+  border-radius: 2px !important;
+  background: #0F766E !important;
+}
+html body #v153WardrobeModal .v153-wd-sec.locked .v153-wd-secbar { background: #C9862E !important; }
+html body #v153WardrobeModal .v153-wd-sectitle {
+  display: inline-block !important;
+  color: #0B5F59 !important;
+  font-family: 'Jalnan', 'yg-jalnan', 'Jua', sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -.01em !important;
+  white-space: nowrap !important;
+}
+html body #v153WardrobeModal .v153-wd-sec.locked .v153-wd-sectitle { color: #7A4A00 !important; }
+html body #v153WardrobeModal .v153-wd-secmeta {
+  display: inline-block !important;
+  margin-left: auto !important;
+  padding: 1px 6px !important;
+  border-radius: 8px !important;
+  background: #E6F5F3 !important;
+  color: #0B5F59 !important;
+  font-family: 'Jalnan', 'yg-jalnan', 'Jua', sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+}
+html body #v153WardrobeModal .v153-wd-sec.locked .v153-wd-secmeta { background: #FFF3D6 !important; color: #7A4A00 !important; }
+html body #v153WardrobeModal .v153-wd-empty {
+  grid-column: 1 / -1 !important;
+  margin: 2px 0 4px !important;
+  padding: 8px 6px !important;
+  color: #5A5145 !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1.3 !important;
+  text-align: center !important;
+  background: #F7F2E7 !important;
+  border-radius: 10px !important;
+}
+
 html body #v153WardrobeModal .v153-wd-card {
   position: relative !important;
   display: flex !important;
@@ -321,13 +383,58 @@ html body #v153WardrobeModal .v153-wd-ico {
   justify-content: center !important;
   width: 40px !important;
   height: 40px !important;
+  aspect-ratio: 1 / 1 !important;
   border-radius: 12px !important;
   background: #F3EDE0 !important;
   font-size: 22px !important;
   line-height: 1 !important;
   text-shadow: none !important;
+  overflow: hidden !important;
 }
-html body #v153WardrobeModal .v153-wd-ico svg { display: block !important; width: 32px !important; height: 32px !important; }
+html body #v153WardrobeModal .v153-wd-ico svg { display: block !important; width: 32px !important; height: 32px !important; aspect-ratio: 1 / 1 !important; flex: 0 0 auto !important; }
+/* v162: 잠긴 카드 — 흐린 톤 + 우상단 자물쇠 칩 + 짧은 안내 */
+html body #v153WardrobeModal .v153-wd-card.locked {
+  background: #F2EDE2 !important;
+  border-color: #D8CDB9 !important;
+  box-shadow: 0 2px 0 #D8CDB9 !important;
+  cursor: default !important;
+}
+html body #v153WardrobeModal .v153-wd-card.locked:active { transform: none !important; box-shadow: 0 2px 0 #D8CDB9 !important; }
+html body #v153WardrobeModal .v153-wd-card.locked .v153-wd-ico { background: #E9E2D2 !important; }
+html body #v153WardrobeModal .v153-wd-card.locked .v153-wd-ico svg { opacity: .42 !important; filter: grayscale(1) !important; }
+html body #v153WardrobeModal .v153-wd-card.locked .v153-wd-name { color: #5A5145 !important; }
+html body #v153WardrobeModal .v153-wd-lock {
+  position: absolute !important;
+  top: 4px !important;
+  right: 4px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 7px !important;
+  background: #FFF3D6 !important;
+  box-shadow: 0 1px 0 #E0C98A !important;
+  pointer-events: none !important;
+}
+html body #v153WardrobeModal .v153-wd-lock svg { display: block !important; width: 12px !important; height: 12px !important; aspect-ratio: 1 / 1 !important; }
+html body #v153WardrobeModal .v153-wd-lockmsg {
+  display: block !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #7A4A00 !important;
+  font-family: 'Jalnan', 'yg-jalnan', 'Jua', sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  line-height: 1.15 !important;
+  letter-spacing: -.02em !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  text-shadow: none !important;
+}
 html body #v153WardrobeModal .v153-wd-name {
   display: block !important;
   width: 100% !important;
@@ -411,6 +518,7 @@ html body #v153WardrobeModal .v153-wd-feedback {
 }
 html body #v153WardrobeModal .v153-wd-feedback.show { opacity: 1 !important; }
 html body #v153WardrobeModal .v153-wd-feedback[data-kind="unequip"] { color: #7A4A00 !important; }
+html body #v153WardrobeModal .v153-wd-feedback[data-kind="lock"] { color: #7A4A00 !important; }
 
 /* ================================================================ ⑦ 가로 모드 (orientation: landscape + max-height: 560px)
    — 시트 max-height calc(100dvh - 16px) · 그리드 4열 · 안전 스크롤 */
@@ -445,7 +553,13 @@ html body #v153WardrobeModal .v153-wd-feedback[data-kind="unequip"] { color: #7A
     overflow-y: auto !important;
     min-height: 0 !important;
   }
+  html body #v153WardrobeModal .v153-wd-sec { min-height: 18px !important; margin: 0 !important; padding: 0 2px !important; }
+  html body #v153WardrobeModal .v153-wd-secbar { height: 11px !important; }
+  html body #v153WardrobeModal .v153-wd-sectitle { font-size: 12px !important; }
   html body #v153WardrobeModal .v153-wd-card { min-height: 58px !important; padding: 4px 4px 3px !important; border-radius: 12px !important; gap: 2px !important; }
+  html body #v153WardrobeModal .v153-wd-lock { top: 2px !important; right: 2px !important; width: 16px !important; height: 16px !important; border-radius: 6px !important; }
+  html body #v153WardrobeModal .v153-wd-lock svg { width: 10px !important; height: 10px !important; }
+  html body #v153WardrobeModal .v153-wd-lockmsg { line-height: 1.1 !important; }
   html body #v153WardrobeModal .v153-wd-ico { width: 28px !important; height: 28px !important; font-size: 18px !important; border-radius: 9px !important; }
   html body #v153WardrobeModal .v153-wd-ico svg { width: 24px !important; height: 24px !important; }
   html body #v153WardrobeModal .v153-wd-check { position: absolute !important; top: 3px !important; right: 3px !important; margin: 0 !important; padding: 1px 5px !important; }

@@ -168,14 +168,14 @@ async function catalogSandbox(opts) {
     ok('hookFieldBuild 설치', s.K.hookFieldBuild() === true && s.W.buildFieldScene.__v153kwHooked === true);
     s.W.buildFieldScene();
     await settle();
-    ok('저장 테마 forest — currentThemeId 가 plaza 여도 첫 buildFieldScene 에서 3D 복원(24개 · 새 씬 부착)',
-      s.K.currentTheme() === 'forest' && s.K.placedList().length === 24 && s.K.getGroup().parent === s.D.W.field.scene && s.D.W.field.scene.children.length === 1,
+    ok('저장 테마 forest — currentThemeId 가 plaza 여도 첫 buildFieldScene 에서 3D 복원(29개 = 근경 5 + 외곽 24 · 새 씬 부착)',
+      s.K.currentTheme() === 'forest' && s.K.placedList().length === 29 && s.K.getGroup().parent === s.D.W.field.scene && s.D.W.field.scene.children.length === 1,
       { theme: s.K.currentTheme(), placed: s.K.placedList().length });
     ok('loadTheme("forest") 1회 호출', s.calls.loadTheme.join(',') === 'forest', s.calls.loadTheme);
     /* 같은 테마에서 씬 재구성 → 새 씬에 다시 적용 */
     s.W.buildFieldScene();
     await settle();
-    ok('씬 재구성 후 — 이전 그룹 정리 · 새 씬에 정확히 1그룹 24개 · 솔리드 24', s.K.currentTheme() === 'forest' && s.D.W.field.scene.children.length === 1 && s.K.placedList().length === 24 && s.D.W.field.solids.filter(x => x.v153).length === 24);
+    ok('씬 재구성 후 — 이전 그룹 정리 · 새 씬에 정확히 1그룹 29개 · 솔리드 29', s.K.currentTheme() === 'forest' && s.D.W.field.scene.children.length === 1 && s.K.placedList().length === 29 && s.D.W.field.solids.filter(x => x.v153).length === 29);
     const s2 = kwSandbox('plaza');
     s2.K.hookFieldBuild();
     s2.W.buildFieldScene();
@@ -236,8 +236,8 @@ async function catalogSandbox(opts) {
     await settle(24);
     const K = DA.KayKitWorlds;
     const ev = A.events[before];
-    ok('WorldHub ' + w + ' → cpl:world 발화(detail.world=' + w + ') → KayKitWorlds 3D 부착 24개 · 누락 파일 0 · 새 그룹 1개',
-      res.ok && !!ev && ev.world === w && ev.action === 'plaza' && K.currentTheme() === w && K.placedList().length === 24 &&
+    ok('WorldHub ' + w + ' → cpl:world 발화(detail.world=' + w + ') → KayKitWorlds 3D 부착 29개(근경 5+외곽 24) · 누락 파일 0 · 새 그룹 1개',
+      res.ok && !!ev && ev.world === w && ev.action === 'plaza' && K.currentTheme() === w && K.placedList().length === 29 &&
       !!K.getGroup() && K.getGroup().parent === DA.W.field.scene && DA.W.field.scene.children.length === 1 && A.missing.length === 0,
       { ev: ev && ev.world, theme: K.currentTheme(), placed: K.placedList().length, missing: A.missing });
   }
@@ -271,8 +271,8 @@ async function catalogSandbox(opts) {
   DB.W.buildFieldScene();
   await settle(24);
   const KB = DB.KayKitWorlds;
-  ok('새로고침 복원 — D.load 뒤 첫 buildFieldScene 에서 저장 테마 forest 3D 24개 재부착(수정 전 0개)',
-    KB.currentTheme() === 'forest' && KB.placedList().length === 24 && !!KB.getGroup() && KB.getGroup().parent === DB.W.field.scene && DB.W.field.solids.filter(x => x.v153).length > 0,
+  ok('새로고침 복원 — D.load 뒤 첫 buildFieldScene 에서 저장 테마 forest 3D 29개 재부착(수정 전 0개)',
+    KB.currentTheme() === 'forest' && KB.placedList().length === 29 && !!KB.getGroup() && KB.getGroup().parent === DB.W.field.scene && DB.W.field.solids.filter(x => x.v153).length > 0,
     { theme: KB.currentTheme(), placed: KB.placedList().length, reason: KB.inspect().lastReason });
   const resPlaza = DB.WorldHub.enterWorld('plaza'); await settle(12);
   ok('plaza 복귀 — 3D 소품·솔리드 0 · 테마 저장 plaza',

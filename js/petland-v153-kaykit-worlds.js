@@ -18,6 +18,13 @@
      · 씬/라이트(D.W.field.scene.fog · hemi · sun)가 없으면 예외 없이 조용히 스킵. arcade/aqua 무시 유지.
      · 도착 토스트 1줄: "🌲 에메랄드 숲에 도착했어요!" · "🏰 중세 왕국에 도착했어요!" · "🏙️ 모던 시티에 도착했어요!"
 
+   ■ v162 근경 테마 랜드마크 — 반경 10~17m · 플레이어 눈앞 동선을 막지 않는 5곳 (NEAR_PLANS / NEAR_SLOTS)
+     · forest   = 거대 나무 4 + 큰 덤불 1 (전면 좌·우 + 양사이드 + 좌전방)
+     · medieval = 성문 탑 · 석벽 · 성 · 여관 · 깃발
+     · city     = 거대 가로등 · 빌딩 3 · 공원 벤치
+     · 앵커마다 대체 앵커(앵글·반경)를 순서대로 검사 · 정적/동적(솔리드·가림체·부스) 장애물·흙길·광장 중앙(r 8.5)을 피한다.
+     · 결과는 planNearPositions(theme, opts) 로 결정적 계산 · 외곽 24~44m 배치(planPositions)는 그대로 유지.
+
    ■ 외곽 안전 링 — 반경 24~44m (중심 거리). 안전지대(r 20) 안쪽 침범 0.
      충돌 회피(정적 + 동적 장애물):
        · 기존 15개 캠프 앵커(CAMP_DEFS, petland-wild-v93.js 와 1:1) — 여유 6.0m
@@ -236,6 +243,45 @@ var PLANS = {
   ]
 };
 
+/* ================================================================ 0-a) v162 근경 테마 랜드마크 (반경 10~17m · 플레이어 눈앞)
+   - 슬롯 순서 = [front-right(전면 우), front-left(전면 좌), right(우측), left(좌측), front-mid(전면 안쪽 우)]
+   - 각 앵커 [각도°, 반경m] — 첫 앵커부터 검사해 막히면 다음 앵커로 폴백한다.
+   - 실게임 동적 장애물(솔리드·가림체·오락실 부스)까지 피하도록 설계된 좌표:
+       front-right  (310°,15.4) = (9.90,-11.80)  · front-left (245°,16.6) = (-7.02,-15.04)
+       right        (350°,16.4) = (16.15,-2.85)  · left       (168°,16.8) = (-16.43,3.49)
+       front-mid    (292°,15.0) = (5.62,-13.91)
+   - 모두 시작 스폰 (0,5.6)보다 z가 작아(전방) – 플레이어 시선 앞쪽, 광장 내부(r 8.5)와 흙길을 막지 않는다. */
+var NEAR_RING = { min: 10, max: 17 };
+var NEAR_CLEAR = 0.6;                 /* 근경 랜드마크 ↔ 장애물 여유(m) */
+var NEAR_GAP = 0.8;                    /* 근경 랜드마크끼리 최소 간격(m) */
+var NEAR_PATH_CLEAR = 1.0;             /* 흙길 가장자리 → 근경 랜드마크 여유(m) */
+var PLAZA_CLEAR = 8.5;                 /* 광장 중앙 동선(r 8.5) 안쪽은 건드리지 않는다 */
+var NEAR_SLOTS = [
+  { id: 'front-right', anchors: [[310, 15.4], [311, 15.6], [310, 15.8], [309, 15.2]] },
+  { id: 'front-left',  anchors: [[245, 16.6], [245, 16.4], [245, 16.0]] },
+  { id: 'right',       anchors: [[350, 16.4], [349, 16.2], [350, 16.2], [349, 16.0]] },
+  { id: 'left',        anchors: [[168, 16.8], [167, 16.5], [170, 16.6], [168, 16.4]] },
+  { id: 'front-mid',   anchors: [[292, 15.0], [292, 14.8], [293, 14.8], [294, 14.6]] }
+];
+/* [모델 id, 역할, 배율, (선택) 옵션] — SLOTS 순서와 1:1 (5종). 전부 각 테마 PLANS 에 있는 featured 모델 */
+var NEAR_PLANS = {
+  forest: [
+    ['tree_4_a_color1', 'tree', 1.45], ['tree_2_d_color1', 'tree', 0.84],
+    ['tree_1_c_color1', 'tree', 0.77], ['tree_2_a_color1', 'tree', 2.38],
+    ['bush_4_a_color1', 'bush', 4.2]
+  ],
+  medieval: [
+    ['building_tower_a_blue', 'building', 2.5], ['wall_straight', 'wall', 1.95],
+    ['building_castle_blue', 'building', 2.25], ['building_tavern_blue', 'building', 4.5],
+    ['flag_blue', 'prop', 10.0, { turn: 'face' }]
+  ],
+  city: [
+    ['streetlight', 'street', 10.0], ['building_e', 'building', 1.95],
+    ['building_h', 'building', 2.5], ['building_c', 'building', 3.05],
+    ['bench', 'prop', 6.5, { turn: 'face' }]
+  ]
+};
+
 /* 경로 → 선분 목록 (모듈 로드 시 1회) */
 var SEGMENTS = [];
 (function buildSegments() {
@@ -380,6 +426,14 @@ function dynamicObstacles() {
         out.push({ x: +a.x, z: +a.z, r: Math.max(0.4, num(a.r, 1)) + 0.3, kind: 'occ' });
       }
     }
+    /* v162: 광장 오락실 부스(colR)도 근경 랜드마크가 피하도록 동적 장애물에 포함 */
+    if (f.booths && f.booths.length) {
+      for (i = 0; i < f.booths.length; i++) {
+        a = f.booths[i];
+        if (!a || !isFinite(+a.x) || !isFinite(+a.z)) continue;
+        out.push({ x: +a.x, z: +a.z, r: Math.max(0.6, num(a.colR, 0.8)) + 0.4, kind: 'booth' });
+      }
+    }
   } catch (e) { stats.errors++; }
   return out;
 }
@@ -510,6 +564,69 @@ function planPositions(theme, opts) {
       index: k, id: e.id, pack: e.pack, key: e.key, role: e.role,
       x: round2(hit.x), z: round2(hit.z), r: round2(rr), angle: round3(ang),
       footR: footR, scale: sc, height: heightOf(sized), ry: round3(ry), y: e.y, cast: e.cast, gap: e.gap
+    });
+  }
+  return placed;
+}
+
+/* ================================================================ 4-b) v162 근경 랜드마크 — 눈앞 10~17m 배치 (순수 · 결정적) */
+function checkNearSpot(x, z, footR, obstacles, placed, gap) {
+  var d0 = Math.hypot(x, z);
+  if (d0 < NEAR_RING.min - 1e-6 || d0 > NEAR_RING.max + 1e-6) return { ok: false, reason: 'near-ring' };
+  if (d0 - footR < PLAZA_CLEAR - 1e-6) return { ok: false, reason: 'plaza-clear' };
+  var i;
+  if (obstacles) {
+    for (i = 0; i < obstacles.length; i++) {
+      var o = obstacles[i];
+      if (!o) continue;
+      if (Math.hypot(x - o.x, z - o.z) < (+o.r || 0) + footR + NEAR_CLEAR) return { ok: false, reason: 'obstacle' };
+    }
+  }
+  if (SEGMENTS) {
+    for (i = 0; i < SEGMENTS.length; i++) {
+      var s = SEGMENTS[i];
+      if (distToSegment(x, z, s.x1, s.z1, s.x2, s.z2) < s.w * 0.5 + footR + NEAR_PATH_CLEAR) return { ok: false, reason: 'path' };
+    }
+  }
+  if (placed && placed.length) {
+    var g = (gap == null) ? NEAR_GAP : gap;
+    for (i = 0; i < placed.length; i++) {
+      var p = placed[i];
+      if (Math.hypot(x - p.x, z - p.z) < footR + (+p.footR || 0) + g) return { ok: false, reason: 'overlap' };
+    }
+  }
+  return { ok: true, reason: '' };
+}
+function planNearPositions(theme, opts) {
+  opts = opts || {};
+  var plan = NEAR_PLANS[theme];
+  if (!plan) return [];
+  var obstacles = opts.obstacles || buildObstacles();
+  var rng = makeRng(((opts.seed != null ? +opts.seed : SEED[theme]) || 1) + 700);
+  var placed = [];
+  for (var k = 0; k < plan.length && k < NEAR_SLOTS.length; k++) {
+    var slot = NEAR_SLOTS[k];
+    var e = normalizeEntry(theme, plan[k], 1000 + k);
+    var sc = round3(e.scale);                          /* 근경 랜드마크는 지터 없이 계획 배율 그대로(결정적) */
+    var sized = { id: e.id, role: e.role, scale: sc, size: e.size };
+    var footR = footprintOf(sized);
+    var chosen = null;
+    for (var ai = 0; ai < slot.anchors.length; ai++) {
+      var a = slot.anchors[ai];
+      var ang = a[0] * DEG, rr = a[1];
+      var x = Math.cos(ang) * rr, z = Math.sin(ang) * rr;
+      if (checkNearSpot(x, z, footR, obstacles, placed, NEAR_GAP).ok) { chosen = { x: x, z: z, ang: ang, rr: rr }; break; }
+    }
+    if (!chosen) continue;
+    var ry;
+    if (e.turn === 'random') ry = rng() * TAU;
+    else if (e.turn === 'tangent') ry = -chosen.ang;
+    else ry = chosen.ang - Math.PI / 2;                /* +Z 정면이 광장 중심을 향하게 */
+    placed.push({
+      index: 1000 + k, id: e.id, pack: e.pack, key: e.key, role: e.role,
+      x: round2(chosen.x), z: round2(chosen.z), r: round2(chosen.rr), angle: round3(chosen.ang),
+      footR: footR, scale: sc, height: heightOf(sized), ry: round3(ry), y: e.y, cast: e.cast, gap: e.gap,
+      near: true, slot: slot.id
     });
   }
   return placed;
@@ -763,7 +880,10 @@ function finalizeApply(theme, opts, mySeq, td, map, sceneFallback) {
   if (!scene) return fail('no-scene', theme, { removed: td.removed, disposed: td.disposed, skippedShared: td.skipped });
   var cap = capFor(opts.lowSpec);
   var obstacles = (opts && opts.obstacles) ? opts.obstacles : buildObstacles();
-  var planned = planPositions(theme, { cap: cap, obstacles: obstacles, lowSpec: opts.lowSpec, seed: opts.seed });
+  /* v162: 근경 랜드마크(10~17m · 5종) 먼저 + 외곽 테마 소품(24~44m · cap 24/12) */
+  var near = planNearPositions(theme, { obstacles: obstacles, seed: opts.seed });
+  var outer = planPositions(theme, { cap: cap, obstacles: obstacles, lowSpec: opts.lowSpec, seed: opts.seed });
+  var planned = near.concat(outer);
   var group;
   try { group = new THREE.Group(); } catch (e) { return fail('no-three-group', theme); }
   try {
@@ -811,10 +931,13 @@ function finalizeApply(theme, opts, mySeq, td, map, sceneFallback) {
   lastReason = '';
   var roles = {};
   for (i = 0; i < placed.length; i++) roles[placed[i].role] = (roles[placed[i].role] || 0) + 1;
+  var nearPlaced = 0;
+  for (i = 0; i < placed.length; i++) if (placed[i].near) nearPlaced++;
   return resultOf(true, theme, {
     reason: '', placed: placed.length, cap: cap, roles: roles, missing: missing,
+    nearPlaced: nearPlaced, nearCap: near.length, outerPlaced: placed.length - nearPlaced,
     removed: td.removed, disposed: td.disposed, skippedShared: td.skipped,
-    positions: placed.map(function (q) { return { id: q.id, x: q.x, z: q.z, r: q.r, role: q.role }; }),
+    positions: placed.map(function (q) { return { id: q.id, x: q.x, z: q.z, r: q.r, role: q.role, near: !!q.near, nearSlot: q.slot || '' }; }),
     source: (opts && opts.source) || 'api', at: current.at
   });
 }
@@ -1269,6 +1392,8 @@ var API = {
   FIELD_THEMES: FIELD_THEMES.slice(), THEME_PACK: copy(THEME_PACK), THEME_LABEL: copy(THEME_LABEL),
   CAMP_ANCHORS: CAMP_ANCHORS, LANDMARKS: LANDMARKS, WILD_PET_SPOTS: WILD_PET_SPOTS, PATH_DEFS: PATH_DEFS, SEGMENTS: SEGMENTS,
   SIZES: SIZES, PLANS: PLANS,
+  NEAR_RING: NEAR_RING, NEAR_CLEAR: NEAR_CLEAR, NEAR_GAP: NEAR_GAP, NEAR_PATH_CLEAR: NEAR_PATH_CLEAR, PLAZA_CLEAR: PLAZA_CLEAR,
+  NEAR_SLOTS: NEAR_SLOTS, NEAR_PLANS: NEAR_PLANS, checkNearSpot: checkNearSpot, planNearPositions: planNearPositions,
   MOOD_DUR: MOOD_DUR, MOODS: MOODS,
   moodInfo: moodInfo, startMood: startMood, stopMood: stopMood, ensureMoodHook: ensureMoodHook,
   stats: stats,

@@ -286,7 +286,7 @@ function baseExports() {
     ok('초기 조명/안개 = plaza 기준값', sameVals(readLights(F), baseVals));
 
     const rF = await K.applyTheme('forest');
-    ok('forest applyTheme ok · placed 24', rF.ok === true && rF.placed === 24, rF);
+    ok('forest applyTheme ok · placed 29', rF.ok === true && rF.placed === 29, rF);
     ok('forest 진입 — 무드 활성(theme forest) · prog 0 · updateField 1회 래핑', K.moodInfo().active === true && K.moodInfo().theme === 'forest' && K.moodInfo().prog === 0 && W.updateField.__v153kwMoodHooked === true && K.moodInfo().hooked === true, K.moodInfo());
     ok('숲 도착 토스트 1줄 — "' + TOAST.forest + '" (good)', S.calls.toasts.length === 1 && S.calls.toasts[0].text === TOAST.forest && S.calls.toasts[0].cls === 'good', S.calls.toasts);
     ok('스냅샷 = plaza 기준값 100% 일치', closeVals(K.moodInfo().snapshot, baseVals, 1e-12) === null, K.moodInfo().snapshot);
@@ -377,7 +377,7 @@ function baseExports() {
     KE.bindEvents();
     E.sb.dispatchEvent({ type: 'cpl:world', detail: { id: 'forest', world: 'forest', theme: 'forest', kaykitTheme: 'forest', status: 'preview', source: 'worldHub' } });
     await settle(16);
-    ok('cpl:world forest — 3D 24개 · 무드 forest · 토스트 1', KE.currentTheme() === 'forest' && KE.placedList().length === 24 && KE.moodInfo().theme === 'forest' && KE.moodInfo().active === true && E.calls.toasts.length === 1 && E.calls.toasts[0].text === TOAST.forest, { t: KE.currentTheme(), m: KE.moodInfo(), toast: E.calls.toasts });
+    ok('cpl:world forest — 3D 29개 · 무드 forest · 토스트 1', KE.currentTheme() === 'forest' && KE.placedList().length === 29 && KE.moodInfo().theme === 'forest' && KE.moodInfo().active === true && E.calls.toasts.length === 1 && E.calls.toasts[0].text === TOAST.forest, { t: KE.currentTheme(), m: KE.moodInfo(), toast: E.calls.toasts });
     WE.updateField(0.15); WE.updateField(0.15); WE.updateField(0.15);
     ok('forest 프레임 — forest 목표 틴트 적용', closeVals(readLights(FE), fTarget, 1e-9) === null);
 
@@ -416,7 +416,7 @@ function baseExports() {
     const B1 = makeSandbox({ gameTheme: 'forest', addEvent: true });
     B1.K.boot();
     await settle(24);
-    ok('boot — 저장 테마 forest 복원 · 도착 토스트 0(silent) · 무드 활성', B1.K.currentTheme() === 'forest' && B1.K.placedList().length === 24 && B1.K.moodInfo().theme === 'forest' && B1.K.moodInfo().active === true && B1.calls.toasts.length === 0, { t: B1.K.currentTheme(), toasts: B1.calls.toasts, m: B1.K.moodInfo() });
+    ok('boot — 저장 테마 forest 복원 · 도착 토스트 0(silent) · 무드 활성', B1.K.currentTheme() === 'forest' && B1.K.placedList().length === 29 && B1.K.moodInfo().theme === 'forest' && B1.K.moodInfo().active === true && B1.calls.toasts.length === 0, { t: B1.K.currentTheme(), toasts: B1.calls.toasts, m: B1.K.moodInfo() });
     B1.world.W.updateField(0.15); B1.world.W.updateField(0.15); B1.world.W.updateField(0.15);
     ok('boot 후 프레임 — forest 목표 틴트 적용', closeVals(readLights(B1.world.W.field), fTarget, 1e-9) === null);
 
@@ -426,7 +426,7 @@ function baseExports() {
     const built = B2.world.W.buildFieldScene();
     await settle(24);
     const newField = B2.world.W.field;
-    ok('buildFieldScene 훅 — 새 씬에 forest 3D 24개 재부착', built === 'built' && B2.K.currentTheme() === 'forest' && B2.K.placedList().length === 24 && B2.K.getGroup().parent === newField.scene, { t: B2.K.currentTheme(), placed: B2.K.placedList().length });
+    ok('buildFieldScene 훅 — 새 씬에 forest 3D 29개 재부착', built === 'built' && B2.K.currentTheme() === 'forest' && B2.K.placedList().length === 29 && B2.K.getGroup().parent === newField.scene, { t: B2.K.currentTheme(), placed: B2.K.placedList().length });
     ok('재부팅 복원 — 새 라이트 기준 무드 forest 활성 · scene-rebuild 토스트 0', B2.K.moodInfo().theme === 'forest' && B2.K.moodInfo().active === true && B2.K.moodInfo().hasSnapshot === true && B2.calls.toasts.length === 0, { m: B2.K.moodInfo(), toasts: B2.calls.toasts });
     B2.world.W.updateField(0.15); B2.world.W.updateField(0.15); B2.world.W.updateField(0.15);
     ok('재부팅 후 프레임 — 새 라이트에 forest 틴트 전 채널 일치', closeVals(readLights(newField), fTarget, 1e-9) === null, closeVals(readLights(newField), fTarget, 1e-9));
@@ -443,7 +443,7 @@ function baseExports() {
     B2.world.W.buildFieldScene();
     await settle(24);
     const f3 = B2.world.W.field;
-    ok('buildFieldScene 재구성 — 새 씬 city 24개 · scene-rebuild 추가 토스트 0', B2.K.currentTheme() === 'city' && B2.K.placedList().length === 24 && B2.K.getGroup().parent === f3.scene && B2.calls.toasts.length === B2toasts, { t: B2.K.currentTheme(), toasts: B2.calls.toasts });
+    ok('buildFieldScene 재구성 — 새 씬 city 29개 · scene-rebuild 추가 토스트 0', B2.K.currentTheme() === 'city' && B2.K.placedList().length === 29 && B2.K.getGroup().parent === f3.scene && B2.calls.toasts.length === B2toasts, { t: B2.K.currentTheme(), toasts: B2.calls.toasts });
     B2.world.W.updateField(0.15); B2.world.W.updateField(0.15); B2.world.W.updateField(0.15);
     ok('재구성 후 프레임 — 새 라이트 city 틴트 일치 · 새 스냅샷 보존', closeVals(readLights(f3), cTarget, 1e-9) === null && closeVals(B2.K.moodInfo().snapshot, baseVals, 1e-12) === null, { l: closeVals(readLights(f3), cTarget, 1e-9), m: B2.K.moodInfo() });
     B2.K.disposeCurrent();
@@ -457,7 +457,7 @@ function baseExports() {
     const N1 = makeSandbox({ noLights: true });
     const r1 = await N1.K.applyTheme('forest');
     N1.world.W.updateField(0.15);
-    ok('라이트 없음 — 3D 배치 ok 24 · 무드 비활성 스킵 · 예외/오류 0', r1.ok === true && r1.placed === 24 && N1.K.moodInfo().active === false && N1.K.moodInfo().theme === 'plaza' && N1.K.moodInfo().skips >= 1 && N1.K.moodInfo().errors === 0 && N1.K.stats.errors === 0, { r1: r1.ok, m: N1.K.moodInfo() });
+    ok('라이트 없음 — 3D 배치 ok 29 · 무드 비활성 스킵 · 예외/오류 0', r1.ok === true && r1.placed === 29 && N1.K.moodInfo().active === false && N1.K.moodInfo().theme === 'plaza' && N1.K.moodInfo().skips >= 1 && N1.K.moodInfo().errors === 0 && N1.K.stats.errors === 0, { r1: r1.ok, m: N1.K.moodInfo() });
     ok('라이트 없음 — 도착 토스트는 그대로 1회 노출', N1.calls.toasts.length === 1 && N1.calls.toasts[0].text === TOAST.forest, N1.calls.toasts);
     const r1p = await N1.K.applyTheme('plaza');
     ok('라이트 없음 — plaza 복귀도 예외 0', r1p.ok === true && N1.K.moodInfo().active === false);
@@ -465,7 +465,7 @@ function baseExports() {
     /* (b) fog 만 있고 hemi/sun 없음 */
     const N2 = makeSandbox({ fogOnly: true });
     const r2 = await N2.K.applyTheme('medieval');
-    ok('fog 만 있고 hemi/sun 없음 — ok 24 · 무드 조용히 스킵 · 오류 0', r2.ok === true && r2.placed === 24 && N2.K.moodInfo().active === false && N2.K.moodInfo().skips >= 1 && N2.K.moodInfo().errors === 0, N2.K.moodInfo());
+    ok('fog 만 있고 hemi/sun 없음 — ok 29 · 무드 조용히 스킵 · 오류 0', r2.ok === true && r2.placed === 29 && N2.K.moodInfo().active === false && N2.K.moodInfo().skips >= 1 && N2.K.moodInfo().errors === 0, N2.K.moodInfo());
 
     /* (c) updateField 없는 정적 필드 — 즉시 적용 폴백 */
     const N3 = makeSandbox({ noUpdateField: true });
@@ -478,7 +478,7 @@ function baseExports() {
     /* (d) silent · toast:false · D.UI 없음 · toast 예외 */
     const N4 = makeSandbox({});
     const r4 = await N4.K.applyTheme('forest', { silent: true });
-    ok('silent:true — 토스트 0 · 무드/배치는 정상', r4.ok === true && r4.placed === 24 && N4.calls.toasts.length === 0 && N4.K.moodInfo().active === true);
+    ok('silent:true — 토스트 0 · 무드/배치는 정상', r4.ok === true && r4.placed === 29 && N4.calls.toasts.length === 0 && N4.K.moodInfo().active === true);
     N4.K.stopMood();
     const r4b = await N4.K.applyTheme('forest', { toast: false, force: true });
     ok('toast:false — 토스트 0', r4b.ok === true && N4.calls.toasts.length === 0);
@@ -491,17 +491,17 @@ function baseExports() {
 
     const N5 = makeSandbox({ ui: false });
     const r5 = await N5.K.applyTheme('forest');
-    ok('D.UI 없음 — 토스트 생략 · 배치/무드 정상 · 예외 0', r5.ok === true && r5.placed === 24 && N5.K.moodInfo().toasts === 0 && N5.K.moodInfo().errors === 0);
+    ok('D.UI 없음 — 토스트 생략 · 배치/무드 정상 · 예외 0', r5.ok === true && r5.placed === 29 && N5.K.moodInfo().toasts === 0 && N5.K.moodInfo().errors === 0);
 
     const N6 = makeSandbox({ toastThrows: true });
     const r6 = await N6.K.applyTheme('forest');
-    ok('D.UI.toast 예외 — 삼키고 배치/무드 정상 진행', r6.ok === true && r6.placed === 24 && N6.K.moodInfo().active === true && N6.calls.toasts.length === 0);
+    ok('D.UI.toast 예외 — 삼키고 배치/무드 정상 진행', r6.ok === true && r6.placed === 29 && N6.K.moodInfo().active === true && N6.calls.toasts.length === 0);
 
     /* (e) 라이트 객체가 일부 이상값(NaN) — 조용히 스킵 */
     const N7 = makeSandbox({});
     N7.world.W.field.scene.fog.near = NaN;
     const r7 = await N7.K.applyTheme('forest');
-    ok('안개 near=NaN — 무드 조용히 스킵 · 예외 0', r7.ok === true && r7.placed === 24 && N7.K.moodInfo().active === false && N7.K.moodInfo().errors === 0, N7.K.moodInfo());
+    ok('안개 near=NaN — 무드 조용히 스킵 · 예외 0', r7.ok === true && r7.placed === 29 && N7.K.moodInfo().active === false && N7.K.moodInfo().errors === 0, N7.K.moodInfo());
   }
 
   /* ================================================================ [6] 통계 · 불변 */

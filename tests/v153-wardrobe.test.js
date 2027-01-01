@@ -121,8 +121,9 @@ console.log('\n[0] 문법·파일·보존');
   try { st = execFileSync('git', ['-C', ROOT, 'status', '--porcelain'], { stdio: 'pipe' }).toString(); }
   catch (e) { st = 'ERR ' + e.message; }
   const changed = st.split('\n').filter(Boolean).map(l => l.replace(/^\s*\S+\s+/, '').trim()).filter(Boolean);
-  const allowed = new Set([MOD_PATH, CSS_PATH, TEST_PATH]);
-  ok('기존 추적 파일 수정 0 — 변경/신규 파일은 신규 3파일뿐(커밋 후 clean 포함)', changed.every(f => allowed.has(f)), changed);
+  /* v162 병렬 6: Wardrobe 직업 필터 + WorldHub/KayKitWorlds 리뉴얼과 그 회귀 테스트만 변경 허용 */
+  const allowed = new Set([MOD_PATH, CSS_PATH, TEST_PATH, 'js/petland-v153-kaykit-worlds.js', 'js/petland-v153-world-hub.js', 'style-v153-world-hub.css', 'tests/v153-world-hub.test.js', 'tests/v153-kaykit-worlds.test.js', 'tests/v155-wardrobe-attach.test.js', 'tests/v155-world-audit.test.js', 'tests/v158-world-mood.test.js', 'tests/v162-hub-wardrobe.test.js', 'tests/v161-char-anims-icons.test.js']);
+  ok('기존 추적 파일 수정 0 — 변경/신규 파일은 v162 병렬 6 소유 파일뿐(커밋 후 clean 포함)', changed.every(f => allowed.has(f)), changed);
   ok('SAVE_KEY 불변 — cube-pet-land-v24-save', new RegExp("D\\.SAVE_KEY = '" + SAVE_KEY + "';").test(DATA) && !/cube-pet-land-v/.test(MOD));
   ok('SAVE_VERSION 불변 — 24', new RegExp('D\\.SAVE_VERSION = ' + SAVE_VERSION + ';').test(DATA) && !/SAVE_VERSION\s*=/.test(MOD));
   ok('모듈은 localStorage 직접 접근 0 — 저장은 전부 D.save() 경유', !/localStorage/.test(MOD));
@@ -454,19 +455,20 @@ function finishCatalog() {
 
     /* 구독 */
     const seen = [];
+    /* v162: 직업 전용 필터 — knight(전사)가 쓸 수 있는 무기로만 메커니즘 검증 */
     const unsub = API.subscribe((d) => seen.push(d));
-    API.equip('weapon', 'dagger');
+    API.equip('weapon', 'sword_2handed');
     API.unequip('weapon');
-    ok('subscribe — 장착·해제 detail 수신 2건 · action 순서', seen.length === 2 && seen[0].action === 'equip' && seen[0].id === 'dagger' && seen[1].action === 'unequip');
+    ok('subscribe — 장착·해제 detail 수신 2건 · action 순서', seen.length === 2 && seen[0].action === 'equip' && seen[0].id === 'sword_2handed' && seen[1].action === 'unequip');
     unsub();
-    API.equip('weapon', 'wand');
+    API.equip('weapon', 'axe_1handed');
     ok('구독 해제 후 — 호출 0', seen.length === 2);
     ok('onChange 별칭 === subscribe', API.onChange === API.subscribe);
     API.subscribe(null);
     const throwingUnsub = API.subscribe(() => { throw new Error('listener boom'); });
     let subThrew = false;
-    try { API.equip('weapon', 'staff'); } catch (e) { subThrew = true; }
-    ok('던지는 구독자 — 예외 0 · listenerErrors 기록 · 장착은 성공', subThrew === false && API.stats.listenerErrors >= 1 && D.game.wardrobe.weapon === 'staff');
+    try { API.equip('weapon', 'sword_2handed'); } catch (e) { subThrew = true; }
+    ok('던지는 구독자 — 예외 0 · listenerErrors 기록 · 장착은 성공', subThrew === false && API.stats.listenerErrors >= 1 && D.game.wardrobe.weapon === 'sword_2handed');
     throwingUnsub();
 
     /* SfxJuice 없음 / 던짐 */
@@ -511,19 +513,20 @@ function finishCatalog() {
     /* ③ 장착 → 저장 → 새 창에서 재로드 */
     const C = bootWardrobe({ seedSave: oldSave });
     C.D.load();
-    C.API.equip('weapon', 'sword_2handed_color');
+    /* v162: knight(전사) 사용 가능 무기/방패로 저장·재로드 검증 */
+    C.API.equip('weapon', 'sword_2handed');
     C.API.equip('shield', 'shield_square');
     C.API.equip('accessory', 'quiver');
     const savedRaw = C.win.localStorage.getItem(SAVE_KEY);
     const savedJson = JSON.parse(savedRaw);
-    ok('저장 JSON — SAVE_KEY 그대로 · version 24 · wardrobe 3키', savedJson.version === 24 && savedJson.wardrobe.weapon === 'sword_2handed_color' && savedJson.wardrobe.shield === 'shield_square' && savedJson.wardrobe.accessory === 'quiver');
+    ok('저장 JSON — SAVE_KEY 그대로 · version 24 · wardrobe 3키', savedJson.version === 24 && savedJson.wardrobe.weapon === 'sword_2handed' && savedJson.wardrobe.shield === 'shield_square' && savedJson.wardrobe.accessory === 'quiver');
     C.dom.window.close();
 
     const D2 = bootWardrobe({ seedSave: savedRaw });
     const okLoad = D2.D.load();
-    ok('재로드 — D.load true · wardrobe 3슬롯 복원', okLoad === true && D2.D.game.wardrobe.weapon === 'sword_2handed_color' && D2.D.game.wardrobe.shield === 'shield_square' && D2.D.game.wardrobe.accessory === 'quiver');
-    ok('재로드 — body 데이터 속성 동기화', D2.doc.body.getAttribute('data-v153-weapon') === 'sword_2handed_color' && D2.doc.body.getAttribute('data-v153-shield') === 'shield_square' && D2.doc.body.getAttribute('data-v153-accessory') === 'quiver' && D2.doc.body.getAttribute('data-v153-wardrobe') === 'on');
-    ok('재로드 — equippedItem/getEquipped 일치', D2.API.getEquipped().weapon === 'sword_2handed_color' && D2.API.equippedItem('accessory').name === '화살통');
+    ok('재로드 — D.load true · wardrobe 3슬롯 복원', okLoad === true && D2.D.game.wardrobe.weapon === 'sword_2handed' && D2.D.game.wardrobe.shield === 'shield_square' && D2.D.game.wardrobe.accessory === 'quiver');
+    ok('재로드 — body 데이터 속성 동기화', D2.doc.body.getAttribute('data-v153-weapon') === 'sword_2handed' && D2.doc.body.getAttribute('data-v153-shield') === 'shield_square' && D2.doc.body.getAttribute('data-v153-accessory') === 'quiver' && D2.doc.body.getAttribute('data-v153-wardrobe') === 'on');
+    ok('재로드 — equippedItem/getEquipped 일치', D2.API.getEquipped().weapon === 'sword_2handed' && D2.API.equippedItem('accessory').name === '화살통');
     ok('재로드 — 열었을 때 장착 카드 골드 림', D2.API.open({ tab: 'shield' }) === true && D2.doc.querySelector('#v153WdGrid .v153-wd-card[data-id="shield_square"]').classList.contains('equipped'));
     D2.dom.window.close();
 
