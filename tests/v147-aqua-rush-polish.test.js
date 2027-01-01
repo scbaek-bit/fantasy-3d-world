@@ -347,8 +347,8 @@ console.log('\n[C] 큰 천적 경고 — 시야 안에 들어오면 470px 밖이
   ok('좁은 시야(300×500)에서는 같은 600px 위가 시야 밖+470 밖 → false', di6.threat === false, di6);
   ok('소스 계약 — dangerInfo 가 st.zoom.viewW/viewH + st.cam 시야 사각형(|dx| ≤ viewW/2+36 · |dy| ≤ viewH/2+36)으로 판정',
     /var inView = \(vw > 0 && vh > 0\) \? \(Math\.abs\(\(\+r\.x \|\| 0\) - cx\) <= vw \/ 2 \+ 36 && Math\.abs\(\(\+r\.y \|\| 0\) - cy\) <= vh \/ 2 \+ 36\) : false;/.test(SAT) && /if \(!\(d <= R\) && !inView\) continue;/.test(SAT));
-  ok('3D 붉은 오라 — 시야에 보이는 큰 천적이면 거리 제한(nearP<560) 없이 펄스 (기존 0.42+0.18·sin(t·7+i) 그대로)',
-    /rec\.aura\.material\.opacity = bigger \? \(0\.42 \+ 0\.18 \* Math\.sin\(t \* 7 \+ i\)\) : 0;/.test(S108) && !/bigger && nearP < 560/.test(S108));
+  ok('3D 붉은 오라 — 시야에 보이는 큰 천적이면 거리 제한(nearP<560) 없이 펄스 (v166 화이트아웃 제거: 0.14+0.04·sin(t·7+i) 틴트)',
+    /rec\.aura\.material\.opacity = bigger \? \(0\.14 \+ 0\.04 \* Math\.sin\(t \* 7 \+ i\)\) : 0;/.test(S108) && !/bigger && nearP < 560/.test(S108));
   /* 실게임 state 로도 확인 — 큰 라이벌을 시야 안/밖으로 옮겨 dangerInfo */
   const g = startGame(742);
   const d = g.dbg; d.wipeFoods(); d.movePlayer(9000, 5000);

@@ -691,7 +691,8 @@ function aq3dDisposeGeos(){
   try { Object.keys(_AQ3D_GEO).forEach(k => { try { _AQ3D_GEO[k] && _AQ3D_GEO[k].dispose && _AQ3D_GEO[k].dispose(); } catch (e) {} delete _AQ3D_GEO[k]; }); } catch (e) {}
 }
 function aq3dMat(color, opacity){
-  return new THREE.MeshBasicMaterial({ color: color != null ? color : 0xffffff, transparent: true, opacity: opacity == null ? 0.6 : opacity, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
+  /* v166: 3D 다면체 발광 화이트아웃 제거 — NormalBlending 틴트 + 저투명 */
+  return new THREE.MeshBasicMaterial({ color: color != null ? color : 0xffffff, transparent: true, opacity: opacity == null ? 0.6 : opacity, depthWrite: false, blending: THREE.NormalBlending, toneMapped: false, fog: false });
 }
 function aq3dMesh(kind, color, opacity, size, renderOrder){
   const m = new THREE.Mesh(aq3dGeo(kind || 'orb'), aq3dMat(color, opacity));
@@ -1252,7 +1253,7 @@ function buildScene(G){
   /* ---- 7) 기포 파티클 — v165: 빌보드 스프라이트 124장 → InstancedMesh 1콜 3D 다면체 기포 ---- */
   A3.bubbleCap = 124;
   try {
-    const bubMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false }));
+    const bubMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xcdf2ff, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.NormalBlending, toneMapped: false, fog: false }));
     const bim = new THREE.InstancedMesh(trackGeo(new THREE.IcosahedronGeometry(0.5, 1)), bubMat, A3.bubbleCap);
     bim.frustumCulled = false; bim.renderOrder = 4; bim.count = 0; bim.visible = false;
     const _bm = new THREE.Matrix4(), _bq = new THREE.Quaternion(), _bp = new THREE.Vector3(), _bs = new THREE.Vector3(), _bc = new THREE.Color();
@@ -1681,17 +1682,17 @@ function frame(dt){
     {
       if (!A3.skinSprite || A3.skinKey !== 'halo') {
         if (A3.skinSprite) { try { A3.scene.remove(A3.skinSprite); if (A3.skinSprite.material) A3.skinSprite.material.dispose(); } catch (e) {} }
-        const sm = aq3dMat(G.boostT > 0 ? 0xBFF6FF : 0xFFE9BC, 0.40);
+        const sm = aq3dMat(G.boostT > 0 ? 0xBFF6FF : 0xFFE9BC, 0.12);
         A3.sessionMats.push(sm); A3.skinSprite = new THREE.Mesh(aq3dGeo('orb'), sm); A3.skinSprite.renderOrder = 5; A3.scene.add(A3.skinSprite); A3.skinKey = 'halo';
       }
       const _HS = A3.skinSprite; _HS.visible = true; _HS.position.set(wx, wy + Math.sin(t * 2.4) * 0.05, -0.04);
-      _HS.scale.setScalar(Math.max(0.85, len * 2.45)); _HS.rotation.z = Math.sin(t * 0.8) * 0.16;
-      _HS.material.opacity = 0.40 + 0.04 * Math.sin(t * 3.1);
+      _HS.scale.setScalar(Math.max(0.7, len * 1.9)); _HS.rotation.z = Math.sin(t * 0.8) * 0.16; /* v166: 후광 축소·저투명 — 물고기 몸통 100% 노출 */
+      _HS.material.opacity = 0.12 + 0.03 * Math.sin(t * 3.1);
       _HS.material.color.setHex(G.boostT > 0 ? 0xBFF6FF : (G.feverT > 0 ? 0xFFF0C0 : 0xFFE9BC));
       /* v114(#57748): 변종별 후광 — 희귀 사파이어 · 전설 금색 · 신화에는 프레임마다 무지개 hue 회전 */
       if (wantVar === 'rare') { _HS.material.color.setHex(0x9FE6FF); }
-      else if (wantVar === 'legendary') { _HS.material.color.setHex(0xFFD14D); _HS.material.opacity = 0.46 + 0.06 * Math.sin(t * 4.2); }
-      else if (wantVar === 'mythic') { _HS.material.color.setHSL((t * 0.20) % 1, 0.92, 0.68); _HS.material.opacity = 0.48 + 0.06 * Math.sin(t * 5); }
+      else if (wantVar === 'legendary') { _HS.material.color.setHex(0xFFD14D); _HS.material.opacity = 0.14 + 0.03 * Math.sin(t * 4.2); }
+      else if (wantVar === 'mythic') { _HS.material.color.setHSL((t * 0.20) % 1, 0.92, 0.68); _HS.material.opacity = 0.14 + 0.03 * Math.sin(t * 5); }
       /* 변종 재질 펄스(골드/사파이어)·신화 홀로그램 hue 회전 (0 GC) */
       try { tickVariantMats(pe, wantVar, t); } catch (e6) {}
       /* 전설 골드 스파클 · 신화 무지개 스파클 3개 — 그 밖의 변종은 숨김 */
@@ -1746,7 +1747,7 @@ function frame(dt){
         for (let q = 0; q < 10; q++) { const ang = -Math.PI / 2 + q * Math.PI / 5; const rr = q % 2 ? 0.34 : 0.78; if (q === 0) starShape.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr); else starShape.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); }
         starShape.closePath();
         const star = new THREE.Mesh(new THREE.ShapeGeometry(starShape), new THREE.MeshStandardMaterial({ color: 0xffd45e, emissive: 0xff9a1f, emissiveIntensity: 0.78, roughness: 0.28, metalness: 0.4, side: THREE.DoubleSide }));
-        const halo = aq3dMesh('orb', 0xffe2a0, 0.75, 1, 5); /* v165: 특수 아이템 후광 빌보드 → 3D 다면체 발광 */
+        const halo = aq3dMesh('orb', 0xffe2a0, 0.14, 1, 5); /* v165: 특수 아이템 후광 빌보드 → 3D 다면체 발광 */
         g.add(sphere); g.add(egg); g.add(box); g.add(shell); g.add(pearl); g.add(magnet); g.add(magnetRing); g.add(shield); g.add(shieldCore); g.add(star); g.add(halo); g.visible = false; scene.add(g);
         const _spGeos = [sphere.geometry, egg.geometry, box.geometry, shellGeo, pearl.geometry, magnet.geometry, magnetRing.geometry, shield.geometry, shieldCore.geometry, star.geometry];
         const _spMats = [sphere.material, egg.material, box.material, shell.material, pearl.material, magnet.material, magnetRing.material, shield.material, shieldCore.material, star.material, halo.material];
@@ -1758,13 +1759,13 @@ function frame(dt){
       const kind = f.sp; let ssc = 0.26;
       if (sm.shell) sm.shell.visible = false; if (sm.pearl) sm.pearl.visible = false;
       if (sm.magnet) sm.magnet.visible = false; if (sm.magnetRing) sm.magnetRing.visible = false; if (sm.shield) sm.shield.visible = false; if (sm.shieldCore) sm.shieldCore.visible = false; if (sm.star) sm.star.visible = false;
-      if (kind === 'pellet') { ssc = 0.2 * (1 + 0.18 * Math.sin(t * 6 + f.phase)); sm.sphere.visible = true; sm.egg.visible = false; sm.box.visible = false; sm.sphere.material.color.setHex(0xffe9a8); sm.halo.material.color.setHex(0xffd884); sm.halo.material.opacity = 0.5 + 0.25 * Math.sin(t * 5 + f.phase); sm.halo.scale.setScalar(1.0); }
-      else if (kind === 'egg') { ssc = 0.42; sm.sphere.visible = false; sm.egg.visible = true; sm.box.visible = false; sm.halo.material.color.setHex(0xff9ad8); sm.halo.material.opacity = 0.6 + 0.25 * Math.sin(t * 4 + f.phase); sm.halo.scale.setScalar(1.8); sm.egg.rotation.y = t * 1.4; }
-      else if (kind === 'shell') { /* v89: 황금 보물 조개 — 반짝이는 황금 껍데기 + 진주 */ ssc = 0.66; sm.sphere.visible = false; sm.egg.visible = false; sm.box.visible = false; if (sm.shell) sm.shell.visible = true; if (sm.pearl) sm.pearl.visible = true; sm.halo.material.color.setHex(0xffe066); sm.halo.material.opacity = 0.72 + 0.24 * Math.sin(t * 5 + f.phase); sm.halo.scale.setScalar(2.7); if (sm.shell) sm.shell.rotation.y = t * 0.8; if (sm.pearl) sm.pearl.position.y = -0.02 + 0.06 * Math.sin(t * 4 + f.phase); }
-      else if (kind === 'magnet') { /* v103(#55892): 자석 진주 — 청록 진주 + 회전하는 자석 고리 */ ssc = 0.82; sm.sphere.visible = false; sm.egg.visible = false; sm.box.visible = false; if (sm.magnet) { sm.magnet.visible = true; sm.magnet.scale.setScalar(1 + 0.07 * Math.sin(t * 5 + f.phase)); } if (sm.magnetRing) { sm.magnetRing.visible = true; sm.magnetRing.rotation.z = t * 2.2; sm.magnetRing.rotation.x = Math.sin(t * 1.7) * 0.4; } sm.halo.material.color.setHex(0x7ff3ff); sm.halo.material.opacity = 0.72 + 0.22 * Math.sin(t * 5 + f.phase); sm.halo.scale.setScalar(2.5); }
-      else if (kind === 'shield') { /* v103(#55892): 방패 거품 — 초록 반투명 거품 + 흰 핵 */ ssc = 0.8; sm.sphere.visible = false; sm.egg.visible = false; sm.box.visible = false; if (sm.shield) { sm.shield.visible = true; sm.shield.scale.setScalar(1 + 0.05 * Math.sin(t * 4 + f.phase)); } if (sm.shieldCore) { sm.shieldCore.visible = true; sm.shieldCore.scale.setScalar(1 + 0.1 * Math.sin(t * 6 + f.phase)); } sm.halo.material.color.setHex(0x8ce690); sm.halo.material.opacity = 0.62 + 0.2 * Math.sin(t * 4 + f.phase); sm.halo.scale.setScalar(2.7); }
-      else if (kind === 'star') { /* v103(#55892): 별가사리 — 5각 황금 별 */ ssc = 0.68; sm.sphere.visible = false; sm.egg.visible = false; sm.box.visible = false; if (sm.star) { sm.star.visible = true; sm.star.rotation.z = Math.sin(t * 2.1 + f.phase) * 0.35 + t * 0.7; sm.star.scale.setScalar(1 + 0.08 * Math.sin(t * 5 + f.phase)); } sm.halo.material.color.setHex(0xffd45e); sm.halo.material.opacity = 0.72 + 0.22 * Math.sin(t * 5 + f.phase); sm.halo.scale.setScalar(2.6); }
-      else { ssc = 0.52; sm.sphere.visible = false; sm.egg.visible = false; sm.box.visible = true; sm.halo.material.color.setHex(0xffc83a); sm.halo.material.opacity = 0.6 + 0.25 * Math.sin(t * 4 + f.phase); sm.halo.scale.setScalar(2.2); sm.box.rotation.y = Math.sin(t * 1.6 + f.phase) * 0.45; sm.box.rotation.z = Math.sin(t * 2.1) * 0.08; }
+      if (kind === 'pellet') { ssc = 0.2 * (1 + 0.18 * Math.sin(t * 6 + f.phase)); sm.sphere.visible = true; sm.egg.visible = false; sm.box.visible = false; sm.sphere.material.color.setHex(0xffe9a8); sm.halo.material.color.setHex(0xffd884); sm.halo.material.opacity = 0.12 + 0.04 * Math.sin(t * 5 + f.phase); sm.halo.scale.setScalar(0.6); }
+      else if (kind === 'egg') { ssc = 0.42; sm.sphere.visible = false; sm.egg.visible = true; sm.box.visible = false; sm.halo.material.color.setHex(0xff9ad8); sm.halo.material.opacity = 0.14 + 0.04 * Math.sin(t * 4 + f.phase); sm.halo.scale.setScalar(1.0); sm.egg.rotation.y = t * 1.4; }
+      else if (kind === 'shell') { /* v89: 황금 보물 조개 — 반짝이는 황금 껍데기 + 진주 */ ssc = 0.66; sm.sphere.visible = false; sm.egg.visible = false; sm.box.visible = false; if (sm.shell) sm.shell.visible = true; if (sm.pearl) sm.pearl.visible = true; sm.halo.material.color.setHex(0xffe066); sm.halo.material.opacity = 0.16 + 0.04 * Math.sin(t * 5 + f.phase); sm.halo.scale.setScalar(1.45); if (sm.shell) sm.shell.rotation.y = t * 0.8; if (sm.pearl) sm.pearl.position.y = -0.02 + 0.06 * Math.sin(t * 4 + f.phase); }
+      else if (kind === 'magnet') { /* v103(#55892): 자석 진주 — 청록 진주 + 회전하는 자석 고리 */ ssc = 0.82; sm.sphere.visible = false; sm.egg.visible = false; sm.box.visible = false; if (sm.magnet) { sm.magnet.visible = true; sm.magnet.scale.setScalar(1 + 0.07 * Math.sin(t * 5 + f.phase)); } if (sm.magnetRing) { sm.magnetRing.visible = true; sm.magnetRing.rotation.z = t * 2.2; sm.magnetRing.rotation.x = Math.sin(t * 1.7) * 0.4; } sm.halo.material.color.setHex(0x7ff3ff); sm.halo.material.opacity = 0.16 + 0.04 * Math.sin(t * 5 + f.phase); sm.halo.scale.setScalar(1.35); }
+      else if (kind === 'shield') { /* v103(#55892): 방패 거품 — 초록 반투명 거품 + 흰 핵 */ ssc = 0.8; sm.sphere.visible = false; sm.egg.visible = false; sm.box.visible = false; if (sm.shield) { sm.shield.visible = true; sm.shield.scale.setScalar(1 + 0.05 * Math.sin(t * 4 + f.phase)); } if (sm.shieldCore) { sm.shieldCore.visible = true; sm.shieldCore.scale.setScalar(1 + 0.1 * Math.sin(t * 6 + f.phase)); } sm.halo.material.color.setHex(0x8ce690); sm.halo.material.opacity = 0.14 + 0.04 * Math.sin(t * 4 + f.phase); sm.halo.scale.setScalar(1.45); }
+      else if (kind === 'star') { /* v103(#55892): 별가사리 — 5각 황금 별 */ ssc = 0.68; sm.sphere.visible = false; sm.egg.visible = false; sm.box.visible = false; if (sm.star) { sm.star.visible = true; sm.star.rotation.z = Math.sin(t * 2.1 + f.phase) * 0.35 + t * 0.7; sm.star.scale.setScalar(1 + 0.08 * Math.sin(t * 5 + f.phase)); } sm.halo.material.color.setHex(0xffd45e); sm.halo.material.opacity = 0.16 + 0.04 * Math.sin(t * 5 + f.phase); sm.halo.scale.setScalar(1.4); }
+      else { ssc = 0.52; sm.sphere.visible = false; sm.egg.visible = false; sm.box.visible = true; sm.halo.material.color.setHex(0xffc83a); sm.halo.material.opacity = 0.14 + 0.04 * Math.sin(t * 4 + f.phase); sm.halo.scale.setScalar(1.2); sm.box.rotation.y = Math.sin(t * 1.6 + f.phase) * 0.45; sm.box.rotation.z = Math.sin(t * 2.1) * 0.08; }
       sm.g.position.set(swx, swy + Math.sin(t * 3 + f.phase) * 0.07, 0); sm.g.scale.setScalar(ssc * seaKNow()); /* v146(#65465): 특수 아이템도 바다 배율 1:1 */
       continue;
     }
@@ -1782,7 +1783,7 @@ function frame(dt){
       const _bArr = FISH_MAP[f.gold ? 'gold' : f.type]; const _bK = (_bArr && A3.fishSrc[_bArr[0]] && A3.fishSrc[_bArr[0]].visK) || 1;
       ent.bK = _bK; /* v146(#65465): 바다 배율(seaK)을 매 프레임 곱해 크기 갱신 */
       ent.root.scale.setScalar(fishLenOf(f.r * _bK * seaKNow())); scene.add(ent.root);
-      if (f.gold || f.fzGold) { try { const gs = new THREE.Mesh(aq3dGeo('orb'), aq3dMat(f.rainbow ? 0xffffff : (f.sapphire ? 0x66d0ff : (f.fzGold ? 0xffe066 : 0xffd84a)), 0.9)); /* v165: 황금/무지개 오라 빌보드 → 3D 다면체 발광 */ gs.scale.setScalar(f.rainbow ? 2.5 : (f.fzGold ? 1.7 : 1.95)); gs.position.y = 0; gs.renderOrder = 5; ent.root.add(gs); ent.goldAura = gs; } catch (e) {} }
+      if (f.gold || f.fzGold) { try { const gs = new THREE.Mesh(aq3dGeo('orb'), aq3dMat(f.rainbow ? 0xffffff : (f.sapphire ? 0x66d0ff : (f.fzGold ? 0xffe066 : 0xffd84a)), 0.16)); /* v165: 황금/무지개 오라 빌보드 → 3D 다면체 발광 */ gs.scale.setScalar(f.rainbow ? 0.9 : (f.fzGold ? 0.6 : 0.7)); gs.position.y = 0; gs.renderOrder = 5; ent.root.add(gs); ent.goldAura = gs; } catch (e) {} }
       A3.foodEnts.set(f, ent);
     }
     if (ent.vis !== vis) { ent.vis = vis; ent.root.visible = vis; }
@@ -1796,9 +1797,9 @@ function frame(dt){
     if (spd > f.def.spd * 1.05) setFishClip(ent, 'Swimming_Fast'); else setFishClip(ent, 'Swimming_Normal');
     if (ent.goldAura) {
       /* v46(#47234): 황금 변종 = 금빛 오라 펄스 · 무지개 변종 = 회전하는 무지개 고리(눈에 확 띄게) · v89 FRENZY 황금 먹이 = 금빛 오라 */
-      if (f.rainbow) { ent.goldAura.material.color.setHex(0xffffff); ent.goldAura.rotation.z = t * 1.5; ent.goldAura.material.opacity = 0.8 + 0.2 * Math.sin(t * 5); ent.goldAura.scale.setScalar(2.55 + 0.22 * Math.sin(t * 5)); }
-      else if (f.fzGold) { ent.goldAura.material.color.setHex(0xffe066); ent.goldAura.rotation.z = t * 3; ent.goldAura.material.opacity = 0.8 + 0.18 * Math.sin(t * 9 + (f.phase || 0)); ent.goldAura.scale.setScalar(1.75 + 0.18 * Math.sin(t * 9 + (f.phase || 0))); }
-      else { ent.goldAura.material.color.setHex(f.sapphire ? 0x66d0ff : 0xffd84a); ent.goldAura.rotation.z = t * 2; ent.goldAura.material.opacity = 0.64 + 0.3 * Math.sin(t * 6); ent.goldAura.scale.setScalar(2.0 + 0.14 * Math.sin(t * 6)); }
+      if (f.rainbow) { ent.goldAura.material.color.setHex(0xffffff); ent.goldAura.rotation.z = t * 1.5; ent.goldAura.material.opacity = 0.16 + 0.04 * Math.sin(t * 5); ent.goldAura.scale.setScalar(0.9 + 0.08 * Math.sin(t * 5)); }
+      else if (f.fzGold) { ent.goldAura.material.color.setHex(0xffe066); ent.goldAura.rotation.z = t * 3; ent.goldAura.material.opacity = 0.16 + 0.04 * Math.sin(t * 9 + (f.phase || 0)); ent.goldAura.scale.setScalar(0.62 + 0.06 * Math.sin(t * 9 + (f.phase || 0))); }
+      else { ent.goldAura.material.color.setHex(f.sapphire ? 0x66d0ff : 0xffd84a); ent.goldAura.rotation.z = t * 2; ent.goldAura.material.opacity = 0.15 + 0.04 * Math.sin(t * 6); ent.goldAura.scale.setScalar(0.7 + 0.05 * Math.sin(t * 6)); }
     }
     ent.mixer && ent.mixer.update(dt);
   }
@@ -1845,13 +1846,13 @@ function frame(dt){
     if (r.dashPhase) {
       const _warn = r.dashPhase === 'warn';
       rec.aura.material.color.setHex(_warn ? 0xffb020 : 0xff3018);
-      rec.aura.material.opacity = _warn ? (0.62 + 0.28 * Math.sin(t * 18 + i)) : 0.9;
-      rec.aura.scale.setScalar(_warn ? 3.1 : 3.6);
+      rec.aura.material.opacity = _warn ? (0.14 + 0.05 * Math.sin(t * 18 + i)) : 0.16;
+      rec.aura.scale.setScalar(_warn ? 1.1 : 1.25);
     } else {
       /* v147: 큰 천적은 시야에 들어온 순간부터 붉은 오라가 펄스한다(기존 nearP<560 제한 제거 — 줌아웃한 고레벨에서도 일관) */
       rec.aura.material.color.setHex(0xff3018);
-      rec.aura.material.opacity = bigger ? (0.42 + 0.18 * Math.sin(t * 7 + i)) : 0;
-      rec.aura.scale.setScalar(bigger ? 2.6 : 1.8);
+      rec.aura.material.opacity = bigger ? (0.14 + 0.04 * Math.sin(t * 7 + i)) : 0;
+      rec.aura.scale.setScalar(bigger ? 0.9 : 0.62);
     }
     if (r.squash > 0.05) setFishClip(ent, 'Attack', true, 0.05); else if (r.evadeT > 0 || spd > r.spd * 1.02) setFishClip(ent, 'Swimming_Fast'); else setFishClip(ent, 'Swimming_Normal');
     /* v134: 멈칫=0.3× 느린 꼬리짓 · 급부스트 회피=1.6× 빠른 꼬리짓 */
@@ -2148,11 +2149,11 @@ V108.aquaDebug = {
     if (typeof document === 'undefined' || !document || !document.head || !document.head.appendChild) return;
     var q = (typeof document.querySelector === 'function') ? document.querySelector.bind(document) : null;
     if (!q || !q('link[data-aqua-traits]')) {
-      var lk = document.createElement('link'); lk.id = 'aquaTraitsCss'; lk.rel = 'stylesheet'; lk.href = 'style-v144-aqua-traits.css?v=165';
+      var lk = document.createElement('link'); lk.id = 'aquaTraitsCss'; lk.rel = 'stylesheet'; lk.href = 'style-v144-aqua-traits.css?v=166';
       lk.setAttribute('data-aqua-traits', '1'); document.head.appendChild(lk);
     }
     if (!q || !q('script[data-aqua-traits]')) {
-      var sc = document.createElement('script'); sc.src = 'js/petland-aqua-traits.js?v=165';
+      var sc = document.createElement('script'); sc.src = 'js/petland-aqua-traits.js?v=166';
       sc.setAttribute('data-aqua-traits', '1'); sc.async = true; document.head.appendChild(sc);
     }
   } catch (e) {}

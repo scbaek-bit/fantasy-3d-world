@@ -169,7 +169,7 @@ const freed = MobilePerf.disposeTree(sceneOrGroup, { skipShared: true });
 
 ```html
 <!-- index.html: petland-world.js 뒤, petland-arcade.js 앞 -->
-<script src="js/petland-v153-mobile-perf.js?v=165"></script>
+<script src="js/petland-v153-mobile-perf.js?v=166"></script>
 ```
 
 ```js

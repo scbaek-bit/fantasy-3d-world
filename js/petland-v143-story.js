@@ -375,7 +375,7 @@ function cardHTML(g){
   var s = summary(g); if (!s) return '';
   var prog = (s.cleared || s.allCleared) ? '완료' : ('목표 ' + s.done + '/' + s.total);
   return '<button type="button" class="v143st-mini" data-v143st-open="1" aria-label="스토리 진행 열기 — ' + esc(s.line) + '">' +
-    '<img class="v143st-mini-ic" src="' + esc(s.icon) + '?v=165" alt="" draggable="false">' +
+    '<img class="v143st-mini-ic" src="' + esc(s.icon) + '?v=166" alt="" draggable="false">' +
     '<span class="v143st-mini-txt"><b>' + esc(s.no) + '</b> ' + esc(s.title) + '</span>' +
     '<span class="v143st-mini-prog' + (s.claimable ? ' is-claim' : '') + '">' + esc(prog) + '</span>' +
   '</button>';
@@ -398,20 +398,20 @@ function badgeOf(s){
   return { cls: 'is-cur', txt: '목표 ' + s.done + '/' + s.total };
 }
 function dotOf(s){
-  if (s.cleared) return '<img src="' + ICON + 'check_ok.png?v=165" alt="" draggable="false">';
+  if (s.cleared) return '<img src="' + ICON + 'check_ok.png?v=166" alt="" draggable="false">';
   if (s.unlocked) return '<b>' + s.id + '</b>';
-  return '<img src="' + ICON + 'lock_gold.png?v=165" alt="" draggable="false">';
+  return '<img src="' + ICON + 'lock_gold.png?v=166" alt="" draggable="false">';
 }
 function cardHtml(def, s){
   var b = badgeOf(s);
   var h = '<article class="v143st-card ' + b.cls + '" data-v143st-card="' + def.id + '">' +
-    '<div class="v143st-banner"><img src="' + esc(def.img) + '?v=165" alt="" draggable="false">' +
+    '<div class="v143st-banner"><img src="' + esc(def.img) + '?v=166" alt="" draggable="false">' +
       '<span class="v143st-bno">' + esc(def.no) + '</span><span class="v143st-bstate">' + esc(b.txt) + '</span></div>' +
     '<div class="v143st-cardbody">' +
       '<h3 class="v143st-ctitle">' + esc(def.title) + '</h3>' +
       '<p class="v143st-csub">' + esc(def.subtitle) + '</p>';
   if (!s.unlocked) {
-    h += '<div class="v143st-locknote"><img src="' + ICON + 'lock_gold.png?v=165" alt="" draggable="false">' +
+    h += '<div class="v143st-locknote"><img src="' + ICON + 'lock_gold.png?v=166" alt="" draggable="false">' +
       '<span>' + esc((def.id - 1) + '장 「' + CHAPTERS[def.id - 2].title + '」을 먼저 클리어하면 열려요!') + '</span></div>' +
       '</div></article>';
     return h;
@@ -421,18 +421,18 @@ function cardHtml(def, s){
   h += '<div class="v143st-sec"><span class="v143st-seclab">목표 <b>' + s.done + '/' + s.total + '</b></span><ul class="v143st-goals">' +
     s.goals.map(function(gl){
       return '<li class="v143st-goal' + (gl.done ? ' is-done' : '') + '">' +
-        '<span class="v143st-goal-ic" aria-hidden="true">' + (gl.done ? '<img src="' + ICON + 'check_ok.png?v=165" alt="" draggable="false">' : '') + '</span>' +
+        '<span class="v143st-goal-ic" aria-hidden="true">' + (gl.done ? '<img src="' + ICON + 'check_ok.png?v=166" alt="" draggable="false">' : '') + '</span>' +
         '<span class="v143st-goal-tx">' + esc(gl.text) + '</span></li>';
     }).join('') + '</ul></div>';
   h += '<div class="v143st-sec"><span class="v143st-seclab">클리어 보상</span><div class="v143st-rews">' +
     s.rewards.map(function(r){
       return '<span class="v143st-rew' + (r.kind === 'title' ? ' is-title' : '') + '">' +
-        '<img src="' + esc(r.icon) + '?v=165" alt="" draggable="false">' + esc(r.label) + '</span>';
+        '<img src="' + esc(r.icon) + '?v=166" alt="" draggable="false">' + esc(r.label) + '</span>';
     }).join('') + '</div></div>';
   if (s.cleared) {
     h += '<div class="v143st-sec"><span class="v143st-seclab">클리어</span><div class="v143st-quote is-clear">' +
       def.clear.map(function(l){ return '<p>' + esc(l) + '</p>'; }).join('') + '</div></div>';
-    h += '<div class="v143st-done-note"><img src="' + ICON + 'check_ok.png?v=165" alt="" draggable="false">' +
+    h += '<div class="v143st-done-note"><img src="' + ICON + 'check_ok.png?v=166" alt="" draggable="false">' +
       '<span>이 장은 완료했어요' + (s.titleName ? ' · 칭호 「' + esc(s.titleName) + '」 획득' : '') + '</span></div>';
   } else if (s.claimable) {
     h += '<button type="button" class="v143st-claim" data-v143st-claim="' + def.id + '">보상 받기</button>';
@@ -502,7 +502,7 @@ function showReward(res){
   if (typeof document === 'undefined') return false;
   var rw = document.getElementById('v143StoryReward'); if (!rw) return false;
   var list = res.granted.map(function(x){
-    return '<li' + (x.kind === 'title' ? ' class="is-title"' : '') + '><img src="' + esc(x.icon) + '?v=165" alt="" draggable="false"><span>' + esc(x.label) + '</span></li>';
+    return '<li' + (x.kind === 'title' ? ' class="is-title"' : '') + '><img src="' + esc(x.icon) + '?v=166" alt="" draggable="false"><span>' + esc(x.label) + '</span></li>';
   }).join('');
   var nextTxt = res.allCleared ? '별빛의 종을 되찾았어요! 5장 올 클리어 — 축제가 시작돼요!' : ('다음 장 「' + res.nextTitle + '」 잠금 해제!');
   rw.innerHTML = '<div class="v143st-rw-panel" role="alertdialog" aria-label="장 클리어 보상">' +

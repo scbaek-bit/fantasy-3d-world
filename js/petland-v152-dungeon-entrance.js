@@ -34,7 +34,7 @@
 var D = root.CPL = root.CPL || {};
 var VERSION = 152;
 var STYLE_ID = 'v152-dungeon-entrance-css';
-var CSS_HREF = 'style-v152-dungeon-entrance.css?v=165';
+var CSS_HREF = 'style-v152-dungeon-entrance.css?v=166';
 
 /* ================================================================ 0) 배지 기하 상수 — style-v152-dungeon-entrance.css 와 1:1 */
 var BADGE = { w: 212, h: 62, right: 10, bottomMin: 306, bottomMax: 354, vhGap: 316, hudTopGap: 8, ultGapMin: 12 };

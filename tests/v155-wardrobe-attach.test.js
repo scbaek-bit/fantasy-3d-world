@@ -56,9 +56,9 @@ console.log('\n[0] 문법·파일·보존');
   ok('node --check — 신규 모듈·테스트 2파일 통과', syn, err);
   ok('신규 독립 모듈 2파일 존재 — js · tests', fs.existsSync(P(MOD_PATH)) && fs.existsSync(P(TEST_PATH)));
   ok('모듈 크기 — ' + MOD.split('\n').length + '줄', MOD.length > 9000, { chars: MOD.length });
-  ok('index.html 주입 — v155-wardrobe-attach.js?v=165 정확히 1줄 · wardrobe 바로 다음 줄',
-    (HTML.match(/petland-v155-wardrobe-attach\.js\?v=165/g) || []).length === 1 &&
-    HTML.indexOf('<script src="js/petland-v153-wardrobe.js?v=165"></script>\n<script src="js/petland-v155-wardrobe-attach.js?v=165"></script>') > 0 &&
+  ok('index.html 주입 — v155-wardrobe-attach.js?v=166 정확히 1줄 · wardrobe 바로 다음 줄',
+    (HTML.match(/petland-v155-wardrobe-attach\.js\?v=166/g) || []).length === 1 &&
+    HTML.indexOf('<script src="js/petland-v153-wardrobe.js?v=166"></script>\n<script src="js/petland-v155-wardrobe-attach.js?v=166"></script>') > 0 &&
     HTML.indexOf('petland-v153-wardrobe.js') < HTML.indexOf('petland-v155-wardrobe-attach.js') &&
     HTML.indexOf('petland-v155-wardrobe-attach.js') < HTML.indexOf('js/petland-arcade.js'));
   ok('SAVE_KEY 불변 — cube-pet-land-v24-save · cube-pet-land-v37-save', /D\.SAVE_KEY = 'cube-pet-land-v24-save';/.test(DATA) && /D\.SAVE_KEY = 'cube-pet-land-v37-save';/.test(read('js/petland-v96-core.js')));
@@ -131,11 +131,12 @@ console.log('\n[0] 문법·파일·보존');
       /* v165 병렬1: 던전·필드 잔여 2D Sprite/Sakuga 소탕(던전 3D 교체 + v152-wire Sprite 카운트 핀 갱신 + 신규 v165 테스트) 소유 파일 */
       'js/petland-dungeon.js', 'tests/v152-lowpoly-vfx-wire.test.js', 'tests/v165-no2d-dungeon-world.test.js', 'docs/V165-NO2D-DUNGEON-WORLD.md',
       /* v165 병렬2: 러시·아쿠아·야생 잔여 2D Sprite/Sakuga 소탕(arcade 러시 · aqua3d · wild-v93 · mobile-perf 해시 핀 갱신 + 신규 v165 테스트/문서) 소유 파일 */
-      'js/petland-v108-aqua3d.js', 'js/petland-wild-v93.js', 'tests/v165-no2d-rush-aqua.test.js', 'docs/V165-NO2D-RUSH-AQUA.md']);
+      'js/petland-v108-aqua3d.js', 'js/petland-wild-v93.js', 'tests/v165-no2d-rush-aqua.test.js', 'docs/V165-NO2D-RUSH-AQUA.md',
+      /* v166 긴급 핫픽스: 3D 글로우 화이트아웃 제거 문서 */ 'docs/V166-GLOW-HOTFIX.md']);
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;
-      return old.stdout.replace(/\?v=154/g, '?v=165') === read(f);
+      return old.stdout.replace(/\?v=154/g, '?v=166') === read(f);
     };
     const intruders = diffList.filter(f => !allowed.has(f) && !onlyBump(f));
     diffOk = diffList.length > 0 && intruders.length === 0;

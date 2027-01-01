@@ -9,7 +9,7 @@
      [B] 해마 시인성 (vm + three.min.js 실객체) — SEAHORSE_SCALE 1.22× · 따뜻한 산호/골드 emissive 0xFF9A4D(0.42) · 색 0xFFC27A 18% 틴트
          · 템플릿(공유) 재질 불변 · 눈(Eyes) 불변 · 문어 등 다른 크리처는 스케일/발광 변화 0
      [C] v147 flaky 안정화 — 좌우 랜덤 드리프트 ±1.76px < 허용 ±2px · Math.random 시드 고정 · 5회 연속 실행은 검증 절차에서 확인
-     [D] 보존 규칙 — SAVE_KEY/SAVE_VERSION 불변 · fx.ring( 9곳 유지 · index.html 무수정(기존 ?v=165 스크립트 그대로)
+     [D] 보존 규칙 — SAVE_KEY/SAVE_VERSION 불변 · fx.ring( 9곳 유지 · index.html 무수정(기존 ?v=166 스크립트 그대로)
 */
 'use strict';
 const fs = require('fs');
@@ -255,7 +255,7 @@ function runD() {
   console.log('\n[D] 보존 규칙');
   ok('SAVE_KEY · SAVE_VERSION 불변 — cube-pet-land-v37-save · 37', /D\.SAVE_KEY = 'cube-pet-land-v37-save';/.test(CORE) && /D\.SAVE_VERSION = 37;/.test(CORE));
   ok('petland-v105.js — fx.ring( 호출 9곳 유지(v143 테스트 계약)', (V105.match(/fx\.ring\(/g) || []).length === 9);
-  ok('index.html 무수정 — petland-v108-aqua3d.js?v=165 · petland-v105.js?v=165 그대로(새 파일/CSS 추가 0)', HTML.indexOf('js/petland-v108-aqua3d.js?v=165') >= 0 && HTML.indexOf('js/petland-v105.js?v=165') >= 0 && HTML.indexOf('v149') < 0);
+  ok('index.html 무수정 — petland-v108-aqua3d.js?v=166 · petland-v105.js?v=166 그대로(새 파일/CSS 추가 0)', HTML.indexOf('js/petland-v108-aqua3d.js?v=166') >= 0 && HTML.indexOf('js/petland-v105.js?v=166') >= 0 && HTML.indexOf('v149') < 0);
   ok('새 에셋/새 스타일 파일 0 — 수정은 기존 파일 3개(+신규 테스트 1개)', !fs.existsSync(P('style-v149-toast-seahorse.css')) && !fs.existsSync(P('js/petland-v149-toast-seahorse.js')));
 }
 

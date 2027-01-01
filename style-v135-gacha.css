@@ -418,7 +418,7 @@ html body #gachaModal.v97-grid-on #gachaStage .gc-burst { border-radius: 16px !i
    40px 원 버튼의 64% = 25.6px 잉크 정중앙 (새 fullscreen_diag.png — PNG 잉크 122/128 = 95.3% → background 27px) */
 html body:is(.mode-field, .mode-dungeon) #hud #hudTR #optFullscreenTop::before,
 html body:is(.mode-field, .mode-dungeon) #hud #hudTR #optFullscreenTop.on::before {
-  background-image: url('assets/ui/hud-icons/fullscreen_diag.png?v=165') !important;
+  background-image: url('assets/ui/hud-icons/fullscreen_diag.png?v=166') !important;
   background-size: 27px 27px !important; background-position: center center !important; background-repeat: no-repeat !important;
   width: 40px !important; height: 40px !important; min-width: 40px !important; max-width: 40px !important;
   left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important;

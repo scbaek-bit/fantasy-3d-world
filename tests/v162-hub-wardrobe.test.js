@@ -1,7 +1,7 @@
 /* 🧭 v162 병렬 6 — 게임 속 세상 리뉴얼(44244) + 모험가 옷장 직업 전용/보유 필터·1:1 아이콘(44246)
    실행: node tests/v162-hub-wardrobe.test.js   (Node + jsdom · Chromium 0)
    검증:
-     [0] 문법·파일·보존 — node --check · v162 소유 파일만 변경 · SAVE_KEY/SAVE_VERSION 불변 · index.html ?v=165 불변
+     [0] 문법·파일·보존 — node --check · v162 소유 파일만 변경 · SAVE_KEY/SAVE_VERSION 불변 · index.html ?v=166 불변
      [1] WorldHub 카드 리뉴얼 — 16:10 그라디언트 썸네일 + 실루엣 SVG 엠블럼 + 짧은 이름 + 상태 배지 딱 1개 +
          짧은 소개 한 줄 · 카드 이모지 0 · 좌측 색띠 0 · 개발자 문구(3D 에셋·KayKit·CC0·미리보기) 0 · 중복 배지 0
      [2] WorldHub CSS — 16:10 thumb · ::before none · 배지 썸네일 안쪽 클램프 · 카드 정렬/여백 · 2열(가로 3열) ·
@@ -136,7 +136,7 @@ console.log('\n[0] 문법·파일·보존');
   const allowed = new Set([HUB_PATH, HUB_CSS_PATH, KK_PATH, WD_PATH, WD_CSS_PATH, 'tests/v153-world-hub.test.js', 'tests/v153-wardrobe.test.js', 'tests/v153-kaykit-worlds.test.js', 'tests/v155-wardrobe-attach.test.js', 'tests/v155-world-audit.test.js', 'tests/v158-world-mood.test.js', 'tests/v161-char-anims-icons.test.js', TEST_PATH]);
   ok('v162 소유 파일만 변경 (다른 파일 침범 0)', changed.every(f => allowed.has(f)), changed);
   ok('SAVE_KEY/SAVE_VERSION 불변 — v24/24 (petland-data.js) · 새 저장 키 생성 0', /D\.SAVE_KEY = 'cube-pet-land-v24-save';/.test(DATA) && /D\.SAVE_VERSION = 24;/.test(DATA) && !/localStorage/.test(HUB_CODE) && !/localStorage/.test(WD_CODE) && !/localStorage/.test(KK_CODE));
-  ok('index.html — ?v=165 캐시버스터 3모듈 그대로 · 이전 버전(?v=162) 잔여 0', (HTML.match(/petland-v153-world-hub\.js\?v=165/g) || []).length === 1 && (HTML.match(/petland-v153-kaykit-worlds\.js\?v=165/g) || []).length === 1 && (HTML.match(/petland-v153-wardrobe\.js\?v=165/g) || []).length === 1 && !/\?v=162/.test(HTML));
+  ok('index.html — ?v=166 캐시버스터 3모듈 그대로 · 이전 버전(?v=162) 잔여 0', (HTML.match(/petland-v153-world-hub\.js\?v=166/g) || []).length === 1 && (HTML.match(/petland-v153-kaykit-worlds\.js\?v=166/g) || []).length === 1 && (HTML.match(/petland-v153-wardrobe\.js\?v=166/g) || []).length === 1 && !/\?v=162/.test(HTML));
   ok('모듈 — console.log/alert/setInterval 0', !/console\.(log|warn|error)|alert\(|setInterval/.test(HUB_CODE) && !/console\.(log|warn|error)|alert\(|setInterval/.test(WD_CODE) && !/console\.(log|warn|error)|alert\(|setInterval/.test(KK_CODE));
   /* v163 #69073: WorldHub 진입 버튼만 상단 원형(#hudTR .v9-iconbtn)과 1:1 원형 지구 버튼 — border-radius:50% 1규칙만 허용, 장식 링·999px·<circle 0 유지 */
   ok('평면 링 금지 — CSS border-radius 50% 는 원형 월드 버튼 1규칙만 · 999px 0 · JS <circle 0', (HUB_CSS_CODE.match(/border-radius:\s*50%/g) || []).length === 1 && /#v153WorldBtn[^{]*\{[^}]*border-radius:\s*50%/.test(HUB_CSS_CODE) && !/border-radius:\s*50%/.test(WD_CSS_CODE) && !/border-radius:\s*999/.test(HUB_CSS_CODE) && !/border-radius:\s*999/.test(WD_CSS_CODE) && !/<circle/.test(HUB_CODE) && !/<circle/.test(WD_CODE) && !/<circle/.test(KK_CODE));

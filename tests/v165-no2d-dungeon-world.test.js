@@ -49,8 +49,8 @@ section('[0] 문법·불변 — node --check · SAVE 불변 · petland-arcade.js
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY = 'cube-pet-land-v37-save';/.test(CORE) && /D\.SAVE_VERSION = 37;/.test(CORE));
   ok('world · dungeon 에 SAVE_KEY/SAVE_VERSION 대입 0', !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(WORLD) && !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(DUN));
   ok('petland-arcade.js = v165 병렬2 머지 결과 해시 그대로 (병렬1 수정 0 · 병렬2 러시 3D 소탕분 포함)',
-    sha('js/petland-arcade.js') === '9ad0b92c4d8364b40946968ab4e8a08a891dd42d0b2550dff6fafc5b679f93e0');
-  ok('index.html 무접촉 — ?v=165 유지', read('index.html').includes('js/petland-v101.js?v=165') && read('index.html').includes('js/petland-v152-lowpoly-vfx.js?v=165'));
+    sha('js/petland-arcade.js') === '27a3f7f927abc9ca8225e6e39ac6ac96fdebbaf132a4f064d292466fe9dd29f2');
+  ok('index.html 무접촉 — ?v=166 유지', read('index.html').includes('js/petland-v101.js?v=166') && read('index.html').includes('js/petland-v152-lowpoly-vfx.js?v=166'));
 }
 
 /* ================================================================ [1] 정적 — dungeon */
@@ -108,14 +108,14 @@ section('[2] 정적 — petland-world.js: Sprite 는 호환 팩토리 내부 2�
     && WORLD.indexOf('Cf.fx = W.makeFx3D(sc, W.createFX(sc));') >= 0 && WORLD.indexOf('Ar.fx = W.makeFx3D(sc, W.createFX(sc));') >= 0);
   ok('글로우·불꽃·스파클 교체 배선 — addPetDecor mkGlow/mkSpark · dockLanterns · portalGlow · dungeonFlames · neon · lampGlows · sconce · braziers · snack · sparkleDust',
     WORLD.indexOf('const m = W.fx3dGlow(0, H * 0.5, 0, color, H * scale, op);') >= 0 && WORLD.indexOf('const mkSpark = (color, size) => { const m = W.fx3dSpark(color, size); g.add(m); out.sparks.push(m); return m; };') >= 0
-    && WORLD.indexOf('const glow = W.fx3dGlow(lx, 1.1, lz, 0xffcf7a, 1.9, 0.7, { own: true, parent: sc });') >= 0
-    && WORLD.indexOf('const portalGlow = W.fx3dGlow(0, 3.42, 0.35, 0x9d7aff, 3.3, 0.28, { own: true, parent: gateG });') >= 0
+    && WORLD.indexOf('const glow = W.fx3dGlow(lx, 1.1, lz, 0xffcf7a, 0.62, 0.16, { own: true, parent: sc });') >= 0
+    && WORLD.indexOf('const portalGlow = W.fx3dGlow(0, 3.42, 0.35, 0x9d7aff, 1.0, 0.16, { own: true, parent: gateG });') >= 0
     && WORLD.indexOf('const fl = W.fx3dFlame(bx, 1.56, bz, 0xffa63a, 1.55, 0.9, { parent: gateG });') >= 0
-    && WORLD.indexOf('const ng = W.fx3dGlow(0, 3.15, 0.35, 0x63f0ff, 2.4, 0.42, { own: true, parent: g });') >= 0
+    && WORLD.indexOf('const ng = W.fx3dGlow(0, 3.15, 0.35, 0x63f0ff, 0.7, 0.16, { own: true, parent: g });') >= 0
     && (WORLD.match(/W\.fx3dGlow\(x, 2\.(?:66|76), z, 0xffcf7a, (?:1\.9|2\.0), 0\.06, \{ own: true, parent: sc \}\)/g) || []).length === 2
-    && WORLD.indexOf('const gl = W.fx3dGlow(sx, 2.74, sz, 0xffc878, 1.5, 0.34, { own: true, parent: sc });') >= 0
+    && WORLD.indexOf('const gl = W.fx3dGlow(sx, 2.74, sz, 0xffc878, 0.45, 0.15, { own: true, parent: sc });') >= 0
     && WORLD.indexOf('const fl = W.fx3dFlame(x, 0.8, z, 0xff9a2c, 1.4, 0.98, { parent: sc });') >= 0
-    && WORLD.indexOf('const snGlow = W.fx3dGlow(0, 0, 0, 0xffd45e, 1.9, 0.9, { parent: snackG });') >= 0
+    && WORLD.indexOf('const snGlow = W.fx3dGlow(0, 0, 0, 0xffd45e, 0.6, 0.16, { parent: snackG });') >= 0
     && WORLD.indexOf('const sp = W.fx3dSpark(0xffe9a8, 0.3, { own: true, opacity: 0.85 });') >= 0);
   ok('애니메이션 3D 정합 — portalGlow.rotation · dungeonFlames isMesh 분기 · sparkleDust material/scale 유지',
     WORLD.indexOf('Fd.portalGlow.rotation.y = t * 0.5; Fd.portalGlow.rotation.x = t * 0.23;') >= 0 && WORLD.indexOf('if (fq.isSprite || fq.isMesh) { fq.material.opacity = 0.82 + 0.16 * Math.sin(t * 11 + fi * 2.3);') >= 0
@@ -147,7 +147,7 @@ function makeWorldFxEnv(low){
   const g1 = env.fx.fx3dGlow(1, 2, 3, 0xffcf7a, 1.9, 0.6);
   const g2 = env.fx.fx3dGlow(4, 5, 6, 0xffcf7a, 1.9, 0.6);
   const g3 = env.fx.fx3dGlow(0, 0, 0, 0xffcf7a, 1.9, 0.6, { own: true });
-  ok('fx3dGlow — THREE.Mesh(isMesh · isSprite 아님) · Additive · transparent · depthWrite false', g1 && g1.isMesh === true && !g1.isSprite && g1.material.blending === THREE.AdditiveBlending && g1.material.transparent === true && g1.material.depthWrite === false && g1.material.opacity === 0.6 && g1.scale.x === 1.9, { x: g1 && g1.position.x });
+  ok('fx3dGlow — THREE.Mesh(isMesh · isSprite 아님) · NormalBlending(v166 화이트아웃 제거) · transparent · depthWrite false', g1 && g1.isMesh === true && !g1.isSprite && g1.material.blending === THREE.NormalBlending && g1.material.transparent === true && g1.material.depthWrite === false && g1.material.opacity === 0.6 && g1.scale.x === 1.9, { x: g1 && g1.position.x });
   ok('fx3dGlow — 같은 색|투명도는 지오메트리·재질 공유(드로우 상태 1) · own:true 는 재질 별도', g1.geometry === g2.geometry && g1.material === g2.material && g3.material !== g1.material && g3.geometry === g1.geometry);
   const s1 = env.fx.fx3dSpark(0xffe9a8, 0.3), s2 = env.fx.fx3dSpark(0xffe9a8, 0.2);
   ok('fx3dSpark — Octahedron 각진 결정 메시 · 재질 공유 · 스케일 0.3', s1.isMesh === true && s1.geometry.type === 'OctahedronGeometry' && s1.material === s2.material && s1.scale.x === 0.3, s1.geometry.type);

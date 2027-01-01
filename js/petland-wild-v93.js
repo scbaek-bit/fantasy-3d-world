@@ -54,10 +54,11 @@ function wild3dGeo(kind){
 }
 function wild3dMat(color, opacity, own){
   const col = color != null ? color : 0xffffff, op = opacity == null ? 0.8 : opacity;
-  if (own) return new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
+  /* v166: 3D 글로우 화이트아웃 제거 — NormalBlending 틴트 + 저투명/축소 */
+  if (own) return new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.NormalBlending, toneMapped: false, fog: false });
   const k = col + '|' + op;
   let m = _WILD3D_MAT[k];
-  if (!m) { m = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false }); try { m.userData.wild3dShared = true; } catch (e) {} _WILD3D_MAT[k] = m; }
+  if (!m) { m = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.NormalBlending, toneMapped: false, fog: false }); try { m.userData.wild3dShared = true; } catch (e) {} _WILD3D_MAT[k] = m; }
   return m;
 }
 function wild3dGlow(color, opacity, size, opt){
@@ -151,11 +152,11 @@ function buildLandmarks(){
       const cap = new THREE.Mesh(new THREE.ConeGeometry(5.7, 8.6, 8), darker); cap.position.set(sx * 11.6, 40.2, GZ); sc.add(cap);
       const b1 = new THREE.Mesh(new THREE.BoxGeometry(5.4, 15.5, 2.6), dark); b1.position.set(sx * 6.4, 15, GZ); sc.add(b1);
       const rune = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 0.25), glow); rune.position.set(sx * 6.4, 18.4, GZ + 1.3); sc.add(rune);
-      const lamp = wild3dGlow(0xff6a5a, 0.9, 9.5, { x: sx * 6.4, y: 18.4, z: GZ + 1.7 }); sc.add(lamp); /* v165: 등롱 빌보드 → 3D 다면체 발광 */
+      const lamp = wild3dGlow(0xff6a5a, 0.18, 2.85, { x: sx * 6.4, y: 18.4, z: GZ + 1.7 }); sc.add(lamp); /* v165: 등롱 빌보드 → 3D 다면체 발광 */
     }
     const arch = new THREE.Mesh(new THREE.BoxGeometry(13.0, 6.2, 3.2), darker); arch.position.set(0, 29.0, GZ); sc.add(arch);
     const door = new THREE.Mesh(new THREE.BoxGeometry(7.6, 22.0, 0.9), new THREE.MeshStandardMaterial({ color: 0x14101c, roughness: 0.6, emissive: 0x4a0c20, emissiveIntensity: 1.1 })); door.position.set(0, 11.0, GZ - 0.4); sc.add(door);
-    const portalGlow = wild3dGlow(0xff5e4d, 0.75, 28, { x: 0, y: 11.4, z: GZ + 0.9 }); sc.add(portalGlow); WILD.portalGlow = portalGlow; /* v165: 포탈 글로우 빌보드 → 공유 재질 3D 다면체 발광 */
+    const portalGlow = wild3dGlow(0xff5e4d, 0.16, 8.4, { x: 0, y: 11.4, z: GZ + 0.9 }); sc.add(portalGlow); WILD.portalGlow = portalGlow; /* v165: 포탈 글로우 빌보드 → 공유 재질 3D 다면체 발광 */
     for (let i = 0; i < 8; i++) { const sx = i % 2 ? 1 : -1; const z = GZ + 12 + Math.floor(i / 2) * 2.5; const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 3.2, 5), new THREE.MeshStandardMaterial({ color: 0xd8d0bc, roughness: 0.8 })); sp.position.set(sx * 6.8, 1.6, z); sc.add(sp); }
     for (let i = 0; i < 6; i++) { put('column', -9.4 + i * 3.76, GZ + 12 - (i % 2) * 1.2, { h: 4.2, center: true }); }
     /* v78: 해골 성채 타워·성벽·기둥도 충돌체 등록 — 캐릭터가 성벽을 뚫고 지나가지 않게 */
@@ -266,7 +267,7 @@ function buildLandmarks(){
       const x = SN.x + c[0], z = SN.z + c[1], k = c[2]; ee.set((i % 3 - 1) * 0.14, i * 1.1, (i % 2 ? 1 : -1) * 0.16); qq.setFromEuler(ee);
       ss.set(k, k, k); pp.set(x, 0.92 * k, z); mm.compose(pp, qq, ss); snCry.setMatrixAt(i, mm);
       addSolid(x, z, 0.36 * k + 0.1, 'crystal');
-      { const gl = wild3dGlow(0x6fc8ff, 0.3, 1.5 * k, { x: x, y: 1.25 * k, z: z }); sc.add(gl); } /* v165: 얼음 결정 글로우 → 3D 다면체(공유 재질) */
+      { const gl = wild3dGlow(0x6fc8ff, 0.14, 0.5 * k, { x: x, y: 1.25 * k, z: z }); sc.add(gl); } /* v165: 얼음 결정 글로우 → 3D 다면체(공유 재질) */
     });
     snCry.instanceMatrix.needsUpdate = true; snCry.castShadow = true; sc.add(snCry);
     /* ④ 눈사람 — 눈덩이 3단 + 당근 코 + 숯 눈·단추 + 모자 + 나뭇가지 팔 */
@@ -356,7 +357,7 @@ function buildEcosystem(){
       const g2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), hMat); g2.scale.set(1, 2.1, 1); g2.position.set(0.36, 0.5, 0.12); g2.rotation.z = -0.4; grp.add(g2);
       const g3 = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), hMat); g3.scale.set(1, 1.9, 1); g3.position.set(-0.34, 0.46, -0.08); g3.rotation.z = 0.42; grp.add(g3);
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.0, 28), new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; grp.add(ring);
-      let glow = null; try { glow = wild3dGlow(0x7fe0ff, 0.42, 2.4, { x: 0, y: 0.9, z: 0, own: true }); grp.add(glow); } catch (e) {} /* v165: 채집 수정 글로우 → 3D 다면체(점멸 opacity) */
+      let glow = null; try { glow = wild3dGlow(0x7fe0ff, 0.16, 0.8, { x: 0, y: 0.9, z: 0, own: true }); grp.add(glow); } catch (e) {} /* v165: 채집 수정 글로우 → 3D 다면체(점멸 opacity) */
       sc.add(grp);
       WILD.snowHarvest.push({ x: hx, z: hz, grp, ring, glow, alive: true, respawn: 0, t: i * 1.3, harvested: 0 });
     });
@@ -375,7 +376,7 @@ function buildSnowGolem(sc, camp){
     /* 푸른 얼음 오라: 지면 이중 링 + 회전 결정 + 글로우 스프라이트 */
     const ring1 = new THREE.Mesh(new THREE.RingGeometry(2.5, 3.05, 44), new THREE.MeshBasicMaterial({ color: 0x6fd8ff, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })); ring1.rotation.x = -Math.PI / 2; ring1.position.y = 0.09; g.add(ring1);
     const ring2 = new THREE.Mesh(new THREE.RingGeometry(1.75, 1.95, 40), new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })); ring2.rotation.x = -Math.PI / 2; ring2.position.y = 2.3; g.add(ring2);
-    let glow = null; try { glow = wild3dGlow(0x5fd0ff, 0.55, 11.5, { x: 0, y: 2.5, z: 0, own: true }); g.add(glow); } catch (e) {} /* v165: 서리 수호자 오라 → 3D 다면체 */
+    let glow = null; try { glow = wild3dGlow(0x5fd0ff, 0.16, 3.4, { x: 0, y: 2.5, z: 0, own: true }); g.add(glow); } catch (e) {} /* v165: 서리 수호자 오라 → 3D 다면체 */
     const orbit = new THREE.Group(); orbit.position.y = 2.7;
     for (let k = 0; k < 3; k++) { const c2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), coreMat); c2.scale.set(1, 1.8, 1); const a2 = k / 3 * Math.PI * 2; c2.position.set(Math.cos(a2) * 2.25, Math.sin(a2 * 1.3) * 0.3, Math.sin(a2) * 2.25); orbit.add(c2); }
     g.add(orbit);
@@ -451,7 +452,7 @@ function raidEnsureBuilt(){
   /* 회전하는 황금 코인 고리 + 아래 발광 */
   const halo = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.07, 8, 44), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
   halo.rotation.x = Math.PI / 2; halo.position.y = 1.5; g.add(halo);
-  const glow = wild3dGlow(0xffd45e, 0.6, 7.2, { x: 0, y: 1.5, z: 0, own: true }); g.add(glow); /* v165: 황금 슬라임 오라 → 3D 다면체 */
+  const glow = wild3dGlow(0xffd45e, 0.16, 2.1, { x: 0, y: 1.5, z: 0, own: true }); g.add(glow); /* v165: 황금 슬라임 오라 → 3D 다면체 */
   const tele = new THREE.Mesh(new THREE.RingGeometry(0.82, 1.0, 40), new THREE.MeshBasicMaterial({ color: 0xff6a3a, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); tele.rotation.x = -Math.PI / 2; tele.position.y = 0.08; tele.visible = false; g.add(tele);
   sc.add(g);
   /* 황금 빛기둥 (광장에서도 보이는 안내 기둥) */
@@ -598,7 +599,7 @@ function raidUpdate(dt, t){
   if (R.beam) R.beam.material.opacity = 0.2 + 0.1 * Math.sin(t * 2.6);
   if (R.beam2) R.beam2.material.opacity = 0.07 + 0.04 * Math.sin(t * 1.8);
   if (R.ring) { R.ring.scale.setScalar(1 + 0.08 * Math.sin(t * 3.1)); R.ring.material.opacity = 0.42 + 0.26 * Math.sin(t * 3.3); }
-  if (R.parts) { R.parts.halo.rotation.z = t * 1.7; R.parts.crown.rotation.y = Math.sin(t * 1.4) * 0.32; R.parts.glow.material.opacity = 0.5 + 0.2 * Math.sin(t * 4.2); }
+  if (R.parts) { R.parts.halo.rotation.z = t * 1.7; R.parts.crown.rotation.y = Math.sin(t * 1.4) * 0.32; R.parts.glow.material.opacity = 0.12 + 0.04 * Math.sin(t * 4.2); }
 
   if (E.flashT > 0) { E.flashT -= dt; if (E.flashT <= 0) { R.parts.mats.forEach(mm => { if (mm && mm.emissive) { mm.emissive.setHex(mm.userData.baseE); mm.emissiveIntensity = mm.userData.baseEI; } }); } }
 
@@ -657,7 +658,7 @@ function makeArrowMesh(){
   const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.62), new THREE.MeshBasicMaterial({ color: 0xe6ccff })); shaft.position.z = 0.06; g.add(shaft);
   const tip = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 6), new THREE.MeshBasicMaterial({ color: 0xfff2b0 })); tip.rotation.x = Math.PI / 2; tip.position.z = 0.48; g.add(tip);
   const fletch = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 0.16), new THREE.MeshBasicMaterial({ color: 0xff7ad0 })); fletch.position.z = -0.26; g.add(fletch);
-  const glow = wild3dGlow(0xc58bff, 0.95, 1.25, { own: true }); glow.position.z = 0.2; g.add(glow); /* v165: 마법 화살 글로우 → 3D 다면체 */
+  const glow = wild3dGlow(0xc58bff, 0.2, 0.45, { own: true }); glow.position.z = 0.2; g.add(glow); /* v165: 마법 화살 글로우 → 3D 다면체 */
   g.visible = false; g.userData.glow = glow; return g;
 }
 function spawnArrow(M){
@@ -766,7 +767,7 @@ function updateWild(dt){
     /* v80: 피격 스쿼시·스트레치 — 맞은 순간 세로로 눌리고 가로로 퍼졌다가 0.13초 만에 복원 */
     if (M.sqT > 0) { M.sqT -= dt; const _sq = Math.max(0, M.sqT / 0.13); const _sv = Math.sin(_sq * Math.PI) * (M.sqAmt || 0.22); M.group.scale.set(1 + _sv * 0.55, 1 - _sv, 1 + _sv * 0.55); if (M.sqT <= 0) M.group.scale.set(1, 1, 1); }
     M.group.position.set(M.x, M.hover ? M.hover + Math.sin(t * 2.4 + (M.ph || 0)) * 0.12 : 0, M.z); M.m.mixer.update(dt);
-    if (M.snowBoss && M.m.parts) { const pz2 = M.m.parts; pz2.orbit.rotation.y = t * 1.2; pz2.ring1.rotation.z = t * 0.4; pz2.ring2.rotation.z = -t * 0.7; pz2.ring1.material.opacity = 0.32 + 0.16 * Math.sin(t * 2.3); if (pz2.glow) pz2.glow.material.opacity = 0.42 + 0.18 * Math.sin(t * 3.1); if (pz2.core) pz2.core.material.emissiveIntensity = 1.1 + 0.35 * Math.sin(t * 4.2); }
+    if (M.snowBoss && M.m.parts) { const pz2 = M.m.parts; pz2.orbit.rotation.y = t * 1.2; pz2.ring1.rotation.z = t * 0.4; pz2.ring2.rotation.z = -t * 0.7; pz2.ring1.material.opacity = 0.32 + 0.16 * Math.sin(t * 2.3); if (pz2.glow) pz2.glow.material.opacity = 0.12 + 0.04 * Math.sin(t * 3.1); if (pz2.core) pz2.core.material.emissiveIntensity = 1.1 + 0.35 * Math.sin(t * 4.2); }
   }
   // v9.4: 궁수 발광 화살 비행 · 명중
   for (const A of WILD.arrows) {
@@ -774,7 +775,7 @@ function updateWild(dt){
     A.t += dt; const u = Math.min(1, A.t / A.dur);
     const ax = A.sx + (A.tx - A.sx) * u, az = A.sz + (A.tz - A.sz) * u; const ay = 1.15 + Math.sin(u * Math.PI) * 0.55 - u * 0.12;
     A.mesh.position.set(ax, ay, az);
-    if (A.mesh.userData.glow) A.mesh.userData.glow.material.opacity = 0.75 + 0.25 * Math.sin(t * 30 + ax);
+    if (A.mesh.userData.glow) A.mesh.userData.glow.material.opacity = 0.18 + 0.05 * Math.sin(t * 30 + ax);
     if (Fd.fx && Math.random() < 0.4) Fd.fx.burst(ax, ay, az, { color: 0xc58bff, count: 1, speed: 0.5, up: 0.3, size: 0.17, life: 0.24, tex: 'magic_01' });
     if (u >= 1) { A.alive = false; A.mesh.visible = false; if (Fd.fx) Fd.fx.burst(A.tx, 1.1, A.tz, { color: 0xc58bff, count: 7, speed: 1.7, up: 1.2, size: 0.22, life: 0.32, tex: 'magic_01' }); if (Math.hypot(P.x - A.tx, P.z - A.tz) <= 0.85) hurtHero(A.dmg, null); }
   }
@@ -791,7 +792,7 @@ function updateWild(dt){
     if (!H.alive) { H.respawn -= dt; if (H.respawn <= 0) { H.alive = true; H.grp.visible = true; H.grp.scale.setScalar(0.01); H.growT = 0; } continue; }
     if (H.growT != null && H.growT < 1) { H.growT = Math.min(1, H.growT + dt * 2.4); H.grp.scale.setScalar(0.01 + 0.99 * H.growT); }
     const dH = Math.hypot(P.x - H.x, P.z - H.z);
-    if (dH < 26) { H.grp.rotation.y = t * 0.8 + H.t; if (H.glow) H.glow.material.opacity = 0.34 + 0.16 * Math.sin(t * 3 + H.t); if (H.ring) H.ring.scale.setScalar(1 + 0.08 * Math.sin(t * 2.4 + H.t)); }
+    if (dH < 26) { H.grp.rotation.y = t * 0.8 + H.t; if (H.glow) H.glow.material.opacity = 0.12 + 0.04 * Math.sin(t * 3 + H.t); if (H.ring) H.ring.scale.setScalar(1 + 0.08 * Math.sin(t * 2.4 + H.t)); }
     if (dH < 1.75) harvestSnowCrystal(H);
   }
   // 갇힌 펫 구출

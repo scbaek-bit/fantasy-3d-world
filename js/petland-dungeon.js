@@ -457,8 +457,9 @@ W.buildDungeonScene = function(){
   const bowls = new THREE.InstancedMesh(bowlGeo, bowlMat, torchList.length);
   const dgFlameGeo = new THREE.ConeGeometry(0.46, 1.25, 5); dgFlameGeo.translate(0, 0.625, 0);
   const dgOrbGeo = new THREE.IcosahedronGeometry(0.5, 1);
-  const dgFlameMat = new THREE.MeshBasicMaterial({ color: 0xff9a3a, transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
-  const dgGlowMat = new THREE.MeshBasicMaterial({ color: 0xffa64a, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
+  /* v166: 횃불·화로 화이트아웃 제거 — 불꽃·글로우 모두 NormalBlending + 호박색(#FF8C24) 틴트, 글로우는 0.30~0.35× 축소·저투명 */
+  const dgFlameMat = new THREE.MeshBasicMaterial({ color: 0xff9a3a, transparent: true, opacity: 0.86, depthWrite: false, blending: THREE.NormalBlending, toneMapped: false, fog: false });
+  const dgGlowMat = new THREE.MeshBasicMaterial({ color: 0xff8c24, transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.NormalBlending, toneMapped: false, fog: false });
   const torchFlameIM = new THREE.InstancedMesh(dgFlameGeo, dgFlameMat, torchList.length);
   const torchGlowIM = new THREE.InstancedMesh(dgOrbGeo, dgGlowMat, torchList.length);
   torchFlameIM.frustumCulled = false; torchGlowIM.frustumCulled = false; torchFlameIM.renderOrder = 4; torchGlowIM.renderOrder = 3;
@@ -467,7 +468,7 @@ W.buildDungeonScene = function(){
   torchList.forEach((pt, i) => {
     p4.set(pt.x, 0.5, pt.z); e4.set(0, 0, 0); q4.setFromEuler(e4); s4.set(1, pt.big ? 1.35 : 1, 1); m4.compose(p4, q4, s4); bowls.setMatrixAt(i, m4);
     if (warmTex) glowPoolList.push({ x: pt.x, z: pt.z, s: pt.big ? 7.2 : 5.4, o: pt.big ? 0.62 : 0.5 });
-    const scF = pt.big ? 2.35 : 1.72, scG = (pt.big ? 2.6 : 1.9) * 1.9;
+    const scF = pt.big ? 2.35 : 1.72, scG = (pt.big ? 2.6 : 1.9) * 0.57; /* v166: 글로우 반지름 0.30× 축소 */
     const ph = Math.random() * 6;
     dgWr(torchFlameIM, i, pt.x, pt.y - 0.95, pt.z, scF);
     dgWr(torchGlowIM, i, pt.x, pt.y, pt.z, scG);
@@ -481,7 +482,7 @@ W.buildDungeonScene = function(){
   if (warmTex && glowPoolList.length) {
     try {
       const gGeo = new THREE.PlaneGeometry(1, 1); gGeo.rotateX(-Math.PI / 2);
-      const gMat = new THREE.MeshBasicMaterial({ map: warmTex, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffc98a });
+      const gMat = new THREE.MeshBasicMaterial({ map: warmTex, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.NormalBlending, color: 0xffc98a });
       const glowI = new THREE.InstancedMesh(gGeo, gMat, glowPoolList.length);
       const gp = new THREE.Vector3(), gq = new THREE.Quaternion(), gs = new THREE.Vector3(), gm = new THREE.Matrix4();
       glowPoolList.forEach((p2, i) => { gp.set(p2.x, 0.05, p2.z); gq.identity(); gs.set(p2.s, 1, p2.s); gm.compose(gp, gq, gs); glowI.setMatrixAt(i, gm); });
@@ -599,8 +600,8 @@ W.buildDungeonScene = function(){
       for (let i = 0; i < nBr; i++) {
         const bz = G.braziers[i];
         bt.set(bz.x, 1.48, bz.z); bs.set(1.32, 1.32, 1.32); bFl.setMatrixAt(i, bm.compose(bt, bq.identity(), bs));
-        bt.set(bz.x, 1.7, bz.z); bs.set(2.55, 2.55, 2.55); bGl.setMatrixAt(i, bm.compose(bt, bq.identity(), bs));
-        bz.gs = 2.55;
+        bt.set(bz.x, 1.7, bz.z); bs.set(0.75, 0.75, 0.75); bGl.setMatrixAt(i, bm.compose(bt, bq.identity(), bs)); /* v166: 화로 글로우 0.75(≈0.3×) */
+        bz.gs = 0.75;
       }
       bFl.instanceMatrix.needsUpdate = true; bGl.instanceMatrix.needsUpdate = true;
       sc.add(bFl); sc.add(bGl); G.brazierFlameIM = bFl; G.brazierGlowIM = bGl;
@@ -649,7 +650,7 @@ W.buildDungeonScene = function(){
         const bubbles = []; const bubMat = new THREE.MeshStandardMaterial({ color: 0xd6f6ff, emissive: 0x67c8ff, emissiveIntensity: 0.9, roughness: 0.1, transparent: true, opacity: 0.85 });
         for (let k = 0; k < 7; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.13 + (k % 3) * 0.05, 10, 8), bubMat); const rr0 = 0.7 + (k % 3) * 0.8, aa0 = k * 1.7; b.userData = { ph: k * 0.37, r: rr0, a: aa0 }; b.position.set(Math.cos(aa0) * rr0, 0.6, Math.sin(aa0) * rr0); g.add(b); bubbles.push(b); }
         const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.3, 13, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x6fd8ff, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })); beam.position.y = 7.0; g.add(beam);
-        let glow = null; try { const gtex = W.ASSETS.vfx && W.ASSETS.vfx.light_01; if (gtex) { glow = new THREE.Mesh(dgOrbGeo, new THREE.MeshBasicMaterial({ color: 0x5fd0ff, transparent: true, opacity: 0.36, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })); glow.position.set(0, 1.5, 0); glow.scale.setScalar(6.4); glow.renderOrder = 3; g.add(glow); } } catch (e) {}
+        let glow = null; try { const gtex = W.ASSETS.vfx && W.ASSETS.vfx.light_01; if (gtex) { glow = new THREE.Mesh(dgOrbGeo, new THREE.MeshBasicMaterial({ color: 0x5fd0ff, transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.NormalBlending, toneMapped: false, fog: false })); glow.position.set(0, 1.5, 0); glow.scale.setScalar(2.0); glow.renderOrder = 3; g.add(glow); } } catch (e) {}
         const fl = new THREE.PointLight(0x4fc8ff, 2.6, 32, 1.5); fl.position.set(0, 2.8, 0); g.add(fl);
         sc.add(g);
         const fnt = { group: g, water, ringA, ringB, bubbles, beam, glow, light: fl, healed: false, x: r.x, z: r.z, rad: 4.05, room: r.id, healAmt: 0 };
@@ -834,7 +835,7 @@ function makeBoss(){
   group.position.set(bx, 0, bz);
   G.scene.add(group);
   const _bglOrb = (G._dgBossOrbGeo || (G._dgBossOrbGeo = new THREE.IcosahedronGeometry(0.5, 1)));
-  const glow = new THREE.Mesh(_bglOrb, new THREE.MeshBasicMaterial({ color: 0xff5a3a, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })); glow.position.set(0, 4.6, 0); glow.scale.setScalar(8.4); glow.renderOrder = 3; group.add(glow);
+  const glow = new THREE.Mesh(_bglOrb, new THREE.MeshBasicMaterial({ color: 0xff5a3a, transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.NormalBlending, toneMapped: false, fog: false })); glow.position.set(0, 4.6, 0); glow.scale.setScalar(2.6); glow.renderOrder = 3; group.add(glow);
   const bhp = dgBossHpFor();
   return { group, model, mixer, actions, x: bx, z: bz, homeX: bx, homeZ: bz, hp: bhp, maxHp: bhp, state: 'sleep', t: 0, tele: null, flashT: 0, alive: true, hitCd: 0, mats, range: 3.4, spd: 3.0, glow, mon: mc ? mc.id : null };
 }
@@ -2128,7 +2129,7 @@ W.updateDungeon = function(dt, input){
     if (_tF) _tF.instanceMatrix.needsUpdate = true; if (_tG) _tG.instanceMatrix.needsUpdate = true;
   }
   if (G2.braziers && G2.braziers.length && G2.brazierFlameIM) {
-    for (let i = 0; i < G2.braziers.length; i++) { const bz = G2.braziers[i]; dgInstSet(G2.brazierFlameIM, i, bz.x, 1.48, bz.z, 1.72 + 0.22 * Math.sin(t * 8.3 + bz.ph)); dgInstSet(G2.brazierGlowIM, i, bz.x, 1.7, bz.z, 2.55 * (0.94 + 0.1 * Math.sin(t * 5.6 + bz.ph))); }
+    for (let i = 0; i < G2.braziers.length; i++) { const bz = G2.braziers[i]; dgInstSet(G2.brazierFlameIM, i, bz.x, 1.48, bz.z, 1.72 + 0.22 * Math.sin(t * 8.3 + bz.ph)); dgInstSet(G2.brazierGlowIM, i, bz.x, 1.7, bz.z, 0.75 * (0.94 + 0.1 * Math.sin(t * 5.6 + bz.ph))); }
     G2.brazierFlameIM.instanceMatrix.needsUpdate = true; G2.brazierGlowIM.instanceMatrix.needsUpdate = true;
   }
   // 플레이어 모험가 비주얼 (진짜 공격 애니메이션 유지)

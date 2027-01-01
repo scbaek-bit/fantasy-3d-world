@@ -1,8 +1,8 @@
 # v164 병렬 4 — 몬스터 웨이브! 대량 스폰 최적화 + 3D 게임 잔여 2D 이펙트 소탕
 
 - **브랜치**: `dev/pickle-v164-perf-no2d` (워크트리 `/workspace/work-v164-perf-no2d`)
-- **베이스**: `2be263251064f65816caa56aabc2fada9f106975` (`?v=165`, `main-v163`) — 로컬 커밋만, 푸시 없음
-- **실기기 지적**: `?v=165` 갤럭시 — "야 그리고 2d 이펙트 다 걷어 낸다면서ㅠ 게임들 느려 느려 몬스터 많이 나오는거 다 느려"
+- **베이스**: `2be263251064f65816caa56aabc2fada9f106975` (`?v=166`, `main-v163`) — 로컬 커밋만, 푸시 없음
+- **실기기 지적**: `?v=166` 갤럭시 — "야 그리고 2d 이펙트 다 걷어 낸다면서ㅠ 게임들 느려 느려 몬스터 많이 나오는거 다 느려"
 - **범위**: 3D 게임 전체 중 **몬스터 웨이브!(survival) 최우선** 전면 수정 + 전 3D 게임 잔여 2D 전수 스캔 목록화. 2D 미니게임(스위트 팡팡!·타일 트리오!) 제외. `SAVE_KEY`/`SAVE_VERSION`·`index.html` 불변.
 - **수정 파일**: `js/petland-arcade.js` (survival 구간만) · `style-v148-sv-horde.css` (v164 블록 append) · `tests/v153-mobile-perf.test.js` (arcade 해시 핀 갱신) · `tests/v127-rush-sv-polish.test.js` (시드 재선정) · `tests/v155-wardrobe-attach.test.js` (허용 목록) · **신규** `tests/v164-perf-no2d.test.js` · **신규** 이 문서
 - **병렬 충돌 최소화**: `petland-v152-lastwar.js`·`style-v163-rush-themes.css`·러시(rush) 구간 무접촉. `petland-world.js`·`petland-dungeon.js`·`petland-v101.js`·`petland-v152-lowpoly-vfx.js` 무접촉(수정 0).

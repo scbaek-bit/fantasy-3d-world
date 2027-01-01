@@ -115,9 +115,9 @@ section('[1] 구문 · index.html 로드 순서 · SAVE_KEY/SAVE_VERSION 불변 
   const iPF = HTML.indexOf('js/petland-v153-perf-fixes.js');
   const iArc = HTML.indexOf('js/petland-arcade.js');
   ok('index.html 로드 순서 — mobile-perf → perf-fixes → arcade', iMP > 0 && iPF > iMP && iArc > iPF);
-  ok('index.html 캐시버스터 ?v=165 · 각 1회',
-    (HTML.match(/petland-v153-mobile-perf\.js\?v=165/g) || []).length === 1 &&
-    (HTML.match(/petland-v153-perf-fixes\.js\?v=165/g) || []).length === 1);
+  ok('index.html 캐시버스터 ?v=166 · 각 1회',
+    (HTML.match(/petland-v153-mobile-perf\.js\?v=166/g) || []).length === 1 &&
+    (HTML.match(/petland-v153-perf-fixes\.js\?v=166/g) || []).length === 1);
   const icafe = HTML.indexOf('js/petland-cafe-3d.js');
   const after = [...HTML.slice(icafe + 1).matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1].split('?')[0]);
   /* v153 통합: v152 에서 cafe-3d 뒤에 dungeon-entrance + v152 6줄이 붙어 로드 목록이 7줄이 됐다 */
@@ -136,11 +136,11 @@ section('[1] 구문 · index.html 로드 순서 · SAVE_KEY/SAVE_VERSION 불변 
   const untouched = {
     /* v165 통합 기준 — world(v165 병렬1 잔여 2D Sprite → 로우폴리 3D) · lowspec·v143-story(캐시버스터 165 승격) 해시 갱신
        · data·v96-core 는 무접촉 유지 */
-    'js/petland-world.js': 'd14d41e8bdf8adf734d617bcfa7f95b575bbb4548e5007529e1a8751d1645ec8',
-    'js/petland-lowspec.js': '3752e8b4f3c65f365e3145967735f398028f44b10a13d50e0fa1c342e648e651',
+    'js/petland-world.js': '23521cd7e51f7e65307eeac8793c9fa1871ddc95b9e1dc648f1eed7fac8fa8d6',
+    'js/petland-lowspec.js': 'e4ef8eca0d7702364244dbd42d66fe46474b2fc35cc4e6c855ca18f1f1798322',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
     'js/petland-v96-core.js': '7fbf79bfb5ffaec7873a2b7aaafdb2f8e27107a0604ccbe155f2175a4126330c',
-    'js/petland-v143-story.js': 'b647e4eaebe30330840e73ab36946b05d74c938031fbf24e188ce1d378e7eb02'
+    'js/petland-v143-story.js': '29e3bff9dc66b2e1fa6e23d6eb7c59f2db03626d3cdebfbda17522cb55ae2fcf'
   };
   const bad = [];
   for (const f of Object.keys(untouched)) if (sha(f) !== untouched[f]) bad.push(f);
