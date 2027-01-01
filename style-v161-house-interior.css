@@ -4,10 +4,12 @@
    · 구성
        ① 오버레이 #v161HouseInterior.v9-modal — 기본 display none · .open 이면 전체 화면 · z-index 130 (마이홈 카드 110 위)
           · 100% 불투명 딥틸 배경(#0B2B27) · backdrop-filter 0 · color-scheme light only
-       ② 스테이지 .v161hi-stage — 전체 화면 캔버스 + 웜크림 하늘 .v161hi-sky(폴백 바탕)
+       ② 스테이지 .v161hi-stage — 전체 화면 캔버스 + 맑은 낮 하늘 .v161hi-sky (v162: 과노출 웜크림 #EFE7D6 → 크림 햇살 중심 + 하늘빛 가장자리 그라디언트)
        ③ 상단 바 .v161hi-top — 왼쪽 집 이름 배지(.v161hi-badge) · 오른쪽 `🚪 집 밖으로 나가기`(.v161hi-exit, 44px 터치 타깃)
-       ④ 안내 알약 .v161hi-hint — 상단 바 아래 중앙 (배지·나가기 버튼과 겹침 0)
-       ⑤ 둘러보기 버튼 .v161hi-ctrl — 오른쪽 아래 ⟲ / ⟳ 48×48 원형 2개 (하단 안전 여백)
+          · v162 실기기 44233: 상태바/노치가 배지를 덮지 않도록 top = max(30px, env(safe-area-inset-top)) + 8px (env()=0 웹뷰에서도 38px 확보)
+       ④ 안내 알약 .v161hi-hint — 상단 바 아래 중앙 (배지·나가기 버튼과 겹침 0 · v162: 상단 바와 함께 내려 간격 확보)
+       ⑤ 둘러보기 버튼 .v161hi-ctrl — 오른쪽 아래 ⟲ / ⟳ 48×48 원형 2개
+          · v162 실기기 44233: 하단 내비게이션 바가 ⟲ 를 덮지 않도록 bottom = max(44px, env(safe-area-inset-bottom)) + 16px (env()=0 웹뷰에서도 60px 확보)
        ⑥ 3D 불가 폴백 .v161hi-fallback — .no-gl 일 때 중앙 안내 (나가기 버튼은 항상 동작)
    · Clean UI 플랫 톤(v125 기준) — 웜크림 #FFF8EC · 딥틸 #0B5B53 · 글씨 #232B2E · 그림자 플랫 0 3px 0
    · prefers-reduced-motion — 애니메이션 정지
@@ -48,15 +50,16 @@ html body #v161HouseInterior .v161hi-stage {
   width: 100% !important;
   height: 100% !important;
   overflow: hidden !important;
-  background-color: #EFE7D6 !important;
+  background-color: #D6ECFF !important;
   background-image: none !important;
   touch-action: none;
 }
+/* v162: 맑은 낮 햇살 — 가운데 연한 크림빛 햇살 고리 + 가장자리 맑은 하늘빛(주황/노을 아님) */
 html body #v161HouseInterior .v161hi-sky {
   position: absolute !important;
   inset: 0 !important;
-  background-color: #EFE7D6 !important;
-  background-image: none !important;
+  background-color: #D6ECFF !important;
+  background-image: radial-gradient(115% 82% at 50% 44%, #FFFDF0 0%, #F4FBFF 34%, #DCEFFF 66%, #B9DFF8 100%) !important;
   z-index: 0 !important;
   pointer-events: none !important;
 }
@@ -77,8 +80,11 @@ html body #v161HouseInterior .v161hi-canvas:active { cursor: grabbing !important
 /* ---------------- 상단 바 ---------------- */
 html body #v161HouseInterior .v161hi-top {
   position: absolute !important;
-  top: 0 !important; left: 0 !important; right: 0 !important;
-  padding: calc(env(safe-area-inset-top, 0px) + 10px) 10px 0 10px !important;
+  /* v162 실기기 44233: 상태바·노치가 배지/나가기 버튼을 덮지 않도록 — env()=0 인 웹뷰에서도 38px 내려서 */
+  top: 38px !important;
+  top: calc(max(30px, env(safe-area-inset-top, 0px)) + 8px) !important;
+  left: 0 !important; right: 0 !important;
+  padding: 0 10px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
@@ -171,7 +177,9 @@ html body #v161HouseInterior .v161hi-exit:active { transform: translateY(1px) !i
 html body #v161HouseInterior .v161hi-hint {
   position: absolute !important;
   left: 50% !important;
-  top: calc(env(safe-area-inset-top, 0px) + 64px) !important;
+  /* v162: 상단 바(38px + 44px 배지) 아래 10px 간격 — 상태바가 내려와도 배지와 겹치지 않는다 */
+  top: 92px !important;
+  top: calc(max(30px, env(safe-area-inset-top, 0px)) + 62px) !important;
   transform: translateX(-50%) !important;
   max-width: calc(100vw - 20px) !important;
   padding: 6px 12px !important;
@@ -194,7 +202,9 @@ html body #v161HouseInterior .v161hi-hint {
 html body #v161HouseInterior .v161hi-ctrl {
   position: absolute !important;
   right: 10px !important;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px) !important;
+  /* v162 실기기 44233: 갤럭시 하단 내비게이션 바(<)가 ⟲ 를 덮지 않도록 — env()=0 인 웹뷰에서도 60px 띄운다 */
+  bottom: 60px !important;
+  bottom: calc(max(44px, env(safe-area-inset-bottom, 0px)) + 16px) !important;
   display: flex !important;
   gap: 8px !important;
   z-index: 3 !important;
@@ -255,9 +265,19 @@ html body #v161HouseInterior.v9-modal.no-gl .v161hi-hint,
 html body #v161HouseInterior.v9-modal.no-gl .v161hi-ctrl { display: none !important; }
 
 /* ---------------- 가로모드 · 작은 화면 ---------------- */
-html body.is-landscape #v161HouseInterior .v161hi-top { padding-top: calc(env(safe-area-inset-top, 0px) + 6px) !important; }
-html body.is-landscape #v161HouseInterior .v161hi-hint { top: calc(env(safe-area-inset-top, 0px) + 56px) !important; }
-html body.is-landscape #v161HouseInterior .v161hi-ctrl { bottom: calc(env(safe-area-inset-bottom, 0px) + 8px) !important; }
+html body.is-landscape #v161HouseInterior .v161hi-top {
+  top: 20px !important;
+  top: calc(max(12px, env(safe-area-inset-top, 0px)) + 8px) !important;
+  padding: 0 10px !important;
+}
+html body.is-landscape #v161HouseInterior .v161hi-hint {
+  top: 70px !important;
+  top: calc(max(12px, env(safe-area-inset-top, 0px)) + 58px) !important;
+}
+html body.is-landscape #v161HouseInterior .v161hi-ctrl {
+  bottom: 32px !important;
+  bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 16px) !important;
+}
 
 /* v161 통합 머지 후속: 세로(390×844 등)에서 상단 배지 이름·부제가 말줄임("달이…")으로 잘리지 않도록 2줄 그리드 —
    아이콘은 왼쪽 세로 span · 이름 위 · 부제 아래. (측정: 390px 에서 name/sub scrollWidth == clientWidth · clipped 0) */
