@@ -13,9 +13,9 @@
  *
  * 환경 변수:
  *   GATE_URL        대상 URL (기본: 라이브 https://scbaek-bit.github.io/fantasy-3d-world/)
- *   GATE_VIEWPORTS  "390x844,360x640" (기본)
+ *   GATE_VIEWPORTS  "390x844,360x640,844x390" (기본 — v163: 가로 844×390 포함)
  *   GATE_SCHEMES    "light,dark" (기본 — colorScheme 에뮬레이션 둘 다)
- *   GATE_STATES     상태 목록 필터 (기본: title,first-run,main-collapsed,toast,main-expanded,hud-menu,settings,arcade-hub,gacha,roadmap / 선택: cafe,cafe-npc,rush,arena,match3,tileking,survival,aqua,hud-expanded-ftue,rush-boss,survival-boss)
+ *   GATE_STATES     상태 목록 필터 (기본: title,first-run,main-collapsed,toast,main-expanded,hud-menu,settings,arcade-hub,gacha,roadmap / 선택: cafe,cafe-npc,rush,arena,match3,tileking,survival,aqua,hud-expanded-ftue,rush-boss,survival-boss,svPrep,worldhub,wardrobe,attendance,house-card,village-house,dungeon)
  *   GATE_JSON       결과 JSON 저장 경로 (선택)
  *   GATE_SHOTS      스크린샷 저장 디렉터리 (선택; 있으면 상태별 PNG 저장)
  *   CPL_TEST_NODE_MODULES  공유 node_modules (기본 /workspace/.tools/test/node_modules)
@@ -290,7 +290,7 @@ function collectState(opts) {
 
   const padViol = [];
   const padChecked = { panel: 0, card: 0, button: 0, chip: 0 };
-  const CIRC = '.v9-roundbtn,.v9-iconbtn,.v9-chipbtn,.v9-petring,.v9-minimap,.v9-act,.abtn,.v59-back,.v59-more,.v96-tkbtn,.m3-help-btn,.v153-m3-booster'; /* v153: 스위트 팡팡! 부스터 독 — v96-tkbtn 과 같은 46px 원형 3D 아이콘 버튼(아이콘 비율 검사 전용) */
+  const CIRC = '.v9-roundbtn,.v9-iconbtn,.v9-chipbtn,.v9-petring,.v9-minimap,.v9-act,.abtn,.v59-back,.v59-more,.v96-tkbtn,.m3-help-btn,.v153-m3-booster,.v161hi-cbtn'; /* v153: 스위트 팡팡! 부스터 독 — v96-tkbtn 과 같은 46px 원형 3D 아이콘 버튼(아이콘 비율 검사 전용) · v163: 집 실내 ⟲·⟳ 회전 원형 버튼(.v161hi-cbtn) 등재 */
   /* v139: v101-rm-badge = 로드맵 상단 제목 블록('타일 킹' + '달빛 정원문 · N단계 도전 중', 배경·테두리 없는 텍스트) — 칩이 아니다 */
   const CHIP_EXCLUDE = /(^|\s)(v98-badge|v98-qtag|v98-chips|v96-meta-chips|v120-stages|cplftue-badge|v9-chiprow|v101-rm-badge)(\s|$)/;
   /* v141: 칩 클래스 토큰 판정 — 기존 [class*="tag"] 이 'v96-stage'·'m3-stage'·'gacha-stage' 같은 스테이지
@@ -570,6 +570,14 @@ const STATE_SCOPES = {
   'arena':          ['#hud', '#arenaUI'],
   /* v141: 펼친 HUD 카드 + FTUE 진행 행(건너뛰기 칩) — 실기기 43895 (위 모서리·칩 겹침·코인 간격) */
   'hud-expanded-ftue': ['#hud', '#v105Quick'],
+  /* v163: v162 병렬 2 라이브 감사에서 측정 밖이던 7화면 편입 — clip · 안여백 · 원형 아이콘 비율 영구 차단 */
+  'svPrep':         ['#svPrepModal'],
+  'worldhub':       ['#v153WorldModal'],
+  'wardrobe':       ['#v153WardrobeModal'],
+  'attendance':     ['#flCard'],
+  'house-card':     ['#v152mhModal'],
+  'village-house':  ['#v161HouseInterior'],
+  'dungeon':        ['#hud', '#dungeonUI'],
 };
 
 function parseArgs() {
@@ -711,10 +719,10 @@ async function runConfig(browser, cfg, states, url, shotsDir) {
     console.log(line);
   }
 
-  const FIELD_STATES = ['first-run', 'main-collapsed', 'main-expanded', 'hud-menu', 'settings', 'arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena', 'match3', 'tileking', 'survival', 'aqua', 'hud-expanded-ftue', 'rush-boss', 'survival-boss'];
+  const FIELD_STATES = ['first-run', 'main-collapsed', 'main-expanded', 'hud-menu', 'settings', 'arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena', 'match3', 'tileking', 'survival', 'aqua', 'hud-expanded-ftue', 'rush-boss', 'survival-boss', 'svPrep', 'worldhub', 'wardrobe', 'attendance', 'house-card', 'village-house', 'dungeon'];
   const needField = FIELD_STATES.some(s => want.has(s));
-  const needAfterFirst = ['main-collapsed', 'main-expanded', 'hud-menu', 'settings', 'arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena', 'match3', 'tileking', 'survival', 'aqua', 'hud-expanded-ftue', 'rush-boss', 'survival-boss'].some(s => want.has(s));
-  const needLater = ['arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena', 'match3', 'tileking', 'survival', 'aqua', 'rush-boss', 'survival-boss'].some(s => want.has(s));
+  const needAfterFirst = ['main-collapsed', 'main-expanded', 'hud-menu', 'settings', 'arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena', 'match3', 'tileking', 'survival', 'aqua', 'hud-expanded-ftue', 'rush-boss', 'survival-boss', 'svPrep', 'worldhub', 'wardrobe', 'attendance', 'house-card', 'village-house', 'dungeon'].some(s => want.has(s));
+  const needLater = ['arcade-hub', 'gacha', 'roadmap', 'cafe', 'rush', 'arena', 'match3', 'tileking', 'survival', 'aqua', 'rush-boss', 'survival-boss', 'svPrep', 'worldhub', 'wardrobe', 'attendance', 'house-card', 'village-house', 'dungeon'].some(s => want.has(s));
 
   try {
     await boot(page, url);
@@ -880,6 +888,19 @@ async function runConfig(browser, cfg, states, url, shotsDir) {
       await closeOpenModals(page);
     }
 
+    /* 7-1. v163: 펫 서바이벌 출전 준비 (#svPrepModal) — v162 병렬 2 감사에서 측정 밖이던 화면 편입 */
+    if (want.has('svPrep')) {
+      await closeOpenModals(page);
+      await J(page, () => { try { FANTASY.api.openSurvivalPrep(1, {}); } catch (e) {} });
+      const svpOpen = await waitFor(page, () => !!document.querySelector('#svPrepModal.open'), 8000);
+      if (!svpOpen) setupIssues.push('svPrep 열기 실패');
+      await waitFor(page, () => { const m = document.getElementById('svPrepModal'); if (!m) return false; const s = getComputedStyle(m); return s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.9; }, 6000);
+      await sleep(page, 700);
+      await snap('svPrep');
+      await J(page, () => { const b = document.getElementById('svPrepClose'); if (b) b.click(); });
+      await sleep(page, 600);
+    }
+
     /* 8. 카페 */
     if (want.has('cafe')) {
       await J(page, () => { try { FANTASY.api.enterCafe(); } catch (e) { const b = document.getElementById('btnCafe'); if (b) b.click(); } });
@@ -957,6 +978,23 @@ async function runConfig(browser, cfg, states, url, shotsDir) {
       await skipFtueAndPoke(page);
     }
 
+    /* 9-B2. v163: 던전 (#dungeonUI + #hud) — 던전 상단 HP/MP·도구 격납 검증 (가로 844×390 포함) */
+    if (want.has('dungeon')) {
+      await closeOpenModals(page);
+      await J(page, () => { try { FANTASY.api.enterDungeon(); } catch (e) {} });
+      const inDg = await waitFor(page, () => document.body.classList.contains('mode-dungeon') || (window.CPL && CPL.app && CPL.app.mode === 'dungeon'), 12000);
+      if (!inDg) setupIssues.push('dungeon 진입 실패');
+      await waitFor(page, () => { const d = document.getElementById('dungeonUI'); return !!(d && d.classList.contains('show')); }, 5000);
+      await waitFor(page, () => { const d = document.getElementById('dungeonUI'); if (!d) return false; const s = getComputedStyle(d); const r = d.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.9 && r.width > 1 && r.height > 1; }, 5000);
+      await sleep(page, 2200);
+      await snap('dungeon');
+      await J(page, () => { try { FANTASY.api.exitDungeon(); } catch (e) {} });
+      await waitFor(page, () => document.body.classList.contains('mode-field'), 8000);
+      await sleep(page, 900);
+      await skipFtueAndPoke(page);
+      await sleep(page, 400);
+    }
+
     /* 9-C. v142: 보스 HP 바 실전 상태 — 펫 러시 · 펫 서바이벌 (보스 바 ↔ 부제·FEVER·HP 비겹침 영구 검증) */
     if (want.has('rush-boss')) {
       await closeOpenModals(page);
@@ -990,6 +1028,86 @@ async function runConfig(browser, cfg, states, url, shotsDir) {
       await J(page, () => { try { FANTASY.api.arcadeQuit(false); } catch (e) {} });
       await sleep(page, 900);
       await skipFtueAndPoke(page);
+    }
+
+    /* 9-D. v163: 월드허브 → 모험가 옷장 → 출석 7일 → 마이홈 카드 → 3D 집 실내 (v162 병렬 2 감사 편입) */
+    if (want.has('worldhub') || want.has('wardrobe') || want.has('attendance') || want.has('house-card') || want.has('village-house')) {
+      await closeOpenModals(page);
+      await skipFtueAndPoke(page);
+      await J(page, () => { if (document.body.classList.contains('tr-collapsed')) { const b = document.getElementById('trToggle'); if (b) b.click(); } });
+      await sleep(page, 350);
+      if (want.has('worldhub') || want.has('wardrobe')) {
+        await J(page, () => { const b = document.getElementById('v153WorldBtn'); if (b) b.click(); });
+        const whOpen = await waitFor(page, () => !!document.querySelector('#v153WorldModal.open'), 8000);
+        if (!whOpen) setupIssues.push('worldhub 열기 실패');
+        await waitFor(page, () => { const m = document.getElementById('v153WorldModal'); if (!m) return false; const s = getComputedStyle(m); return +s.opacity > 0.9; }, 8000);
+        await sleep(page, 700);
+        await snap('worldhub');
+        if (want.has('wardrobe')) {
+          await J(page, () => { const b = document.getElementById('v153WhWardrobe'); if (b) b.click(); });
+          const wdOpen = await waitFor(page, () => !!document.querySelector('#v153WardrobeModal.open'), 8000);
+          if (!wdOpen) setupIssues.push('wardrobe 열기 실패');
+          await waitFor(page, () => { const m = document.getElementById('v153WardrobeModal'); if (!m) return false; const s = getComputedStyle(m); return +s.opacity > 0.9; }, 8000);
+          await sleep(page, 700);
+          await snap('wardrobe');
+          await J(page, () => { const b = document.getElementById('v153WdClose'); if (b) b.click(); });
+          await sleep(page, 450);
+        }
+        await J(page, () => { const b = document.getElementById('v153WhClose'); if (b) b.click(); });
+        await sleep(page, 500);
+      }
+      if (want.has('attendance')) {
+        await J(page, () => { const c = document.getElementById('flMini'); if (c) c.click(); });
+        const flOpen = await waitFor(page, () => { const c = document.getElementById('flCard'); return !!(c && c.classList.contains('open')); }, 6000);
+        if (!flOpen) setupIssues.push('attendance 열기 실패');
+        await waitFor(page, () => { const c = document.getElementById('flCard'); if (!c) return false; const s = getComputedStyle(c); return s.display !== 'none' && +s.opacity > 0.9; }, 6000);
+        await sleep(page, 500);
+        await J(page, () => { const card = document.getElementById('flCard'); if (!card) return; const t = [...card.querySelectorAll('button,[role="tab"]')].find((e) => /출석\s*7일/.test(e.textContent)); if (t) t.click(); });
+        await sleep(page, 600);
+        await snap('attendance');
+        await J(page, () => { try { window.FunLoop && FunLoop.closeCard && FunLoop.closeCard(); } catch (e) {} });
+        await J(page, () => { try { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); } catch (e) {} });
+        await sleep(page, 600);
+      }
+      if (want.has('house-card') || want.has('village-house')) {
+        await closeOpenModals(page);
+        const tp = await J(page, () => {
+          try {
+            const VE = window.VillageExpand; const C = window.CPL; const plots = (VE && VE.plots) || [];
+            const p = plots.find((x) => x.resident) || plots[0];
+            if (!p) return { ok: false };
+            C.W.field.player.x = p.door.x; C.W.field.player.z = p.door.z;
+            if (C.UI && C.UI.arcade && C.UI.arcade.updateZoneChip) C.UI.arcade.updateZoneChip();
+            return { ok: true, id: p.id };
+          } catch (e) { return { ok: false, err: String(e).slice(0, 120) }; }
+        });
+        await sleep(page, 1500);
+        await J(page, (id) => { try { window.MyHomeVisit.open(id); } catch (e) {} }, tp && tp.id);
+        const hcOpen = await waitFor(page, () => !!document.querySelector('#v152mhModal.open'), 8000);
+        if (!hcOpen) setupIssues.push('house-card 열기 실패');
+        await waitFor(page, () => { const m = document.getElementById('v152mhModal'); if (!m) return false; const s = getComputedStyle(m); return +s.opacity > 0.9; }, 8000);
+        await sleep(page, 700);
+        await snap('house-card');
+        if (want.has('village-house')) {
+          await J(page, () => { const b = document.querySelector('#v152mhModal.open [data-v152mh-act="interior"]'); if (b) b.click(); });
+          const hiOpen = await waitFor(page, () => {
+            try { if (window.HouseInterior && window.HouseInterior.isOpen && window.HouseInterior.isOpen()) return true; } catch (e) {}
+            const ov = document.getElementById('v161HouseInterior');
+            if (!ov) return false;
+            const s = getComputedStyle(ov); const r = ov.getBoundingClientRect();
+            return s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.9 && r.width > 1 && r.height > 1;
+          }, 15000);
+          if (!hiOpen) setupIssues.push('HouseInterior 열기 실패');
+          await waitFor(page, () => { const ov = document.getElementById('v161HouseInterior'); if (!ov) return false; const s = getComputedStyle(ov); return s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.9; }, 8000);
+          await sleep(page, 3200);
+          await snap('village-house');
+          await J(page, () => { const ov = document.getElementById('v161HouseInterior'); const b = ov ? ov.querySelector('button') : null; if (b) b.click(); });
+          await sleep(page, 900);
+        } else {
+          await J(page, () => { const b = document.getElementById('v152mhClose'); if (b) b.click(); });
+          await sleep(page, 500);
+        }
+      }
     }
 
     /* 10. 결투장 (브런즈 컵 전투) — 출전 파티용 펫/재화 지급 */
@@ -1039,7 +1157,7 @@ function pct(n) { return n.toFixed(1) + '%'; }
 
 async function main() {
   const { url } = parseArgs();
-  const viewports = (process.env.GATE_VIEWPORTS || '390x844,360x640').split(',').map(s => {
+  const viewports = (process.env.GATE_VIEWPORTS || '390x844,360x640,844x390').split(',').map(s => {
     const [w, h] = s.trim().split('x').map(Number); return { w, h };
   });
   const schemes = (process.env.GATE_SCHEMES || 'light,dark').split(',').map(s => s.trim()).filter(Boolean);
