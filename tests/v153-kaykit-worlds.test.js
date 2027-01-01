@@ -483,21 +483,22 @@ function makeField(scene) {
       s.sb.KayKitWorlds === s.D.KayKitWorlds && s.D.KayKitWorlds === s.D.V153KayKitWorlds);
 
     const rF = await K.applyTheme('forest');
-    ok('forest 적용 — ok · placed 24 · cap 24 · ring [24,44]', rF.ok === true && rF.theme === 'forest' && rF.placed === 24 && rF.cap === 24 && rF.lowSpec === false && rF.ring[0] === 24 && rF.ring[1] === 44, rF);
+    ok('forest 적용 — ok · placed 29(근경 5+외곽 24) · cap 24 · ring [24,44]', rF.ok === true && rF.theme === 'forest' && rF.placed === 29 && rF.nearPlaced === 5 && rF.outerPlaced === 24 && rF.cap === 24 && rF.lowSpec === false && rF.ring[0] === 24 && rF.ring[1] === 44, rF);
     const gF = K.getGroup();
-    ok('forest 그룹 — scene 에 붙음 · 자식 24 · userData.theme/kaykit-theme', !!gF && gF.parent === scene && gF.children.length === 24 && gF.userData.theme === 'forest' && gF.userData.kind === 'kaykit-theme' && gF.visible === true, gF && gF.userData);
+    ok('forest 그룹 — scene 에 붙음 · 자식 29(근경 5+외곽 24) · userData.theme/kaykit-theme', !!gF && gF.parent === scene && gF.children.length === 29 && gF.userData.theme === 'forest' && gF.userData.kind === 'kaykit-theme' && gF.visible === true, gF && gF.userData);
     ok('forest — scene 자식 = 기존 1 + 테마 그룹 1', scene.children.length === 2 && scene.children.indexOf(gF) >= 0, scene.children.length);
-    const expectF = K.planPositions('forest', { cap: 24, obstacles: K.buildObstacles() });
-    ok('forest — 배치 좌표가 순수 배치 결과와 동일', JSON.stringify(rF.positions.map(function (p) { return p.id + '@' + p.x + ',' + p.z; })) === JSON.stringify(expectF.map(function (p) { return p.id + '@' + p.x + ',' + p.z; })));
+    const expectNearF = K.planNearPositions('forest', { obstacles: K.buildObstacles() });
+    const expectF = expectNearF.concat(K.planPositions('forest', { cap: 24, obstacles: K.buildObstacles() }));
+    ok('forest — 배치 좌표가 순수 배치 결과(근경+외곽)와 동일', JSON.stringify(rF.positions.map(function (p) { return p.id + '@' + p.x + ',' + p.z; })) === JSON.stringify(expectF.map(function (p) { return p.id + '@' + p.x + ',' + p.z; })));
     ok('forest — loadTheme("forest") 1회 호출', JSON.stringify(cat._calls.loadTheme) === JSON.stringify(['forest']), cat._calls.loadTheme);
     ok('forest — 배치 부모 Group 위치/회전/배율 설정', gF.children[0].position.x === expectF[0].x && gF.children[0].position.z === expectF[0].z && gF.children[0].scale.x === expectF[0].scale && typeof gF.children[0].rotation.y === 'number');
 
     const rF2 = await K.applyTheme('forest');
-    ok('forest 재요청 — reused=true · 같은 그룹 · loadTheme 추가 0', rF2.ok === true && rF2.reused === true && rF2.placed === 24 && K.getGroup() === gF && cat._calls.loadTheme.length === 1, rF2);
+    ok('forest 재요청 — reused=true · 같은 그룹 · loadTheme 추가 0', rF2.ok === true && rF2.reused === true && rF2.placed === 29 && K.getGroup() === gF && cat._calls.loadTheme.length === 1, rF2);
 
     const rM = await K.applyTheme('medieval');
     const gM = K.getGroup();
-    ok('medieval 적용 — ok · placed 24', rM.ok === true && rM.theme === 'medieval' && rM.placed === 24, rM);
+    ok('medieval 적용 — ok · placed 29(근경 5+외곽 24)', rM.ok === true && rM.theme === 'medieval' && rM.placed === 29, rM);
     ok('medieval — 이전 forest 그룹 완전 제거(parent null · 자식 0 · visible false · scene 에 없음)',
       gF.parent === null && gF.children.length === 0 && gF.visible === false && scene.children.indexOf(gF) < 0, { p: !!gF.parent, c: gF.children.length, v: gF.visible });
     ok('medieval — 새 그룹만 scene 에 (기존 1 + 1)', scene.children.length === 2 && scene.children.indexOf(gM) >= 0 && gM.userData.theme === 'medieval');
@@ -507,7 +508,7 @@ function makeField(scene) {
 
     const rC = await K.applyTheme('city');
     const gC = K.getGroup();
-    ok('city 적용 — ok · placed 24 · 빌딩/도로/자동차/가로등', rC.ok === true && rC.placed === 24 &&
+    ok('city 적용 — ok · placed 29(근경 5+외곽 24) · 빌딩/도로/자동차/가로등', rC.ok === true && rC.placed === 29 &&
       rC.positions.some(function (p) { return p.role === 'building'; }) && rC.positions.some(function (p) { return p.role === 'road'; }) &&
       rC.positions.some(function (p) { return p.role === 'car'; }) && rC.positions.some(function (p) { return p.role === 'street'; }), rC.roles);
     ok('city — medieval 그룹 제거 · scene 자식 2', gM.parent === null && gM.children.length === 0 && scene.children.length === 2 && scene.children.indexOf(gC) >= 0);
@@ -517,10 +518,10 @@ function makeField(scene) {
       gC.parent === null && gC.children.length === 0 && scene.children.length === 1 && scene.children[0] === bg && K.currentTheme() === 'plaza', { rP: rP, n: scene.children.length });
 
     const rF3 = await K.applyTheme('forest');
-    ok('plaza→forest 재전환 — 다시 24 · 새 그룹', rF3.ok === true && rF3.placed === 24 && K.getGroup() !== gF && K.getGroup().parent === scene && scene.children.length === 2);
+    ok('plaza→forest 재전환 — 다시 29 · 새 그룹', rF3.ok === true && rF3.placed === 29 && K.getGroup() !== gF && K.getGroup().parent === scene && scene.children.length === 2);
 
     const rArc = await K.applyTheme('arcade');
-    ok('필드 월드가 아닌 applyTheme("arcade") — ok:false unknown-theme · 현재 forest 유지', rArc.ok === false && rArc.reason === 'unknown-theme' && K.currentTheme() === 'forest' && K.inspect().placed === 24, rArc);
+    ok('필드 월드가 아닌 applyTheme("arcade") — ok:false unknown-theme · 현재 forest 유지', rArc.ok === false && rArc.reason === 'unknown-theme' && K.currentTheme() === 'forest' && K.inspect().placed === 29, rArc);
 
     /* cpl:world 이벤트 종단 */
     ok('bindEvents — true · 리스너 1개', K.bindEvents() === true && s.listeners['cpl:world'] && s.listeners['cpl:world'].length === 1);
@@ -529,7 +530,7 @@ function makeField(scene) {
     const evMed = { type: 'cpl:world', detail: { id: 'medieval', world: 'medieval', theme: 'medieval', name: '중세 왕국', emoji: '🏰', accent: '#6B4FA8', kaykitTheme: 'medieval', status: 'preview', action: 'plaza', via: 'field', mode: 'field', at: Date.now(), source: 'worldHub' } };
     s.sb.dispatchEvent(evMed);
     await settle();
-    ok('cpl:world medieval 이벤트 → medieval 적용 · 24개', K.currentTheme() === 'medieval' && K.inspect().placed === 24 && K.getGroup().userData.theme === 'medieval', K.inspect().stats);
+    ok('cpl:world medieval 이벤트 → medieval 적용 · 29개', K.currentTheme() === 'medieval' && K.inspect().placed === 29 && K.getGroup().userData.theme === 'medieval', K.inspect().stats);
     const gBefore = K.getGroup();
     s.sb.dispatchEvent({ type: 'cpl:world', detail: { id: 'arcade', world: 'arcade', theme: 'medieval', kaykitTheme: null, status: 'ready', action: 'arcadeHub', source: 'worldHub' } });
     await settle();
@@ -539,18 +540,18 @@ function makeField(scene) {
     ok('cpl:world aqua 이벤트 — 무시', K.currentTheme() === 'medieval' && K.getGroup() === gBefore && K.stats.ignored >= 2);
     s.sb.dispatchEvent({ type: 'cpl:world', detail: { id: 'city', world: 'city', theme: 'city', kaykitTheme: 'city', status: 'preview', source: 'worldHub' } });
     await settle();
-    ok('cpl:world city 이벤트 → city 적용 · 이전 medieval 제거', K.currentTheme() === 'city' && K.inspect().placed === 24 && K.getGroup().userData.theme === 'city' && gBefore.parent === null && gBefore.children.length === 0);
+    ok('cpl:world city 이벤트 → city 적용 · 이전 medieval 제거', K.currentTheme() === 'city' && K.inspect().placed === 29 && K.getGroup().userData.theme === 'city' && gBefore.parent === null && gBefore.children.length === 0);
     s.sb.dispatchEvent({ type: 'cpl:world', detail: { id: 'plaza', world: 'plaza', theme: 'plaza', kaykitTheme: null, status: 'ready', source: 'worldHub' } });
     await settle();
     ok('cpl:world plaza 이벤트 → 광장 복귀 · 테마 그룹 0', K.currentTheme() === 'plaza' && K.inspect().hasGroup === false && scene.children.length === 1);
     s.sb.dispatchEvent({ type: 'cpl:world', detail: { id: 'forest', world: 'forest', theme: 'forest', kaykitTheme: 'forest', status: 'preview', source: 'worldHub' } });
     await settle();
-    ok('cpl:world forest 이벤트 → forest 24개', K.currentTheme() === 'forest' && K.inspect().placed === 24);
+    ok('cpl:world forest 이벤트 → forest 29개', K.currentTheme() === 'forest' && K.inspect().placed === 29);
     ok('cpl:world 이벤트 카운터 — events ≥ 6 · applies ≥ 5', K.stats.events >= 6 && K.stats.applies >= 5, { ev: K.stats.events, ap: K.stats.applies });
 
     /* applyFromEvent 직접 */
     const ae = await K.applyFromEvent({ world: 'medieval' });
-    ok('applyFromEvent({world:"medieval"}) — ok · 24', ae.ok === true && ae.placed === 24);
+    ok('applyFromEvent({world:"medieval"}) — ok · 29', ae.ok === true && ae.placed === 29);
     const aeBad = await K.applyFromEvent({ world: 'arcade' });
     ok('applyFromEvent({world:"arcade"}) — ignored · not-field-world', aeBad.ok === false && aeBad.ignored === true && aeBad.reason === 'not-field-world');
     const aeNull = await K.applyFromEvent(null);
@@ -592,28 +593,28 @@ function makeField(scene) {
       return { r: r, s: s };
     }
     const low = await runWith({ cplLowspec: { tier: 'low' } });
-    ok('CPL_LOWSPEC low — isLowSpec true · cap 12 · placed 12', low.s.K.isLowSpec() === true && low.s.K.capFor() === 12 && low.r.ok === true && low.r.placed === 12 && low.r.cap === 12 && low.r.lowSpec === true && low.s.K.getGroup().children.length === 12, low.r);
+    ok('CPL_LOWSPEC low — isLowSpec true · cap 12 · placed 17(근경 5+외곽 12)', low.s.K.isLowSpec() === true && low.s.K.capFor() === 12 && low.r.ok === true && low.r.placed === 17 && low.r.nearPlaced === 5 && low.r.outerPlaced === 12 && low.r.cap === 12 && low.r.lowSpec === true && low.s.K.getGroup().children.length === 17, low.r);
     ok('저사양 12 — 성·풍차·시장·가로등 핵심 구성 유지', ['building_castle_blue', 'building_windmill_blue', 'building_market_blue', 'streetlight'].every(function (id) { return low.r.positions.some(function (p) { return p.id === id; }); }));
-    ok('저사양 12 — 24캡 결과의 첫 12개와 동일', JSON.stringify(low.r.positions.map(function (p) { return p.id + '@' + p.x + ',' + p.z; })) === JSON.stringify(K0.planPositions('medieval', { cap: 12 }).map(function (p) { return p.id + '@' + p.x + ',' + p.z; })));
+    ok('저사양 12 — 근경 5 + 외곽 12(24캡의 외곽 첫 12개와 동일)', JSON.stringify(low.r.positions.map(function (p) { return p.id + '@' + p.x + ',' + p.z; })) === JSON.stringify(K0.planNearPositions('medieval').concat(K0.planPositions('medieval', { cap: 12 })).map(function (p) { return p.id + '@' + p.x + ',' + p.z; })));
 
     const ultra = await runWith({ cplLowspec: { tier: 'ultra' } }, 'city');
-    ok('CPL_LOWSPEC ultra — 12캡 · city 12', ultra.r.ok === true && ultra.r.placed === 12 && ultra.s.K.capFor() === 12);
+    ok('CPL_LOWSPEC ultra — 12캡 · city 17(근경 5+외곽 12)', ultra.r.ok === true && ultra.r.placed === 17 && ultra.s.K.capFor() === 12);
     const mid = await runWith({ cplLowspec: { tier: 'mid' } }, 'city');
-    ok('CPL_LOWSPEC mid — 24캡 · city 24', mid.r.ok === true && mid.r.placed === 24 && mid.s.K.isLowSpec() === false);
+    ok('CPL_LOWSPEC mid — 24캡 · city 29', mid.r.ok === true && mid.r.placed === 29 && mid.s.K.isLowSpec() === false);
     const high = await runWith({ cplLowspec: { tier: 'high' } }, 'forest');
-    ok('CPL_LOWSPEC high — 24캡', high.r.ok === true && high.r.placed === 24);
+    ok('CPL_LOWSPEC high — 24캡 · 29', high.r.ok === true && high.r.placed === 29);
     const none = await runWith({}, 'forest');
-    ok('저사양 신호 없음 — 24캡', none.r.ok === true && none.s.K.isLowSpec() === false && none.r.placed === 24);
+    ok('저사양 신호 없음 — 24캡 · 29', none.r.ok === true && none.s.K.isLowSpec() === false && none.r.placed === 29);
 
     const docEnv = await runWith({ document: { readyState: 'complete', documentElement: { getAttribute: function (k) { return k === 'data-cpl-lowspec' ? 'low' : null; } } } }, 'forest');
-    ok('document data-cpl-lowspec=low — 12캡', docEnv.s.K.isLowSpec() === true && docEnv.r.placed === 12, docEnv.r.placed);
+    ok('document data-cpl-lowspec=low — 12캡 · 17', docEnv.s.K.isLowSpec() === true && docEnv.r.placed === 17, docEnv.r.placed);
 
     {
       const tp = makeThree(); const scene = new tp.FakeGroup();
       const W = { particleScale: 0.4, field: { scene: scene, solids: [], occluders: [] } };
       const s = makeSandbox({ three: tp, catalog: makeFakeCatalog(K0, { FakeGroup: tp.FakeGroup }), W: W });
       const r = await s.K.applyTheme('forest');
-      ok('W.particleScale 0.4(초절약 프리셋) — 저사양 12캡', s.K.isLowSpec() === true && r.ok === true && r.placed === 12, r.placed);
+      ok('W.particleScale 0.4(초절약 프리셋) — 저사양 12캡 · 17', s.K.isLowSpec() === true && r.ok === true && r.placed === 17, r.placed);
 
       const s2 = makeSandbox({ three: tp, catalog: makeFakeCatalog(K0, { FakeGroup: tp.FakeGroup }), W: W });
       s2.K.setLowSpec(true);
@@ -650,16 +651,16 @@ function makeField(scene) {
     };
 
     const r1 = await K.applyTheme('forest');
-    ok('forest 적용 — 공유 자원 표시됨(inspect.unshared 0 · meshes 24)', r1.ok === true && K.inspect().meshes === 24 && K.inspect().unshared === 0, K.inspect());
+    ok('forest 적용 — 공유 자원 표시됨(inspect.unshared 0 · meshes 29)', r1.ok === true && K.inspect().meshes === 29 && K.inspect().unshared === 0, K.inspect());
     const gF = K.getGroup();
     const treeEntry = cat._entries['forest/tree_1_c_color1'];
     let sharesGeo = 0, sharesMat = 0, totalMesh = 0;
     gF.traverse(function (n) { if (n.isMesh) { totalMesh++; if (n.geometry === treeEntry.res.geo) sharesGeo++; if (n.material === treeEntry.res.mat) sharesMat++; } });
-    ok('클론은 원본 GLTF 의 geometry·material 을 그대로 공유(복제 0)', sharesGeo >= 1 && sharesMat >= 1 && totalMesh === 24, { sharesGeo: sharesGeo, sharesMat: sharesMat, totalMesh: totalMesh });
+    ok('클론은 원본 GLTF 의 geometry·material 을 그대로 공유(복제 0)', sharesGeo >= 1 && sharesMat >= 1 && totalMesh === 29, { sharesGeo: sharesGeo, sharesMat: sharesMat, totalMesh: totalMesh });
     ok('inspect — lines 0 · sprites 0 · points 0 · rings 0', K.inspect().lines === 0 && K.inspect().sprites === 0 && K.inspect().points === 0 && K.inspect().rings === 0);
     const solidsAfterForest = field.solids.length;
     const roadCountF = r1.positions.filter(function (p) { return p.role === 'road'; }).length;
-    ok('Fd.solids 에 고체 소품 등록(v153 표식) · 도로 제외', solidsAfterForest === 1 + (24 - roadCountF) && field.solids.slice(1).every(function (q) { return q.v153 === true && q.kind.indexOf('theme-') === 0; }), { n: solidsAfterForest, road: roadCountF });
+    ok('Fd.solids 에 고체 소품 등록(v153 표식) · 도로 제외', solidsAfterForest === 1 + (29 - roadCountF) && field.solids.slice(1).every(function (q) { return q.v153 === true && q.kind.indexOf('theme-') === 0; }), { n: solidsAfterForest, road: roadCountF });
 
     const r2 = await K.applyTheme('medieval');
     ok('medieval 전환 — 이전 forest 그룹 제거 · disposed 0 · skippedShared > 0 (MobilePerf 없음 → 자체 폴백)',
@@ -672,7 +673,7 @@ function makeField(scene) {
       { total: field.solids.length, v153: field.solids.filter(function (q) { return q.v153; }).length });
 
     const r3 = await K.applyTheme('city');
-    ok('city 전환 — ok 24 · medieval 그룹 제거', r3.ok === true && r3.placed === 24);
+    ok('city 전환 — ok 29 · medieval 그룹 제거', r3.ok === true && r3.placed === 29);
     const r4 = await K.applyTheme('plaza');
     ok('plaza — 테마 그룹 0 · v153 solid 0 · 기존 solid 만 남음', r4.ok === true && field.solids.length === 1 && field.solids[0] === dummySolid && scene.children.length === 0, { solids: field.solids.length, child: scene.children.length });
     const res4 = allRes();
@@ -683,8 +684,8 @@ function makeField(scene) {
     const seqThemes = ['forest', 'medieval', 'city', 'forest', 'city', 'medieval', 'forest', 'medieval', 'city', 'plaza', 'forest', 'city'];
     let lastRes = null;
     for (const t of seqThemes) lastRes = await K.applyTheme(t);
-    ok('12연속 전환 후 — 마지막 city 24개 · scene 테마 그룹 정확히 1개 · 자식 24',
-      lastRes.ok === true && lastRes.theme === 'city' && lastRes.placed === 24 && scene.children.length === 1 && scene.children[0] === K.getGroup() && K.getGroup().children.length === 24,
+    ok('12연속 전환 후 — 마지막 city 29개 · scene 테마 그룹 정확히 1개 · 자식 29',
+      lastRes.ok === true && lastRes.theme === 'city' && lastRes.placed === 29 && scene.children.length === 1 && scene.children[0] === K.getGroup() && K.getGroup().children.length === 29,
       { n: scene.children.length, th: K.currentTheme() });
     ok('12연속 전환 — 원본 자원 dispose 0 · 캐시 모델 수 그대로(재다운로드 0)', (function () { const a = allRes(); return a.geo === 0 && a.mat === 0 && a.tex === 0; })() && Object.keys(cat._entries).length === cat._gltfCount());
     ok('12연속 전환 — v153 solid 수 = 현재 테마 고체 소품 수', field.solids.filter(function (q) { return q.v153; }).length === lastRes.positions.filter(function (p) { return p.role !== 'road'; }).length);
@@ -777,7 +778,7 @@ function makeField(scene) {
       const cat = makeFakeCatalog(K0, { FakeGroup: tp.FakeGroup, ready: false });
       const s = makeSandbox({ three: tp, catalog: cat, W: { field: { scene: scene, solids: [] } } });
       const r = await s.K.applyTheme('forest');
-      ok('카탈로그 미준비 → loadCatalog() 1회 후 성공', r.ok === true && r.placed === 24 && cat._calls.loadCatalog === 1 && cat.isReady() === true, { ok: r.ok, lc: cat._calls.loadCatalog });
+      ok('카탈로그 미준비 → loadCatalog() 1회 후 성공', r.ok === true && r.placed === 29 && cat._calls.loadCatalog === 1 && cat.isReady() === true, { ok: r.ok, lc: cat._calls.loadCatalog });
     }
     {
       const tp = makeThree(); const scene = new tp.FakeGroup();
@@ -826,8 +827,8 @@ function makeField(scene) {
       const cat = makeFakeCatalog(K0, { FakeGroup: tp.FakeGroup, missingIds: ['tree_1_c_color1'] });
       const s = makeSandbox({ three: tp, catalog: cat, W: { field: { scene: scene, solids: [] } } });
       const r = await s.K.applyTheme('forest');
-      const usedCount = K0.PLANS.forest.slice(0, 24).filter(function (e) { return e[0] === 'tree_1_c_color1'; }).length;
-      ok('모델 1종 누락 — ok true · placed ' + (24 - usedCount) + ' · missing=' + usedCount + '개 [tree_1_c_color1]', r.ok === true && r.placed === 24 - usedCount && r.missing.length === usedCount && r.missing.every(function (x) { return x === 'tree_1_c_color1'; }), { n: r.placed, m: r.missing });
+      const usedCount = K0.PLANS.forest.slice(0, 24).filter(function (e) { return e[0] === 'tree_1_c_color1'; }).length + K0.NEAR_PLANS.forest.filter(function (e) { return e[0] === 'tree_1_c_color1'; }).length;
+      ok('모델 1종 누락 — ok true · placed ' + (29 - usedCount) + ' · missing=' + usedCount + '개 [tree_1_c_color1]', r.ok === true && r.placed === 29 - usedCount && r.missing.length === usedCount && r.missing.every(function (x) { return x === 'tree_1_c_color1'; }), { n: r.placed, m: r.missing });
     }
     /* 보조 모델(city/streetlight) 실패 */
     {
@@ -836,8 +837,8 @@ function makeField(scene) {
       const s = makeSandbox({ three: tp, catalog: cat, W: { field: { scene: scene, solids: [] } } });
       const r = await s.K.applyTheme('medieval');
       const lampsIn24 = K0.PLANS.medieval.slice(0, 24).filter(function (e) { return e[3] && e[3].pack === 'city'; }).length;
-      ok('보조 모델 실패 — 예외 0 · 가로등만 건너뛰고 ok true · placed ' + (24 - lampsIn24),
-        r.ok === true && r.placed === 24 - lampsIn24 && r.missing.filter(function (x) { return x === 'streetlight'; }).length === lampsIn24, { n: r.placed, m: r.missing });
+      ok('보조 모델 실패 — 예외 0 · 가로등만 건너뛰고 ok true · placed ' + (29 - lampsIn24),
+        r.ok === true && r.placed === 29 - lampsIn24 && r.missing.filter(function (x) { return x === 'streetlight'; }).length === lampsIn24, { n: r.placed, m: r.missing });
     }
     /* 경합 — 느린 forest 뒤에 빠른 city */
     {
@@ -850,7 +851,7 @@ function makeField(scene) {
       const r1 = await p1;
       ok('경합 — 먼저 요청 forest 는 superseded · 나중 city 가 적용', r2.ok === true && r2.theme === 'city' && r1.ok === false && r1.reason === 'superseded', { r1: r1.reason, r2: r2.ok });
       await tick(90);
-      ok('경합 — scene 에는 city 그룹 1개만 · currentTheme city · placed 24', scene.children.length === 1 && scene.children[0] === s.K.getGroup() && s.K.currentTheme() === 'city' && s.K.inspect().placed === 24, { n: scene.children.length, t: s.K.currentTheme() });
+      ok('경합 — scene 에는 city 그룹 1개만 · currentTheme city · placed 29', scene.children.length === 1 && scene.children[0] === s.K.getGroup() && s.K.currentTheme() === 'city' && s.K.inspect().placed === 29, { n: scene.children.length, t: s.K.currentTheme() });
       ok('경합 — loadTheme 는 둘 다 호출됨(forest, city)', cat._calls.loadTheme.length === 2 && cat._calls.loadTheme[0] === 'forest' && cat._calls.loadTheme[1] === 'city', cat._calls.loadTheme);
     }
     /* 경합2 — pending 중 plaza 를 누르면 pending 테마가 뜨지 않는다 */

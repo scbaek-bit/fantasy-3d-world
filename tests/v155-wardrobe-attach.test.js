@@ -103,7 +103,10 @@ console.log('\n[0] 문법·파일·보존');
       /* v162 병렬5: 스플래시 딥틸 일체화·전 직업 공격 바닥 꽂힘 완치·마을↔숲 경계 표식 소유 파일 */
       'manifest.json', 'style-v148-title-returning.css', 'favicon.ico', 'assets/brand/icon-512.png', 'assets/brand/icon-192.png', 'assets/brand/icon-180.png',
       'assets/brand/favicon-48.png', 'assets/brand/favicon-32.png', 'assets/brand/favicon.ico',
-      'tests/v148-title-returning.test.js', 'tests/v151-combo-ult-vfx.test.js', 'tests/v162-splash-attack-border.test.js']);
+      'tests/v148-title-returning.test.js', 'tests/v151-combo-ult-vfx.test.js', 'tests/v162-splash-attack-border.test.js',
+      /* v162 병렬 6: WorldHub 카드 리뉴얼 + KayKitWorlds 근경 랜드마크 + Wardrobe 직업 필터 소유 파일 */
+      'js/petland-v153-world-hub.js', 'style-v153-world-hub.css', 'tests/v153-world-hub.test.js', 'tests/v153-kaykit-worlds.test.js',
+      'tests/v155-world-audit.test.js', 'tests/v162-hub-wardrobe.test.js', 'tests/v161-char-anims-icons.test.js']);
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;
@@ -301,20 +304,20 @@ function worldBox(env, obj) {
       !!second && second.id === 'axe_1handed' && second.holder.parent === hero0.boneR && firstHolder.parent === null && env.dispose.geo > g0 &&
       hero0.boneR.children.filter(c => c.userData && c.userData.v155wa).length === 1 && hero0.heldProp.visible === false && hero0.prop.visible === false);
 
-    /* sword_2handed 는 45ms 지연 · dagger 는 즉시 — 격돌 시 나중 요청(dagger)이 이겨야 한다 */
+    /* sword_2handed 는 45ms 지연 · axe_2handed 는 즉시 — 격돌 시 나중 요청(axe_2handed)이 이겨야 한다 (v162: knight 사용 가능 무기) */
     env.delays[KAYKIT_DIR + 'adventurers/sword_2handed.gltf'] = 45;
-    env.delays[KAYKIT_DIR + 'adventurers/dagger.gltf'] = 0;
+    env.delays[KAYKIT_DIR + 'adventurers/axe_2handed.gltf'] = 0;
     const sup0 = A.stats.superseded;
     Wd.equip('weapon', 'sword_2handed');
-    Wd.equip('weapon', 'dagger');
+    Wd.equip('weapon', 'axe_2handed');
     await settle(4);
     const mid = A.getAttachment('weapon');
-    ok('급속 교체 — 빠른 dagger 먼저 부착(늦은 sword_2handed 는 아직 없음)', !!mid && mid.id === 'dagger');
+    ok('급속 교체 — 빠른 axe_2handed 먼저 부착(늦은 sword_2handed 는 아직 없음)', !!mid && mid.id === 'axe_2handed');
     await tick(90); await settle(8);
     const fin = A.getAttachment('weapon');
     const holders = hero0.boneR.children.filter(c => c.userData && c.userData.v155wa);
-    ok('latest-wins — 늦게 도착한 sword_2handed 폐기(superseded 증가) · 최종 dagger 홀더 1개 · 중복 부착 0',
-      !!fin && fin.id === 'dagger' && holders.length === 1 && holders[0].name === 'v155wa_weapon_dagger' &&
+    ok('latest-wins — 늦게 도착한 sword_2handed 폐기(superseded 증가) · 최종 axe_2handed 홀더 1개 · 중복 부착 0',
+      !!fin && fin.id === 'axe_2handed' && holders.length === 1 && holders[0].name === 'v155wa_weapon_axe_2handed' &&
       A.stats.superseded > sup0 && !hero0.boneR.children.some(c => /sword_2handed/.test(c.name || '')));
     ok('폐기된 로드의 clone/dispose 누수 0 — 부착된 인스턴스만 소유', fin.ownedGeos.length === 1 && fin.ownedMats.length === 1);
   }
@@ -331,8 +334,8 @@ function worldBox(env, obj) {
     await settle(14);
     const hero1 = W.field.hero;
     const rw = A.getAttachment('weapon'), rs = A.getAttachment('shield'), ra = A.getAttachment('accessory');
-    ok('buildFieldScene 재구축 → 새 히어로에 dagger·shield_round·quiver 3종 자동 재부착',
-      hero1 !== oldHero && !!rw && rw.hero === hero1 && rw.holder.parent === hero1.boneR && rw.id === 'dagger' &&
+    ok('buildFieldScene 재구축 → 새 히어로에 axe_2handed·shield_round·quiver 3종 자동 재부착',
+      hero1 !== oldHero && !!rw && rw.hero === hero1 && rw.holder.parent === hero1.boneR && rw.id === 'axe_2handed' &&
       !!rs && rs.holder.parent === hero1.boneL && rs.id === 'shield_round' &&
       !!ra && ra.holder.parent === hero1.model.getObjectByName('chest') && ra.id === 'quiver');
     ok('재구축 — 새 히어로의 기존 held_prop·내장 메시 숨김 / 옛 홀더 정리·dispose',
@@ -383,11 +386,11 @@ function worldBox(env, obj) {
     const heroN = W.field.hero;
     ok('detachAll → 전 슬롯 홀더 0 · 기존 소품 복원', A.getAttachment('weapon') === null && A.getAttachment('shield') === null && A.getAttachment('accessory') === null &&
       heroN.heldProp.visible === true && heroN.prop.visible === true && heroN.heldShield.visible === true);
-    const loadOk = D.load();      /* 저장된 wardrobe = dagger / shield_round / quiver */
+    const loadOk = D.load();      /* 저장된 wardrobe = axe_2handed / shield_round / quiver */
     await settle(12);
     const rl = A.getAttachment('weapon'), rls = A.getAttachment('shield'), rla = A.getAttachment('accessory');
-    ok('D.load 훅 → 저장 장착 3종 자동 재부착 (dagger · shield_round · quiver)',
-      loadOk === true && !!rl && rl.id === 'dagger' && rl.holder.parent === heroN.boneR && !!rls && rls.id === 'shield_round' && !!rla && rla.id === 'quiver');
+    ok('D.load 훅 → 저장 장착 3종 자동 재부착 (axe_2handed · shield_round · quiver)',
+      loadOk === true && !!rl && rl.id === 'axe_2handed' && rl.holder.parent === heroN.boneR && !!rls && rls.id === 'shield_round' && !!rla && rla.id === 'quiver');
     const resAll = Wd.unequipAll(); await settle(8);
     ok('unequipAll → cpl:wardrobe(action unequip · slot all) → 전 슬롯 해제·복원',
       resAll.ok && A.getAttachment('weapon') === null && A.getAttachment('shield') === null && A.getAttachment('accessory') === null &&

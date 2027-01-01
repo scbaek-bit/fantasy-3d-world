@@ -50,14 +50,14 @@ console.log('\n=== [A] 문법 · 파일 · index.html 주입 · 보호 파일 �
   /* 기준 b981295c(?v=160 라이브) 대비 무접촉 — 새 모듈은 런타임 래핑만.
      js/petland-hero.js 는 v161 병렬1(전역 레이어 잠금·44182 3D 불티) 소유이므로 병렬4 무접촉은 문자열 계약(V161CharAnims|V161SkillIcons 미참조)으로 검증.
      나머지 5파일은 캐시버스터 ?v=160→161 치환 외 동일(통합 머지 기준). */
-  /* v162 병렬 4: js/petland-world.js 는 노을 틴트(duskAmt) 축소로 v162 소유가 됐다 → 보호 4파일로 좁힘. */
-  const PROTECTED = ['js/petland-v134-weapons3d.js', 'js/petland-v153-wardrobe.js', 'js/petland-v155-wardrobe-attach.js', 'js/petland-v121-monsters.js'];
+  /* v162 통합: js/petland-world.js(병렬4 노을 틴트) · js/petland-v153-wardrobe.js(병렬6 옷장 필터)는 v162 소유 → 보호 3파일로 좁힘. */
+  const PROTECTED = ['js/petland-v134-weapons3d.js', 'js/petland-v155-wardrobe-attach.js', 'js/petland-v121-monsters.js'];
   let untouched = true; const touched = [];
   for (const f of PROTECTED) {
     try { const old = execFileSync('git', ['-C', ROOT, 'show', 'b981295c:' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); if (old.replace(/\?v=160/g, '?v=161') !== read(f)) { untouched = false; touched.push(f); } }
     catch (e) { /* git 없거나 기준 커밋 부재 시 소스 계약으로 대체 */ }
   }
-  ok('보호 파일 4개 무접촉 (v134-weapons3d·wardrobe·wardrobe-attach·v121-monsters = 기준 b981295c + 캐시버스터 승격 외 동일) · hero 도 V161CharAnims/SkillIcons 미참조', untouched && !/V161CharAnims|V161SkillIcons/.test(read('js/petland-hero.js')), touched);
+  ok('보호 파일 3개 무접촉 (v134-weapons3d·v155-wardrobe-attach·v121-monsters = 기준 b981295c + 캐시버스터 승격 외 동일) · hero 도 V161CharAnims/SkillIcons 미참조', untouched && !/V161CharAnims|V161SkillIcons/.test(read('js/petland-hero.js')), touched);
   ok('v143-skills.js 최소 패치 3곳 — syncHud 2곳(슬롯·궁극) + renderSheet 1곳에서 D.V161SkillIcons 우선 사용(없으면 기존 PNG 폴백)',
     V143SRC.indexOf("var _v161ico = (D.V161SkillIcons && D.V161SkillIcons.cssUrl) ? D.V161SkillIcons.cssUrl(cls, def.kind) : null;") >= 0 &&
     V143SRC.indexOf("var _v161ultIco = (D.V161SkillIcons && D.V161SkillIcons.cssUrl) ? D.V161SkillIcons.cssUrl(cls, 'ult') : null;") >= 0 &&

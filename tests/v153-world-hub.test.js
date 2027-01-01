@@ -89,8 +89,9 @@ console.log('\n[0] 문법·파일·보존');
   try { st = execFileSync('git', ['-C', ROOT, 'status', '--porcelain'], { stdio: 'pipe' }).toString(); }
   catch (e) { st = 'ERR ' + e.message; }
   const changed = st.split('\n').filter(Boolean).map(l => l.replace(/^\s*\S+\s+/, '').trim()).filter(Boolean);
-  const allowed = new Set([MOD_PATH, CSS_PATH, TEST_PATH]);
-  ok('기존 추적 파일 수정 0 — 변경/신규 파일은 신규 3파일뿐', changed.every(f => allowed.has(f)), changed);
+  /* v162 병렬 6: WorldHub 카드 리뉴얼 + KayKitWorlds 근경 랜드마크 + Wardrobe 직업 필터와 그 회귀 테스트만 변경 허용 */
+  const allowed = new Set([MOD_PATH, CSS_PATH, TEST_PATH, 'js/petland-v153-kaykit-worlds.js', 'js/petland-v153-wardrobe.js', 'style-v153-wardrobe.css', 'tests/v153-wardrobe.test.js', 'tests/v153-kaykit-worlds.test.js', 'tests/v155-wardrobe-attach.test.js', 'tests/v155-world-audit.test.js', 'tests/v158-world-mood.test.js', 'tests/v162-hub-wardrobe.test.js', 'tests/v161-char-anims-icons.test.js']);
+  ok('기존 추적 파일 수정 0 — 변경/신규 파일은 v162 병렬 6 소유 파일뿐', changed.every(f => allowed.has(f)), changed);
   ok('SAVE_KEY 불변 — cube-pet-land-v24-save', new RegExp("D\\.SAVE_KEY = '" + SAVE_KEY + "';").test(DATA) && !/cube-pet-land-v/.test(MOD));
   ok('SAVE_VERSION 불변 — 24', new RegExp('D\\.SAVE_VERSION = ' + SAVE_VERSION + ';').test(DATA) && !/SAVE_VERSION\s*=/.test(MOD));
   ok('모듈은 localStorage 직접 접근 0 — 저장은 전부 D.save() 경유', !/localStorage/.test(MOD));
@@ -225,7 +226,7 @@ console.log('\n[3] KayKitCatalog 유/무 폴백 — "3D 에셋 105종 준비됨"
   /* 3-1) KayKitCatalog 없음 → 정적 상수 폴백 */
   delete win1.KayKitCatalog;
   const iF = E1.kaykitInfo(Wf), iM = E1.kaykitInfo(Wm), iC = E1.kaykitInfo(Wc);
-  ok('카탈로그 없음 — static 폴백 105/159/41 · 문구 "3D 에셋 N종 준비됨"', iF.source === 'static' && iF.count === 105 && iF.text === '3D 에셋 105종 준비됨' && iM.text === '3D 에셋 159종 준비됨' && iC.text === '3D 에셋 41종 준비됨' && iF.ready === true);
+  ok('카탈로그 없음 — static 폴백 105/159/41 · v162 개발자 문구 삭제(text 빈 문자열)', iF.source === 'static' && iF.count === 105 && iF.text === '' && iM.text === '' && iC.text === '' && iF.ready === true);
   ok('KayKit 없는 월드 — text "" · note 기본 홈/미니게임 5종/심해 아쿠아', E1.kaykitInfo(E1.getWorld('plaza')).text === '' && E1.kaykitInfo(E1.getWorld('plaza')).note === '기본 홈' && E1.kaykitInfo(E1.getWorld('arcade')).note === '미니게임 5종' && E1.kaykitInfo(E1.getWorld('aqua')).note === '심해 아쿠아');
   ok('kaykitCount(theme) — 105/159/41 · 미지 테마 0', E1.kaykitCount('forest') === 105 && E1.kaykitCount('medieval') === 159 && E1.kaykitCount('city') === 41 && E1.kaykitCount('nope') === 0);
 
@@ -237,12 +238,12 @@ console.log('\n[3] KayKitCatalog 유/무 폴백 — "3D 에셋 105종 준비됨"
     loadCatalog() { return null; }
   };
   const cF = E1.kaykitInfo(Wf);
-  ok('카탈로그 연동 — forest counts.total 107 우선 · source catalog · "3D 에셋 107종 준비됨"', cF.source === 'catalog' && cF.count === 107 && cF.text === '3D 에셋 107종 준비됨', cF);
+  ok('카탈로그 연동 — forest counts.total 107 우선 · source catalog · text 빈 문자열', cF.source === 'catalog' && cF.count === 107 && cF.text === '', cF);
   ok('카탈로그에 없는 테마는 정적 폴백 — medieval 159 · city 41', E1.kaykitInfo(Wm).source === 'static' && E1.kaykitInfo(Wm).count === 159 && E1.kaykitInfo(Wc).count === 41);
 
   /* 3-3) counts 없이 models 배열만 → models.length */
   win1.KayKitCatalog = { isReady() { return true; }, getTheme(id) { return id === 'medieval' ? { models: new Array(161) } : null; }, loadCatalog() { return null; } };
-  ok('models.length 폴백 — medieval 161 → "3D 에셋 161종 준비됨"', E1.kaykitInfo(Wm).source === 'catalog' && E1.kaykitInfo(Wm).count === 161 && E1.kaykitInfo(Wm).text === '3D 에셋 161종 준비됨');
+  ok('models.length 폴백 — medieval 161 · text 빈 문자열', E1.kaykitInfo(Wm).source === 'catalog' && E1.kaykitInfo(Wm).count === 161 && E1.kaykitInfo(Wm).text === '');
 
   /* 3-4) KayKitCatalog 가 던져도 무해 폴백 */
   const errBefore = E1.stats.kaykitErrors;
@@ -260,7 +261,7 @@ console.log('\n[3] KayKitCatalog 유/무 폴백 — "3D 에셋 105종 준비됨"
   };
   const p1 = E1.primeKaykit();
   ok('카탈로그 미로드 — primeKaykit() 가 loadCatalog() 1회 호출 · then 등록(동기 thenable) · 반환 false', p1 === false && loadCalls === 1 && thenCalls === 1);
-  ok('미로드 상태 정보 — source catalog-pending · count 는 정적 105 로 표시', E1.kaykitInfo(Wf).source === 'catalog-pending' && E1.kaykitInfo(Wf).count === 105 && E1.kaykitInfo(Wf).text === '3D 에셋 105종 준비됨');
+  ok('미로드 상태 정보 — source catalog-pending · count 는 정적 105 · text 빈 문자열', E1.kaykitInfo(Wf).source === 'catalog-pending' && E1.kaykitInfo(Wf).count === 105 && E1.kaykitInfo(Wf).text === '');
   delete win1.KayKitCatalog;
 }
 
@@ -287,7 +288,7 @@ console.log('\n[4] 6종 월드 전환 — 광장 복귀 · 오락실 허브 · �
   D1.W.field.player.x = 33; D1.W.field.player.z = -12;
   const rF = E1.WORLDS[1].enter();
   ok('forest enter() — 테마 forest · 스폰 복귀 · accent #2F8F5B · body/tint 반영', rF.ok && rF.theme === 'forest' && rF.action === 'plaza' && D1.W.field.player.x === 0 && D1.W.field.player.z === 5.6 && D1.game.worldHub.theme === 'forest' && doc1.body.getAttribute('data-v153-world') === 'forest' && doc1.getElementById('v153WorldTint').getAttribute('data-world') === 'forest' && doc1.documentElement.style.getPropertyValue('--v153-world-accent') === '#2F8F5B' && doc1.getElementById('v153WorldBtn').querySelector('.v153-wh-emoji').textContent === '🌲');
-  ok('forest — 이벤트 detail(kaykitTheme forest · status preview · accent) · toast "미리보기 테마 적용"', events[1].id === 'forest' && events[1].theme === 'forest' && events[1].kaykitTheme === 'forest' && events[1].status === 'preview' && events[1].accent === '#2F8F5B' && D1.__toasts.length > toast0 && /미리보기 테마 적용/.test(D1.__toasts[D1.__toasts.length - 1][0]));
+  ok('forest — 이벤트 detail(kaykitTheme forest · status preview · accent) · toast "테마 적용"', events[1].id === 'forest' && events[1].theme === 'forest' && events[1].kaykitTheme === 'forest' && events[1].status === 'preview' && events[1].accent === '#2F8F5B' && D1.__toasts.length > toast0 && /테마 적용/.test(D1.__toasts[D1.__toasts.length - 1][0]));
   const rM = E1.WORLDS[2].enter();
   ok('medieval enter() — 테마 medieval · accent #6B4FA8 · 저장', rM.ok && D1.game.worldHub.theme === 'medieval' && doc1.documentElement.style.getPropertyValue('--v153-world-accent') === '#6B4FA8' && JSON.parse(win1.localStorage.getItem(SAVE_KEY)).worldHub.theme === 'medieval');
   const rC = E1.WORLDS[3].enter();
@@ -439,9 +440,13 @@ console.log('\n[6] 모달 열림/닫힘 · 카드 6장 · ✕/배경/Escape · �
     return cur.length === 1 && cur[0].getAttribute('data-world') === 'plaza' && cur[0].getAttribute('aria-current') === 'true';
   })());
   const cardOf = (id) => modal.querySelector('.v153-wh-card[data-world="' + id + '"]');
-  ok('카드 문구 — "3D 에셋 105종 준비됨"(forest) · "3D 에셋 159종 준비됨"(medieval) · "3D 에셋 41종 준비됨"(city)', cardOf('forest').querySelector('.v153-wh-kk').textContent === '3D 에셋 105종 준비됨' && cardOf('medieval').querySelector('.v153-wh-kk').textContent === '3D 에셋 159종 준비됨' && cardOf('city').querySelector('.v153-wh-kk').textContent === '3D 에셋 41종 준비됨');
-  ok('카드 문구 — 기본 홈(plaza) · 미니게임 5종(arcade) · 심해 아쿠아(aqua) · preview 태그 "미리보기"', cardOf('plaza').querySelector('.v153-wh-kk').textContent === '기본 홈' && cardOf('arcade').querySelector('.v153-wh-kk').textContent === '미니게임 5종' && cardOf('aqua').querySelector('.v153-wh-kk').textContent === '심해 아쿠아' && cardOf('forest').querySelector('.v153-wh-tag.preview').textContent === '미리보기' && cardOf('plaza').querySelector('.v153-wh-tag.ready').textContent === '기본 홈');
-  ok('카드 강조색 변수 — --v153-c 인라인 지정(6종)', cardOf('forest').getAttribute('style').indexOf('--v153-c:#2F8F5B') >= 0 && cardOf('medieval').getAttribute('style').indexOf('#6B4FA8') >= 0);
+  /* v162 카드 리뉴얼 — 개발자 문구 삭제 · 이모지/좌측 색띠 삭제 · 16:10 썸네일 엠블럼 · 상태 배지 딱 1개 */
+  ok('v162 카드 — 개발자 문구 0 (3D 에셋·KayKit·CC0·미리보기 텍스트 없음)', ['forest', 'medieval', 'city', 'plaza', 'arcade', 'aqua'].every(id => { const t = cardOf(id).textContent; return !/3D 에셋|KayKit|CC0|미리보기/.test(t); }) && !modal.querySelector('.v153-wh-kk'));
+  ok('v162 카드 — 16:10 썸네일(.v153-wh-thumb) + 실루엣 엠블럼(.v153-wh-emblem svg) · 이모지 .v153-wh-ico 없음', ['plaza', 'forest', 'medieval', 'city', 'arcade', 'aqua'].every(id => !!cardOf(id).querySelector('.v153-wh-thumb .v153-wh-emblem') && cardOf(id).querySelector('.v153-wh-emblem').tagName.toLowerCase() === 'svg') && !modal.querySelector('.v153-wh-ico'));
+  ok('v162 카드 — 상태 배지 딱 1개: 기본 홈/숲 테마/중세 테마/도시 테마/미니게임 허브/심해 아쿠아', ['plaza', 'forest', 'medieval', 'city', 'arcade', 'aqua'].every(id => cardOf(id).querySelectorAll('.v153-wh-tag').length === 1) && cardOf('plaza').querySelector('.v153-wh-tag').textContent === '기본 홈' && cardOf('forest').querySelector('.v153-wh-tag.preview').textContent === '숲 테마' && cardOf('medieval').querySelector('.v153-wh-tag.preview').textContent === '중세 테마' && cardOf('city').querySelector('.v153-wh-tag.preview').textContent === '도시 테마' && cardOf('arcade').querySelector('.v153-wh-tag.ready').textContent === '미니게임 허브' && cardOf('aqua').querySelector('.v153-wh-tag.ready').textContent === '심해 아쿠아');
+  ok('v162 카드 — 배지 중복 0(기본 홈·심해 아쿠아 각 1회) · 이름/소개 한 줄', (() => { const badges = Array.from(modal.querySelectorAll('.v153-wh-tag')).map(b => b.textContent); return badges.length === 6 && badges.filter(x => x === '기본 홈').length === 1 && badges.filter(x => x === '심해 아쿠아').length === 1 && badges.filter(x => x === '미니게임 허브').length === 1 && !!cardOf('forest').querySelector('.v153-wh-name') && !!cardOf('forest').querySelector('.v153-wh-desc') && !/미리보기|KayKit|CC0|3D 에셋/.test(modal.textContent); })());
+  ok('v162 푸터 — "월드를 고르면 바로 이동해요" (개발자 문구 0)', modal.querySelector('#v153WhFoot').textContent === '월드를 고르면 바로 이동해요');
+  ok('카드 강조색 변수 — --v153-c·--v153-g1·--v153-g2 인라인 지정(6종)', cardOf('forest').getAttribute('style').indexOf('--v153-c:#2F8F5B') >= 0 && cardOf('medieval').getAttribute('style').indexOf('#6B4FA8') >= 0 && /--v153-g1:#/.test(cardOf('city').getAttribute('style')) && /--v153-g2:#/.test(cardOf('city').getAttribute('style')));
   ok('모달 열림 동안 버튼 숨김 상태 — syncButton 이 v153-wh-off', btn.classList.contains('v153-wh-off') === true && EE.syncButton() === false);
 
   ok('close() — open 제거 · aria-hidden true · 버튼 복귀(off 해제)', EE.close() === true && !modal.classList.contains('open') && modal.getAttribute('aria-hidden') === 'true' && EE.syncButton() === true && btn.classList.contains('v153-wh-off') === false);

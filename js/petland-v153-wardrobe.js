@@ -7,8 +7,13 @@
        id·file·path·tags 를 보강하고, 없거나 미로드/예외여도 아래 정적 목록(27종)으로 100% 폴백한다.
      · 이 모듈은 에셋을 복제하지 않는다 — 표시용 메타(이름·이모지)만 두고 file/path 는 카탈로그에서 읽는다.
 
-   ■ 1) 3슬롯 장착 — window.Wardrobe
+   ■ 1) 3슬롯 장착 — window.Wardrobe   [v162 직업 전용 + 실제 보유 필터]
         무기(weapon 12) · 방패(shield 9) · 액세서리(accessory 6) + 「장착 해제」 버튼
+        · 현재 직업(D.game.hero.cls)이 쓸 수 있고 보유한 아이템만 '사용 가능' 구역에 먼저 ·
+          타 직업/미보유 아이템은 '잠금' 구역에 자물쇠 SVG + 짧은 안내(다른 직업 전용 / 아직 미보유)로 표시
+        · 잠긴 아이템은 equip() 이 { ok:false, reason:'locked', lock:'class'|'owned' } 로 거부(저장/이벤트 0)
+        · CLASS_ITEMS(직업별 사용 가능 무기/방패) · ownedIds()/setOwned() 로 보유 목록 오버라이드(기본 = 직업 전용 세트)
+        · 아이콘 27종+탭 3종 — 48×48 정사각 viewBox + preserveAspectRatio="xMidYMid meet" + 1.4 선 폭(찌그러짐 0)
         · 선택 즉시 D.game.wardrobe = { weapon, shield, accessory } 에 저장 (SAVE_KEY/SAVE_VERSION 불변)
         · window 로 'cpl:wardrobe' CustomEvent 발송 (detail: action·slot·id·item·prev·equipped·at·source)
         · SfxJuice.uiTab(탭 전환) / SfxJuice.upgrade(장착) / SfxJuice.uiClick(해제) 안전 호출 — 없거나 던져도 예외 0
@@ -18,6 +23,8 @@
         · #v153WardrobeModal.v9-modal (기존 .v9-modal.open → worldBlocked() 가 뒤쪽 3D rAF 를 자동 스킵)
         · 100% 불투명 웜크림(#FFF9EF) / 딥틸(#0F766E) 카드 · 상단 고정(sticky) 헤더 + ✕ 인라인 SVG 닫기
         · 탭 3개(무기·방패·액세서리) + 현재 장착 요약 바 + 「장착 해제」 버튼
+        · 그리드 안 섹션 헤더 「사용 가능 (전사 N)」 → 「잠금 (M)」 순서 · 잠긴 카드는 흐린 톤 + 자물쇠 칩 + 짧은 안내
+        · 하단 개발자 문구 삭제 → 짧은 한 줄 안내("고르면 바로 내 캐릭터에 적용돼요")
         · 장착 그리드 3열(세로) · 4열(가로 orientation:landscape + max-height:560px) · 현재 장착 카드 골드 림(.equipped)
         · 가로(max-height 560px) 안전 스크롤: 시트 max-height calc(100dvh - 16px) · 그리드 flex:1 min-height:0 overflow-y:auto
         · 평면 링/라인원 0개 — border-radius:50% · 999px · <circle> · RingGeometry 0
@@ -117,11 +124,62 @@ for (var si = 0; si < SLOTS.length; si++) {
   }
 }
 
-/* ================================================================ 0-b) v156 고유 벡터 아이콘 세트 (27종 + 탭 3종)
+/* ================================================================ 0-a) v162 직업 전용 + 보유 필터
+   12클래스(petland-hero.js 5 + petland-v96-characters.js 7) · 직업별 사용 가능 무기/방패.
+   방패는 방패 직업 4종(전사·버서커·성기사·흑기사)만, 액세서리(장식)는 전 직업 공용.
+   카탈로그 전용 추가 모델처럼 표에 없는 id 는 전 직업 사용 가능으로 둔다. */
+var ALL_CLASSES = ['knight', 'barbarian', 'mage', 'rogue', 'ranger', 'paladin', 'ninja', 'witch', 'blackknight', 'vampire', 'druid', 'cleric'];
+var CLASS_KO_FALLBACK = {
+  knight: '전사', barbarian: '버서커', mage: '마법사', rogue: '로그', ranger: '궁수',
+  paladin: '성기사', ninja: '닌자', witch: '마녀', blackknight: '흑기사',
+  vampire: '뱀파이어', druid: '드루이드', cleric: '사제'
+};
+var SHIELD_CLASSES = ['knight', 'barbarian', 'paladin', 'blackknight'];
+var CASTER_CLASSES = ['mage', 'witch', 'druid', 'cleric'];
+var HEAVY_CLASSES = ['barbarian', 'paladin', 'blackknight'];
+var CLASS_ITEMS = {
+  weapon: {
+    sword_1handed: ['knight', 'paladin', 'blackknight', 'vampire'],
+    sword_2handed: ['knight', 'barbarian', 'paladin', 'blackknight'],
+    sword_2handed_color: ['barbarian', 'blackknight'],
+    axe_1handed: ['knight', 'barbarian', 'paladin'],
+    axe_2handed: ['knight', 'barbarian', 'paladin', 'blackknight'],
+    dagger: ['rogue', 'ninja', 'vampire'],
+    crossbow_1handed: ['ranger', 'rogue', 'ninja'],
+    crossbow_2handed: ['ranger'],
+    staff: CASTER_CLASSES,
+    wand: CASTER_CLASSES,
+    arrow: ['ranger'],
+    arrow_bundle: ['ranger']
+  },
+  shield: {
+    shield_badge: SHIELD_CLASSES,
+    shield_badge_color: SHIELD_CLASSES,
+    shield_round: SHIELD_CLASSES,
+    shield_round_barbarian: SHIELD_CLASSES,
+    shield_round_color: SHIELD_CLASSES,
+    shield_spikes: SHIELD_CLASSES,
+    shield_spikes_color: SHIELD_CLASSES,
+    shield_square: SHIELD_CLASSES,
+    shield_square_color: SHIELD_CLASSES
+  },
+  accessory: {
+    quiver: ALL_CLASSES, spellbook_closed: ALL_CLASSES, spellbook_open: ALL_CLASSES,
+    smokebomb: ALL_CLASSES, mug_empty: ALL_CLASSES, mug_full: ALL_CLASSES
+  }
+};
+var LOCK_LABEL = { 'class': '다른 직업 전용', owned: '아직 미보유' };
+var LOCK_SVG = '<svg class="v153-wd-locksvg" viewBox="0 0 24 24" width="14" height="14" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">' +
+  '<rect x="5" y="10.5" width="14" height="10" rx="2.6" fill="#7A4A00"/>' +
+  '<path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="#7A4A00" stroke-width="2.2" stroke-linecap="round"/>' +
+  '<path d="M12 14.2v2.8" fill="none" stroke="#FFF3D6" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+/* ================================================================ 0-b) v156 고유 벡터 아이콘 세트 (27종 + 탭 3종 · v162 정사각 1:1 정비)
    이전 이모지 대용(🌈·📦·✨·🪶·🎯·🛞·🎨·🌵·🪖·🟦·🔷 등)을 전면 교체.
    단일 팔레트 — 딥틸(#0F766E/#0B5F59/#3BB3A5) · 골드(#F4B63F/#FFD874/#B97C10) ·
    우드(#A9713E/#7A4E28/#C98F58) · 실버(#F2F7F8/#CFDBDE/#A9BCC0/#6E8489).
-   <circle> 0 (평면 링 금지 규칙) · 48×48 viewBox · 아이템별 고유 실루엣 27종. */
+   <circle> 0 (평면 링 금지 규칙) · 48×48 viewBox · preserveAspectRatio xMidYMid meet · 아이템별 고유 실루엣 27종.
+   v162: 양손 검·컬러 / 한손·양손 석궁 / 화살 / 화살 묶음 / 양손 도끼를 정사각 비율로 다시 그렸다(찌그러짐 0). */
 var WD_ICONS = {
   /* ── 무기 12 ── */
   sword_1handed: '<g transform="rotate(-45 24 24)">' +
@@ -141,12 +199,13 @@ var WD_ICONS = {
     '<line x1="20.5" y1="35.5" x2="27.5" y2="35.5" stroke="#C98F58" stroke-width="1.4"/>' +
     '<line x1="20.5" y1="39" x2="27.5" y2="39" stroke="#C98F58" stroke-width="1.4"/>' +
     '<polygon points="24,41 29,44 24,47 19,44" fill="#FFD874"/>',
-  sword_2handed_color: '<polygon points="24,1 31,5 32,28 24,33 16,28 17,5" fill="#0F766E"/>' +
-    '<polygon points="24,1 31,5 32,28 24,33" fill="#0B5F59" stroke="none"/>' +
-    '<polygon points="24,4 27,7 27,25 24,30 21,25 21,7" fill="#3BB3A5" stroke="none"/>' +
-    '<path d="M6 28 L17 25 L31 25 L42 28 L44 34 L33 32 L24 35 L15 32 L4 34 Z" fill="#F4B63F"/>' +
-    '<polygon points="24,27 28,31 24,35 20,31" fill="#FFF3D6"/>' +
-    '<rect x="20.5" y="34" width="7" height="8" fill="#7A4E28"/>' +
+  sword_2handed_color: '<polygon points="24,2 31,7 31,29 24,34 17,29 17,7" fill="#0F766E"/>' +
+    '<polygon points="24,2 31,7 31,29 24,34" fill="#0B5F59" stroke="none"/>' +
+    '<polygon points="24,5 28,9 28,26 24,31 20,26 20,9" fill="#3BB3A5" stroke="none"/>' +
+    '<rect x="9" y="26" width="30" height="6" rx="2.5" fill="#F4B63F"/>' +
+    '<polygon points="24,26 28.5,29 24,32 19.5,29" fill="#FFF3D6"/>' +
+    '<rect x="20.5" y="32" width="7" height="8" rx="1.5" fill="#7A4E28"/>' +
+    '<line x1="20.5" y1="35.4" x2="27.5" y2="35.4" stroke="#C98F58" stroke-width="1.4"/>' +
     '<polygon points="24,41 29,44 24,47 19,44" fill="#FFD874"/>',
   axe_1handed: '<g transform="rotate(20 24 24)">' +
     '<rect x="21.5" y="9" width="5" height="36" rx="2" fill="#A9713E"/>' +
@@ -156,14 +215,14 @@ var WD_ICONS = {
     '<path d="M37 7 Q42 15 39 27" fill="none" stroke="#F2F7F8" stroke-width="2.4"/>' +
     '<rect x="20" y="38" width="8" height="4" rx="1.5" fill="#F4B63F"/>' +
     '</g>',
-  axe_2handed: '<rect x="22" y="9" width="4.5" height="37" rx="2" fill="#7A4E28"/>' +
-    '<rect x="22" y="9" width="1.8" height="37" fill="#A9713E" stroke="none"/>' +
-    '<polygon points="21,9 9,4 5,13 5,20 9,26 21,23" fill="#CFDBDE"/>' +
-    '<polygon points="27,9 39,4 43,13 43,20 39,26 27,23" fill="#CFDBDE"/>' +
-    '<path d="M9 5 L6 13 L6 20 L9 25" fill="none" stroke="#F2F7F8" stroke-width="2.2"/>' +
-    '<path d="M39 5 L42 13 L42 20 L39 25" fill="none" stroke="#F2F7F8" stroke-width="2.2"/>' +
-    '<rect x="19.5" y="12" width="9.5" height="7" rx="2" fill="#F4B63F"/>' +
-    '<rect x="20.5" y="41" width="7.5" height="4.5" rx="1.5" fill="#F4B63F"/>',
+  axe_2handed: '<rect x="21.75" y="8" width="4.5" height="38" rx="2" fill="#7A4E28"/>' +
+    '<rect x="21.75" y="8" width="1.8" height="38" fill="#A9713E" stroke="none"/>' +
+    '<polygon points="21,8 11,4 6,10 6,22 11,28 21,24" fill="#CFDBDE"/>' +
+    '<polygon points="27,8 37,4 42,10 42,22 37,28 27,24" fill="#CFDBDE"/>' +
+    '<path d="M11 5 L7.5 10.5 L7.5 21.5 L11 27" fill="none" stroke="#F2F7F8" stroke-width="2.2"/>' +
+    '<path d="M37 5 L40.5 10.5 L40.5 21.5 L37 27" fill="none" stroke="#F2F7F8" stroke-width="2.2"/>' +
+    '<rect x="19.5" y="11" width="9" height="7" rx="2" fill="#F4B63F"/>' +
+    '<rect x="20.5" y="41" width="7" height="4.5" rx="1.5" fill="#F4B63F"/>',
   dagger: '<g transform="rotate(-45 24 24)">' +
     '<polygon points="24,6 29,17 27.5,27 20.5,27 19,17" fill="#CFDBDE"/>' +
     '<polygon points="24,6 29,17 27.5,27 24,27" fill="#A9BCC0" stroke="none"/>' +
@@ -172,29 +231,29 @@ var WD_ICONS = {
     '<line x1="21" y1="34" x2="27" y2="34" stroke="#FFD874" stroke-width="1.6"/>' +
     '<polygon points="24,39.5 28,42.5 24,46 20,42.5" fill="#FFD874"/>' +
     '</g>',
-  crossbow_1handed: '<rect x="21" y="13" width="6" height="31" rx="2" fill="#A9713E"/>' +
-    '<rect x="21" y="13" width="2.2" height="31" fill="#C98F58" stroke="none"/>' +
-    '<path d="M4 12 L21 17 L27 17 L44 12 L44 18 L27 23 L21 23 L4 18 Z" fill="#CFDBDE"/>' +
-    '<rect x="2.5" y="10.5" width="4" height="9" rx="1.5" fill="#F4B63F"/>' +
-    '<rect x="41.5" y="10.5" width="4" height="9" rx="1.5" fill="#F4B63F"/>' +
-    '<line x1="5" y1="15" x2="24" y2="29" stroke="#FFF3D6" stroke-width="1.5"/>' +
-    '<line x1="43" y1="15" x2="24" y2="29" stroke="#FFF3D6" stroke-width="1.5"/>' +
+  crossbow_1handed: '<rect x="21.5" y="13" width="5" height="31" rx="2" fill="#A9713E"/>' +
+    '<rect x="21.5" y="13" width="1.8" height="31" fill="#C98F58" stroke="none"/>' +
+    '<path d="M5 10 Q14 22 24 19 Q34 22 43 10 L43 16 Q34 28 24 25 Q14 28 5 16 Z" fill="#CFDBDE"/>' +
+    '<rect x="3" y="8" width="4.5" height="10" rx="1.5" fill="#F4B63F"/>' +
+    '<rect x="40.5" y="8" width="4.5" height="10" rx="1.5" fill="#F4B63F"/>' +
+    '<line x1="6" y1="13" x2="24" y2="30" stroke="#FFF3D6" stroke-width="1.5"/>' +
+    '<line x1="42" y1="13" x2="24" y2="30" stroke="#FFF3D6" stroke-width="1.5"/>' +
     '<polygon points="24,3 29,12 19,12" fill="#F2F7F8"/>' +
-    '<rect x="22.6" y="10" width="2.8" height="20" fill="#FFD874"/>' +
-    '<rect x="19" y="30" width="10" height="4.5" rx="1.5" fill="#F4B63F"/>' +
+    '<rect x="22.6" y="10" width="2.8" height="22" fill="#FFD874"/>' +
+    '<rect x="19" y="31" width="10" height="4.5" rx="1.5" fill="#F4B63F"/>' +
     '<rect x="19.5" y="39" width="9" height="5" rx="1.5" fill="#7A4E28"/>',
-  crossbow_2handed: '<path d="M19 16 L29 16 L28 36 L33 45 L15 45 L20 36 Z" fill="#7A4E28"/>' +
-    '<path d="M2 12 L15 19 L24 15 L33 19 L46 12 L46 19 L33 26 L24 21 L15 26 L2 19 Z" fill="#CFDBDE"/>' +
-    '<rect x="1" y="10" width="4" height="11" rx="1.5" fill="#F4B63F"/>' +
-    '<rect x="43" y="10" width="4" height="11" rx="1.5" fill="#F4B63F"/>' +
-    '<line x1="3" y1="16" x2="24" y2="30" stroke="#FFF3D6" stroke-width="1.5"/>' +
-    '<line x1="45" y1="16" x2="24" y2="30" stroke="#FFF3D6" stroke-width="1.5"/>' +
-    '<polygon points="24,3 29.5,12 18.5,12" fill="#F2F7F8"/>' +
-    '<rect x="22.5" y="10" width="3" height="23" fill="#FFD874"/>' +
-    '<rect x="19" y="30" width="10" height="4.5" rx="1.5" fill="#F4B63F"/>' +
+  crossbow_2handed: '<path d="M19.5 15 L28.5 15 L28 35 L33 44 L15 44 L20 35 Z" fill="#7A4E28"/>' +
+    '<path d="M3 8 Q13 24 24 20 Q35 24 45 8 L45 15 Q35 31 24 27 Q13 31 3 15 Z" fill="#CFDBDE"/>' +
+    '<rect x="1.5" y="6" width="4.5" height="11" rx="1.5" fill="#F4B63F"/>' +
+    '<rect x="42" y="6" width="4.5" height="11" rx="1.5" fill="#F4B63F"/>' +
+    '<line x1="4" y1="12" x2="24" y2="32" stroke="#FFF3D6" stroke-width="1.5"/>' +
+    '<line x1="44" y1="12" x2="24" y2="32" stroke="#FFF3D6" stroke-width="1.5"/>' +
+    '<polygon points="24,2 29,11 19,11" fill="#F2F7F8"/>' +
+    '<rect x="22.5" y="9" width="3" height="24" fill="#FFD874"/>' +
+    '<rect x="19" y="31" width="10" height="4.5" rx="1.5" fill="#F4B63F"/>' +
     '<rect x="18" y="38" width="12" height="5" rx="1.5" fill="#A9713E"/>' +
-    '<rect x="13" y="27" width="4" height="6" rx="1.5" fill="#0F766E"/>' +
-    '<rect x="31" y="27" width="4" height="6" rx="1.5" fill="#0F766E"/>',
+    '<rect x="13.5" y="26" width="4" height="6" rx="1.5" fill="#0F766E"/>' +
+    '<rect x="30.5" y="26" width="4" height="6" rx="1.5" fill="#0F766E"/>',
   staff: '<rect x="22" y="20" width="4" height="24" rx="2" fill="#A9713E"/>' +
     '<rect x="22" y="20" width="1.6" height="24" fill="#C98F58" stroke="none"/>' +
     '<polygon points="24,2 31,10 24,19 17,10" fill="#3BB3A5"/>' +
@@ -212,23 +271,23 @@ var WD_ICONS = {
     '<polygon points="38,10 39,12.6 41.6,13.6 39,14.6 38,17.2 37,14.6 34.4,13.6 37,12.6" fill="#F4B63F"/>' +
     '<polygon points="11,22 11.8,23.8 13.6,24.6 11.8,25.4 11,27.2 10.2,25.4 8.4,24.6 10.2,23.8" fill="#0F766E"/>',
   arrow: '<g transform="rotate(-45 24 24)">' +
-    '<polygon points="24,3 30,14 18,14" fill="#CFDBDE"/>' +
-    '<polygon points="24,3 30,14 24,14" fill="#A9BCC0" stroke="none"/>' +
-    '<rect x="22.8" y="13" width="2.4" height="29" fill="#C98F58"/>' +
-    '<polygon points="22.8,32 15,37 15,42 22.8,39" fill="#0F766E"/>' +
-    '<polygon points="25.2,32 33,37 33,42 25.2,39" fill="#0F766E"/>' +
-    '<rect x="21.5" y="30" width="5" height="2.5" rx="1" fill="#F4B63F"/>' +
+    '<polygon points="24,4 30,14 18,14" fill="#CFDBDE"/>' +
+    '<polygon points="24,4 30,14 24,14" fill="#A9BCC0" stroke="none"/>' +
+    '<rect x="22.8" y="13" width="2.4" height="27" fill="#C98F58"/>' +
+    '<polygon points="22.8,30 16,35 16,41 22.8,38" fill="#0F766E"/>' +
+    '<polygon points="25.2,30 32,35 32,41 25.2,38" fill="#0F766E"/>' +
+    '<rect x="21.5" y="29" width="5" height="2.5" rx="1" fill="#F4B63F"/>' +
     '</g>',
-  arrow_bundle: '<rect x="16.5" y="12" width="2.6" height="30" fill="#C98F58"/>' +
+  arrow_bundle: '<rect x="16" y="12" width="2.6" height="30" fill="#C98F58"/>' +
     '<rect x="22.7" y="10" width="2.6" height="32" fill="#A9713E"/>' +
-    '<rect x="28.9" y="12" width="2.6" height="30" fill="#C98F58"/>' +
-    '<polygon points="17.8,3 21.5,13 14.1,13" fill="#CFDBDE"/>' +
+    '<rect x="29.4" y="12" width="2.6" height="30" fill="#C98F58"/>' +
+    '<polygon points="17.3,3 21,13 13.6,13" fill="#CFDBDE"/>' +
     '<polygon points="24,1 28,12 20,12" fill="#F2F7F8"/>' +
-    '<polygon points="30.2,3 33.9,13 26.5,13" fill="#CFDBDE"/>' +
-    '<polygon points="16.5,38 11,42 11,45 16.5,43" fill="#0F766E"/>' +
-    '<polygon points="31.5,38 37,42 37,45 31.5,43" fill="#0F766E"/>' +
-    '<rect x="13" y="23" width="22" height="5" rx="2" fill="#F4B63F"/>' +
-    '<rect x="13" y="29.5" width="22" height="3" rx="1.5" fill="#0B5F59"/>',
+    '<polygon points="30.7,3 34.4,13 27,13" fill="#CFDBDE"/>' +
+    '<polygon points="16.5,37 11,41 11,45 16.5,42.5" fill="#0F766E"/>' +
+    '<polygon points="31.5,37 37,41 37,45 31.5,42.5" fill="#0F766E"/>' +
+    '<rect x="12.5" y="23" width="23" height="5" rx="2" fill="#F4B63F"/>' +
+    '<rect x="12.5" y="29.5" width="23" height="3" rx="1.5" fill="#0B5F59"/>',
 
   /* ── 방패 9 ── */
   shield_badge: '<path d="M24 4 L41 9 V23 C41 33 33 40 24 45 C15 40 7 33 7 23 V9 Z" fill="#F4B63F"/>' +
@@ -389,15 +448,17 @@ function iconSvg(id, slot) {
   var key = String(id == null ? '' : id);
   if (!own(WD_ICONS, key)) key = own(WD_ICONS, 'tab_' + slot) ? 'tab_' + slot : '';
   if (!key) return '';
-  return '<svg class="v153-wd-svg" viewBox="0 0 48 48" width="32" height="32" aria-hidden="true" focusable="false">' +
-    '<g stroke="#1F2933" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">' + WD_ICONS[key] + '</g></svg>';
+  /* v162: 48×48 정사각 viewBox + preserveAspectRatio xMidYMid meet + 1.4 선 폭 — 찌그러짐 0, 모든 방향에서 1:1 */
+  return '<svg class="v153-wd-svg" viewBox="0 0 48 48" width="32" height="32" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">' +
+    '<g stroke="#1F2933" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">' + WD_ICONS[key] + '</g></svg>';
 }
 
 
 var stats = {
   opens: 0, closes: 0, equips: 0, unequips: 0, tabChanges: 0, broadcasts: 0,
   saves: 0, saveFails: 0, juice: 0, juiceErrors: 0, kaykitErrors: 0, catalogHits: 0,
-  listenerErrors: 0, errors: 0, boots: 0, renders: 0, syncs: 0, feedbacks: 0
+  listenerErrors: 0, errors: 0, boots: 0, renders: 0, syncs: 0, feedbacks: 0,
+  lockedClicks: 0, lockedEquips: 0
 };
 var activeTab = 'weapon';
 var _bound = false;
@@ -496,6 +557,71 @@ function getItem(slot, id) {
   return null;
 }
 function hasItem(slot, id) { return !!getItem(slot, id); }
+
+/* ================================================================ 1-b) v162 직업 전용 + 실제 보유 판정 (순수·무해)
+   currentClass() = D.game.hero.cls (없거나 이상하면 knight) · classKo() = 표시 이름
+   ownedOverride = null 이면 '내 직업이 쓸 수 있는 아이템 = 보유' · setOwned([...ids]) 로 보유 목록 지정 가능 */
+var ownedOverride = null;
+function currentHero() {
+  var g = _game();
+  var h = g && g.hero;
+  return (h && typeof h === 'object' && !Array.isArray(h)) ? h : null;
+}
+function currentClass() {
+  var h = currentHero();
+  var c = h && typeof h.cls === 'string' ? h.cls : 'knight';
+  return own(CLASS_KO_FALLBACK, c) ? c : 'knight';
+}
+function classKo(cls) {
+  var c = cls == null ? currentClass() : String(cls);
+  var hc = (D.HERO_CLASSES && D.HERO_CLASSES[c]) || null;
+  return (hc && hc.ko) || CLASS_KO_FALLBACK[c] || c;
+}
+function classAllows(slot, id, cls) {
+  var s = normSlot(slot);
+  if (!s || id == null) return false;
+  var tbl = CLASS_ITEMS[s];
+  if (!tbl) return true;
+  var key = String(id);
+  if (!own(tbl, key)) return true;          /* 카탈로그 전용 추가 모델 등 표에 없는 id 는 전 직업 허용 */
+  var c = cls == null ? currentClass() : String(cls);
+  return tbl[key].indexOf(c) >= 0;
+}
+function setOwned(list) {
+  ownedOverride = Array.isArray(list) ? list.map(String) : null;
+  return ownedIds();
+}
+function isOwned(slot, id, cls) {
+  return itemAccess(slot, id, cls).owned;
+}
+function ownedIds(slot, cls) {
+  var c = cls == null ? currentClass() : String(cls);
+  var s = slot ? normSlot(slot) : null;
+  var slots = s ? [s] : SLOTS;
+  var out = [];
+  for (var i = 0; i < slots.length; i++) {
+    var list = itemsFor(slots[i]);
+    for (var j = 0; j < list.length; j++) {
+      var id = list[j].id;
+      var ok = ownedOverride ? ownedOverride.indexOf(String(id)) >= 0 : classAllows(slots[i], id, c);
+      if (ok && out.indexOf(id) < 0) out.push(id);
+    }
+  }
+  return out;
+}
+function itemAccess(slot, id, cls) {
+  var s = normSlot(slot);
+  var c = cls == null ? currentClass() : String(cls);
+  var out = { slot: s, id: id == null ? null : String(id), cls: c, classOk: false, owned: false, usable: false, locked: false, reason: '', label: '' };
+  if (!s || id == null) return out;
+  out.classOk = classAllows(s, id, c);
+  out.owned = ownedOverride ? ownedOverride.indexOf(String(id)) >= 0 : out.classOk;
+  out.usable = out.classOk && out.owned;
+  out.locked = !out.usable;
+  if (!out.classOk) { out.reason = 'class'; out.label = LOCK_LABEL['class']; }
+  else if (!out.owned) { out.reason = 'owned'; out.label = LOCK_LABEL.owned; }
+  return out;
+}
 
 function source() {
   var KC = root.KayKitCatalog;
@@ -719,6 +845,15 @@ function equip(slot, id) {
   var key = String(id);
   var item = getItem(s, key);
   if (!item) return { ok: false, reason: 'unknown-item', slot: s, id: key };
+  /* v162: 직업 전용/보유 필터 — 잠긴 아이템은 장착 거부(저장/이벤트/소리 0) */
+  var acc = itemAccess(s, key);
+  if (!acc.usable) {
+    stats.lockedEquips++;
+    return {
+      ok: false, reason: 'locked', lock: acc.reason, label: acc.label,
+      slot: s, id: key, cls: acc.cls, classKo: classKo(acc.cls), item: item
+    };
+  }
   var st = ensureState();
   var prev = typeof st[s] === 'string' ? st[s] : null;
   var changed = prev !== key;
@@ -832,7 +967,7 @@ function modalHTML() {
       '</div>' +
       '<div class="v153-wd-grid" id="v153WdGrid" role="list" aria-label="장착 목록"></div>' +
       '<p class="v153-wd-foot" id="v153WdFoot">' +
-        '<span class="v153-wd-footbase" id="v153WdFootBase">KayKit Adventurers (CC0) · 무기 12 · 방패 9 · 액세서리 6 — 고르면 바로 저장되고 3D 모험가에 적용돼요</span>' +
+        '<span class="v153-wd-footbase" id="v153WdFootBase">고르면 바로 내 캐릭터에 적용돼요</span>' +
         '<span class="v153-wd-feedback" id="v153WdFeedback" role="status" aria-live="polite"></span>' +
       '</p>' +
     '</div>';
@@ -894,18 +1029,12 @@ function renderSummary() {
   return true;
 }
 
-function renderGrid() {
-  var doc = root.document;
-  var grid = doc && doc.getElementById ? doc.getElementById('v153WdGrid') : null;
-  if (!grid) return false;
-  var list = itemsFor(activeTab);
-  var eq = getEquipped()[activeTab] || null;
-  var html = '';
-  for (var i = 0; i < list.length; i++) {
-    var it = list[i];
-    var on = it.id === eq;
-    html += '<button type="button" class="v153-wd-card' + (on ? ' equipped' : '') + '"' +
-      ' role="listitem" data-slot="' + esc(it.slot) + '" data-id="' + esc(it.id) + '"' +
+function cardHtml(it, on, acc) {
+  var locked = !!(acc && acc.locked);
+  var cls = 'v153-wd-card' + (on ? ' equipped' : '') + (locked ? ' locked' : ' usable');
+  if (!locked) {
+    return '<button type="button" class="' + cls + '"' +
+      ' role="listitem" data-slot="' + esc(it.slot) + '" data-id="' + esc(it.id) + '" data-access="usable"' +
       ' aria-pressed="' + (on ? 'true' : 'false') + '"' +
       ' aria-label="' + esc(it.name + (on ? ' — 장착 중, 다시 누르면 해제' : ' — 장착')) + '">' +
       '<span class="v153-wd-ico" aria-hidden="true">' + iconSvg(it.id, it.slot) + '</span>' +
@@ -914,10 +1043,70 @@ function renderGrid() {
       (on ? '<span class="v153-wd-check" aria-hidden="true">장착 중</span>' : '') +
       '</button>';
   }
+  return '<button type="button" class="' + cls + '"' +
+    ' role="listitem" data-slot="' + esc(it.slot) + '" data-id="' + esc(it.id) + '" data-access="locked" data-locked="' + esc(acc.reason) + '"' +
+    ' aria-pressed="' + (on ? 'true' : 'false') + '" aria-disabled="true"' +
+    ' aria-label="' + esc(it.name + ' — ' + acc.label + ', 사용할 수 없음') + '">' +
+    '<span class="v153-wd-ico" aria-hidden="true">' + iconSvg(it.id, it.slot) + '</span>' +
+    '<span class="v153-wd-name">' + esc(it.name) + '</span>' +
+    '<span class="v153-wd-sub">' + esc(it.en) + '</span>' +
+    '<span class="v153-wd-lock" aria-hidden="true">' + LOCK_SVG + '</span>' +
+    '<span class="v153-wd-lockmsg">' + esc(acc.label) + '</span>' +
+    '</button>';
+}
+
+function renderGrid() {
+  var doc = root.document;
+  var grid = doc && doc.getElementById ? doc.getElementById('v153WdGrid') : null;
+  if (!grid) return false;
+  var list = itemsFor(activeTab);
+  var eq = getEquipped()[activeTab] || null;
+  var cls = currentClass();
+  var ko = classKo(cls);
+  var usable = [], locked = [];
+  for (var i = 0; i < list.length; i++) {
+    var it = list[i];
+    var acc = itemAccess(it.slot, it.id, cls);
+    if (acc.usable) usable.push({ it: it, acc: acc }); else locked.push({ it: it, acc: acc });
+  }
+  var html = '';
+  /* 사용 가능 구역 — 현재 직업 + 보유 아이템이 항상 맨 위 */
+  html += '<div class="v153-wd-sec usable" role="presentation">' +
+    '<span class="v153-wd-secbar" aria-hidden="true"></span>' +
+    '<span class="v153-wd-sectitle">사용 가능</span>' +
+    '<span class="v153-wd-secmeta">' + esc(ko) + ' · ' + usable.length + '</span></div>';
+  for (var u = 0; u < usable.length; u++) html += cardHtml(usable[u].it, usable[u].it.id === eq, usable[u].acc);
+  if (usable.length === 0) {
+    html += '<p class="v153-wd-empty">' + esc(ko) + '가 쓸 수 있는 아이템이 아직 없어요</p>';
+  }
+  if (locked.length) {
+    html += '<div class="v153-wd-sec locked" role="presentation">' +
+      '<span class="v153-wd-secbar" aria-hidden="true"></span>' +
+      '<span class="v153-wd-sectitle">잠금</span>' +
+      '<span class="v153-wd-secmeta">' + locked.length + '</span></div>';
+    for (var l = 0; l < locked.length; l++) html += cardHtml(locked[l].it, locked[l].it.id === eq, locked[l].acc);
+  }
   grid.innerHTML = html;
   grid.setAttribute('data-tab', activeTab);
   grid.setAttribute('data-source', source());
+  grid.setAttribute('data-cls', cls);
+  grid.setAttribute('data-usable', String(usable.length));
+  grid.setAttribute('data-locked', String(locked.length));
   return true;
+}
+
+function lockedClick(slot, id) {
+  var s = normSlot(slot);
+  if (!s || id == null) return { ok: false, reason: 'unknown-slot' };
+  var item = getItem(s, id);
+  var acc = itemAccess(s, id);
+  if (!item) return { ok: false, reason: 'unknown-item' };
+  if (acc.usable) return toggleEquip(s, id);
+  stats.lockedClicks++;
+  juice('uiClick');
+  var msg = acc.reason === 'owned' ? (item.name + ' — 아직 미보유') : (item.name + ' — 다른 직업 전용');
+  feedback(msg, 'lock');
+  return { ok: false, reason: 'locked', lock: acc.reason, label: acc.label, slot: s, id: String(id), cls: acc.cls, item: item };
 }
 
 function render() {
@@ -993,7 +1182,8 @@ function bindEvents() {
         if (card) {
           var slot = card.getAttribute('data-slot') || activeTab;
           var id = card.getAttribute('data-id');
-          toggleEquip(slot, id);
+          if (card.getAttribute('data-access') === 'locked' || card.classList.contains('locked')) lockedClick(slot, id);
+          else toggleEquip(slot, id);
           return;
         }
       }
@@ -1090,6 +1280,19 @@ var API = {
   items: itemsFor,
   getItem: getItem,
   hasItem: hasItem,
+  /* v162: 직업 전용 + 보유 필터 공개 API */
+  ALL_CLASSES: ALL_CLASSES.slice(),
+  CLASS_ITEMS: CLASS_ITEMS,
+  LOCK_LABEL: LOCK_LABEL,
+  currentClass: currentClass,
+  classKo: classKo,
+  classAllows: classAllows,
+  itemAccess: itemAccess,
+  isOwned: isOwned,
+  ownedIds: ownedIds,
+  setOwned: setOwned,
+  lockedClick: lockedClick,
+  lockSvg: function () { return LOCK_SVG; },
   counts: counts,
   source: source,
   catalogInfo: catalogInfo,
