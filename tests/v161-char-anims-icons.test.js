@@ -38,8 +38,8 @@ console.log('\n=== [A] 문법 · 파일 · index.html 주입 · 보호 파일 �
   }
   ok('node --check — petland-v161-char-anims.js · petland-v161-skill-icons.js', syn, msg);
   ok('신규 3파일 존재', [CA_PATH, IC_PATH, 'tests/v161-char-anims-icons.test.js'].every((f) => fs.existsSync(P(f))));
-  ok('index.html — landscape 뒤 char-anims → skill-icons 2줄 · ?v=162 · 각 1회 · </body> 앞',
-    HTML.indexOf('<script src="js/petland-v152-landscape.js?v=162"></script>\n<script src="js/petland-v161-char-anims.js?v=162"></script>\n<script src="js/petland-v161-skill-icons.js?v=162"></script>\n</body>') > 0 &&
+  ok('index.html — landscape 뒤 char-anims → skill-icons → v163 마을 생활감 3줄 · ?v=162/163 · 각 1회 · </body> 앞',
+    HTML.indexOf('<script src="js/petland-v152-landscape.js?v=162"></script>\n<script src="js/petland-v161-char-anims.js?v=162"></script>\n<script src="js/petland-v161-skill-icons.js?v=162"></script>\n<script src="js/petland-v163-village-life.js?v=163"></script>\n</body>') > 0 &&
     (HTML.match(/petland-v161-char-anims\.js\?v=162/g) || []).length === 1 && (HTML.match(/petland-v161-skill-icons\.js\?v=162/g) || []).length === 1);
   ok('캐시버스터 ?v=162 전수 승격 — 구버전 ?v=159/160 참조 0 · index 참조 전부 ?v=162', !/\?v=(159|160)/.test(HTML) && !/\?v=(159|160)/.test(CA) && !/\?v=(159|160)/.test(IC) && (HTML.match(/\?v=162/g) || []).length > 100);
   const CORE = read('js/petland-v96-core.js'), DATA = read('js/petland-data.js');
