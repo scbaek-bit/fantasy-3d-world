@@ -482,8 +482,10 @@ html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud
   font: 800 12.5px/1 'Jalnan', 'yg-jalnan', sans-serif !important; white-space: nowrap !important;
   box-shadow: 0 2px 8px rgba(150, 30, 30, .28) !important; text-shadow: none !important;
 }
-html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop .v160-tk-warn.warn2 { background: #F59E0B !important; }
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop .v160-tk-warn.warn2 { background: #F59E0B !important; animation: v153TkWarnPulse .8s ease-in-out infinite alternate !important; }
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop .v160-tk-warn.on { display: inline-flex !important; }
+/* v162: 6/7 위험 경고 알약은 더 빠른 레드 펄스(0.6s) — 5/7 앰버완만 펄스와 구분 */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop .v160-tk-warn.on:not(.warn2) { animation: v153TkDangerPulse .6s ease-in-out infinite alternate !important; }
 
 /* 하단 5버튼 — 웜크림/화이트 플랫 라운드 + 선명한 아이콘 (원형 베벨·금테·3D 립 제거) */
 html body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-tkbtn.v96-tkbtn {
@@ -548,6 +550,23 @@ html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overl
   box-shadow: inset 0 1px 2px rgba(120, 16, 16, .30), 0 0 6px rgba(232, 69, 69, .55) !important;
   animation: v153TkDangerPulse .7s ease-in-out infinite alternate !important;
 }
+/* v162: 5/7 주의(빈칸 2) — 앰버 테두리·빈 슬롯 잔잔한 펄스로 6/7 레드 위험과 한눈에 구분 */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay.is-warn .v153-tk-slot {
+  border-color: #F59E0B !important;
+  box-shadow: inset 0 1px 2px rgba(180, 110, 8, .22), 0 0 5px rgba(245, 158, 11, .38) !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay.is-warn .v153-tk-slot:not(.is-filled) {
+  background: rgba(245, 158, 11, .16) !important;
+  animation: v153TkWarnPulse .8s ease-in-out infinite alternate !important;
+}
+/* v162: 6/7 위험 — 빈 슬롯 레드 틴트로 마지막 한 칸을 강조 */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay.is-danger .v153-tk-slot:not(.is-filled) {
+  background: rgba(232, 69, 69, .20) !important;
+}
+/* v162: 3연속 매치 체인 — 채워진 슬롯 테두리가 부드럽게 반짝인다 */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay.is-chain .v153-tk-slot.is-filled {
+  animation: v153TkChainGlint .9s ease-in-out infinite alternate !important;
+}
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-danger {
   position: absolute !important; left: 50% !important; top: 0%; transform: translate(-50%, -100%) translateY(-4px) !important;
   display: none !important; align-items: center !important; justify-content: center !important;
@@ -592,6 +611,15 @@ html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overl
 @keyframes v153TkDangerPulse {
   from { transform: scale(1); filter: brightness(1); }
   to { transform: scale(1.04); filter: brightness(1.12); }
+}
+/* v162: 5/7 주의 앰버 펄스 · 3연속 매치 체인 슬롯 반짝임 — transform·opacity 만 */
+@keyframes v153TkWarnPulse {
+  from { transform: scale(.97); opacity: .82; }
+  to { transform: scale(1.03); opacity: 1; }
+}
+@keyframes v153TkChainGlint {
+  from { transform: scale(.985); opacity: .55; }
+  to { transform: scale(1.015); opacity: 1; }
 }
 @keyframes v153TkHintPulse {
   from { opacity: .62; transform: scale(.97); }
@@ -752,7 +780,11 @@ html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer
   html body #arcadePlay[data-game="match3"] #match3Hud #v153M3Dock.v153-m3-dock .v153-m3-booster.armed,
   html body #arcadePlay[data-game="match3"] #v59Hud[data-game="match3"] .v59-center b.low,
   html body #arcadePlay[data-game="tileking"] .v153-tk-overlay.is-danger .v153-tk-slot,
+  html body #arcadePlay[data-game="tileking"] .v153-tk-overlay.is-warn .v153-tk-slot:not(.is-filled),
+  html body #arcadePlay[data-game="tileking"] .v153-tk-overlay.is-chain .v153-tk-slot.is-filled,
   html body #arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-danger.on,
   html body #arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-hint-mark,
-  html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] #v160TkTop .v160-tk-fever.on { animation-duration: .01s !important; }
+  html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] #v160TkTop .v160-tk-fever.on,
+  html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] #v160TkTop .v160-tk-warn.warn2,
+  html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] #v160TkTop .v160-tk-warn.on:not(.warn2) { animation-duration: .01s !important; }
 }

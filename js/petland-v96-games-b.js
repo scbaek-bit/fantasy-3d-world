@@ -1075,6 +1075,8 @@ function tkResolveTray(G){
     /* v82: 연쇄 3매칭 콤보·피버 손맛 — 3초 콤보 윈도우 · 2/3/4콤보 배너 상승 · 콤보 게이지 100%에서 5초 점수 ×2 피버 */
     /* v104(#56344): 연속 제거 콤보 유지 3.5초 · 5연속마다 셔플 무료 +1 + 보너스 점수 */
     G.combo++; G.bestCombo = Math.max(G.bestCombo, G.combo); G.comboT = 3.5;
+    /* v162: 3연속 매치 체인 — 7슬롯 트레이 위를 왼쪽→오른쪽으로 훑는 부드러운 반짝임(0.72s) 동반 */
+    if (G.combo >= 3) G.trayShimmerFx = { t: 0, dur: 0.72, n: G.combo, slots: [0, 1, 2, 3, 4, 5, 6] };
     const _fMul = G.feverT > 0 ? 2 : 1; const _gain = (60 + G.combo * 15) * _fMul; G.score += _gain;
     if (G.combo % 5 === 0) {
       const _mBonus = 150 + G.combo * 30; G.score += _mBonus;
@@ -1141,7 +1143,7 @@ function tkResolveTray(G){
 function tkAnimating(G){
   if (!G) return false;
   if (G.fly.length || G.parts.length || G.pops.length) return true;
-  if (G.toolFx || G.comboFx || G.goldFx || G.trayMatchFx || G.toolSlotFx || G.shuffleFx || G.undoFly) return true;
+  if (G.toolFx || G.comboFx || G.goldFx || G.trayMatchFx || G.trayShimmerFx || G.toolSlotFx || G.shuffleFx || G.undoFly) return true;
   if (G.trayPop) { for (let i = 0; i < G.trayPop.length; i++) if (G.trayPop[i] > 0) return true; }
   if (G.raiseT > 0 || G.feverT > 0) return true;
   if (7 - G.tray.length <= 2) return true; /* 빈칸 2칸 이하 — 트레이 경고 호흡 펄스가 계속 돈다 */
@@ -1162,7 +1164,7 @@ function tileStep(dt){
   if (G.comboFx) { G.comboFx.t += dt; if (G.comboFx.t >= G.comboFx.dur) G.comboFx = null; }
   if (G.goldFx) { G.goldFx.t += dt; if (G.goldFx.t >= G.goldFx.dur) G.goldFx = null; }
   /* v144: 3매치 합체 비행 · 도구 슬롯 피드백 · 섞기 스윕 · 되돌리기 고스트 타이머 */
-  for (const _fk of ['trayMatchFx', 'toolSlotFx', 'shuffleFx', 'undoFly']) { const _fx = G[_fk]; if (_fx) { _fx.t += dt; if (_fx.t >= _fx.dur) G[_fk] = null; } }
+  for (const _fk of ['trayMatchFx', 'trayShimmerFx', 'toolSlotFx', 'shuffleFx', 'undoFly']) { const _fx = G[_fk]; if (_fx) { _fx.t += dt; if (_fx.t >= _fx.dur) G[_fk] = null; } }
   for (const p of G.parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.grav != null ? p.grav : 340) * dt; } G.parts = G.parts.filter(p => p.life > 0);
   for (const t of G.tiles) { if (t.pop > 0) t.pop = Math.max(0, t.pop - dt * 2); if (t.shakeT > 0) t.shakeT = Math.max(0, t.shakeT - dt); if (t.revealT > 0) t.revealT = Math.max(0, t.revealT - dt); }
   if (G.raiseT > 0) G.raiseT = Math.max(0, G.raiseT - dt);
@@ -1288,21 +1290,44 @@ function tileDraw(){
   /* v127: 트레이 7칸 경고 — 5칸 사용(빈칸 2)=허니골드 테두리, 6칸 사용(빈칸 1)=레드 테두리 + 마지막 빈 슬롯 펄스 링 */
   /* v144: 위험 펄스 0.7Hz(TK_PULSE_W) — 정신 사납지 않게 진폭도 완만하게 */
   const _tfree = 7 - G.tray.length, _twarn = _tfree <= 2, _tdanger = _tfree <= 1, _tpulse = 0.5 + 0.5 * Math.sin(G.t * TK_PULSE_W);
-  /* v144: 트레이 6/7칸 위험 — 트레이 블록 전체를 감싸는 미세 레드 테두리 호흡 (0.7Hz) */
-  if (_tdanger) { x.save(); x.globalAlpha = 0.16 + 0.20 * _tpulse; V96.rr(x, tr[0].x - 4, tr[0].y - 4, (tr[6].x + tr[6].w) - tr[0].x + 8, tr[0].h + 8, 14); x.lineWidth = 2; x.strokeStyle = '#E84545'; x.stroke(); x.restore(); }
+  /* v162: 5/7 주의(빈칸 2) → 6/7 위험(빈칸 1) 단계 구분 — 주의 = 앰버 테두리·프레임(완만) / 위험 = 레드 테두리·프레임 + 2.4px 펄스 링 + 다이아 경고 */
+  if (_tdanger) { x.save(); x.globalAlpha = 0.24 + 0.30 * _tpulse; V96.rr(x, tr[0].x - 4, tr[0].y - 4, (tr[6].x + tr[6].w) - tr[0].x + 8, tr[0].h + 8, 14); x.lineWidth = 2; x.strokeStyle = '#E84545'; x.stroke(); x.restore(); }
+  else if (_twarn) { x.save(); x.globalAlpha = 0.50 + 0.22 * _tpulse; V96.rr(x, tr[0].x - 4, tr[0].y - 4, (tr[6].x + tr[6].w) - tr[0].x + 8, tr[0].h + 8, 14); x.lineWidth = 2; x.strokeStyle = '#F59E0B'; x.stroke(); x.restore(); }
   for (let i = 0; i < 7; i++) {
-    const r = tr[i]; const _pend = i < G.tray.length && G.trayPend && G.trayPend[i]; const _row = i < G.tray.length && !_pend;
+    const r = tr[i]; const _pend = i < G.tray.length && G.trayPend && G.trayPend[i]; const _row = i < G.tray.length && !_pend; const _empty = i >= G.tray.length;
     /* v151(#44093): 슬롯 상자 = r.x/r.y/44/40/모서리 11 — 임시 5칸과 가로·세로·모서리 100% 같은 상자 */
-    V96.rr(x, r.x, r.y, r.w, r.h, TK_SLOT_R); x.fillStyle = _row ? '#FFF8EC' : (_twarn ? (_tdanger ? 'rgba(232,69,69,.22)' : 'rgba(245,158,11,.20)') : 'rgba(255,248,236,.44)'); x.fill();
-    x.lineWidth = _row && _twarn ? 2.2 : 1.3;
-    x.strokeStyle = _row ? (_tdanger ? '#E84545' : _twarn ? '#F59E0B' : 'rgba(15,118,110,.42)') : (_tdanger ? 'rgba(232,69,69,.95)' : _twarn ? 'rgba(245,158,11,.95)' : 'rgba(255,248,236,.62)');
+    V96.rr(x, r.x, r.y, r.w, r.h, TK_SLOT_R); x.fillStyle = _row ? '#FFF8EC' : (_empty ? (_tdanger ? 'rgba(232,69,69,.36)' : _twarn ? 'rgba(245,158,11,.26)' : 'rgba(255,248,236,.44)') : 'rgba(255,248,236,.44)'); x.fill();
+    x.lineWidth = _row && _tdanger ? 2.6 : _row && _twarn ? 2.2 : _empty && _tdanger ? 2 : _empty && _twarn ? 1.8 : 1.3;
+    x.strokeStyle = _row ? (_tdanger ? '#E84545' : _twarn ? '#F59E0B' : 'rgba(15,118,110,.42)') : (_empty ? (_tdanger ? '#E84545' : _twarn ? '#F59E0B' : 'rgba(255,248,236,.62)') : 'rgba(255,248,236,.62)');
     x.stroke();
-    if (_tdanger && i >= G.tray.length) { x.save(); x.globalAlpha = 0.42 + 0.38 * _tpulse; V96.rr(x, r.x - 1.5, r.y - 1.5, r.w + 3, r.h + 3, 12); x.lineWidth = 2.4; x.strokeStyle = '#E84545'; x.stroke(); x.restore(); }
+    if (_tdanger && _empty) { x.save(); x.globalAlpha = 0.42 + 0.38 * _tpulse; V96.rr(x, r.x - 1.5, r.y - 1.5, r.w + 3, r.h + 3, 12); x.lineWidth = 2.4; x.strokeStyle = '#E84545'; x.stroke(); x.restore();
+      /* v162: 마지막 빈 슬롯 중앙의 경고 다이아 — 6/7 위험을 한순간에 구분(평면 링 0) */
+      x.save(); x.globalAlpha = 0.50 + 0.42 * _tpulse; x.fillStyle = '#E84545'; tkSpark4(x, r.x + r.w / 2, r.y + r.h / 2, 7.5 + 2.2 * _tpulse, 0); x.fill(); x.restore();
+    }
     if (_pend) { x.save(); x.globalAlpha = 0.55; x.fillStyle = 'rgba(15,118,110,.22)'; tkSpark4(x, r.x + r.w / 2, r.y + r.h / 2, 5.5, 0); x.fill(); x.restore(); }
     if (_row) { const pv = G.trayPop ? (G.trayPop[i] || 0) : 0; x.save(); if (pv > 0) { const s2 = 1 + 0.20 * Math.sin(pv * Math.PI); x.translate(r.x + 22, r.y + 20); x.scale(s2, s2); x.translate(-(r.x + 22), -(r.y + 20)); } const fimg = spr.faceTray[G.tray[i] % NT]; if (fimg) x.drawImage(fimg, r.x + 2, r.y, 40, 40); x.restore(); if (G.trayGold && G.trayGold[i]) { x.save(); x.lineWidth = 2.2; x.strokeStyle = '#F4B63F'; V96.rr(x, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 10); x.stroke(); x.restore(); } }
   }
   /* v10.8: 트레이 위 임시 보관 5칸 (위로 올리기) — v151: 7칸 트레이와 같은 슬롯 상자(44×40·r11) */
   { const rs = tkRaiseRects(); for (let i = 0; i < rs.length; i++) { const r = rs[i]; const has = i < G.raiseSlots.length; x.save(); V96.rr(x, r.x, r.y, r.w, r.h, TK_SLOT_R); if (has) { x.fillStyle = '#FFFDF9'; x.fill(); x.lineWidth = 1.4; x.strokeStyle = 'rgba(30,91,82,.42)'; x.stroke(); } else { x.fillStyle = 'rgba(252,250,247,.52)'; x.fill(); x.setLineDash([4, 4]); x.lineWidth = 1.4; x.strokeStyle = 'rgba(30,91,82,.26)'; x.stroke(); } x.restore(); if (has) { const fimg = spr.faceRaise[G.raiseSlots[i] % NT]; if (fimg) x.drawImage(fimg, r.x + 2, r.y, 40, 40); } } }
+  /* v162: 3연속 매치 체인 — 7슬롯 위를 왼쪽→오른쪽으로 부드럽게 훑는 크림/허니 글린트 + 작은 별 반짝임 (평면 링 0) */
+  if (G.trayShimmerFx) {
+    const shf = G.trayShimmerFx; const su = clamp(shf.t / shf.dur, 0, 1);
+    const env = Math.sin(Math.min(1, su * 1.12) * Math.PI);
+    const hot = shf.n >= 4 ? '#FFB020' : '#FFE066';
+    for (let k = 0; k < 7; k++) {
+      const r = tr[k]; if (!r) continue;
+      const wave = clamp(1 - Math.abs((su * 1.6 - 0.2) - k * 0.15) * 2.6, 0, 1);
+      if (wave <= 0.02) continue;
+      x.save();
+      x.globalAlpha = wave * env * 0.38;
+      V96.rr(x, r.x + 1.5, r.y + 1.5, r.w - 3, r.h - 3, TK_SLOT_R - 1); x.fillStyle = '#FFF8EC'; x.fill();
+      x.globalAlpha = wave * env * 0.92;
+      x.fillStyle = hot;
+      tkSpark4(x, r.x + r.w - 8, r.y + 7, 4 + 3.2 * wave, su * 2.2 + k * 0.5); x.fill();
+      tkSpark4(x, r.x + 8, r.y + r.h - 8, 2.4 + 2.2 * wave, k * 0.7 + su * 1.6); x.fill();
+      x.restore();
+    }
+  }
   /* v144: 3매치 합체 비행 — 터진 트레이 3장이 가운데 슬롯으로 날아가 합체 스파크 */
   if (G.trayMatchFx) {
     const mf = G.trayMatchFx; const u = clamp(mf.t / mf.dur, 0, 1);
@@ -1449,7 +1474,7 @@ let _tkAC = null;
 function bjTok(){ try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; if (!_tkAC) _tkAC = new AC(); const t0 = _tkAC.currentTime; const o = _tkAC.createOscillator(), g = _tkAC.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(180, t0); o.frequency.exponentialRampToValueAtTime(90, t0 + 0.09); g.gain.setValueAtTime(0.12, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12); o.connect(g); g.connect(_tkAC.destination); o.start(t0); o.stop(t0 + 0.14); } catch (e) {} }
 try { injectV104TileKingStyle(); } catch (e) {}
 W.startV96_tileking = tileStart;
-W.tileState = function(){ const G = TK.G; if (!G) return null; return { active: !!G.active, stage: G.stage, chapter: G.chapter || 0, chapterName: TK_CHAPTER_NAMES[G.chapter || 0], score: G.score, time: +G.time.toFixed(1), over: G.over, won: G.won, combo: G.combo || 0, bestCombo: G.bestCombo || 0, comboT: +(G.comboT || 0).toFixed(2), feverT: +(G.feverT || 0).toFixed(2), feverPts: Math.round(G.feverPts || 0), feverN: G.feverN || 0, toolUse: G.toolUse || 0, lastTool: G.lastTool || null, toolFx: G.toolFx ? { kind: G.toolFx.kind, t: +G.toolFx.t.toFixed(2), dur: G.toolFx.dur } : null, comboFx: G.comboFx ? { n: G.comboFx.n, t: +G.comboFx.t.toFixed(2) } : null, comboMile: G.comboMile || 0, comboMilestone: G.comboMilestone || null, tapPops: G.tapPops || 0, parts: (G.parts || []).length, tray: G.tray.slice(), trayFree: 7 - G.tray.length, trayWarn: (7 - G.tray.length) <= 2, trayDanger: (7 - G.tray.length) <= 1, trayPending: (G.trayPend || []).map(function(b){ return !!b; }), trayPop: (G.trayPop || []).map(function(v){ return +(v || 0).toFixed(2); }), fly: (G.fly || []).map(function(f){ return { type: f.type, tok: f.tok, t: +(f.t || 0).toFixed(2), dur: f.dur || TK_FLY_DUR }; }), items: Object.assign({}, G.items), seq: !!G.seq, layers: G.cfg.layers || 3, blindMode: !!G.cfg.blind, goldIds: (G.goldIds || []).slice(), goldDone: G.goldDone || 0, goldMatched: G.goldMatched || 0, goldCoins: G.goldCoins || 0, lastGoldTool: G.lastGoldTool || null, goldFx: G.goldFx ? { t: +G.goldFx.t.toFixed(2), dur: G.goldFx.dur, tool: G.goldFx.tool, coins: G.goldFx.coins } : null, bonusStage: G.stage % 5 === 0, bonusCoins: G.bonusCoins || 0, trayGold: (G.trayGold || []).slice(), raiseGold: (G.raiseGold || []).slice(), raiseMax: TK_RAISE_MAX, raiseSlots: G.raiseSlots.slice(), raiseFree: G.raiseFree, raiseCost: G.raiseCost, raiseUsed: G.raiseUsed || 0, raiseRects: tkRaiseRects(), trayRects: tkTrayRects(), geom: (function(){ const g = tkXf(); return { Kx: +g.Kx.toFixed(3), Ky: +g.Ky.toFixed(3), Kt: +g.Kt.toFixed(3), ox: +g.ox.toFixed(2), oy: +g.oy.toFixed(2), tx: +g.tx.toFixed(2), ty: +g.ty.toFixed(2), rowStep: +g.rowStep.toFixed(2), H: g.H }; })(), flyDur: TK_FLY_DUR, blindTotal: G.tiles.filter(t => t.blind || (t.blindSeen)).length, blindHidden: G.tiles.filter(t => t.blind).length, tiles: G.tiles.map(t => ({ id: t.id, l: t.l, r: t.r, c: t.c, gone: t.gone, free: t.free, type: t.type, blind: !!t.blind, gold: !!t.gold })), tileRects: G.tiles.filter(t => !t.gone && t.free).map(t => { const r = tkLayout(G, t); return { id: t.id, x: Math.round(r.x + 23), y: Math.round(r.y + 23), type: t.type, l: t.l, gold: !!t.gold }; }) }; };
+W.tileState = function(){ const G = TK.G; if (!G) return null; return { active: !!G.active, stage: G.stage, chapter: G.chapter || 0, chapterName: TK_CHAPTER_NAMES[G.chapter || 0], score: G.score, time: +G.time.toFixed(1), over: G.over, won: G.won, combo: G.combo || 0, bestCombo: G.bestCombo || 0, comboT: +(G.comboT || 0).toFixed(2), feverT: +(G.feverT || 0).toFixed(2), feverPts: Math.round(G.feverPts || 0), feverN: G.feverN || 0, toolUse: G.toolUse || 0, lastTool: G.lastTool || null, toolFx: G.toolFx ? { kind: G.toolFx.kind, t: +G.toolFx.t.toFixed(2), dur: G.toolFx.dur } : null, comboFx: G.comboFx ? { n: G.comboFx.n, t: +G.comboFx.t.toFixed(2) } : null, trayShimmerFx: G.trayShimmerFx ? { t: +G.trayShimmerFx.t.toFixed(2), dur: G.trayShimmerFx.dur, n: G.trayShimmerFx.n } : null, comboMile: G.comboMile || 0, comboMilestone: G.comboMilestone || null, tapPops: G.tapPops || 0, parts: (G.parts || []).length, tray: G.tray.slice(), trayFree: 7 - G.tray.length, trayWarn: (7 - G.tray.length) <= 2, trayDanger: (7 - G.tray.length) <= 1, trayPending: (G.trayPend || []).map(function(b){ return !!b; }), trayPop: (G.trayPop || []).map(function(v){ return +(v || 0).toFixed(2); }), fly: (G.fly || []).map(function(f){ return { type: f.type, tok: f.tok, t: +(f.t || 0).toFixed(2), dur: f.dur || TK_FLY_DUR }; }), items: Object.assign({}, G.items), seq: !!G.seq, layers: G.cfg.layers || 3, blindMode: !!G.cfg.blind, goldIds: (G.goldIds || []).slice(), goldDone: G.goldDone || 0, goldMatched: G.goldMatched || 0, goldCoins: G.goldCoins || 0, lastGoldTool: G.lastGoldTool || null, goldFx: G.goldFx ? { t: +G.goldFx.t.toFixed(2), dur: G.goldFx.dur, tool: G.goldFx.tool, coins: G.goldFx.coins } : null, bonusStage: G.stage % 5 === 0, bonusCoins: G.bonusCoins || 0, trayGold: (G.trayGold || []).slice(), raiseGold: (G.raiseGold || []).slice(), raiseMax: TK_RAISE_MAX, raiseSlots: G.raiseSlots.slice(), raiseFree: G.raiseFree, raiseCost: G.raiseCost, raiseUsed: G.raiseUsed || 0, raiseRects: tkRaiseRects(), trayRects: tkTrayRects(), geom: (function(){ const g = tkXf(); return { Kx: +g.Kx.toFixed(3), Ky: +g.Ky.toFixed(3), Kt: +g.Kt.toFixed(3), ox: +g.ox.toFixed(2), oy: +g.oy.toFixed(2), tx: +g.tx.toFixed(2), ty: +g.ty.toFixed(2), rowStep: +g.rowStep.toFixed(2), H: g.H }; })(), flyDur: TK_FLY_DUR, blindTotal: G.tiles.filter(t => t.blind || (t.blindSeen)).length, blindHidden: G.tiles.filter(t => t.blind).length, tiles: G.tiles.map(t => ({ id: t.id, l: t.l, r: t.r, c: t.c, gone: t.gone, free: t.free, type: t.type, blind: !!t.blind, gold: !!t.gold })), tileRects: G.tiles.filter(t => !t.gone && t.free).map(t => { const r = tkLayout(G, t); return { id: t.id, x: Math.round(r.x + 23), y: Math.round(r.y + 23), type: t.type, l: t.l, gold: !!t.gold }; }) }; };
 W.stopV96_tileking = function(){ TK.observer?.disconnect(); if (TK.G) { TK.G.active = false; TK.G._raf && cancelAnimationFrame(TK.G._raf); } };
 
 W.v96StopB = function(){ ['helix', 'tidy', 'tileking'].forEach(id => { const f = W['stopV96_' + id]; if (f) try { f(); } catch (e) {} }); };
