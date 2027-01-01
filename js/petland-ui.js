@@ -250,13 +250,23 @@ UI.updateLabels = function(){
   if (!W.field.cam) return;
   const cam = W.field.cam; const Wd = window.innerWidth, Hd = window.innerHeight;
   const v = UI._v3 || (UI._v3 = new THREE.Vector3());
-  const place = (el, x, y, z, maxD) => {
+  /* v167 F5: 좁은 화면(360×640)에서 3D 야생 라벨이 미션 칩(#flMini)·대화 카드(#poke) 위를 덮지 않게 — 표시 중인 HUD 사각형과 교차하면 라벨을 숨긴다 */
+  const _blocked = [];
+  const _addBlocked = (sel) => { try { const b = document.querySelector(sel); if (!b) return; const cs = getComputedStyle(b); if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') <= 0.05) return; const r = b.getBoundingClientRect(); if (r.width > 1 && r.height > 1) _blocked.push(r); } catch (e) {} };
+  _addBlocked('#flMini'); _addBlocked('#poke');
+  const place = (el, x, y, z, maxD, avoid) => {
     v.set(x, y, z); const d = Math.hypot(x - W.field.player.x, z - W.field.player.z);
     v.project(cam);
     const md = maxD || 18;
     if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1.15 || Math.abs(v.y) > 1.15 || d > md) { el.style.opacity = '0'; return false; }
+    const px = (v.x * 0.5 + 0.5) * Wd, py = (-v.y * 0.5 + 0.5) * Hd;
+    if (avoid && _blocked.length) {
+      const bw = el.offsetWidth || 64, bh = el.offsetHeight || 18;
+      const l = px - bw / 2, t = py - bh / 2;
+      for (let bi = 0; bi < _blocked.length; bi++) { const r = _blocked[bi]; if (l < r.right + 2 && l + bw > r.left - 2 && t < r.bottom + 2 && t + bh > r.top - 2) { el.style.opacity = '0'; return false; } }
+    }
     el.style.opacity = String(Math.max(0.45, Math.min(1, 1.3 - d / md)).toFixed(2));
-    el.style.transform = 'translate(-50%,-50%) translate(' + ((v.x * 0.5 + 0.5) * Wd).toFixed(1) + 'px,' + ((-v.y * 0.5 + 0.5) * Hd).toFixed(1) + 'px)';
+    el.style.transform = 'translate(-50%,-50%) translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px)';
     return true;
   };
   (UI._poiEls || []).forEach(({ el, p }) => { const vis = place(el, p.x, p.y, p.z, p.cls.indexOf('door') >= 0 ? 34 : 26); if (vis) el.classList.toggle('near', Math.hypot(p.x - W.field.player.x, p.z - W.field.player.z) < 4.2); });
@@ -276,7 +286,7 @@ UI.updateLabels = function(){
     const txt = active ? w.def.ko + ' · 간식 주기!' : w.def.ko;
     if (el.textContent !== txt) el.textContent = txt;
     el.classList.toggle('near', active);
-    place(el, w.x, 1.35, w.z, 13);
+    place(el, w.x, 1.35, w.z, 13, true);
   }
 };
 
@@ -481,6 +491,10 @@ UI.renderArenaBattle = function(full){
 };
 /* v163(#44259): 승리 연출(줌·점프/빙글·3D 폭죽·팡파르) 1.4초 — petland-world.js ARENA_WIN_SEQ_DUR(1.4s) 와 1:1 */
 UI.ARENA_WIN_SEQ_MS = 1400;
+/* v167 F3: 저프레임(dt 0.05 클램프)에서 1.4초 게임-시간 연출이 벽시계 setTimeout(1400ms) 모달에 잘리던 문제 —
+   winSeq.t >= dur 완료를 40ms 폴링으로 기다리고, 안전 최대 2800ms(벽시계)에만 강제로 연다. */
+UI.ARENA_WIN_SAFE_MS = 2800;
+UI.ARENA_WIN_POLL_MS = 40;
 /* v163(#44259): 결과 카드 «새 친구 합류!» 썸네일 — 이름과 1:1 인 종 아트.
    원인: 여우(fox)의 3D 모델이 v121 몬스터 매핑에서 날개 몹(flying/alpaking)으로 바뀌어 W.portrait('fox') 가
    «여우» 옆에 날개 몹을 그렸다 → 도감·카페 VIP 가 쓰는 진짜 여우 아트(apple_fox)를 썸네일로 쓴다. 없으면 3D 포트레이트. */
@@ -495,6 +509,29 @@ UI.showArenaResult = function(res, st, _now){
   const waitMs = (res && res.win) ? UI.ARENA_WIN_SEQ_MS : 1050;
   if (!_now && (vfx || (res && res.win)) && !UI._arenaResWait) {
     UI._arenaResWait = true; clearTimeout(UI._arenaResTimer);
+    if (res && res.win) {
+      /* v167 F3: 벽시계 1400ms 고정 대신 winSeq 진행도(t >= dur) 완료에 맞춰 결과 카드를 연다.
+         저프레임에서 게임 시간(dt 클램프)이 느려도 2단 점프·폭죽 4회 연출을 끝까지 본 뒤 모달 → 중도 이탈(idle)이면 취소. */
+      const t0 = Date.now();
+      const waitWinSeq = () => {
+        try {
+          const A2 = W.arena;
+          if (A2 && A2.state === 'idle') { UI._arenaResWait = false; UI._arenaResTimer = null; return; }
+          const sq = A2 && A2.winSeq;
+          if (A2 && A2.state === 'win' && sq && sq.dur) {
+            const tt = +sq.t || 0, dur = +sq.dur || 1.4;
+            if (tt < dur - 0.001 && Date.now() - t0 < (UI.ARENA_WIN_SAFE_MS || 2800)) {
+              UI._arenaResTimer = setTimeout(waitWinSeq, UI.ARENA_WIN_POLL_MS || 40);
+              return;
+            }
+          }
+        } catch (e) {}
+        UI._arenaResWait = false; UI._arenaResTimer = null;
+        try { UI.showArenaResult(res, st, true); } catch (e) {}
+      };
+      UI._arenaResTimer = setTimeout(waitWinSeq, waitMs);
+      return;
+    }
     UI._arenaResTimer = setTimeout(() => { UI._arenaResWait = false; try { UI.showArenaResult(res, st, true); } catch (e) {} }, waitMs);
     return;
   }

@@ -68,6 +68,8 @@ html body #hud #flMini.v152-fl-chip .v152-fl-txt {
 
 /* 표시: 필드 + #hud 표시 중 */
 html body.mode-field #hud:not(.hidden) #flMini.v152-fl-chip { display: inline-flex !important; }
+/* v167 F5: 360×640 마을 필드 — 대화 카드(#poke.on)가 떠 있는 동안 미션 미니 칩을 숨겨 #poke/#pokeNext 와 0px² (v122 #v105Quick 과 동일 처리) */
+html body.mode-field:has(#poke.on) #hud #flMini.v152-fl-chip { display: none !important; }
 
 /* 가로모드 — 왼쪽 아래(좌상단 HUD 아래) 앵커. JS placeUI 가 vw>vh 일 때 부여 */
 html body #hud #flMini.v152-fl-chip.v152-fl-left { left: 8px !important; right: auto !important; }

@@ -598,21 +598,24 @@ W.fx3dFlame = function(x, y, z, color, size, opacity, opt){
   if (opt.parent) opt.parent.add(m);
   return m;
 };
-/* LowPolyVFX 3D 파편 버스트 — v164 몬스터 웨이브! arcadeLpBurst 와 같은 파라미터(시각 1:1) */
-function fx3dLpBurst(scene, x, y, z, color, k){
+/* LowPolyVFX 3D 파편 버스트 — v164 몬스터 웨이브! arcadeLpBurst 와 같은 파라미터(시각 1:1)
+   v167 F2: 8번째 인자 sizeOpt 로 불티 크기를 조절한다(기본 0.75 유지) — 결투장 승리 폭죽은 0.18(v163 arenaWinBurst 0.17 수준)로 작게 */
+function fx3dLpBurst(scene, x, y, z, color, k, sizeOpt){
   try {
     const LP = (typeof window !== 'undefined' && window.LowPolyVFX) ? window.LowPolyVFX : (D && D.LowPolyVFX);
     if (!LP || !scene) return 0;
     LP.attach(scene);
     const c = color != null ? color : 0xffe08a;
     const want = Math.max(1, Math.min(10, Math.round(k || 4)));
-    let made = LP.sparks({ x: +x || 0, y: y != null ? +y : 1.0, z: +z || 0 }, { colors: [c, 0xffffff], count: want, size: 0.75, speed: 1.2, life: 0.9 });
-    if (want >= 6) { try { made += LP.smoke({ x: +x || 0, y: (y != null ? +y : 1.0) + 0.2, z: +z || 0 }, { colors: [0x8f8fa2, 0xd8d2c6], count: 2, size: 0.5, life: 0.8 }); } catch (e) {} }
+    const custom = (sizeOpt != null && isFinite(+sizeOpt) && +sizeOpt > 0);
+    const sz = custom ? Math.max(0.1, Math.min(0.4, +sizeOpt)) : 0.75;
+    let made = LP.sparks({ x: +x || 0, y: y != null ? +y : 1.0, z: +z || 0 }, { colors: [c, 0xffffff], count: want, size: sz, speed: 1.2, life: 0.9 });
+    if (want >= 6) { try { made += LP.smoke({ x: +x || 0, y: (y != null ? +y : 1.0) + 0.2, z: +z || 0 }, { colors: [0x8f8fa2, 0xd8d2c6], count: 2, size: custom ? Math.min(0.5, sz * 2) : 0.5, life: 0.8 }); } catch (e) {} }
     return made || 0;
   } catch (e) { return 0; }
 }
 W.fx3dLpBurst = fx3dLpBurst;
-function fx3dLpBudget(fx, scene, x, y, z, color, k, force){
+function fx3dLpBudget(fx, scene, x, y, z, color, k, force, sizeOpt){
   try {
     if (!fx) return 0;
     let n = Math.max(1, Math.min(10, Math.round(+k || 3)));
@@ -622,7 +625,7 @@ function fx3dLpBudget(fx, scene, x, y, z, color, k, force){
       fx._lpFrameN = (fx._lpFrameN || 0) + 1;
       if (fx3dLow()) n = Math.max(1, Math.round(n * 0.5));   /* 저사양 50% 캡 */
     }
-    return fx3dLpBurst(scene, x, y, z, color, n);
+    return fx3dLpBurst(scene, x, y, z, color, n, sizeOpt);
   } catch (e) { return 0; }
 }
 /* 스프라이트 풀(W.createFX) 퍼사드 — burst/lure/ring 전부 3D 로만 나가고 Sprite 는 한 장도 만들지 않는다.
@@ -634,7 +637,7 @@ W.makeFx3D = function(scene, base){
       o = o || {};
       const col = o.color != null ? o.color : 0xffe08a;
       const k = Math.max(1, Math.round((o.count || 4) * 0.6));
-      return fx3dLpBudget(fx, scene, x, y, z, col, k, !!o.force);
+      return fx3dLpBudget(fx, scene, x, y, z, col, k, !!o.force, o.lpSize != null ? o.lpSize : null);
     },
     ring(x, z, o){
       o = o || {};
@@ -4118,7 +4121,7 @@ function finishArena(win, opt){
   if (win) { try { startArenaWinSeq(); } catch (e) {} }   /* v163: 1.4초 승리 연출 시작(카메라·점프/빙글·3D 폭죽·팡파르) */
   try { window.GameAudio && (win ? window.GameAudio.victory && window.GameAudio.victory() : window.GameAudio.koCall && window.GameAudio.koCall()); } catch (e) {}
   if (!win) { try { window.GameAudio && window.GameAudio.defeat && window.GameAudio.defeat(); } catch (e) {} }
-  if (win && Ar.fx) for (let i = 0; i < 10; i++) Ar.fx.burst(rand(-4, 4), 2.2 + Math.random() * 1.4, rand(-4, 4), { color: [0xffd45e, 0xff8ad0, 0x8fd3ff, 0x8ce690, 0xffe033][i % 5], count: 20, speed: 3.8, up: 4.6, size: 0.36, life: 1.3, tex: 'star_01' });
+  if (win && Ar.fx) for (let i = 0; i < 10; i++) Ar.fx.burst(rand(-2.6, 2.6), 2.1 + Math.random() * 1.3, rand(-2.6, 2.6), { color: [0xffd45e, 0xff8ad0, 0x8fd3ff, 0x8ce690, 0xffe033][i % 5], count: 20, speed: 3.8, up: 4.6, size: 0.36, lpSize: 0.18, life: 1.3, tex: 'star_01' });
   // 우승 펫 환호 점프 + 하트/별 이모트 / 패배 펫 축 처짐
   if (win) { Ar.fighters.filter(f => f.side === 'p' && !f.ko).forEach(f => { try { f.pet.setState('cheer', { restart: true }); } catch (e) {} if (D.UI && D.UI.emoteAt) { D.UI.emoteAt('heart', f.x, 1.9, f.z, Ar.cam, 1.6); setTimeout(() => { try { D.UI.emoteAt('star', f.x, 1.9, f.z, Ar.cam, 1.6); } catch (e) {} }, 350); } }); }
   else { Ar.fighters.filter(f => f.side === 'p').forEach(f => { try { f.pet.group.scale.set(1.12, 0.78, 1.12); } catch (e) {} if (D.UI && D.UI.emoteAt) D.UI.emoteAt('cloud', f.x, 1.9, f.z, Ar.cam, 1.7); }); Ar.camShake = Math.max(Ar.camShake, 0.5); }

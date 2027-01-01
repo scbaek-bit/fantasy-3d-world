@@ -304,11 +304,23 @@ body.mode-arena #arenaExit{ z-index:41; }
 /* 승리 / 패배 연출 */
 .arena-vfx{ position:absolute; inset:0; pointer-events:none; display:none; z-index:9; overflow:hidden; }
 .arena-vfx.on{ display:block; }
-.arena-vfx.win .avf-emblem{ position:absolute; left:50%; top:22%; transform:translate(-50%,-50%) rotate(-4deg) scale(.4); font-family:'Luckiest Guy','Jua',sans-serif; font-size:64px; color:#ffe033; -webkit-text-stroke:4px var(--ink); text-shadow:5px 6px 0 var(--ink); opacity:0; }
+.arena-vfx.win .avf-emblem{ position:absolute; left:50%; top:27%; transform:translate(-50%,-50%) rotate(-4deg) scale(.4); font-family:'Luckiest Guy','Jua',sans-serif; font-size:56px; color:#ffe033; -webkit-text-stroke:4px var(--ink); text-shadow:5px 6px 0 var(--ink); opacity:0; }
 .arena-vfx.win.on .avf-emblem{ animation: winRise 2.6s cubic-bezier(.2,1.4,.4,1) forwards; }
 @keyframes winRise{ 0%{ opacity:0; transform:translate(-50%,-30%) rotate(-10deg) scale(.3); } 18%{ opacity:1; transform:translate(-50%,-50%) rotate(-4deg) scale(1.18); } 30%{ transform:translate(-50%,-50%) rotate(-4deg) scale(1); } 80%{ opacity:1; transform:translate(-50%,-62%) rotate(-2deg) scale(1); } 100%{ opacity:0; transform:translate(-50%,-84%) rotate(0) scale(1.1); } }
-.arena-vfx.win .avf-sub{ position:absolute; left:50%; top:31%; transform:translateX(-50%); font-family:'Luckiest Guy',sans-serif; font-size:16px; letter-spacing:4px; color:#fff; -webkit-text-stroke:1.5px var(--ink); opacity:0; }
+.arena-vfx.win .avf-sub{ position:absolute; left:50%; top:37%; transform:translateX(-50%); font-family:'Luckiest Guy',sans-serif; font-size:14px; letter-spacing:4px; color:#fff; -webkit-text-stroke:1.5px var(--ink); opacity:0; }
 .arena-vfx.win.on .avf-sub{ animation: winRise 2.6s ease-out .12s forwards; }
+/* v167 F1: 승리 배너가 상단 ROUND 칩·HP 카드를 덮던 문제 — 배너 표시 중(.on) 상단 전투 HUD(트레이너·ROUND·HP 카드)를 페이드아웃하고
+   배너는 그 아래 안전 밴드(top 27%/37%)에 반응형 크기로 배치한다. 결과 모달이 뜨면 #arenaUI.result 가 배너·전투 HUD 를 함께 숨긴다. */
+html body #arenaUI .arena-top{ transition:opacity .16s ease; }
+html body #arenaUI:has(#arenaVictoryFx.on) .arena-top{ opacity:0 !important; transition:none !important; pointer-events:none !important; }
+@media (orientation:landscape) and (max-height:500px){
+  .arena-vfx.win .avf-emblem{ top:25%; font-size:40px; -webkit-text-stroke-width:3px; text-shadow:3px 4px 0 var(--ink); }
+  .arena-vfx.win .avf-sub{ top:34%; font-size:12px; letter-spacing:3px; }
+}
+@media (orientation:portrait) and (max-height:700px){
+  .arena-vfx.win .avf-emblem{ top:26%; font-size:50px; -webkit-text-stroke-width:3.5px; }
+  .arena-vfx.win .avf-sub{ top:36%; font-size:13px; }
+}
 .avf-confetti{ position:absolute; inset:0; }
 .avf-confetti i{ position:absolute; top:-20px; width:10px; height:14px; border:1.5px solid var(--ink); border-radius:2px; animation: confettiFall 2.4s linear forwards; }
 @keyframes confettiFall{ 0%{ transform:translate(0,-10px) rotate(0); opacity:1; } 100%{ transform:translate(var(--dx, 0), 92vh) rotate(720deg); opacity:.85; } }
