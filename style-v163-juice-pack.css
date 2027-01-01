@@ -131,3 +131,11 @@ html body #arcadeResult .res-btns .v163-jp-again{ animation:v163JpAgain 720ms ea
   html body #arcadeResult .v163-jp-best{ animation:none !important; }
   html body #arcadeResult .res-btns .v163-jp-again{ animation:none !important; }
 }
+
+/* ---------------------------------------------------------------- v163 통합 보강 — 오션 먹방(실시간 순위 패널·힌트 겹침 0) */
+/* 기본 미션 밴드(top +172)는 오션 먹방의 우측 실시간 순위(#aqRankMini y~144..273)와 겹친다 →
+   열린 물 가운데로 내려 겹침 0 (세로 +300 · 가로 +200) */
+html body #arcadePlay .v163-jp-mission[data-game="aqua"]{ top: calc(var(--v59-top, 0px) + 300px); }
+@media (max-height: 560px){
+  html body #arcadePlay .v163-jp-mission[data-game="aqua"]{ top: calc(var(--v59-top, 0px) + 200px); }
+}
