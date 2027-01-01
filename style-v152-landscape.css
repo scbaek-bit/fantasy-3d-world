@@ -674,4 +674,14 @@ html.is-landscape body.mode-dungeon #dungeonUI .dg-vitals {
   right: 300px !important;
   width: min(calc(100vw - 324px - min(calc(50vw - 150px), 240px)), 300px) !important;
 }
+/* ================================================================ 7) v162 통합 — 가로 844×390 main-expanded 게이트 2건 마감
+   · ① 펼침 카드(.v9-tl-col) 안 텍스트가 190px 폭에서 scrollWidth 194 → 4px 잘림(clip) → 폭 200 (36vw 상한 유지)
+   · ② 전체화면 아이콘(#optFullscreenTop::before) 이 v144 22px 규칙(id 6개)에 눌려 28px 버튼의 78.6% → 가로 17px(60.7%) 로 복원 */
+html.is-landscape body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col {
+  width: min(200px, 36vw) !important; max-width: min(200px, 36vw) !important;
+}
+html.is-landscape body:is(.mode-field,.mode-dungeon) #hud#hud #hudTR#hudTR #optFullscreenTop#optFullscreenTop::before,
+html.is-landscape body:is(.mode-field,.mode-dungeon) #hud#hud #hudTR#hudTR #optFullscreenTop#optFullscreenTop.on::before {
+  width: 17px !important; height: 17px !important; background-size: 17px 17px !important;
+}
 }
