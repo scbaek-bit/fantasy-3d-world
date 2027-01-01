@@ -48,7 +48,8 @@ html body #arcadePlay #lwProg.on { display: flex; }
 }
 #lwProg .lw-newbest {
   /* v153 통합 마감: 우측 해골 마크와 닿지 않게 왼쪽으로 8px 여유(52→60px) */
-  position: absolute; right: 60px; top: 0; display: none; font-size: 12px; font-weight: 900; line-height: 1.2;
+  /* v160(44164·44202): top 0(해골 옆) → 50%(진행도 바 중간 왼쪽) — COMBO·보너스 게이지·보스 바·토스트와 겹침 0 */
+  position: absolute; right: 60px; top: 50%; display: none; font-size: 12px; font-weight: 900; line-height: 1.2;
   color: #0F172A; background: #FDE047; border: 2px solid #0F172A; border-radius: 999px; padding: 3px 9px; white-space: nowrap;
   box-shadow: 0 2px 0 rgba(0, 0, 0, .3); transform: rotate(-5deg);
 }

@@ -23,11 +23,12 @@ html body #arcadePlay #rush143Hud {
 html body #arcadePlay[data-game="rush"] #rush143Hud.on { display: block; }
 html body #arcadePlay #rush143Hud > * { position: absolute; box-sizing: border-box; }
 
-/* 무기 칩 — 우측 COMBO 배지(top safe+120) 아래 · 우측 10px / top safe+186 · 136×48 */
+/* 무기 칩 — v160(44164·44202): 우측 진행도 바(#lwProg)·COMBO·NEW BEST 와 정면 충돌 → 좌상단 ← 옆(기존 낡은 단검 알약 자리)으로 이동 · 우측 진행도 바 왼쪽 밖 겹침 0 */
 html body #arcadePlay #rush143Hud #rushWpnChip {
   position: absolute;
-  right: 10px;
-  top: calc(max(10px, env(safe-area-inset-top, 0px)) + 244px); /* COMBO 배지(top safe+182 · 높이 ~58) 바로 아래 — 겹침 0 */
+  left: 60px;
+  right: auto;
+  top: var(--hud-r2, calc(env(safe-area-inset-top, 0px) + 104px)); /* ←·▾ 와 같은 행(v105 --hud-r2) · 좌 60 — 우측 진행도 바·중앙 % 와 겹침 0 */
   width: 158px;
   height: 48px;
   padding: 0 7px 0 6px;
@@ -321,3 +322,29 @@ html body #arcadePlay #rush143Hud:has(#rushEvoBanner.on) #rushSideBadge {
   opacity: 0 !important; visibility: hidden !important;
 }
 html body #arcadePlay #rush143Hud #rushWpnChip[data-tier="4"] .r143-ico img { filter: drop-shadow(0 0 6px rgba(255, 224, 80, .85)) drop-shadow(0 1px 2px rgba(0, 0, 0, .55)); }
+
+/* ================================================================ v160 — 러시 우측 HUD 충돌 정리 (44164·44202)
+   · 좌상단 낡은 단검 알약(.wpill)은 우측→좌상단으로 옮긴 #rushWpnChip(Lv·화력·별)과 중복 → 숨김(무기 1표시)
+   · 우측 세로 진행도 바(#lwProg) 옆에는 아무 것도 두지 않는다(COMBO=좌하단 OVERDRIVE 위 · NEW BEST=바 중간 왼쪽) */
+html body #arcadePlay.v59 #v59Hud[data-game="rush"] .v59-slot.wpill { display: none !important; }
+html body #arcadePlay #rush143Hud #rushWpnChip { z-index: 94; }
+/* 러시 상단 토스트 — 무기 칩(좌상단 2행 · 높이 48) 아래로: r2 + 48 + 8 */
+html body #arcadePlay[data-game="rush"] #arcadeFloatLayer { top: calc(var(--hud-r2, 104px) + 56px) !important; }
+/* v160(44164·44202): LAST WAR 보스 바·토스트·보너스 게이지·사이드 배지 세로 계층 — 서로 겹침 0
+   · 보스 바를 2행(←·무기 칩·▾) 아래로 (기존 top safe+94 → 칩·←·▾ 위를 덮었다)
+   · 보스 바 on: 토스트 r2+134 · 보너스 게이지 r2+176 · 사이드 배지 r2+222 (NEW BEST 는 50% 로 내려 충돌 0) */
+html:not(.is-landscape) body #arcadePlay[data-game="rush"]#arcadePlay #lwBossBar { top: calc(var(--hud-r2, 104px) + 56px) !important; }
+html body:has(#arcadePlay #lwBossBar.on) #arcadePlay[data-game="rush"] #arcadeFloatLayer { top: calc(var(--hud-r2, 104px) + 130px) !important; }
+html body:has(#arcadePlay #lwBossBar.on) #arcadePlay #rush143Hud #rushBonusGauge { top: calc(var(--hud-r2, 104px) + 164px) !important; }
+html body:has(#arcadePlay #lwBossBar.on) #arcadePlay #rush143Hud #rushSideBadge { top: calc(var(--hud-r2, 104px) + 252px) !important; }
+/* 웨이브 배지 — 중심 상단(safe+86)은 중앙 %·무기 칩과 겹쳤다 → 좌상단 무기 칩 바로 아래(좌 12 · r2+56) */
+html:not(.is-landscape) body #arcadePlay #rush143Hud #rushWaveBadge { left: 12px; top: calc(var(--hud-r2, 104px) + 56px); transform: none; }
+/* 보스 바 on: 웨이브 배지·토스트 모두 r2+130 행(배지 좌 · 토스트 중앙) — 보스 바(r2+56..126) 아래 */
+html:not(.is-landscape) body:has(#arcadePlay #lwBossBar.on) #arcadePlay #rush143Hud #rushWaveBadge { top: calc(var(--hud-r2, 104px) + 130px); }
+/* 웨이브 중(보스 없음) 토스트는 배지 아래 r2+90 */
+html:not(.is-landscape) body:has(#arcadePlay #rushWaveBadge.on):not(:has(#arcadePlay #lwBossBar.on)) #arcadePlay[data-game="rush"] #arcadeFloatLayer { top: calc(var(--hud-r2, 104px) + 90px) !important; }
+/* 짧은 세로 화면(≤740px) — 보스 바를 좌측 8px 기준·우측 진행도 바(52px) 밖으로: 진행도 바·NEW BEST 와 겹침 0 */
+@media (orientation: portrait) and (max-height: 740px) {
+  html body #arcadePlay[data-game="rush"]#arcadePlay #lwBossBar { left: 8px !important; transform: none !important; width: calc(100vw - 76px) !important; }
+}
+
