@@ -134,13 +134,13 @@ section('[1] 구문 · index.html 로드 순서 · SAVE_KEY/SAVE_VERSION 불변 
     !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(MOD + AQ + ARC));
 
   const untouched = {
-    /* v163 통합 기준 — world(v163 #44259 승리 연출) · lowspec(캐시버스터 163 승격) · v143-story(캐시버스터 163 승격) 해시 갱신
+    /* v164 통합 기준 — world · lowspec · v143-story 모두 캐시버스터 164 승격 해시 갱신
        · data·v96-core 는 무접촉 유지 */
-    'js/petland-world.js': 'b270d2bd507433b3e5fffff22ee641f2362b3d75ae0ed942a76a400cf26d399b',
-    'js/petland-lowspec.js': '0abb4ee773164be23da22490ab4025380c97b5f46b1f2664609553f693f40ef2',
+    'js/petland-world.js': '8f8115923078975a6f0c85aba5a1c61ff265ba77610700e64edce4bcc7e5f75a',
+    'js/petland-lowspec.js': '93b275e7306dc3de9493c625bd8f379dfc2d5a057dbd768e7f0a8ca3233094d3',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
     'js/petland-v96-core.js': '7fbf79bfb5ffaec7873a2b7aaafdb2f8e27107a0604ccbe155f2175a4126330c',
-    'js/petland-v143-story.js': '8364b35712e64d3deaded0815802fa3cfb73db32a7c9f4bbfbe1ef30ee4151bb'
+    'js/petland-v143-story.js': '83766c9cdd5cc5a22f320813e917ae8a18d8d0841225425d239307df7cfe7c16'
   };
   const bad = [];
   for (const f of Object.keys(untouched)) if (sha(f) !== untouched[f]) bad.push(f);

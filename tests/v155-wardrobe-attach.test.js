@@ -124,7 +124,10 @@ console.log('\n[0] 문법·파일·보존');
       'tests/v163-battle-worldbtn.test.js',
       /* v164 병렬4: 몬스터 웨이브! 2D 스프라이트 0 · 대량 스폰 최적화(arcade) · HUD blur 제거(style-v148) · 문서/테스트/해시·시드 정합 */
       'js/petland-arcade.js', 'style-v148-sv-horde.css', 'docs/V164-PERF-NO2D.md',
-      'tests/v153-mobile-perf.test.js', 'tests/v127-rush-sv-polish.test.js', 'tests/v164-perf-no2d.test.js']);
+      'tests/v153-mobile-perf.test.js', 'tests/v127-rush-sv-polish.test.js', 'tests/v164-perf-no2d.test.js',
+      /* v164 병렬1·2·3·5: 러시 보스 바 단일화(lwpop) · 44298 러시 정화(v96-boss · style-v164-rush-44298.css) · 44311 VS 골드 박스(vs-classic) + 회귀 테스트 */
+      'js/petland-v96-boss.js', 'style-v164-rush-44298.css',
+      'tests/v164-rush-44298.test.js', 'tests/v164-rush-bossbar.test.js', 'tests/v164-rush-lwpop.test.js']);
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;
