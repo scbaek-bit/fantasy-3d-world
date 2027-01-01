@@ -42,3 +42,63 @@ html body #arcadePlay #lwProg .lw-newbest {
   bottom: 0 !important;
   right: 60px !important;
 }
+
+/* ④ v164 병렬 2 — HELP! · WARLORD 알림(.lw-pop) 단일 순차 표시(FIFO 큐) + 보스 바 아래 비겹침
+   · JS 큐가 활성 1개에만 .on 을 붙인다 — 대기 노드는 display:none 이라 화면 겹침 0px²
+   · 보스전(#lwBossBar.on): 세로 #lwBossBar(r2+56 · 높이 70 → 하단 r2+126) + 10px 여백 = top-edge r2+136
+     가로(높이≤560): 보스 바 + HP 라벨 하단(safe+128) + 12px = top-edge safe+140
+   · 키프레임은 위로만 흐른다 — 아래(보스 바·HP 라벨 쪽)로 내려오지 않는다 */
+html body #arcadePlay #lwFx .lw-pop { display: none; }
+html body #arcadePlay #lwFx .lw-pop.on { display: flex; }
+@keyframes lwPopUpTop {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(.62); }
+  12% { opacity: 1; transform: translate(-50%, 0) scale(1.06); }
+  22% { transform: translate(-50%, 0) scale(1); }
+  78% { opacity: 1; transform: translate(-50%, -3px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -10px) scale(.96); }
+}
+html body:has(#arcadePlay #lwBossBar.on) #arcadePlay #lwFx .lw-pop,
+html body #arcadePlay.lw-boss-labels-off #lwFx .lw-pop {
+  top: calc(var(--hud-r2, 104px) + 136px) !important;
+  transform: translate(-50%, 0);
+  transform-origin: 50% 0;
+  animation-name: lwPopUpTop;
+}
+html body:has(#arcadePlay #lwBossBar.on) #arcadePlay #lwFx .lw-pop.victory,
+html body #arcadePlay.lw-boss-labels-off #lwFx .lw-pop.victory {
+  top: calc(var(--hud-r2, 104px) + 136px) !important;
+}
+/* 세로 보스전에서 상단 토스트(#arcadeFloatLayer span · 보스전 r2+130 행)가 떠 있으면 그 아래(r2+166)로 내려
+   토스트와의 교차도 0px² — 토스트가 없으면 보스 바·HP 라벨 바로 아래 10px 여백(r2+136)에 붙인다 */
+html body:has(#arcadePlay #lwBossBar.on):has(#arcadePlay #arcadeFloatLayer > span) #arcadePlay #lwFx .lw-pop,
+html body:has(#arcadePlay #lwBossBar.on):has(#arcadePlay #arcadeFloatLayer > span) #arcadePlay #lwFx .lw-pop.victory,
+html body #arcadePlay.lw-boss-labels-off:has(#arcadeFloatLayer > span) #lwFx .lw-pop,
+html body #arcadePlay.lw-boss-labels-off:has(#arcadeFloatLayer > span) #lwFx .lw-pop.victory {
+  top: calc(var(--hud-r2, 104px) + 166px) !important;
+}
+@keyframes lwPopUpTopR {
+  0% { opacity: 0; transform: translate(0, 6px) scale(.62); }
+  12% { opacity: 1; transform: translate(0, 0) scale(1.06); }
+  22% { transform: translate(0, 0) scale(1); }
+  78% { opacity: 1; transform: translate(0, -3px) scale(1); }
+  100% { opacity: 0; transform: translate(0, -10px) scale(.96); }
+}
+/* 가로(높이≤560): 보스 바·HP 라벨 하단(safe+108) + 8px = top-edge safe+116 · 보스 바와 같은 오른쪽 정렬(right 48)
+   → 중앙 토스트(레드 데몬 등장!)·보너스 게이지(x 중앙)와 가로로 분리 · transform-origin 100% 0 으로 우측 끝 고정(진행도 바 798 불침범) */
+@media (orientation: landscape) and (max-height: 560px) {
+  html body:has(#arcadePlay #lwBossBar.on) #arcadePlay #lwFx .lw-pop,
+  html body #arcadePlay.lw-boss-labels-off #lwFx .lw-pop,
+  html body:has(#arcadePlay #lwBossBar.on) #arcadePlay #lwFx .lw-pop.victory,
+  html body #arcadePlay.lw-boss-labels-off #lwFx .lw-pop.victory,
+  html body:has(#arcadePlay #lwBossBar.on):has(#arcadePlay #arcadeFloatLayer > span) #arcadePlay #lwFx .lw-pop,
+  html body:has(#arcadePlay #lwBossBar.on):has(#arcadePlay #arcadeFloatLayer > span) #arcadePlay #lwFx .lw-pop.victory,
+  html body #arcadePlay.lw-boss-labels-off:has(#arcadeFloatLayer > span) #lwFx .lw-pop,
+  html body #arcadePlay.lw-boss-labels-off:has(#arcadeFloatLayer > span) #lwFx .lw-pop.victory {
+    top: calc(var(--safe, 8px) + 116px) !important;
+    left: auto !important;
+    right: 48px !important;
+    transform: translate(0, 0);
+    transform-origin: 100% 0;
+    animation-name: lwPopUpTopR;
+  }
+}

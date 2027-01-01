@@ -1057,6 +1057,9 @@ var ICONS = {
 };
 var ui = { prog: null, fill: null, pet: null, pct: null, badge: null, boss: null, bossFill: null, bossHp: null, bossWarn: null, fx: null,
   lastPct: -1, lastBoss: '', lastWarn: '', bossOn: false };
+/* v164 병렬 2: .lw-pop 단일 순차 FIFO 큐 — HELP!·WARLORD 등이 같은 순간에 트리거돼도 한 번에 1개만 활성(.on) 표시 */
+var LW_POP_MS = 1500, LW_POP_VICTORY_MS = 2300, LW_POP_QUEUE_MAX = 6;
+var popQ = [], popCur = null, popTimer = null;
 
 function ensureDom() {
   var doc = getDoc(); if (!doc || !doc.getElementById) return null;
@@ -1107,6 +1110,7 @@ function resetHudDom() {
   try {
     if (ui.badge) { ui.badge.classList.remove('on'); ui.badge.textContent = 'NEW BEST!'; }
     if (ui.boss) { ui.boss.classList.remove('on', 'warn'); }
+    clearPopQueue();
     if (ui.fx) ui.fx.innerHTML = '';
     if (ui.fill) ui.fill.style.height = '0%';
     if (ui.pet) ui.pet.style.bottom = '0%';
@@ -1122,6 +1126,29 @@ function showHud(on) {
 }
 function hideHud() {
   try { if (ui.prog) ui.prog.classList.remove('on'); if (ui.boss) ui.boss.classList.remove('on'); if (ui.fx) ui.fx.classList.remove('on'); } catch (e) {}
+}
+/* v164 병렬 2: 알림 큐 초기화 · FIFO 1개씩 표시(짧은 표시 후 다음 1개) */
+function clearPopQueue() {
+  popQ = []; popCur = null;
+  if (popTimer) { try { clearTimeout(popTimer); } catch (e) {} popTimer = null; }
+}
+function showNextPop() {
+  if (popTimer) { try { clearTimeout(popTimer); } catch (e) {} popTimer = null; }
+  popCur = null;
+  if (!ui.fx) return;
+  var next = null;
+  while (popQ.length) {
+    var cand = popQ.shift();
+    if (cand && cand.parentNode === ui.fx) { next = cand; break; }
+  }
+  if (!next) return;
+  popCur = next;
+  try { next.classList.add('on'); } catch (e) {}
+  var dur = next.classList.contains('victory') ? LW_POP_VICTORY_MS : LW_POP_MS;
+  popTimer = setTimeout(function () {
+    try { if (next.parentNode) next.parentNode.removeChild(next); } catch (e) {}
+    if (popCur === next) showNextPop();
+  }, dur);
 }
 function popFx(text, sub, color, kind, opts) {
   opts = opts || {};
@@ -1139,8 +1166,15 @@ function popFx(text, sub, color, kind, opts) {
     var b = d.querySelector ? d.querySelector('b') : null; if (b) b.textContent = String(text == null ? '' : text);
     var sp = d.querySelector ? d.querySelector('span') : null; if (sp && sub) sp.textContent = String(sub);
     ui.fx.appendChild(d);
-    while (ui.fx.children.length > 3) { try { ui.fx.removeChild(ui.fx.firstChild); } catch (e) { break; } }
-    try { setTimeout(function () { try { if (d.parentNode) d.parentNode.removeChild(d); } catch (e) {} }, k === 'victory' ? 2400 : 1700); } catch (e) {}
+    /* v164 병렬 2: DOM 에는 대기 노드가 남지만 CSS 로 display:none — 활성(.on) 은 항상 1개뿐 */
+    popQ.push(d);
+    while (popQ.length > LW_POP_QUEUE_MAX) {
+      var drop = popQ[0];
+      if (drop === popCur) break;
+      popQ.shift();
+      try { if (drop && drop.parentNode) drop.parentNode.removeChild(drop); } catch (e) {}
+    }
+    if (!popCur) showNextPop();
   } catch (e) {}
 }
 function updateHudDom(R) {
@@ -1345,7 +1379,7 @@ function leaveRun() {
   if (run) { run.on = false; run.settled = true; }
   cleanupWorld(); hideHud();
   V._lastRes = null;
-  try { if (ui.fx) ui.fx.innerHTML = ''; } catch (e) {}
+  try { clearPopQueue(); if (ui.fx) ui.fx.innerHTML = ''; } catch (e) {}
 }
 function snapshot() {
   if (!run) return null;
@@ -1436,6 +1470,7 @@ var V = {
   BARRIER_FRACS: BARRIER_FRACS.slice(), RESCUE_FRAC: RESCUE_FRAC, BOSS_FRAC: BOSS_FRAC,
   BARRIER_HALF_W: BARRIER_HALF_W, BARRIER_LANE_X: BARRIER_LANE_X, RESCUE_X: RESCUE_X, BOSS_HALF_W: BOSS_HALF_W,
   BREAK_COMBO_WINDOW: LW_BREAK_COMBO_WINDOW, BREAK_SHAKE: LW_BREAK_SHAKE, BREAK_SHAKE_CD: LW_BREAK_SHAKE_CD,
+  POP_MS: LW_POP_MS, POP_VICTORY_MS: LW_POP_VICTORY_MS, POP_QUEUE_MAX: LW_POP_QUEUE_MAX,
   cost: cost, maxLv: maxLv, upgradeEffect: upgradeEffect, estimateDps: estimateDps, popupText: popupText, effText: effText, statValue: statValue,
   barrierHP: barrierHP, fmtHP: fmtHP, fmtNum: fmtNum, rewardOf: rewardOf, barrierXOf: barrierXOf,
   rescueHP: rescueHP, bossHP: bossHP, starsFor: starsFor, pctOf: pctOf, starGlyphs: starGlyphs,
@@ -1453,6 +1488,8 @@ var V = {
     spawnBoss: function () { if (!run) return null; if (!run.boss) spawnBoss(run.R); return snapshot().boss; },
     hitBoss: function (dmg) { if (!run || !run.boss) return null; hitBoss(run.R, run.boss, dmg == null ? 999999 : dmg); return { hp: Math.max(0, Math.round(run.boss.hp)), dead: !!run.boss.dead, victory: !!run.victory, stars: run.stars }; },
     forceDash: function () { var B = run && run.boss; if (!B) return null; B.state = 'dash'; B.dashT = 0.40; B.z = B.dashZ; B.x = num(run.R.squadX, 0); return true; },
+    popState: function () { var act = null; try { act = popCur && popCur.querySelector ? popCur.querySelector('b').textContent : null; } catch (e) {} return { active: !!popCur, activeText: act, pending: popQ.length, queued: popQ.map(function (n) { try { return n.querySelector('b').textContent; } catch (e) { return ''; } }) }; },
+    setPopMs: function (ms) { var n = Math.max(200, Math.floor(num(ms, LW_POP_MS))); LW_POP_MS = n; return n; },
     tick: tick
   }
 };
