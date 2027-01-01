@@ -115,9 +115,9 @@ section('[1] 구문 · index.html 로드 순서 · SAVE_KEY/SAVE_VERSION 불변 
   const iPF = HTML.indexOf('js/petland-v153-perf-fixes.js');
   const iArc = HTML.indexOf('js/petland-arcade.js');
   ok('index.html 로드 순서 — mobile-perf → perf-fixes → arcade', iMP > 0 && iPF > iMP && iArc > iPF);
-  ok('index.html 캐시버스터 ?v=164 · 각 1회',
-    (HTML.match(/petland-v153-mobile-perf\.js\?v=164/g) || []).length === 1 &&
-    (HTML.match(/petland-v153-perf-fixes\.js\?v=164/g) || []).length === 1);
+  ok('index.html 캐시버스터 ?v=165 · 각 1회',
+    (HTML.match(/petland-v153-mobile-perf\.js\?v=165/g) || []).length === 1 &&
+    (HTML.match(/petland-v153-perf-fixes\.js\?v=165/g) || []).length === 1);
   const icafe = HTML.indexOf('js/petland-cafe-3d.js');
   const after = [...HTML.slice(icafe + 1).matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1].split('?')[0]);
   /* v153 통합: v152 에서 cafe-3d 뒤에 dungeon-entrance + v152 6줄이 붙어 로드 목록이 7줄이 됐다 */

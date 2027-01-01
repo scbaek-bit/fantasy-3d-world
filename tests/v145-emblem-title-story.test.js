@@ -34,8 +34,8 @@ for (const f of ['js/petland-v145-title-emblem.js', 'js/petland-world.js', 'js/p
   try { CHILD.execFileSync(process.execPath, ['--check', path.join(ROOT, f)], { stdio: 'pipe' }); } catch (e) { okc = false; err = String(e.stderr || e).slice(0, 140); }
   ok('node --check ' + f, okc, okc ? undefined : err);
 }
-ok('index.html: style-v145-emblem-title.css?v=164 가 마지막 CSS (head 안 · v144 뒤)', HTML.indexOf('style-v145-emblem-title.css?v=164') > HTML.indexOf('style-v144-title-hud.css?v=164') && HTML.indexOf('style-v145-emblem-title.css?v=164') < HTML.indexOf('</head>'));
-ok('index.html: js/petland-v145-title-emblem.js?v=164 로드 · v144 3D 압출 로고 모듈 제거', /<script src="js\/petland-v145-title-emblem\.js\?v=164"><\/script>/.test(HTML) && !/petland-v144-title3d/.test(HTML) && !fs.existsSync(path.join(ROOT, 'js/petland-v144-title3d.js')));
+ok('index.html: style-v145-emblem-title.css?v=165 가 마지막 CSS (head 안 · v144 뒤)', HTML.indexOf('style-v145-emblem-title.css?v=165') > HTML.indexOf('style-v144-title-hud.css?v=165') && HTML.indexOf('style-v145-emblem-title.css?v=165') < HTML.indexOf('</head>'));
+ok('index.html: js/petland-v145-title-emblem.js?v=165 로드 · v144 3D 압출 로고 모듈 제거', /<script src="js\/petland-v145-title-emblem\.js\?v=165"><\/script>/.test(HTML) && !/petland-v144-title3d/.test(HTML) && !fs.existsSync(path.join(ROOT, 'js/petland-v144-title3d.js')));
 { const _src = [...HTML.matchAll(/<script src="([^"??]+)/g)].map(m => m[1]);
   ok('스크립트 src 중복 0 · v145-title-emblem 정확히 1회', _src.filter(s => s === 'js/petland-v145-title-emblem.js').length === 1 && new Set(_src).size === _src.length, { n: _src.length }); }
 ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', CORE.includes("D.SAVE_KEY = 'cube-pet-land-v37-save'") && CORE.includes('D.SAVE_VERSION = 37'));

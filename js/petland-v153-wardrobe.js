@@ -56,7 +56,7 @@ var D = root.CPL = root.CPL || {};
 var VERSION = 153;
 var NAME = 'Wardrobe';
 var STYLE_ID = 'v153-wardrobe-css';
-var CSS_HREF = 'style-v153-wardrobe.css?v=164';
+var CSS_HREF = 'style-v153-wardrobe.css?v=165';
 var MODAL_ID = 'v153WardrobeModal';
 var SUBKEY = 'wardrobe';
 var PACK_ID = 'adventurers';

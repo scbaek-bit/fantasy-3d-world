@@ -38,7 +38,7 @@
 var doc = root.document;
 var VERSION = 153;
 var CSS_ID = 'v153-match-tile-skins-css';
-var CSS_HREF = 'style-v153-match-tile-skins.css?v=164';
+var CSS_HREF = 'style-v153-match-tile-skins.css?v=165';
 var DANGER_TEXT = '위험! 1칸 남음';
 
 var M3_BOOSTERS = [

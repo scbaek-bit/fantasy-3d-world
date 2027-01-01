@@ -38,10 +38,10 @@ console.log('\n=== [A] 문법 · 파일 · index.html 주입 · 보호 파일 �
   }
   ok('node --check — petland-v161-char-anims.js · petland-v161-skill-icons.js', syn, msg);
   ok('신규 3파일 존재', [CA_PATH, IC_PATH, 'tests/v161-char-anims-icons.test.js'].every((f) => fs.existsSync(P(f))));
-  ok('index.html — landscape 뒤 char-anims → skill-icons → v163 마을 생활감 3줄 · ?v=164/163 · 각 1회 · </body> 앞',
-    HTML.indexOf('<script src="js/petland-v152-landscape.js?v=164"></script>\n<script src="js/petland-v161-char-anims.js?v=164"></script>\n<script src="js/petland-v161-skill-icons.js?v=164"></script>\n<script src="js/petland-v163-village-life.js?v=164"></script>\n</body>') > 0 &&
-    (HTML.match(/petland-v161-char-anims\.js\?v=164/g) || []).length === 1 && (HTML.match(/petland-v161-skill-icons\.js\?v=164/g) || []).length === 1);
-  ok('캐시버스터 ?v=164 전수 승격 — 구버전 ?v=159/160 참조 0 · index 참조 전부 ?v=164', !/\?v=(159|160)/.test(HTML) && !/\?v=(159|160)/.test(CA) && !/\?v=(159|160)/.test(IC) && (HTML.match(/\?v=164/g) || []).length > 100);
+  ok('index.html — landscape 뒤 char-anims → skill-icons → v163 마을 생활감 3줄 · ?v=165/163 · 각 1회 · </body> 앞',
+    HTML.indexOf('<script src="js/petland-v152-landscape.js?v=165"></script>\n<script src="js/petland-v161-char-anims.js?v=165"></script>\n<script src="js/petland-v161-skill-icons.js?v=165"></script>\n<script src="js/petland-v163-village-life.js?v=165"></script>\n</body>') > 0 &&
+    (HTML.match(/petland-v161-char-anims\.js\?v=165/g) || []).length === 1 && (HTML.match(/petland-v161-skill-icons\.js\?v=165/g) || []).length === 1);
+  ok('캐시버스터 ?v=165 전수 승격 — 구버전 ?v=159/160 참조 0 · index 참조 전부 ?v=165', !/\?v=(159|160)/.test(HTML) && !/\?v=(159|160)/.test(CA) && !/\?v=(159|160)/.test(IC) && (HTML.match(/\?v=165/g) || []).length > 100);
   const CORE = read('js/petland-v96-core.js'), DATA = read('js/petland-data.js');
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save / 37 · v24 / 24)',
     /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE) &&
@@ -54,7 +54,7 @@ console.log('\n=== [A] 문법 · 파일 · index.html 주입 · 보호 파일 �
   const PROTECTED = ['js/petland-v134-weapons3d.js', 'js/petland-v155-wardrobe-attach.js', 'js/petland-v121-monsters.js'];
   let untouched = true; const touched = [];
   for (const f of PROTECTED) {
-    try { const old = execFileSync('git', ['-C', ROOT, 'show', 'b981295c:' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); if (old.replace(/\?v=160/g, '?v=164') !== read(f)) { untouched = false; touched.push(f); } }
+    try { const old = execFileSync('git', ['-C', ROOT, 'show', 'b981295c:' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); if (old.replace(/\?v=160/g, '?v=165') !== read(f)) { untouched = false; touched.push(f); } }
     catch (e) { /* git 없거나 기준 커밋 부재 시 소스 계약으로 대체 */ }
   }
   ok('보호 파일 3개 무접촉 (v134-weapons3d·v155-wardrobe-attach·v121-monsters = 기준 b981295c + 캐시버스터 승격 외 동일) · hero 도 V161CharAnims/SkillIcons 미참조', untouched && !/V161CharAnims|V161SkillIcons/.test(read('js/petland-hero.js')), touched);
@@ -435,7 +435,7 @@ let IC_API = null;
   const sheetOK = sheetEl && sheetEl.classList.contains('open') && imgs.length > 0 && imgs.every((tag) => tag.indexOf('data:image/svg+xml') > 0) && imgs.join('|').indexOf('chibi/128') < 0;
   ok('v143 편성 시트(#v143SkillSheet) — 옵션 <img> 전부 SVG data URI (치비 PNG 참조 0)', sheetOK, { imgs: imgs.length, sample: (imgs[0] || '').slice(0, 52) });
   const bNo = bootV143({ cls: 'knight', noV161: true }); bNo.S.syncHud();
-  ok('V161SkillIcons 미로드 환경에서는 기존 치비 PNG 폴백 유지 (하위 호환 · v143 기존 테스트 그대로)', bNo.els.btnSkill2.style.getPropertyValue('--v143-ico').indexOf('.png?v=164') > 0 && bNo.els.btnUlt.style.getPropertyValue('--v143-ico').indexOf('.png?v=164') > 0);
+  ok('V161SkillIcons 미로드 환경에서는 기존 치비 PNG 폴백 유지 (하위 호환 · v143 기존 테스트 그대로)', bNo.els.btnSkill2.style.getPropertyValue('--v143-ico').indexOf('.png?v=165') > 0 && bNo.els.btnUlt.style.getPropertyValue('--v143-ico').indexOf('.png?v=165') > 0);
 }
 
 /* ================================================================ F) 전수 스캔 — 누락/중복/깨진 아이콘 0 */
