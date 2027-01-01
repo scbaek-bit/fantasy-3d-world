@@ -45,8 +45,8 @@ section('[0] 파일 · 문법 · index.html 로드 · SAVE 불변 · 금지 생�
   ok('node --check — 모듈 · 테스트 통과', r1.status === 0 && r2.status === 0, (r1.stderr || '') + (r2.stderr || ''));
   ok('모듈 헤더 — v163 · 살아있는 마을 · window.VillageLife', /v163 병렬 3/.test(MOD_SRC) && /동물의 숲/.test(MOD_SRC) && /window\.VillageLife/.test(MOD_SRC));
   ok('모듈 크기 — ' + MOD_SRC.split('\n').length + '줄', MOD_SRC.length > 12000, { chars: MOD_SRC.length });
-  const tag = 'js/petland-v163-village-life.js?v=163';
-  ok('index.html — 신규 모듈 script 1줄 주입(?v=163) · 최후순위(v161-char-anims 뒤 · </body> 직전)',
+  const tag = 'js/petland-v163-village-life.js?v=164';
+  ok('index.html — 신규 모듈 script 1줄 주입(?v=164) · 최후순위(v161-char-anims 뒤 · </body> 직전)',
     (HTML.match(/petland-v163-village-life\.js/g) || []).length === 1 && HTML.indexOf(tag) > 0 &&
     HTML.indexOf('js/petland-v161-skill-icons.js') < HTML.indexOf(tag) &&
     HTML.indexOf(tag) < HTML.indexOf('</body>') && HTML.indexOf('</body>') - HTML.indexOf(tag) < 120);

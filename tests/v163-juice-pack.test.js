@@ -69,9 +69,9 @@ section('[0] 문법 · 신규 3파일 · index.html 1줄 · SAVE 불변 · 기�
   ok('모듈 크기 — js ' + MOD.split('\n').length + '줄(' + MOD.length + '자) · css ' + CSS.split('\n').length + '줄(' + CSS.length + '자)', MOD.length > 10000 && CSS.length > 3000);
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE));
   ok('모듈은 SAVE_KEY/SAVE_VERSION/localStorage/sessionStorage 미접촉', !/SAVE_KEY\s*=/.test(MOD_CODE) && !/SAVE_VERSION\s*=/.test(MOD_CODE) && !/localStorage|sessionStorage/i.test(MOD_CODE));
-  ok('index.html — js/petland-v163-juice-pack.js?v=163 정확히 1회 · safezone-bgm 뒤 · cafe-3d 앞 (cafe 뒤 꼬리 9줄 불변 유지)', (() => {
-    const a = HTML.indexOf('js/petland-v152-safezone-bgm.js?v=163');
-    const b = HTML.indexOf('js/petland-v163-juice-pack.js?v=163');
+  ok('index.html — js/petland-v163-juice-pack.js?v=164 정확히 1회 · safezone-bgm 뒤 · cafe-3d 앞 (cafe 뒤 꼬리 9줄 불변 유지)', (() => {
+    const a = HTML.indexOf('js/petland-v152-safezone-bgm.js?v=164');
+    const b = HTML.indexOf('js/petland-v163-juice-pack.js?v=164');
     const c = HTML.indexOf('js/petland-cafe-3d.js');
     return a > 0 && b > a && c > b && (HTML.match(/petland-v163-juice-pack\.js/g) || []).length === 1;
   })());
@@ -156,7 +156,7 @@ section('[1] API · 상수 — window.JuicePack · 미션 5종 · 인라인 SVG 
   const JP = env.JP;
   ok('window.JuicePack === CPL.JuicePack === CPL.V163JuicePack · version 163 · name JuicePack',
     !!JP && JP === env.win.JuicePack && env.win.CPL.JuicePack === JP && env.win.CPL.V163JuicePack === JP && JP.version === 163 && JP.name === 'JuicePack');
-  ok('STYLE_ID · CSS_HREF', JP.STYLE_ID === 'v163-juice-pack-css' && JP.CSS_HREF === 'style-v163-juice-pack.css?v=163');
+  ok('STYLE_ID · CSS_HREF', JP.STYLE_ID === 'v163-juice-pack-css' && JP.CSS_HREF === 'style-v163-juice-pack.css?v=164');
   ok('GAME_IDS 5종 = aqua · rush · survival · match3 · tileking', JP.GAME_IDS.join(',') === 'aqua,rush,survival,match3,tileking');
   ok('미션 5종 문구 1:1 (제목 · 한 줄 안내)', JP.GAME_IDS.every((g) => JP.MISSIONS[g].title === EXPECT_MISSIONS[g][0] && JP.MISSIONS[g].text === EXPECT_MISSIONS[g][1]),
     JP.GAME_IDS.map((g) => JP.MISSIONS[g].title));
@@ -224,7 +224,7 @@ section('[3] DOM — CSS 자동 주입 · 레이어 aria-hidden · 미션 배너
   const env = makeEnv().boot();
   const { doc, win, JP } = env;
   const link = doc.getElementById('v163-juice-pack-css');
-  ok('CSS 자동 주입 — <link id="v163-juice-pack-css"> 1회 · href style-v163-juice-pack.css?v=163 · head 안', !!link && link.rel === 'stylesheet' && link.href.includes('style-v163-juice-pack.css?v=163') && link.parentNode === doc.head);
+  ok('CSS 자동 주입 — <link id="v163-juice-pack-css"> 1회 · href style-v163-juice-pack.css?v=164 · head 안', !!link && link.rel === 'stylesheet' && link.href.includes('style-v163-juice-pack.css?v=164') && link.parentNode === doc.head);
   ok('CSS 중복 주입 0 — boot 재호출·ensureDom 재호출에도 link 1개', (JP.ensureDom(), JP.boot({ noTimer: true }), doc.querySelectorAll('link[href*="style-v163-juice-pack.css"]').length === 1));
   const ap = doc.getElementById('arcadePlay');
   const layer = doc.getElementById('v163JpLayer');

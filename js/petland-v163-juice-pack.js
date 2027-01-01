@@ -25,7 +25,7 @@
         buildSummary(res, gameId) · decorateResult(card, res, gameId) · onResult(res, gameId)
         missionRect(vw, vh, safeTop) · hudReservedRect(vw, safeTop) · overlapArea(a, b)
         state() · stats() · reset() · _setClock(fn) · isReducedMotion()
-   ■ CSS — js 가 <link id="v163-juice-pack-css"> 를 자동 주입 (index.html <link> 미추가 · ?v=163)
+   ■ CSS — js 가 <link id="v163-juice-pack-css"> 를 자동 주입 (index.html <link> 미추가 · ?v=164)
    ──────────────────────────────────────────────────────────────────────────────────────────── */
 (function (root) {
 'use strict';
@@ -34,7 +34,7 @@ var doc = root && root.document;
 var VERSION = 163;
 var NAME = 'JuicePack';
 var STYLE_ID = 'v163-juice-pack-css';
-var CSS_HREF = 'style-v163-juice-pack.css?v=163';
+var CSS_HREF = 'style-v163-juice-pack.css?v=164';
 
 var GAME_IDS = ['aqua', 'rush', 'survival', 'match3', 'tileking'];
 

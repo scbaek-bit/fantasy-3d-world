@@ -125,7 +125,7 @@ section('=== [1] 문법 · 파일 · SAVE 불변 · CSS 런타임 주입 ===');
   const css = fs.readFileSync(V164CSS, 'utf8');
   ok((css.match(/\{/g) || []).length === (css.match(/\}/g) || []).length, 'CSS 중괄호 균형', [(css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length]);
   ok(!/style-v164-rush-44298\.css/.test(HTML), 'index.html 에 CSS <link> 미추가(런타임 주입 → 기존 링크 수 불변)');
-  ok(/style-v164-rush-44298\.css\?v=163/.test(LW_SRC) && /lw164Style/.test(LW_SRC), 'v152-lastwar.injectCss 가 style-v164-rush-44298.css 를 런타임 주입');
+  ok(/style-v164-rush-44298\.css\?v=164/.test(LW_SRC) && /lw164Style/.test(LW_SRC), 'v152-lastwar.injectCss 가 style-v164-rush-44298.css 를 런타임 주입');
   const env0 = makeEnv(100);
   ok(env0.D.SAVE_KEY === 'cube-pet-land-v24-save' && env0.D.SAVE_VERSION === 24 && !/D\.SAVE_KEY\s*=|D\.SAVE_VERSION\s*=/.test(ARC_SRC + LW_SRC + BOSS_SRC), 'SAVE_KEY · SAVE_VERSION 불변(cube-pet-land-v24-save · 24)', [env0.D.SAVE_KEY, env0.D.SAVE_VERSION]);
 }

@@ -98,7 +98,7 @@ console.log('\n=== [0] 문법 · SAVE_KEY/SAVE_VERSION 불변 · 옛 초록 스�
     /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE) &&
     /D\.SAVE_KEY\s*=\s*'cube-pet-land-v24-save'/.test(DATA) && /D\.SAVE_VERSION\s*=\s*24\s*;/.test(DATA));
   ok('index.html · manifest.json · style-v148 에 옛 스플래시 초록 #5A9E43 잔존 0 (주석 제외)', !/5A9E43/i.test(HTML) && !/5A9E43/i.test(JSON.stringify(MAN)) && !/5A9E43/i.test(CSS.replace(/\/\*[\s\S]*?\*\//g, '')));
-  ok('v148 CSS 중괄호 균형 · index.html style-v148 링크 유지(layer-lock 앞 · </head> 앞)', (CSS.match(/\{/g) || []).length === (CSS.match(/\}/g) || []).length && HTML.indexOf('style-v148-title-returning.css?v=163') > 0 && HTML.indexOf('style-v148-title-returning.css?v=163') < HTML.indexOf('style-v161-layer-lock.css?v=163') && HTML.indexOf('style-v161-layer-lock.css?v=163') < HTML.indexOf('</head>'));
+  ok('v148 CSS 중괄호 균형 · index.html style-v148 링크 유지(layer-lock 앞 · </head> 앞)', (CSS.match(/\{/g) || []).length === (CSS.match(/\}/g) || []).length && HTML.indexOf('style-v148-title-returning.css?v=164') > 0 && HTML.indexOf('style-v148-title-returning.css?v=164') < HTML.indexOf('style-v161-layer-lock.css?v=164') && HTML.indexOf('style-v161-layer-lock.css?v=164') < HTML.indexOf('</head>'));
 }
 
 /* ================================================================ [1] 스플래시 딥틸 일체화 (#68640·44242) */
@@ -112,7 +112,7 @@ console.log('\n=== [1] 스플래시 딥틸 일체화 — manifest · 아이콘 �
   ok('manifest name = "PANGPANG PET WORLD" (1줄 · · 구분자/한글 없음) · short_name = "팡팡 펫 월드" · description·lang·start_url 유지',
     MAN.name === 'PANGPANG PET WORLD' && MAN.short_name === '팡팡 펫 월드' && MAN.name.indexOf('·') < 0 && MAN.lang === 'ko' && MAN.start_url === './index.html?source=pwa' && MAN.display === 'standalone');
   ok('manifest icons — 192 any · 512 any 2종 · purpose 에 maskable 0 (삼성 인터넷 PWA 스플래시 흰 박스 패딩 버그 회피)',
-    Array.isArray(MAN.icons) && MAN.icons.length === 2 && MAN.icons[0].sizes === '192x192' && MAN.icons[0].purpose === 'any' && MAN.icons[1].sizes === '512x512' && MAN.icons[1].purpose === 'any' && MAN.icons.every((i) => !/maskable/.test(i.purpose) && /^assets\/brand\/icon-(192|512)\.png\?v=163$/.test(i.src)), MAN.icons.map((i) => i.sizes + ':' + i.purpose));
+    Array.isArray(MAN.icons) && MAN.icons.length === 2 && MAN.icons[0].sizes === '192x192' && MAN.icons[0].purpose === 'any' && MAN.icons[1].sizes === '512x512' && MAN.icons[1].purpose === 'any' && MAN.icons.every((i) => !/maskable/.test(i.purpose) && /^assets\/brand\/icon-(192|512)\.png\?v=164$/.test(i.src)), MAN.icons.map((i) => i.sizes + ':' + i.purpose));
 
   /* ② 아이콘 5종 — colorType 2(RGB) · 둘레 전 픽셀 = 딥틸 · 모서리 평탄화(경계 0) · 엠블럼 픽셀 무접촉 */
   for (const [p, sz] of [['assets/brand/icon-512.png', 512], ['assets/brand/icon-192.png', 192], ['assets/brand/icon-180.png', 180], ['assets/brand/favicon-48.png', 48], ['assets/brand/favicon-32.png', 32]]) {
@@ -141,7 +141,7 @@ console.log('\n=== [1] 스플래시 딥틸 일체화 — manifest · 아이콘 �
 
   /* ④ index.html 첫 페인트 · CSS 로딩 바탕 */
   ok('index.html <meta name="theme-color" content="' + DEEP_TEAL + '">', HTML.includes('<meta name="theme-color" content="' + DEEP_TEAL + '">'));
-  ok('index.html head 인라인 초기 배경 ' + DEEP_TEAL + ' — 첫 스타일시트보다 먼저', new RegExp('<style id="v148SplashBg">html,html body\\{background:' + DEEP_TEAL + ' !important\\}</style>').test(HTML) && HTML.indexOf('v148SplashBg') < HTML.indexOf('style.css?v=163'));
+  ok('index.html head 인라인 초기 배경 ' + DEEP_TEAL + ' — 첫 스타일시트보다 먼저', new RegExp('<style id="v148SplashBg">html,html body\\{background:' + DEEP_TEAL + ' !important\\}</style>').test(HTML) && HTML.indexOf('v148SplashBg') < HTML.indexOf('style.css?v=164'));
   ok('CSS: #loading.gds-loading 배경 ' + DEEP_TEAL + ' !important · color-scheme light only 유지', new RegExp('html body #loading\\.gds-loading \\{\\s*background: ' + DEEP_TEAL + ' !important;\\s*color-scheme: light only !important;\\s*\\}').test(CSS));
   ok('CSS: .gds-loading-art 이미지 로드 전 바탕 ' + DEEP_TEAL + ' + loading-bg-v145.webp cover', CSS.includes('background: ' + DEEP_TEAL + ' url("assets/ui/loading-bg-v145.webp") center center / cover no-repeat !important;'));
   ok('CSS: 로딩 끝나면 웜크림(#F5EFE4) 복원 유지 · index.html color-scheme light only 유지', CSS.includes('html:has(#loading.done) body { background-color: #F5EFE4 !important; }') && HTML.includes('<meta name="color-scheme" content="light only">'));

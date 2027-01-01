@@ -1,4 +1,4 @@
-/* 🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=163 — 펫 서바이벌 '몬스터 웨이브!' 보스·진화 카드·초반 템포 강화
+/* 🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=164 — 펫 서바이벌 '몬스터 웨이브!' 보스·진화 카드·초반 템포 강화
    · style-v144-survival-evo.css · js/petland-v144-survival-evo.js (신규 파일 2개)
    · v151(#66596·#66618·#66628): 진화 조합식 행 보유 현황 배지(evoOwned·decorateEvoList) · 보스 교전 BOSS! 시간 무제한 타이머(v59 모델 래핑) · 왕 출현 2초 전 예고
    · petland-arcade.js · petland-arcade-ui.js · petland-v106-games.js 무접촉 — 로드 후
@@ -18,7 +18,7 @@ window.CPL = window.CPL || {};
 (function (D) {
   'use strict';
   var W = D.W = D.W || {};
-  var V = '?v=163';
+  var V = '?v=164';
   var UI = D.UI = D.UI || {};
   var AUI = UI.arcade = UI.arcade || {};
   var ART_BASE = 'assets/artpack/survival-aqua/';
