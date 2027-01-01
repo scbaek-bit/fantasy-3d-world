@@ -216,7 +216,7 @@ section('=== [C] 실제 petland-world.js / petland-wild-v93.js / petland-data.js
   ok('몬스터 캠프 6곳 앵커 = CAMP_DEFS 1차 링과 일치', ['camp-n', 'camp-e', 'camp-w', 'camp-s', 'camp-nw', 'camp-ne'].every((id, k) => A(id).x === REAL_CAMPS[k].x && A(id).z === REAL_CAMPS[k].z));
   ok('campList 15곳 = petland-wild-v93.js CAMP_DEFS 15곳 1:1 일치', V.campList.length === REAL_CAMPS.length && V.campList.every((c, i) => c.x === REAL_CAMPS[i].x && c.z === REAL_CAMPS[i].z && !!c.boss === REAL_CAMPS[i].boss));
   ok('wildSpots 17곳 = petland-data.js D.PETS acquire wild 17곳 1:1 일치', V.wildSpots.length === REAL_WILD.length && V.wildSpots.every((w, i) => w[0] === REAL_WILD[i][0] && w[1] === REAL_WILD[i][1]));
-  ok('흙길 8개 · 밴드 18~46m 공개 상수', V.roads.length === 8 && V.BAND.min === 18 && V.BAND.max === 46);
+  ok('흙길 8개 · 밴드 18~49m 공개 상수 (v161 초대형 마을 확장)', V.roads.length === 8 && V.BAND.min === 18 && V.BAND.max === 49);
 }
 
 /* ================================================================ [D] build — InstancedMesh · Lambert flatShading */
@@ -230,7 +230,7 @@ const ST1 = V1.stats();
   const inst = instMeshes(G1);
   ok('InstancedMesh 10개 (box·cyl·cone4·pine·ico·octa·lamp·dodeca·pot·torus)', inst.length === 10 && inst.map((m) => m.name).join(',') === 'VillageExpand_box,VillageExpand_cyl,VillageExpand_cone4,VillageExpand_pine,VillageExpand_ico,VillageExpand_octa,VillageExpand_lamp,VillageExpand_dodeca,VillageExpand_pot,VillageExpand_torus', inst.map((m) => m.name.replace('VillageExpand_', '')));
   ok('메쉬 총 21개 = InstancedMesh 10 + 문패 8 + 불꽃 3 · 드로우콜 예산(≤ 24)', G1.children.length === 21 && ST1.instancedMeshes === 10 && ST1.individualMeshes === 11 && ST1.meshes === 21);
-  ok('인스턴스 900개 이상 (실제 1014) — 60fps 예산', ST1.instances >= 900 && ST1.instances <= 1200, ST1.instances);
+  ok('인스턴스 1400개 이상 (실제 ' + ST1.instances + ') — v161 외곽 확장 포함 60fps 예산(InstancedMesh 10콜 유지)', ST1.instances >= 1400 && ST1.instances <= 2000, ST1.instances);
 
   const ALLOWED_GEO = ['BoxGeometry', 'CylinderGeometry', 'ConeGeometry', 'IcosahedronGeometry', 'OctahedronGeometry', 'DodecahedronGeometry', 'TorusGeometry'];
   let lambertAll = true, flatAll = true, matColorAll = true, noBannedGeo = true;
@@ -291,13 +291,13 @@ section('=== [E] 4개 테마 구역 프롭 전수 · 반경 18~46m · 빈 평야
   /* 전 프롭 밴드 18~46m */
   const items = allItems(V1);
   let outside = 0, minR = 1e9, maxR = -1e9;
-  for (const it of items) { const r = Math.hypot(it.x, it.z); if (r < 18 || r > 46) outside++; if (r < minR) minR = r; if (r > maxR) maxR = r; }
-  ok('모든 프롭(인스턴스 1014개) 중심 반경 18~46m 안 · 밖 0개', outside === 0 && minR >= 18 && maxR <= 46, { minR: +minR.toFixed(2), maxR: +maxR.toFixed(2), outside });
-  ok('stats().radius · footprints 반경 밴드', ST1.radius.min >= 18 && ST1.radius.max <= 46 && ST1.footprints >= 250, ST1.radius);
+  for (const it of items) { const r = Math.hypot(it.x, it.z); if (r < 18 || r > V1.BAND.max) outside++; if (r < minR) minR = r; if (r > maxR) maxR = r; }
+  ok('모든 프롭(인스턴스 ' + items.length + '개) 중심 반경 18~49m 안 · 밖 0개 (v161 외곽 울타리 47.2m 포함)', outside === 0 && minR >= 18 && maxR <= 49, { minR: +minR.toFixed(2), maxR: +maxR.toFixed(2), outside });
+  ok('stats().radius · footprints 반경 밴드 (18~49m)', ST1.radius.min >= 18 && ST1.radius.max <= 49 && ST1.footprints >= 250, ST1.radius);
   /* InstancedMesh 실제 행렬도 밴드 안 · 씬 인스턴스 = 모듈 아이템 수 */
   let instTotal = 0, instOutside = 0;
-  for (const m of instMeshes(G1)) for (let i = 0; i < m.count; i++) { const p = instPos(m, i); const r = Math.hypot(p[0], p[2]); instTotal++; if (r < 18 || r > 46) instOutside++; }
-  ok('InstancedMesh 실제 인스턴스 행렬 전수 밴드 18~46m · 인스턴스 합 = stats().instances', instOutside === 0 && instTotal === ST1.instances, { instTotal, instOutside });
+  for (const m of instMeshes(G1)) for (let i = 0; i < m.count; i++) { const p = instPos(m, i); const r = Math.hypot(p[0], p[2]); instTotal++; if (r < 18 || r > 49) instOutside++; }
+  ok('InstancedMesh 실제 인스턴스 행렬 전수 밴드 18~49m · 인스턴스 합 = stats().instances', instOutside === 0 && instTotal === ST1.instances, { instTotal, instOutside });
 
   /* 빈 평야 0 — 24개 15° 섹터 중 22개 이상 & 4개 반경 밴드 전부 촘촘 */
   const sectors = new Set(); const bands = [0, 0, 0, 0];
@@ -312,8 +312,18 @@ section('=== [E] 4개 테마 구역 프롭 전수 · 반경 18~46m · 빈 평야
   /* 구역별 프롭이 실제로 그 지역에 있는지 (대략 반경대 일치) */
   const zoneBand = {};
   for (const it of items) { const r = Math.hypot(it.x, it.z); const z = zoneBand[it.zone] || (zoneBand[it.zone] = { min: 1e9, max: -1e9 }); if (r < z.min) z.min = r; if (r > z.max) z.max = r; }
-  ok('꽃길(flower) = 18~24m 고리 · 언덕(hill) = 23~46m · 호수(pond) = 24~46m · 외곽 숲(border) = 20~46m',
-    zoneBand.flower.min >= 18 && zoneBand.flower.max <= 24.2 && zoneBand.hill.min >= 22 && zoneBand.hill.max <= 46 && zoneBand.pond.min >= 24 && zoneBand.pond.max <= 46 && zoneBand.border.min >= 18 && zoneBand.border.max <= 46.1, zoneBand);
+  ok('꽃길(flower) = 18~24m 고리 · 언덕(hill) = 23~46m · 호수(pond) = 24~49m · 외곽 숲(border) = 18~48m (v161 외곽 울타리 47.2m)',
+    zoneBand.flower.min >= 18 && zoneBand.flower.max <= 24.2 && zoneBand.hill.min >= 22 && zoneBand.hill.max <= 46 && zoneBand.pond.min >= 24 && zoneBand.pond.max <= 49 && zoneBand.border.min >= 18 && zoneBand.border.max <= 49.1, zoneBand);
+  /* v161: 초대형 마을 외곽 확장 — 울타리 47.2m 원형 · 대문 6 · 경계 기둥 · 보도블록 · 꽃밭 · 아치등 */
+  ok('v161 외곽 나무 울타리 — 47.2m 원형 기둥·가로대·기둥캡 (대문 6곳·호숫가·유적·던전 개구부 제외)', kindCount(V1, 'border', 'vFencePost') >= 80 && kindCount(V1, 'border', 'vFenceRail') >= 140 && kindCount(V1, 'border', 'vFenceCap') >= 40,
+    { post: kindCount(V1, 'border', 'vFencePost'), rail: kindCount(V1, 'border', 'vFenceRail'), cap: kindCount(V1, 'border', 'vFenceCap') });
+  ok('v161 외곽 대문 6곳 — 경계 기둥 12 · 등불 12 · 상인방 6 · 현판 6 · 개구부 가장자리 기둥', kindCount(V1, 'border', 'vGatePillar') === 12 && kindCount(V1, 'border', 'vGateLamp') === 12 && kindCount(V1, 'border', 'vGateBeam') === 6 && kindCount(V1, 'border', 'vGateSign') === 6 && kindCount(V1, 'border', 'vEdgePillar') >= 4,
+    { pillar: kindCount(V1, 'border', 'vGatePillar'), beam: kindCount(V1, 'border', 'vGateBeam'), edge: kindCount(V1, 'border', 'vEdgePillar') });
+  ok('v161 광장 연결 보도블록 — 집 연결(vPaver) ≥ 40 · 대문 연결(vGatePaver) ≥ 50 · 외곽 꽃밭 14(꽃 84) · 아치등 8', kindCount(V1, 'border', 'vPaver') >= 40 && kindCount(V1, 'border', 'vGatePaver') >= 50 && kindCount(V1, 'border', 'vFlowerBed') === 14 && kindCount(V1, 'border', 'vBlossom') === 84 && kindCount(V1, 'border', 'vLampPole') === 8 && kindCount(V1, 'border', 'vLampArch') === 8 && kindCount(V1, 'border', 'vLampLantern') === 8,
+    { paver: kindCount(V1, 'border', 'vPaver'), gatePaver: kindCount(V1, 'border', 'vGatePaver'), beds: kindCount(V1, 'border', 'vFlowerBed'), lamps: kindCount(V1, 'border', 'vLampPole') });
+  /* v161: 8채 전부 안전 마을 안 — inSafeZone === true + VillageSafeZone 교차 검증 */
+  ok('v161 마이홈 8채 전부 inSafeZone === true · 중심/문/출입구 모두 마을 안전 반경 49m 안', V1.plots.length === 8 && V1.plots.every((p) => p.inSafeZone === true && V1.isInSafeZone(p.x, p.z) && V1.isInSafeZone(p.door.x, p.door.z) && V1.isInSafeZone(p.gate.x, p.gate.z) && Math.hypot(p.x, p.z) + 3.15 <= 49), V1.plots.map((p) => ({ id: p.id, r: +Math.hypot(p.x, p.z).toFixed(1), safe: p.inSafeZone })));
+  ok('v161 외곽 울타리 47.2m < 안전 반경 49m — 모든 울타리 기둥·대문·꽃밭·보도블록이 안전 구역 안', V1.outerFence.radius === 47.2 && V1.safeZone.radius === 49 && items.every((it) => it.kind.indexOf('v') !== 0 || V1.isInSafeZone(it.x, it.z)));
 }
 
 /* ================================================================ [F] 마이홈 8채 — 집 터 배치 */
@@ -487,7 +497,7 @@ section('=== [J] 저사양 자동 판정 7종 · 50% 캡 · 그림자 0 · 집 8
   ok('저사양 — 그림자 패스 0 (모든 InstancedMesh castShadow false) · 인스턴스 10콜 유지', instMeshes(GL).length === 10 && instMeshes(GL).every((m) => m.castShadow === false) && STL.batches.every((b) => b.castShadow === false));
   ok('저사양 — 정원 소품 절반(꽃 32·관목 8·디딤돌 8·문앞 등불 8유지) · 울타리 기둥 40 · 가로대 상단만 24', kindCount(VL, 'hill', 'gardenFlower') === 32 && kindCount(VL, 'hill', 'gardenBush') === 8 && kindCount(VL, 'hill', 'gardenStone') === 8 && kindCount(VL, 'hill', 'fencePost') === 40 && kindCount(VL, 'hill', 'fenceRail') === 24,
     { gf: kindCount(VL, 'hill', 'gardenFlower'), post: kindCount(VL, 'hill', 'fencePost'), rail: kindCount(VL, 'hill', 'fenceRail') });
-  ok('저사양 — 충돌 0 · 반경 밴드 유지 · 평면 0', VL.collisionReport().hits.length === 0 && STL.radius.min >= 18 && STL.radius.max <= 46 && STL.sprites === 0 && STL.rings === 0 && STL.planes === 0, STL.radius);
+  ok('저사양 — 충돌 0 · 반경 밴드 유지 · 평면 0', VL.collisionReport().hits.length === 0 && STL.radius.min >= 18 && STL.radius.max <= 49 && STL.sprites === 0 && STL.rings === 0 && STL.planes === 0, STL.radius);
 }
 
 /* ================================================================ [K] 자동 부착 · update · dispose · 재구축 · 장애물 회피 · 결정성 */
@@ -575,7 +585,7 @@ section('=== [K] autoAttach · buildFieldScene 래핑 · update(dt) 불꽃 · di
   ok('결정성 — 같은 조건 두 번 빌드 시 인스턴스·집 터 좌표 완전 동일 (시드 152052)', i1.join('|') === i2.join('|') && e1.V.stats().instances === e2.V.stats().instances && e1.V.plots.every((p, i) => p.x === e2.V.plots[i].x && p.z === e2.V.plots[i].z));
 
   /* 필드 장애물 없는 현재 기본 배치와 실제 petland-world 실측 장애물 영향 비교 */
-  ok('stats() 스냅샷 — 저장 시드·밴드·구역 메타·저사양 캡 필드 포함', (() => { const s = V1.stats(); return s.seed === 152052 && s.band.min === 18 && s.band.max === 46 && s.lowCaps.scatter === 1 && s.lowCaps.houses === 1 && s.zoneList.length === 4 && typeof s.obstacles === 'number'; })());
+  ok('stats() 스냅샷 — 저장 시드·밴드·구역 메타·저사양 캡 필드 포함', (() => { const s = V1.stats(); return s.seed === 152052 && s.band.min === 18 && s.band.max === 49 && s.lowCaps.scatter === 1 && s.lowCaps.houses === 1 && s.zoneList.length === 4 && typeof s.obstacles === 'number'; })());
 }
 
 /* ================================================================ 결과 */

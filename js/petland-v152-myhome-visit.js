@@ -784,7 +784,11 @@ function onCtxClick(ev) {
 
 function onKey(e) {
   if (e && (e.key === 'Escape' || e.key === 'Esc' || e.keyCode === 27)) {
-    if (state.openId) { if (e.preventDefault) e.preventDefault(); close(); }
+    if (state.openId) {
+      /* v161: 집 안 3D 구경(HouseInterior)이 위에 열려 있으면 Escape 는 실내만 닫는다 */
+      try { var HI = root.HouseInterior || (D && D.HouseInterior); if (HI && typeof HI.isOpen === 'function' && HI.isOpen()) return; } catch (er) {}
+      if (e.preventDefault) e.preventDefault(); close();
+    }
   }
 }
 
@@ -841,7 +845,15 @@ function onModalClick(e) {
   if (!id) return;
   if (e && e.preventDefault) e.preventDefault();
   sfx('uiClick');
-  if (act === 'like') {
+  if (act === 'interior') {
+    var opened = false;
+    try {
+      var HI = root.HouseInterior || (D && D.HouseInterior) || (root.CPL && root.CPL.HouseInterior);
+      if (HI && typeof HI.open === 'function') { var ro = HI.open(id); opened = !!(ro && ro.ok); }
+    } catch (e) {}
+    if (!opened) { state.flash = { text: '집 안 3D 구경을 열 수 없어요.', tone: 'warn' }; renderModal(); }
+    return;
+  } else if (act === 'like') {
     var r1 = like(id);
     if (r1.ok) state.flash = { text: '하트를 눌렀어요! ♥ ' + r1.likes, tone: 'ok' };
     else if (r1.reason === 'already') state.flash = { text: '오늘은 이미 하트를 눌렀어요. 내일 또 눌러 주세요!', tone: 'warn' };
@@ -893,6 +905,12 @@ function renderModal() {
            '<span class="v152mh-greet">' + esc(v.greeting) + '</span>' +
          '</span>' +
        '</div>';
+
+  /* v161(#44184): 집 안 구경하기 — 카드를 닫지 않고 그 위로 3D 실내 구경 모듈(petland-v161-house-interior.js)을 연다 */
+  h += '<button type="button" class="v152mh-btn interior" data-v152mh-act="interior" aria-label="집 안 구경하기 — 3D 실내 둘러보기">' +
+         '<span class="v152mh-btn-top"><span class="v152mh-room-ico" aria-hidden="true">🚪</span><span>집 안 구경하기</span></span>' +
+         '<em>3D 실내</em>' +
+       '</button>';
 
   /* 통계 — 오늘 방문자 · 하트 · (친구/주민) 우정 */
   var withFri = (kind === 'peer' || kind === 'villager');

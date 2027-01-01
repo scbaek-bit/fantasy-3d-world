@@ -1,5 +1,11 @@
 /* 🏘️ v152 병렬 2 — 마을 안전 구역(몬스터 진입 0) & 구역별 BGM 자동 전환 (#66941)
    "던전이나 마을 배경 음악이 달라야지 ㅠㅠ 마을 안은 평화롭고 몬스터 나오는곳부터 긴장감을 있게 마을안에는 몬스터 못들어오게"
+   ────────────────────────────────────────────────────────────────────────────────────────────
+   v161(#44184) "집 안구경도 할수있어야지 그리고 마을안에 있어야지 ㅠㅠ 마을 왜 안키워!! 많이 크게"
+     · 초대형 안전 마을 확장 — 광장 안전 반지름 20 → 49m (마이홈 8채 + 카페/상점가 꽃길 + 피크닉/달빛 호수 부두 + 외곽 울타리 47.2m 전부 안).
+     · 몬스터 1차 링 캠프 6곳을 확장 마을 울타리 바깥(반경 57~65m)으로 이전 — 스폰 링 3m 까지 안전 구역 밖(최소 5m 여유).
+     · 돌발 레이드 6지점도 울타리 바깥 전용 지점으로 이전 — 안쪽에서 스폰되면 첫 프레임에 바깥 지점으로 옮기고 빛기둥·링·그룹 좌표까지 동기화.
+     · 지역 칩(UI.arcade.zoneInfo) 래핑 — 안전 구역 안에서 '들판' 대신 '마을 · N일차'. (기존 명소 id 는 그대로)
 
    ① 마을 안전 구역 (window.VillageSafeZone)
       - 실제 월드 좌표 측정값(광장 코블 12.7 · 오락실 줄 11.7 · 분수 0,-2.5 · 우물 -15.8,10.6 · 카페 -16,-6.5 r 5.4 ·
@@ -20,13 +26,28 @@ const W = D.W || (D.W = {});
 const Sfx = function(){ try { return window.GameAudio || {}; } catch (e) { return {}; } };
 
 /* ================================================================ 1) 마을 안전 구역 지오메트리 (petland-world.js 실측) */
-const VILLAGE_SAFE_RADIUS = 20;     /* 광장 중심 안전 반지름 — 기존 WILD.safeR 20 과 동일 */
+const VILLAGE_SAFE_RADIUS = 49;     /* v161(#44184): 초대형 안전 마을 — 광장 20 → 49m. 마이홈 8채(최대 42.3m)+마당(45.4m)+외곽 울타리(47.2m) 전부 안 */
 const SAFE_CIRCLES = [
-  { id: 'hub',   ko: '광장',       x: 0,    z: 0,    r: 20 },    /* 코블 12.7 · 오락실 줄 11.7 · 분수(0,-2.5) · 우물(-15.8,10.6) · 결투장 입구(14.2,4.6) */
+  { id: 'hub',   ko: '마을',       x: 0,    z: 0,    r: 49 },    /* v161: 초대형 마을 전체 — 광장·오락실·분수·우물·결투장·카페·상점가 꽃길·마이홈 8채·외곽 울타리 */
   { id: 'cafe',  ko: '내 카페',     x: -16,  z: -6.5, r: 10 },    /* 카페 건물 반지름 5.4 + 앞마당·배럴 */
-  { id: 'arena', ko: '결투장',     x: 22.5, z: 7.8,  r: 8.5 },   /* 결투장 기둥 링 6.4 + 관람 여유(캠프 (34,6) 와 11.6m) */
+  { id: 'arena', ko: '결투장',     x: 22.5, z: 7.8,  r: 8.5 },   /* 결투장 기둥 링 6.4 + 관람 여유 */
   { id: 'trail', ko: '연못 오솔길', x: -14,  z: 16,   r: 8.5 },   /* 광장 ↔ 연못 흙길(곡선 좌표 -11.5,14.5 ~ -19,18.6) */
-  { id: 'pond',  ko: '달빛 연못',   x: -30,  z: 24,   r: 11 }     /* 연못 6.2 + 부두(-28.8,23) + 등불 */
+  { id: 'pond',  ko: '달빛 연못',   x: -30,  z: 24,   r: 11 }     /* 연못 6.2 + 부두(-28.8,23) + 등불 — 남서쪽 0.4m 돌출 */
+];
+/* v161(#44184): 몬스터 1차 링 캠프 6곳을 확장 마을 울타리(반경 47.2m) 바깥으로 이전 — 스폰 링 3m 까지 안전 구역 밖(최소 5.2m 여유).
+   petland-wild-v93.js 무수정 — initWildV93 직후 WILD.camps[0..5] 와 소속 몬스터·스폰 홈을 좌표 이동한다. */
+const VILLAGE_CAMP_DEFS = [
+  { x: 10,  z: -62 },   /* 0 북   — 기존 (0,-30) → r 62.8 (안전 여유 13.8m) */
+  { x: 56,  z: 16 },    /* 1 동   — 기존 (34,6)  → r 58.2 (여유 9.2m) */
+  { x: -56, z: -12 },   /* 2 서   — 기존 (-34,-4) → r 57.3 (여유 8.3m) */
+  { x: 8,   z: 57 },    /* 3 남   — 기존 (4,34)  → r 57.6 (여유 8.6m) */
+  { x: -38, z: -52 },   /* 4 북서 — 기존 (-24,-27) → r 64.4 (여유 15.4m) */
+  { x: 44,  z: -40 }    /* 5 북동(보스) — 기존 (27,-24) → r 59.5 (여유 10.5m) */
+];
+/* v161: 돌발 레이드 6지점 — 확장 마을 울타리 바깥(안전 구역 밖, 최소 5.6m 여유) */
+const VILLAGE_RAID_SPOTS = [
+  [0, -55, '북쪽'], [30, -46, '북동쪽'], [-55, 0, '서쪽'],
+  [-8, 54, '남쪽'], [25, -50, '북동쪽'], [-36, -42, '북서쪽']
 ];
 const SAFE_MARGIN = 0.45;           /* 몬스터를 경계 바깥으로 밀어낼 때의 여유(m) */
 const GUARD_MARGIN = 0.6;          /* 경계 0.6m 이내 = 이번 프레임에 걸어 들어올 수 있음 → 선공 금지 가드 */
@@ -36,7 +57,7 @@ const SAFE_HINT_CD = 90;            /* 안전 구역 안내 토스트 쿨다운(
 const LANDMARK_MOODS = { citadel: 'citadel', forest: 'forest', deepforest: 'forest', lake: 'lake', snowfield: 'snow' };
 
 const state = { inVillage: true, s: -99, x: 0, z: 5.6, t: 0, lastMood: null, lastToastT: -1e9, changes: 0 };
-const stats = { steps: 0, clamps: 0, aggroResets: 0, phaseCancels: 0, arrowsCulled: 0, raidDisengage: 0, leashes: 0, moodSwitches: 0, restarts: 0, toasts: 0 };
+const stats = { steps: 0, clamps: 0, aggroResets: 0, phaseCancels: 0, arrowsCulled: 0, raidDisengage: 0, raidRelocated: 0, campsMoved: 0, leashes: 0, moodSwitches: 0, restarts: 0, toasts: 0 };
 
 /* ---- 순수 지오메트리 ---- */
 function signedDist(x, z){
@@ -45,6 +66,7 @@ function signedDist(x, z){
   return s;
 }
 function isSafe(x, z){ return signedDist(x, z) <= 0; }
+function isInSafeZone(x, z){ return isSafe(x, z); }   /* v161: 별칭 — 테스트·외부 조회용 */
 function circleAt(x, z){
   let best = null, bd = 1e9;
   for (let i = 0; i < SAFE_CIRCLES.length; i++) { const c = SAFE_CIRCLES[i]; const d = Math.hypot(x - c.x, z - c.z) - c.r; if (d <= 0 && d < bd) { bd = d; best = c; } }
@@ -67,10 +89,14 @@ function clampOut(x, z, margin){
     }
     if (!inside) break;
   }
-  /* 최후 안전망: 16회 안에 못 나오면 광장 중심에서 방사형으로 확실히 바깥으로 */
+  /* 최후 안전망: 16회 안에 못 나오면 광장 중심에서 방사형으로 확실히 바깥으로 (연못 돌출부까지 재검사) */
   if (signedDist(px, pz) <= 0) {
     const d = Math.hypot(px, pz) || 1; const lim = VILLAGE_SAFE_RADIUS + m;
     px = px / d * lim; pz = pz / d * lim; pushed = true;
+    for (let i = 0; i < SAFE_CIRCLES.length; i++) {
+      const c = SAFE_CIRCLES[i]; const dx = px - c.x, dz = pz - c.z; const dd = Math.hypot(dx, dz); const lm = c.r + m;
+      if (dd < lm) { const ux = dd < 1e-6 ? 1 : dx / dd, uz = dd < 1e-6 ? 0 : dz / dd; px = c.x + ux * lm; pz = c.z + uz * lm; }
+    }
   }
   return { x: px, z: pz, pushed: pushed };
 }
@@ -117,6 +143,9 @@ const SZ = window.VillageSafeZone = {
   stats: stats,
   signedDist: signedDist,
   isSafe: isSafe,
+  isInSafeZone: isInSafeZone,
+  campDefs: VILLAGE_CAMP_DEFS,
+  raidSpots: VILLAGE_RAID_SPOTS,
   circleAt: circleAt,
   clampOut: clampOut,
   zoneKey: zoneKey,
@@ -126,7 +155,7 @@ const SZ = window.VillageSafeZone = {
   moodFromState: function(night, zone){ return moodFromState(!!night, zone); },
   reset: function(x, z){
     state.inVillage = true; state.s = -99; state.t = 0; state.lastMood = null; state.lastToastT = -1e9; state.changes = 0;
-    stats.steps = stats.clamps = stats.aggroResets = stats.phaseCancels = stats.arrowsCulled = stats.raidDisengage = stats.leashes = stats.moodSwitches = stats.restarts = stats.toasts = 0;
+    stats.steps = stats.clamps = stats.aggroResets = stats.phaseCancels = stats.arrowsCulled = stats.raidDisengage = stats.raidRelocated = stats.leashes = stats.moodSwitches = stats.restarts = stats.toasts = 0;
     if (typeof x === 'number' && typeof z === 'number') { state.x = x; state.z = z; state.inVillage = isSafe(x, z); }
     return state;
   },
@@ -179,6 +208,31 @@ function preField(safe){
   }
   return st;
 }
+/* v161: 레이드 빛기둥·링·그룹 좌표를 엔티티 위치와 동기화 */
+function syncRaidVisuals(R, E){
+  try {
+    if (R.group) { R.group.position.x = E.x; R.group.position.z = E.z; }
+    if (R.beam) { R.beam.position.x = E.x; R.beam.position.z = E.z; }
+    if (R.beam2) { R.beam2.position.x = E.x; R.beam2.position.z = E.z; }
+    if (R.ring) { R.ring.position.x = E.x; R.ring.position.z = E.z; }
+  } catch (e) {}
+}
+/* v161: 안쪽에서 스폰된 돌발 레이드를 울타리 바깥 전용 지점으로 — 원래 방향과 가까운 순환 순서 */
+function reclaimRaidSpot(R, E){
+  const base = (R.count || 0) % VILLAGE_RAID_SPOTS.length;
+  for (let k = 0; k < VILLAGE_RAID_SPOTS.length; k++) {
+    const sp = VILLAGE_RAID_SPOTS[(base + k) % VILLAGE_RAID_SPOTS.length];
+    if (isSafe(sp[0], sp[1])) continue;
+    E.x = sp[0]; E.z = sp[1]; E.hx = sp[0]; E.hz = sp[1];
+    if (typeof E.sx === 'number') E.sx = sp[0];
+    if (typeof E.sz === 'number') E.sz = sp[1];
+    if (R.spot && R.spot.length) { R.spot[0] = sp[0]; R.spot[1] = sp[1]; if (sp[2]) R.spot[2] = sp[2]; }
+    else R.spot = [sp[0], sp[1], sp[2]];
+    stats.raidRelocated++;
+    return sp;
+  }
+  return null;
+}
 function postRaid(safe, stash){
   if (!stash) return;
   const R = W.wildV93 && W.wildV93.raid; const E = R && R.ent; if (!E) return;
@@ -187,8 +241,33 @@ function postRaid(safe, stash){
     if (R.parts && R.parts.tele) R.parts.tele.visible = false;
     stats.raidDisengage++;
   }
-  if (isSafe(E.x, E.z)) { const o = clampOut(E.x, E.z); if (o.pushed) { E.x = o.x; E.z = o.z; stats.clamps++; } }
-  if (R.group) { R.group.position.x = E.x; R.group.position.z = E.z; }
+  if (isSafe(E.x, E.z)) {
+    const sp = reclaimRaidSpot(R, E);
+    if (!sp) { const o = clampOut(E.x, E.z); if (o.pushed) { E.x = o.x; E.z = o.z; stats.clamps++; } }
+  }
+  syncRaidVisuals(R, E);
+}
+/* v161: 1차 링 몬스터 캠프 6곳을 확장 마을 울타리 바깥으로 이전 (petland-wild-v93.js 무수정 · initWildV93 직후 1회) */
+function relocateVillageCamps(){
+  const WILD = W.wildV93; if (!WILD || !WILD.camps || !WILD.camps.length) return 0;
+  let moved = 0;
+  for (let i = 0; i < VILLAGE_CAMP_DEFS.length && i < WILD.camps.length; i++) {
+    const c = WILD.camps[i], n = VILLAGE_CAMP_DEFS[i];
+    if (!c || !n || c._v161Moved) continue;
+    const dx = n.x - (c.x || 0), dz = n.z - (c.z || 0);
+    c.x = n.x; c.z = n.z; c._v161Moved = true;
+    const mobs = c.mobs || [];
+    for (let k = 0; k < mobs.length; k++) {
+      const M = mobs[k]; if (!M) continue;
+      if (typeof M.x === 'number') M.x += dx; if (typeof M.z === 'number') M.z += dz;
+      if (typeof M.sx === 'number') M.sx += dx; if (typeof M.sz === 'number') M.sz += dz;
+      M.hx = n.x; M.hz = n.z;
+      if (M.group && M.group.position) { M.group.position.x = M.x; M.group.position.z = M.z; }
+    }
+    moved++;
+  }
+  if (moved) stats.campsMoved = (stats.campsMoved || 0) + moved;
+  return moved;
 }
 function enforceField(dt, safe, raidStash){
   const WILD = W.wildV93; if (!WILD) return;
@@ -260,6 +339,7 @@ function tickZone(dt, P){
 
 /* ================================================================ 6) 런타임 훅 (기존 파일 무수정) */
 function v152UpdateField(prev, ctx, args, dt){
+  if (!SZ.zoneWrapped) { try { wrapZoneInfo(); } catch (e) {} }
   const Fd = W.field; const P = Fd && Fd.player; const WILD = W.wildV93;
   if (!P || !WILD || !WILD._ecoBuilt || (D.app && D.app.mode && D.app.mode !== 'field')) return prev.apply(ctx, args);
   if (!(dt > 0)) dt = 0.016;
@@ -287,9 +367,35 @@ function hookUpdateField(){
 function wrapInit(){
   if (!W.initWildV93 || W.initWildV93._v152) return false;
   const orig = W.initWildV93;
-  const wrapped = function(){ const r = orig.apply(this, arguments); try { hookUpdateField(); } catch (e) {} return r; };
+  const wrapped = function(){ const r = orig.apply(this, arguments); try { relocateVillageCamps(); } catch (e) {} try { hookUpdateField(); } catch (e) {} return r; };
   wrapped._v152 = true; wrapped._orig = orig; W.initWildV93 = wrapped;
   return true;
+}
+/* v161: 지역 칩(UI.arcade.zoneInfo) 래핑 — 확장 안전 구역 안에서는 절대 '들판'이 아니라 '마을 · N일차'.
+   기존 명소 id(citadel·lake·deepforest·snowfield·plaza·cafe·arena·pond·ruins·dungeon 등)는 그대로 통과. */
+function wrapZoneInfo(){
+  try {
+    const A = D.UI && D.UI.arcade;
+    if (!A || typeof A.zoneInfo !== 'function' || A.zoneInfo._v161) return false;
+    const orig = A.zoneInfo;
+    const w = function(){
+      const r = orig.apply(this, arguments);
+      try {
+        if (r && r.id === 'field') {
+          const p = W.field && W.field.player;
+          if (p && typeof p.x === 'number' && typeof p.z === 'number' && isSafe(p.x, p.z)) {
+            const day = r.day || (D.game && D.game.daily && D.game.daily.day) || 1;
+            const phase = r.phase || '낮';
+            return { zone: '마을', id: 'village', day: day, phase: phase, text: '마을 · ' + day + '일차' };
+          }
+        }
+      } catch (e) {}
+      return r;
+    };
+    w._v161 = true; w._orig = orig;
+    A.zoneInfo = w; SZ.zoneWrapped = true;
+    return true;
+  } catch (e) { return false; }
 }
 function install(){
   if (SZ.installed) return true;
@@ -297,6 +403,7 @@ function install(){
   /* WILD(_wildV93) 가 W.updateField 를 감싼 뒤에만 우리 훅을 그 위에 얹는다 — 순서: WILD updateWild → 안전 구역 강제 */
   try { if (W.updateField && W.updateField._wildV93) hookUpdateField(); } catch (e) {}
   try { wrapSetMood(); } catch (e) {}
+  try { wrapZoneInfo(); } catch (e) {}
   SZ.installed = true;
   return true;
 }
