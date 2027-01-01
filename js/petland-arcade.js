@@ -990,14 +990,83 @@ function svShock144(S, x, z, o){
     if (V && V.shockwave && S && S.scene) {
       const r1 = Math.max(0.6, +o.r1 || 2.0);
       const rec = V.shockwave(S.scene, x, z, { color: col, r0: +o.r0 || 0.2, r1: r1, life: o.life || 0.42, opacity: o.opacity != null ? o.opacity : 0.95, y: 0.6 });
+      /* v164: 평면 스프라이트 버스트 폐지 — S.fx.burst 는 svMakeFx3D 를 거쳐 3D LowPolyVFX 파편(프레임 예산)으로만 나간다 (중복 3D 파편 호출 제거) */
       if (S.fx && S.fx.burst) S.fx.burst(x, 0.9, z, { color: col, count: Math.max(3, Math.round((3 + r1 * 2.0) * (_low ? 0.5 : 1))), speed: Math.max(1.6, r1 * 1.1), up: 1.8, size: 0.24, life: o.life || 0.42, tex: 'star_08', grav: 4.4 });
-      try { arcadeLpBurst(S.scene, x, 0.95, z, col, _low ? 3 : (r1 >= 2.4 ? 6 : 4)); } catch (e) {}
       return rec;
     }
   } catch (e) {}
   try { if (S && S.fx && S.fx.burst) S.fx.burst(x, 0.6, z, { color: col, count: _low ? 4 : 8, speed: 2.2, up: 1.4, size: 0.24, life: o.life || 0.42, tex: 'star_08' }); } catch (e) {}
   try { if (S && S.scene) arcadeLpBurst(S.scene, x, 0.95, z, col, _low ? 3 : 4); } catch (e) {}
   return null;
+}
+/* ================================================================ v164 — 몬스터 웨이브! 잔여 2D 스프라이트 이펙트 전면 폐지 (3D LowPolyVFX 파편 + 프레임 예산)
+   ?v=163 실기기: "2d 이펙트 다 걷어 낸다면서ㅠ … 몬스터 많이 나오는거 다 느려"
+   · 기존 W.createFX(burst·lure) 는 Sprite 풀(최대 110장 = 드로우콜 110 + 반투명 오버드로) → 몬스터 웨이브! 에서는 Sprite 를 한 장도 만들지 않고
+     LowPolyVFX.sparks/smoke(InstancedMesh 1~2콜)로 대체한다. 프레임당 버스트 예산으로 과밀을 막는다. */
+const SV_FX3D_BUDGET_HIGH = 5, SV_FX3D_BUDGET_LOW = 3;
+function svLp3D(S, x, y, z, color, k, force){
+  try {
+    if (!S) return 0;
+    let n = Math.max(1, Math.min(10, Math.round(+k || 3)));
+    if (!force) {
+      const cap = svLowSpec(S) ? SV_FX3D_BUDGET_LOW : SV_FX3D_BUDGET_HIGH;
+      if ((S._lpFrameN || 0) >= cap) return 0;
+      S._lpFrameN = (S._lpFrameN || 0) + 1;
+      if (svLowSpec(S)) n = Math.max(1, Math.round(n * 0.5)); /* v148 저사양 50% 캡 유지 */
+    }
+    return arcadeLpBurst(S.scene, x, y, z, color, n);
+  } catch (e) { return 0; }
+}
+function svMakeFx3D(S, base){
+  return {
+    burst(x, y, z, o){
+      o = o || {};
+      const col = o.color != null ? o.color : 0xffe08a;
+      const k = Math.max(1, Math.round((o.count || 4) * 0.6));
+      return svLp3D(S, x, y, z, col, k, !!o.force);
+    },
+    lure(x, y, z, tx, ty, tz, o){
+      o = o || {};
+      return svLp3D(S, x, y, z, o.color != null ? o.color : 0x7fd8ff, 2, false);
+    },
+    ring(x, z, o){ return svShock144(S, x, z, o); },
+    update(dt){ if (base && base.update) return base.update(dt); }
+  };
+}
+/* v164: Sakuga 2D 스프라이트시트 플립북 → 3D LowPolyVFX 리본·파편 (play 마다 Texture.clone + Sprite 1~3장 + dispose 로 GPU 업로드 폭주하던 경로 제거) */
+const SV_SAK3D_COL = { impact_amber: 0xffd45e, azure_steel: 0x9fe8ff, crimson_fury: 0xff6a4a, void_violet: 0xc78bff, stone_dust: 0xd8c2a0 };
+function svSak3D(scene, effect, o, rec){
+  try {
+    const LP = (typeof window !== 'undefined' && window.LowPolyVFX) ? window.LowPolyVFX : ((D && D.LowPolyVFX) || null);
+    if (!LP || !scene) return rec;
+    const S = AR.sv; const x = o.x || 0, y = o.y != null ? o.y : 1.0, z = o.z || 0;
+    const col = SV_SAK3D_COL[o.pal] != null ? SV_SAK3D_COL[o.pal] : 0xffd45e;
+    const size = Math.max(0.4, +o.size || 2.4);
+    if (effect === 'slash_horizontal' || effect === 'slash_cross' || effect === 'slash_rising' || effect === 'slash_overhead' || effect === 'slash_spin' || effect === 'thrust_pierce') {
+      const dir = o.dir != null ? +o.dir : 0;
+      const rb = LP.slashRibbon({ x: x, y: y - 0.15, z: z }, dir, { radius: Math.max(0.5, Math.min(4.5, size * 0.42)), width: Math.max(0.25, Math.min(1.2, size * 0.16)), arc: effect === 'slash_spin' ? 4.6 : 2.2, life: effect === 'slash_spin' ? 0.34 : 0.24, color: col, color2: 0xffffff, opacity: 0.95, spin: o.spin || 0 });
+      rec.ribbon = !!rb; rec.played = 1;
+      return rec;
+    }
+    if (effect === 'hit_spark_light' || effect === 'hit_spark_heavy' || effect === 'critical_hit' || effect === 'impact_splash') {
+      const force = effect === 'critical_hit' || effect === 'hit_spark_heavy';
+      rec.sparks = svLp3D(S, x, y, z, col, effect === 'impact_splash' ? 3 : (force ? 5 : 2), force);
+      rec.played = 1;
+      return rec;
+    }
+    /* charge_aura · ko_finisher · ground_slam 등 강조 연출 → 3D 충격파 + 파편·연기 */
+    const V = D.V144VFX;
+    if (effect === 'ground_slam' || effect === 'ko_finisher') {
+      try { if (V && V.shockwave) V.shockwave(scene, x, z, { color: col, r0: 0.3, r1: Math.max(2.4, Math.min(6.5, size * 0.55)), life: 0.45, opacity: 0.9, y: 0.55 }); } catch (e1) {}
+      svLp3D(S, x, Math.max(0.5, y * 0.4), z, col, effect === 'ko_finisher' ? 8 : 6, true);
+    } else if (effect === 'charge_aura') {
+      svLp3D(S, x, y, z, col, 4, false);
+    } else {
+      svLp3D(S, x, y, z, col, 2, false);
+    }
+    rec.played = 1;
+    return rec;
+  } catch (e) { rec.played = 1; return rec; }
 }
 function v144_tick(dt){ try { const V = D.V144VFX; if (V && V.update) V.update(dt); } catch (e) {} }
 /* 무기 투사체 템플릿 초기화 — 분대 정예 8종은 손에 든 절차형 3D 무기와 동일 형태, 진화 티어는 실제 3D GLB(V134W _buildInstance) 그대로 */
@@ -5000,10 +5069,10 @@ const SV_SAKU_BOOST = {
 W.SV_SAKU_BOOST = SV_SAKU_BOOST;
 function svSakBoost(){ const S = AR.sv; const c = S && S.map ? SV_SAKU_BOOST[S.map] : null; return c || SV_SAKU_BOOST.forest; }
 W.svSakBoost = svSakBoost;
-/* 몬스터 웨이브! 전용 Sakuga.play 래퍼 — 테마 보정(크기·bright·glow)을 자동 적용 */
+/* 몬스터 웨이브! 전용 Sakuga 래퍼 — v164: 2D 플립북 폐지 → 3D LowPolyVFX (리본·파편·충격파) 로 대체 */
 W.svSak = function(scene, effect, o){
   if (!D.Sakuga) return null;
-  /* v148 저사양: 잔상·장식 임팩트 상한 — 잡몹 스플래시/가벼운 히트 스파크 생략 · 초당 16회 상한(실제 프레임 병목 완화) */
+  /* v148 저사양: 잔상·장식 임팩트 상한 — 잡몹 스플래시/가벼운 히트 스파크 생략 · 초당 16회 상한 */
   const _Sv = AR.sv;
   if (_Sv && _Sv.cfg && svLowSpec(_Sv)) {
     if (effect === 'impact_splash' || effect === 'hit_spark_light') return null;
@@ -5011,14 +5080,9 @@ W.svSak = function(scene, effect, o){
     if (W._svSakLowT && _nw - W._svSakLowT < 60) return null;
     W._svSakLowT = _nw;
   }
-  const b = svSakBoost(); const op = Object.assign({}, o || {});
-  op.size = (op.size || 2.4) * b.size;
-  /* v83: 밝은 바이옴은 bright 를 낮추되(클리핑 방지) rim 외곽선으로 대비 */
-  const _isBright = b.bright < 1;
-  op.bright = _isBright ? Math.min(op.bright || 1, b.bright) : Math.max(op.bright || 1, b.bright);
-  if (op.glow == null || _isBright) op.glow = b.glow;
-  if (b.rim && op.rim == null) { op.rim = b.rim; op.rimColor = op.rimColor != null ? op.rimColor : b.rimColor; }
-  return D.Sakuga.play(scene, effect, op);
+  /* v164: D.Sakuga.play(scene, effect, op) 2D 스프라이트 호출 제거 — 3D 경로만 실행하고 동일 계약({played:1})을 반환 */
+  const rec = { played: 1, v164: '3d' };
+  return svSak3D(scene, effect, o || {}, rec);
 };
 function svChapterFor(stage){ const i = ((Math.floor((Math.max(1, stage | 0) - 1) / 5) % 6) + 6) % 6; return Object.assign({ idx: i, cycle: Math.floor((Math.max(1, stage | 0) - 1) / 30) + 1 }, SV_CHAPTERS[i]); } /* v84: 31+ 도 5판 단위 6바이옴 무한 순환 */
 W.svChapterFor = svChapterFor;
@@ -5577,8 +5641,8 @@ function svBuildThemeDecor(sc){
     cact.frustumCulled = false;
     for (let i = 0; i < nT; i++) { const sp = spots.trees[i]; const sc0 = sp[2] * 0.96; p4.set(sp[0], 0, sp[1]); e4.set(0, (i * 1.37) % 6.28, 0); q4.setFromEuler(e4); s4.set(sc0, sc0 * (0.9 + (i % 3) * 0.08), sc0); m4.compose(p4, q4, s4); cact.setMatrixAt(i, m4); cact.setColorAt(i, new THREE.Color().setHSL(0.30 + (i % 5) * 0.014, 0.20, 0.94 - (i % 3) * 0.055)); }
     cact.count = nT; cact.instanceMatrix.needsUpdate = true; if (cact.instanceColor) cact.instanceColor.needsUpdate = true; gD.add(cact); S.themeCactus = cact;
-    /* 황금 사막의 석양 — 수평선 낮게 붉은 태양 글로우 */
-    if (W.ASSETS.vfx && W.ASSETS.vfx.light_01) { const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01, color: 0xff9a3c, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); sun.position.set(-34, 15, -78); sun.scale.setScalar(34); gD.add(sun); const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01, color: 0xfff0b0, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); core.position.set(-34, 15, -77); core.scale.setScalar(13); gD.add(core); S.themeDesertSun = sun; }
+    /* v164: 평면 태양 글로우 스프라이트 2장 폐지 — 3D 사막 조명(방향광·바닥·모래 톤)으로만 표현 */
+    S.themeDesertSun = null;
   } catch (e) {}
   /* ---- 달빛 유적 ---- */
   try {
@@ -5594,14 +5658,14 @@ function svBuildThemeDecor(sc){
     for (let i = 0; i < nT; i++) {
       const sp = spots.trees[i]; const sc0 = sp[2] * (0.85 + (i % 4) * 0.12); p4.set(sp[0], 0, sp[1]); e4.set(0, (i * 2.11) % 6.28, (i % 3) * 0.08 - 0.08); q4.setFromEuler(e4); s4.set(sc0, sc0 * (0.9 + (i % 3) * 0.14), sc0); m4.compose(p4, q4, s4); cry.setMatrixAt(i, m4);
       const hc = cryCols[i % cryCols.length]; cry.setColorAt(i, new THREE.Color().setHSL(hc[0], hc[1], hc[2]));
-      if (i % 4 === 0 && W.ASSETS.vfx && W.ASSETS.vfx.light_01) { const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01, color: i % 8 === 0 ? 0x7fe0ff : 0xb08cff, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); gl.position.set(sp[0], 1.5 * sc0, sp[1]); gl.scale.setScalar(3.4 * sc0); gR.add(gl); S.themeRuinGlows.push(gl); }
+      /* v164: 유적 결정 주변 2D 스프라이트 글로우 폐지 — 결정 자체 emissive(0x6a4cff)로 발광 표현 */
     }
     cry.count = nT; cry.instanceMatrix.needsUpdate = true; if (cry.instanceColor) cry.instanceColor.needsUpdate = true; gR.add(cry); S.themeCrystal = cry;
-    /* 중앙 제단 위 달빛 결정 글로우 */
-    if (W.ASSETS.vfx && W.ASSETS.vfx.light_01) { const ml = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01, color: 0x9f8cff, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); ml.position.set(0, 6.5, -6); ml.scale.setScalar(16); gR.add(ml); }
+    /* v164: 중앙 제단 달빛 글로우 스프라이트 폐지 */
   } catch (e) {}
   /* ---------------- v53: 6챕터 바이옴 전용 장식 (설원 · 수정 늪 · 불꽃 화산 · 하늘섬) ---------------- */
-  const glowSprite = (grp, gx, gy, gz, color, scale, op) => { if (!(W.ASSETS.vfx && W.ASSETS.vfx.light_01)) return null; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01, color: color, transparent: true, opacity: op == null ? 0.7 : op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); sp.position.set(gx, gy, gz); sp.scale.setScalar(scale); grp.add(sp); return sp; };
+  /* v164: 바이옴 장식 글로우 스프라이트(최대 수십 장 = 드로우콜 폭증) 전면 폐지 — 발광은 3D 메시 emissive·조명이 담당 */
+  const glowSprite = (grp, gx, gy, gz, color, scale, op) => null;
   try {
     /* ---- 설원: 눈 덮인 소나무 + 빙결 수정 ---- */
     const gS = new THREE.Group(); gS.visible = false; sc.add(gS); S.themeSnow = gS;
@@ -5735,6 +5799,7 @@ function svApplyTheme(key){
   if (S.themeSwamp) S.themeSwamp.visible = th.key === 'swamp';
   if (S.themeVolcano) S.themeVolcano.visible = th.key === 'volcano';
   if (S.themeSky) S.themeSky.visible = th.key === 'sky';
+  if (S.fireflyInst) { try { S.fireflyInst.material.color.setHex(th.sparkCol || 0xfff2a0); } catch (e) {} }
   if (S.fireflies) S.fireflies.forEach(f => { try { f.material.color.setHex(th.sparkCol || 0xfff2a0); } catch (e) {} });
   if (S.themeFloor) { try { S.themeFloor.material.map = th.key === 'desert' ? W.tex.svSandV46 : th.key === 'ruins' ? W.tex.svRuinV46 : th.key === 'snow' ? W.tex.svSnowV53 : th.key === 'swamp' ? W.tex.svSwampV53 : th.key === 'volcano' ? W.tex.svVolcanoV53 : th.key === 'sky' ? W.tex.svSkyV53 : W.tex.svMossV94; S.themeFloor.material.color.setHex(th.floorCol); S.themeFloor.material.envMapIntensity = _tv.floorEnv; S.themeFloor.material.roughness = _tv.floorRough; S.themeFloor.material.needsUpdate = true; } catch (e) {} }
   try {
@@ -5748,7 +5813,7 @@ function svApplyTheme(key){
     if (S.themeCenter) { S.themeCenter.pMat.color.setHex(th.pilCol); S.themeCenter.capMat.color.setHex(th.capCol); S.themeCenter.runes.forEach(r => { try { r.material.color.setHex(th.ringCol); } catch (e) {} }); }
     if (S.boundRing) S.boundRing.material.color.setHex(th.ringCol);
     if (S.themeMoonGlow) S.themeMoonGlow.material.color.setHex(th.moonCol);
-    if (S.themeLantern) { S.themeLantern.glows.forEach(g2 => { try { g2.material.color.setHex(th.lanternCol); } catch (e) {} }); S.themeLantern.pools.forEach(p2 => { try { p2.material.color.setHex(th.lanternCol); } catch (e) {} }); }
+    if (S.themeLantern) { S.themeLantern.glows.forEach(g2 => { try { g2.material.color.setHex(th.lanternCol); } catch (e) {} }); S.themeLantern.pools.forEach(p2 => { try { p2.material.color.setHex(th.lanternCol); } catch (e) {} }); if (S.themeLantern.glowInst) { try { S.themeLantern.glowInst.material.color.setHex(th.lanternCol); } catch (e) {} } }
   } catch (e) {}
   return S.map;
 }
@@ -5779,8 +5844,8 @@ function buildSurvivalScene(){
     const plazaRim = new THREE.Mesh(new THREE.TorusGeometry(8.235, 0.095, 6, 64), new THREE.MeshStandardMaterial({ color: 0x3f4f70, roughness: 0.8, transparent: true, opacity: 0.24 })); plazaRim.rotation.x = -Math.PI / 2; plazaRim.position.y = 0.02; sc.add(plazaRim);
     const dirtMat = new THREE.MeshStandardMaterial({ map: svGetPathTex('forest'), color: 0xffffff, alphaTest: 0.5, roughness: 1, envMapIntensity: 0.08 });
     for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; const path = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 12), dirtMat); path.rotation.x = -Math.PI / 2; path.rotation.z = -a; path.position.set(Math.sin(a) * 14.2, 0.012, Math.cos(a) * 14.2); sc.add(path); }
-    const moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0x9fd4ff, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending })); moonGlow.position.set(-9, 12, -14); moonGlow.scale.setScalar(11); sc.add(moonGlow);
-    S.themePlaza = plaza; S.themePlazaRim = plazaRim; S.themePathMat = dirtMat; S.themeMoonGlow = moonGlow;
+    /* v164: 달빛 글로우 평면 스프라이트 폐지(2D 빌보드 제거) */
+    S.themePlaza = plaza; S.themePlazaRim = plazaRim; S.themePathMat = dirtMat; S.themeMoonGlow = null;
   } catch (e) {}
   const ring = new THREE.Mesh(new THREE.TorusGeometry(199.65, 0.45, 6, 160), new THREE.MeshBasicMaterial({ color: 0x8fd3ff, transparent: true, opacity: 0.6, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; sc.add(ring); S.boundRing = ring;
   // 달빛 사원 기둥 6개 (플레이 반경 바깥 · 발광 룬) — v94(#55133): 그룹으로 묶어 숲 테마에서는 숨김(아래 themeForestRing 교체)
@@ -5789,7 +5854,7 @@ function buildSurvivalScene(){
     const capGeo = new THREE.BoxGeometry(1.2, 0.32, 1.2); const capMat = new THREE.MeshStandardMaterial({ color: 0xa4b2d0, roughness: 0.78 });
     const tcGrp = new THREE.Group(); sc.add(tcGrp);
     S.themeCenter = { pMat: pMat, capMat: capMat, runes: [], group: tcGrp };
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; const x = Math.cos(a) * 10.2, z = Math.sin(a) * 10.2; S.cols.push({ x: x, z: z, r: 0.62, kind: 'pillar', hideForest: Math.abs(Math.cos(a)) < 0.05 }); /* v94(#55133): z축 두 자리(0,±10.2)는 숲에서 소품·충돌 함께 제거 */ const col = new THREE.Mesh(pGeo, pMat); col.position.set(x, 1.7, z); tcGrp.add(col); const cap = new THREE.Mesh(capGeo, capMat); cap.position.set(x, 3.55, z); cap.rotation.y = -a; tcGrp.add(cap); const rune = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0x8fd3ff, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); rune.position.set(x, 2.3, z); rune.scale.setScalar(1.5); tcGrp.add(rune); S.themeCenter.runes.push(rune); }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; const x = Math.cos(a) * 10.2, z = Math.sin(a) * 10.2; S.cols.push({ x: x, z: z, r: 0.62, kind: 'pillar', hideForest: Math.abs(Math.cos(a)) < 0.05 }); /* v94(#55133): z축 두 자리(0,±10.2)는 숲에서 소품·충돌 함께 제거 */ const col = new THREE.Mesh(pGeo, pMat); col.position.set(x, 1.7, z); tcGrp.add(col); const cap = new THREE.Mesh(capGeo, capMat); cap.position.set(x, 3.55, z); cap.rotation.y = -a; tcGrp.add(cap); /* v164: 룬 글로우 2D 스프라이트 6장 폐지 — 기둥 emissive 로 발광 표현 */ }
   } catch (e) {}
   /* v94(#55133): 속삭임 숲 중앙 링 — 이질적인 흰 사각 기둥(3D 사원 기둥+박스 캡) 대신 저폴리 소나무 4 (z축 두 자리는 숲에서 통째로 비워 타이머·HP 뒤 시인성 확보) */
   try {
@@ -5855,22 +5920,32 @@ function buildSurvivalScene(){
     // 등불 기둥 + 빛무리 + 바닥 골든 풀 (따뜻한 브레이지 대비)
     const postGeo = new THREE.CylinderGeometry(0.09, 0.12, 2.1, 6); const postMat = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 0.95, envMapIntensity: 0.25 }); S.themeLanternMat = postMat;
     S.lanterns = [];
+    /* v164: 등불 글로우 2D 스프라이트 24장 + 바닥 반투명 원형 24장 → 3D 발광 오브 InstancedMesh 1콜(24) */
+    const _lm4 = new THREE.Matrix4(), _lq = new THREE.Quaternion(), _lp = new THREE.Vector3(), _ls = new THREE.Vector3();
+    const _glowMatL = new THREE.MeshBasicMaterial({ color: 0xffc56a, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    const lanternGlowInst = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.5, 0), _glowMatL, 24); lanternGlowInst.frustumCulled = false; sc.add(lanternGlowInst); S.themeLantern.glowInst = lanternGlowInst;
+    let _lgi = 0;
     for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2 + 0.15 + er() * 0.2; const r = 12 + er() * 184; const x = Math.cos(a) * r, z = Math.sin(a) * r; S.cols.push({ x: x, z: z, r: 0.30, kind: 'lantern' }); const pp = new THREE.Mesh(postGeo, postMat); pp.position.set(x, 1.05, z); sc.add(pp);
-      const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffc56a, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending })); gl.position.set(x, 2.25, z); gl.scale.setScalar(3.1); sc.add(gl); S.lanterns.push(gl);
-      const pool = new THREE.Mesh(new THREE.CircleGeometry(2.6, 20), new THREE.MeshBasicMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffa64d, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); pool.rotation.x = -Math.PI / 2; pool.position.set(x * 0.92, 0.07, z * 0.92); sc.add(pool); S.themeLantern.glows.push(gl); S.themeLantern.pools.push(pool);
+      _lp.set(x, 2.25, z); _lq.identity(); _ls.setScalar(1.45); _lm4.compose(_lp, _lq, _ls); lanternGlowInst.setMatrixAt(_lgi++, _lm4);
       if (i % 8 === 0) { const pl = new THREE.PointLight(0xffb45e, 1.35, 9, 1.8); pl.position.set(x, 2.2, z); sc.add(pl); }
     }
-    // 반딧불이
-    S.fireflies = [];
-    for (let i = 0; i < 56; i++) { const ff = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.vfxTex ? W.vfxTex('glow') : (W.ASSETS.vfx.light_01 || null), color: 0xfff2a0, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); const a = er() * 6.28, r = 3 + er() * 16; ff.position.set(Math.cos(a) * r, 1.2 + er() * 2.6, Math.sin(a) * r); ff.scale.setScalar(0.5 + er() * 0.55); ff.userData = { bx: ff.position.x, bz: ff.position.z, ph: er() * 6.28 }; sc.add(ff); S.fireflies.push(ff); }
+    lanternGlowInst.count = _lgi; lanternGlowInst.instanceMatrix.needsUpdate = true;
+    /* 반딧불이 — 2D 스프라이트 56장 → InstancedMesh 1콜 3D 발광 오브 */
+    S.fireflies = []; S.fireflyData = [];
+    const _ffCap = 56;
+    const fireflyInst = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.5, 0), new THREE.MeshBasicMaterial({ color: 0xfff2a0, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), _ffCap);
+    fireflyInst.frustumCulled = false; sc.add(fireflyInst); S.fireflyInst = fireflyInst; S.fireflyCap = _ffCap;
+    for (let i = 0; i < _ffCap; i++) { const a = er() * 6.28, r = 3 + er() * 16; const bx = Math.cos(a) * r, bz = Math.sin(a) * r; const fd = { bx: bx, bz: bz, ph: er() * 6.28, sc: 0.24 + er() * 0.26 }; S.fireflyData.push(fd); _lp.set(bx, 1.4 + Math.sin(fd.ph) * 0.5, bz); _lq.identity(); _ls.setScalar(fd.sc); _lm4.compose(_lp, _lq, _ls); fireflyInst.setMatrixAt(i, _lm4); }
+    fireflyInst.instanceMatrix.needsUpdate = true;
   } catch (e) {}
   /* v46(#47333): 테마 전용 장식(사막 선인장·석양 / 유적 발광 결정) 미리 생성 — svApplyTheme 이 표시 전환 */
   try { svBuildThemeDecor(sc); } catch (e) {}
   // v9.3: 부서지는 등촛대 양초 · 나무 상자 (뱀서식: 부수면 젬/코인/회복/자석 드랍)
   try {
     S.breakGroup = new THREE.Group(); sc.add(S.breakGroup);
-    const candleMat = new THREE.MeshStandardMaterial({ color: 0xd8ae74, roughness: 0.7, emissive: 0x442408, emissiveIntensity: 0.2 }); // v9.5: 하얀 상자처럼 보이지 않게 따뜻한 밀랍색
-    const flameMat = new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffc56a, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
+    const candleMat = new THREE.MeshStandardMaterial({ color: 0xd8ae74, roughness: 0.7, emissive: 0xff8a3c, emissiveIntensity: 0.5 }); // v9.5: 따뜻한 밀랍색 · v164: 2D 불꽃 스프라이트 폐지 → 밀랍 emissive 로 촛불 발광
+    /* v164: 등촛대·상자 240개의 불꽃 스프라이트 120장 폐지 + 지오메트리 공유(기존 촛대당 새 Geometry 2~4개 = 800여 개 중복 생성) */
+    const standGeo = new THREE.CylinderGeometry(0.09, 0.14, 0.55, 8), waxGeo = new THREE.CylinderGeometry(0.075, 0.085, 0.34, 8), crateGeo = new THREE.BoxGeometry(0.62, 0.62, 0.62), bandGeo = new THREE.BoxGeometry(0.66, 0.08, 0.66);
     const crateMat = new THREE.MeshStandardMaterial({ color: 0x9a6a34, roughness: 0.88 });
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd45e, roughness: 0.35, metalness: 0.7 });
     S.breakables = [];
@@ -5878,12 +5953,11 @@ function buildSurvivalScene(){
     spots.forEach((sp, i) => {
       const grp = new THREE.Group(); grp.position.set(sp[0], 0, sp[1]);
       if (sp[2] === 'candle') {
-        const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 0.55, 8), goldMat); stand.position.y = 0.27; grp.add(stand);
-        const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.34, 8), candleMat); wax.position.y = 0.72; grp.add(wax);
-        const fl = new THREE.Sprite(flameMat); fl.position.y = 1.06; fl.scale.setScalar(0.62); grp.add(fl);
+        const stand = new THREE.Mesh(standGeo, goldMat); stand.position.y = 0.27; grp.add(stand);
+        const wax = new THREE.Mesh(waxGeo, candleMat); wax.position.y = 0.72; grp.add(wax);
       } else {
-        const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), crateMat); box.position.y = 0.31; box.rotation.y = i * 0.7; grp.add(box);
-        const band = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.08, 0.66), goldMat); band.position.y = 0.31; band.rotation.y = i * 0.7; grp.add(band);
+        const box = new THREE.Mesh(crateGeo, crateMat); box.position.y = 0.31; box.rotation.y = i * 0.7; grp.add(box);
+        const band = new THREE.Mesh(bandGeo, goldMat); band.position.y = 0.31; band.rotation.y = i * 0.7; grp.add(band);
       }
       S.breakGroup.add(grp);
       S.breakables.push({ x: sp[0], z: sp[1], kind: sp[2], alive: true, grp, ph: i * 1.3 });
@@ -5893,8 +5967,8 @@ function buildSurvivalScene(){
       spots.forEach((sp, i) => {
         const x = clamp(sp[0] + off[0], -192, 192), z = clamp(sp[1] + off[1], -192, 192); if (Math.abs(x) < 11 && Math.abs(z) < 11) return;
         const grp2 = new THREE.Group(); grp2.position.set(x, 0, z);
-        if (sp[2] === 'candle') { const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 0.55, 8), goldMat); stand.position.y = 0.27; grp2.add(stand); const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.34, 8), candleMat); wax.position.y = 0.72; grp2.add(wax); const fl = new THREE.Sprite(flameMat); fl.position.y = 1.06; fl.scale.setScalar(0.62); grp2.add(fl); }
-        else { const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), crateMat); box.position.y = 0.31; box.rotation.y = i * 0.7; grp2.add(box); const band = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.08, 0.66), goldMat); band.position.y = 0.31; band.rotation.y = i * 0.7; grp2.add(band); }
+        if (sp[2] === 'candle') { const stand = new THREE.Mesh(standGeo, goldMat); stand.position.y = 0.27; grp2.add(stand); const wax = new THREE.Mesh(waxGeo, candleMat); wax.position.y = 0.72; grp2.add(wax); }
+        else { const box = new THREE.Mesh(crateGeo, crateMat); box.position.y = 0.31; box.rotation.y = i * 0.7; grp2.add(box); const band = new THREE.Mesh(bandGeo, goldMat); band.position.y = 0.31; band.rotation.y = i * 0.7; grp2.add(band); }
         S.breakGroup.add(grp2); S.breakables.push({ x, z, kind: sp[2], alive: true, grp: grp2, ph: (oi * 12 + i) * 1.3 });
       });
     });
@@ -5904,14 +5978,14 @@ function buildSurvivalScene(){
   S.chestMesh = new THREE.Group();
   let cm = null; try { if (W.ASSETS.kk.chest_gold) { const o = W.cloneGltf(W.ASSETS.kk.chest_gold, { h: 0.95, center: true }); cm = o.model; S.chestMesh.add(cm); } } catch (e) {}
   if (!cm) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.65, 0.6), new THREE.MeshStandardMaterial({ color: 0xffc94a, metalness: 0.6, roughness: 0.3 })); m.position.y = 0.35; S.chestMesh.add(m); }
-  const chGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffd45e, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); chGlow.position.y = 0.9; chGlow.scale.setScalar(3.2); S.chestMesh.add(chGlow);
+  /* v164: 상자 주변 2D 글로우 스프라이트 폐지 */
   S.chestMesh.visible = false; sc.add(S.chestMesh);
   /* v108(#56344): 돌발 보물 상자 몹 전용 3D 상자 메시 (황금빛 발광 + 흔들림) */
   try {
     const bg = new THREE.Group(); let bcm = null;
     try { if (W.ASSETS.kk.chest_gold) { const o = W.cloneGltf(W.ASSETS.kk.chest_gold, { h: 1.05, center: true }); bcm = o.model; bg.add(bcm); } } catch (e) {}
     if (!bcm) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.7, 0.65), new THREE.MeshStandardMaterial({ color: 0xffd23a, metalness: 0.65, roughness: 0.28, emissive: 0x6a4200, emissiveIntensity: 0.4 })); m.position.y = 0.38; bg.add(m); }
-    const bglow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffe066, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending })); bglow.position.y = 0.9; bglow.scale.setScalar(3.0); bg.add(bglow);
+    /* v164: 돌발 상자 2D 글로우 스프라이트 폐지 */
     bg.visible = false; sc.add(bg); S.bonusChestMesh = bg;
   } catch (e) {}
   // v9.3: 흰 박스 적 삭제 → 진짜 3D KayKit 스켈레톤 모델 풀 (미니언·전사·로그·마법사·보스)
@@ -5929,7 +6003,7 @@ function buildSurvivalScene(){
     const g2 = new THREE.Group();
     const core = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff0b8 })); g2.add(core);
     const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(0.30, 0), new THREE.MeshBasicMaterial({ color: 0xff8a2e, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending })); g2.add(shell);
-    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffb04a, transparent: true, opacity: 1.0, depthWrite: false, blending: THREE.AdditiveBlending })); gl.scale.setScalar(2.1); g2.add(gl);
+    /* v164: 화염구·도끼 풀의 2D 글로우 스프라이트 34장 폐지 — 코어/쉘 3D 메시 발광만 유지 */
     g2.visible = false; sc.add(g2); S.boltPool.push({ g: g2, core, shell });
   }
   S.axePool = [];
@@ -5938,7 +6012,7 @@ function buildSurvivalScene(){
     const handle = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.76), new THREE.MeshBasicMaterial({ color: 0xe8d4ff })); g2.add(handle);
     const blade = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.055, 0.28), new THREE.MeshBasicMaterial({ color: 0xd7b8ff, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending })); blade.position.set(0.21, 0, 0.27); g2.add(blade);
     const blade2 = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.055, 0.28), new THREE.MeshBasicMaterial({ color: 0xa97bff, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); blade2.position.set(-0.21, 0, -0.27); g2.add(blade2);
-    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xc4a2ff, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending })); gl.scale.setScalar(1.95); g2.add(gl);
+    /* v164: 2D 글로우 스프라이트 폐지 */
     g2.visible = false; sc.add(g2); S.axePool.push(g2);
   }
   /* v10.10(?v=41, v40-sv-coin.png): 위에서 내려다보는 카메라에서 노란·초록 색종이 네모(8면체)·뭉개진 놋쇠 고리(원통)로 보이던 젬·금화 전면 교체
@@ -6008,10 +6082,14 @@ function buildSurvivalScene(){
     for (let hi = 0; hi < 8; hi++) { const tm = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); tm.visible = false; tm.position.y = 0.8; sc.add(tm); S.holyTrails.push(tm); } }
   S.bossGroup = new THREE.Group(); S.bossGroup.visible = false; sc.add(S.bossGroup);
   { const mc = W.monClone ? W.monClone('big/orc_skull', { h: 2.6, center: true, shadow: false, emissive: 0x661111, emissiveI: 0.6 }) : null; if (mc) S.bossGroup.add(mc.group); }
-  S.fx = W.createFX(sc);
+  /* v164: W.createFX Sprite 풀(최대 110장) 폐지 — burst·lure 는 3D LowPolyVFX 파편으로만 나간다 (update 만 위임) */
+  S.fx = svMakeFx3D(S, W.createFX(sc));
   try { S.fx.ring = function (x, z, o) { return svShock144(S, x, z, o); }; } catch (e) {} /* v144 — 몬스터 웨이브! 도 평면 링 대신 3D 아크 리본 충격파 */
   /* v66(#52295): 본게임 PBR 그림자 무드 — 수목·바위·기둥·비석·영웅·적 접지 그림자, 바닥은 그림자 받기 */
   try { sc.traverse(o => { if (!(o.isMesh || o.isSkinnedMesh)) return; if (o === S.themeFloor || o === S.themePlaza || o === S.themePlazaRim) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || !m.isMeshStandardMaterial || m.transparent) return; if (o.geometry && (o.geometry.type === 'PlaneGeometry' || o.geometry.type === 'CircleGeometry')) { o.receiveShadow = true; return; } o.castShadow = true; o.receiveShadow = true; }); } catch (e) {}
+  /* v164: 그림자 패스 최적화 — 잡몹(비-보스) 56마리 스킨 메시·부서지는 소품은 castShadow=false (보스만 유지) · 몹 receiveShadow=false */
+  try { for (const p of (S.pool || [])) { const _cast = p.role === 'boss'; if (p.model && p.model.traverse) p.model.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = _cast; o.receiveShadow = false; } }); } } catch (e) {}
+  try { if (S.breakGroup) S.breakGroup.traverse(o => { if (o.isMesh) o.castShadow = false; }); } catch (e) {}
   // 스폰 웨이브 마커 불필요
   return sc;
 }
@@ -6020,14 +6098,14 @@ function svBuildEnemyPool(sc){
   S.pool = [];
   const mkOne = (role) => {
     const RT0 = SV_ROLES[role]; if (!RT0) return null;
-    const mc = W.monClone ? W.monClone(RT0.src, { h: RT0.h, shadow: true, tint: RT0.tint, tintK: RT0.tintK,
+    /* v164: 그림자 패스·2D 스프라이트 절감 — 보스만 그림자 캐스터, 잡몹 글로우 Sprite 폐지(역할별 emissive 가 발광 담당) */
+    const mc = W.monClone ? W.monClone(RT0.src, { h: RT0.h, shadow: role === 'boss', tint: RT0.tint, tintK: RT0.tintK,
       emissive: role === 'boss' ? 0xaa1a1a : (role === 'mage' ? 0x6a2aff : (role === 'bomber' ? 0xff3a14 : null)),
       emissiveI: role === 'boss' ? 0.9 : (role === 'mage' ? 0.75 : (role === 'bomber' ? 0.85 : null)), env: 0.6 }) : null;
     if (!mc) return null;
     const model = mc.model, mats = mc.mats, mixer = mc.mixer;
     const group = new THREE.Group(); group.add(model); group.visible = false; sc.add(group);
-    let glowSp = null;
-    if (RT0 && RT0.glow) { glowSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: RT0.glow, transparent: true, opacity: role === 'boss' ? 0.75 : 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); glowSp.position.set(0, RT0.h * 0.55, 0); glowSp.scale.setScalar(role === 'boss' ? 8.6 : role === 'bomber' ? 1.8 : 1.5); group.add(glowSp); }
+    let glowSp = null; /* v164: 2D Sprite 글로우 폐지 */
     const A2 = mc.acts;
     const p = { role, group, model, mixer, mats, glowSp,
       acts: { idle: A2.idle, run: A2.run || A2.walk || A2.idle, walk: A2.walk || A2.idle, atk: A2.atk, cast: A2.cast || A2.atk, hit: A2.hit, die: A2.die },
@@ -6044,12 +6122,19 @@ function svPlay(p, name, ts, force){
   p.cur = a;
 }
 function svPoolTake(role){
-  const S = AR.sv; const RT = SV_ROLES[role]; let cands = S.pool.filter(q => q.role === role);
-  if (!cands.length) { cands = S.pool.filter(q => q.role === (role === 'boss' ? 'warrior' : 'minion')); if (!cands.length) return null; }
-  let p = cands.find(q => !q.active && !q.dying);
+  /* v164: 풀 탐색 무할당 — filter/find/sort/배열 생성 제거(몹 대량 스폰 프레임 GC 0) */
+  const S = AR.sv; const pool = S.pool || [];
+  let p = null;
+  for (let i = 0; i < pool.length; i++) { const q = pool[i]; if (q.role === role && !q.active && !q.dying) { p = q; break; } }
+  if (!p) { const alt = role === 'boss' ? 'warrior' : 'minion'; for (let i = 0; i < pool.length; i++) { const q = pool[i]; if (q.role === alt && !q.active && !q.dying) { p = q; break; } } }
   if (!p) {
-    if (role === 'boss') { const any = cands.find(q => q.active && !q.dying && !q.enemyRef.boss); if (any) p = any; }
-    if (!p) { const act = cands.filter(q => q.active && !q.dying && q.enemyRef && !q.enemyRef.boss); if (!act.length) return null; const P = S.player; act.sort((a, b) => Math.hypot(b.enemyRef.x - P.x, b.enemyRef.z - P.z) - Math.hypot(a.enemyRef.x - P.x, a.enemyRef.z - P.z)); p = act[0]; if (p.enemyRef) p.enemyRef.alive = false; }
+    if (role === 'boss') { const alt = 'warrior'; for (let i = 0; i < pool.length; i++) { const q = pool[i]; if (q.role === alt && q.active && !q.dying && q.enemyRef && !q.enemyRef.boss) { p = q; break; } } }
+    if (!p) {
+      const P = S.player; let far = -1;
+      for (let i = 0; i < pool.length; i++) { const q = pool[i]; if (q.role !== role || !q.active || q.dying || !q.enemyRef || q.enemyRef.boss) continue; const dx = q.enemyRef.x - P.x, dz = q.enemyRef.z - P.z; const d2 = dx * dx + dz * dz; if (d2 > far) { far = d2; p = q; } }
+      if (!p) return null;
+      if (p.enemyRef) p.enemyRef.alive = false;
+    }
   }
   if (!p) return null;
   if (p._goldSnap) svRestorePoolTint(p); /* v108: 황금 몹으로 물들였던 풀 재사용 전 원래 틴트 복원 */
@@ -6058,13 +6143,19 @@ function svPoolTake(role){
   return p;
 }
 function svPickRole(){
-  const S = AR.sv; const t = S.t; const pool = [];
-  pool.push(['minion', 62 - Math.min(34, t * 0.4)]);
-  if (t > 10 || S.stage > 2) pool.push(['warrior', 16 + Math.min(24, t * 0.38)]);
-  if (t > 20 || S.stage > 4) pool.push(['rogue', 12 + Math.min(16, t * 0.24)]);
-  if (t > 32 || S.stage > 6) pool.push(['mage', 8 + Math.min(10, t * 0.14)]);
-  if (t > 12 || S.stage > 3) pool.push(['bomber', 11 + Math.min(12, t * 0.14)]);
-  const tot = pool.reduce((n, q) => n + q[1], 0); let r = Math.random() * tot; for (const q of pool) { r -= q[1]; if (r <= 0) return q[0]; }
+  /* v164: 배열·reduce·Math.random 2회 → 고정 가중치 추첨 1회 (할당 0) */
+  const S = AR.sv; const t = S.t; const st = S.stage;
+  const wMinion = 62 - Math.min(34, t * 0.4);
+  const wWarrior = (t > 10 || st > 2) ? 16 + Math.min(24, t * 0.38) : 0;
+  const wRogue = (t > 20 || st > 4) ? 12 + Math.min(16, t * 0.24) : 0;
+  const wMage = (t > 32 || st > 6) ? 8 + Math.min(10, t * 0.14) : 0;
+  const wBomber = (t > 12 || st > 3) ? 11 + Math.min(12, t * 0.14) : 0;
+  const tot = wMinion + wWarrior + wRogue + wMage + wBomber; let r = Math.random() * tot;
+  if ((r -= wMinion) <= 0) return 'minion';
+  if ((r -= wWarrior) <= 0) return 'warrior';
+  if ((r -= wRogue) <= 0) return 'rogue';
+  if ((r -= wMage) <= 0) return 'mage';
+  if ((r -= wBomber) <= 0) return 'bomber';
   return 'minion';
 }
 function svAliveEnemies(){ const S = AR.sv; const out = []; for (const e of S.enemies) if (e.alive) out.push(e); return out; }
@@ -6136,13 +6227,16 @@ function svDamageEnemy(e, dmg, col){
   if (e.pool) { e.pool.flashT = 0.14; for (const mm of e.pool.mats) { if (mm.emissive) { mm.emissive.setHex(0xffffff); mm.emissiveIntensity = 1.9; } } }
   { const P = S.player; const dx = e.x - P.x, dz = e.z - P.z; const dd = Math.hypot(dx, dz) || 1; const kb = e.boss ? 0.10 : e.elite ? 0.17 : 0.30; e.kx = (e.kx || 0) + dx / dd * kb * 14; e.kz = (e.kz || 0) + dz / dd * kb * 14; }
   if (e.pool && e.alive) { e.atkT = Math.max(e.atkT || 0, 0.12); }
-  /* v44 최적화: 데미지 숫자 DOM 생성 스로틀 — 치명타만 즉시, 일반 숫자는 90ms 간격(초당 ~11개)으로 제한 */
+  /* v44 최적화: 데미지 숫자 DOM 생성 스로틀 — 치명타만 즉시, 일반 숫자는 90ms 간격(초당 ~11개)으로 제한
+     v164: 치명타 즉시 생성도 프레임당 3개 예산(_dmgDomN) — 대량 AoE 치명타로 DOM 노드가 한 프레임에 수십 개 생기던 스파이크 차단 */
   const _nowP = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
-  if (crit || _nowP - (S._dmgNumT || 0) >= 90) {
-    S._dmgNumT = _nowP;
+  const _domOk = (S._dmgDomN || 0) < 3;
+  if ((crit && _domOk) || _nowP - (S._dmgNumT || 0) >= 90) {
+    S._dmgNumT = _nowP; S._dmgDomN = (S._dmgDomN || 0) + 1;
     try { if (D.UI && D.UI.floatTextWorld && S.cam) D.UI.floatTextWorld((crit ? '★' : '') + Math.round(dmg), e.x + rnd(-0.2, 0.2), (e.boss ? 6.4 : 1.35) + (e.elite ? 0.2 : 0), e.z, crit ? '#ffd23a' : '#ffffff', S.cam, { dur: crit ? 0.9 : 0.55, big: crit }); } catch (er) {}
   }
-  if (S.fx && Math.random() < 0.5) S.fx.burst(e.x, 0.7, e.z, { color: col || 0xffffff, count: crit ? 5 : 2, speed: crit ? 2.4 : 1.5, up: 1.4, size: crit ? 0.26 : 0.2, life: 0.3 });
+  /* v164: 히트 스파크 — 몹이 많을 때는 확률을 낮추고(0.5→0.22) 3D 파편은 svMakeFx3D 프레임 예산으로 제한 */
+  if (S.fx && Math.random() < ((S._aliveCount || 0) > 36 ? 0.22 : 0.5)) S.fx.burst(e.x, 0.7, e.z, { color: col || 0xffffff, count: crit ? 5 : 2, speed: crit ? 2.4 : 1.5, up: 1.4, size: crit ? 0.26 : 0.2, life: 0.3 });
   /* v51(기준표 §2): Sakuga HD 애니 셀 히트 스파크 — 약/강/크리티컬 1:1 매핑 (65ms 스로틀) */
   if (D.Sakuga && S.scene) {
     const _pal = D.Sakuga.palForHex ? D.Sakuga.palForHex(col || 0xffe066) : 'impact_amber';
@@ -6163,9 +6257,11 @@ function svDamageEnemy(e, dmg, col){
     try { if (e.boss || e.elite || ((S._lpKillN || 0) < 2)) { arcadeLpBurst(S.scene, e.x, 0.85, e.z, col || 0xffe9a8, e.boss ? 10 : e.elite ? 6 : 3); S._lpKillN = (S._lpKillN || 0) + 1; } } catch (er) {}
     /* v51(기준표 §2): Sakuga KO 피니시(보스·정예) / 임팩트 스플래시(잡몹) */
     if (D.Sakuga && S.scene) { if (e.boss || e.elite) W.svSak(S.scene, 'ko_finisher', { x: e.x, y: e.boss ? 4.2 : 1.6, z: e.z, pal: e.boss ? 'crimson_fury' : 'impact_amber', size: e.boss ? 13.5 : 4.8, add: true }); else W.svSak(S.scene, 'impact_splash', { x: e.x, y: 0.95, z: e.z, pal: D.Sakuga.palForHex ? D.Sakuga.palForHex(col || 0xffe066) : 'impact_amber', size: 2.8, add: true }); }
-    /* v9.9 (#41889): 또렷한 처치 팝 SFX + 상승 피치 차임 + 마이크로 버스트 링 + 짧은 진동 */
-    try { const Sf = Sfx(); S.killCombo = (S.killCombo || 0) + 1; if (Sf.clash) Sf.clash(); else if (Sf.boom) Sf.boom(); if (Sf.gemChime) Sf.gemChime(2 + (S.killCombo % 5)); if (Sf.moleBonk && !e.boss) Sf.moleBonk(false, S.killCombo); } catch (er) {}
-    try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(12); } catch (er) {}
+    /* v9.9 (#41889): 또렷한 처치 팝 SFX + 상승 피치 차임 + 마이크로 버스트 링 + 짧은 진동
+       v164: 킬마다 4종 SFX + navigator.vibrate(12) 가 몹 무리에서 초당 수십 회 호출되던 병목 → 콤보 카운트는 매 킬, SFX·진동은 70/140ms 스로틀 */
+    S.killCombo = (S.killCombo || 0) + 1;
+    try { if (!S._killSfxT || _nowP - S._killSfxT >= 70) { S._killSfxT = _nowP; const Sf = Sfx(); const _kc = S.killCombo; if (Sf.clash) Sf.clash(); else if (Sf.boom) Sf.boom(); if (Sf.gemChime) Sf.gemChime(2 + (_kc % 5)); if (Sf.moleBonk && !e.boss) Sf.moleBonk(false, _kc); } } catch (er) {}
+    try { if (navigator.vibrate && D.game.settings.vibration !== false && (!S._vibAt || _nowP - S._vibAt >= 140)) { S._vibAt = _nowP; navigator.vibrate(12); } } catch (er) {}
     if (S.fx) { svShock144(S, e.x, e.z, { color: col || 0xffe9a8, r0: 0.2, r1: e.boss ? 3.4 : 1.15, life: 0.26, opacity: 0.85 }); S.fx.burst(e.x, 0.85, e.z, { color: 0xfff2c4, count: e.boss ? 18 : 6, speed: e.boss ? 3.2 : 2.6, up: 1.8, size: 0.24, life: 0.32, tex: 'star_08' }); }
     { let gd = e.boss ? 8 + Math.floor(S.stage * 0.8) : e.elite ? 2 + Math.floor(S.stage / 8) : 0; /* v81(#54235): 보스·정예 처치 골드 소폭 축소 */ if (gd > 0 && (S.passives.clover || 0) > 0 && Math.random() < (S.passives.clover || 0) * 0.18) gd = Math.round(gd * 1.5); if (gd > 0) { S.gold = (S.gold || 0) + gd; D.game.arcade.survivalGold = (D.game.arcade.survivalGold || 0) + gd; if (e.boss) D.save(); /* v80: 처치 코인 분수 — 골드 별 파티클이 위로 솟았다가 낙하 */ if (S.fx) S.fx.burst(e.x, 0.9, e.z, { color: 0xffd84a, count: e.boss ? 18 : 7, speed: 2.2, up: 4.2, size: 0.26, life: 0.65, tex: 'star_01', grav: 9 }); } }
     // v10.1: 처치 순간 FX.boom() 별 폭발 (과부하 방지 스로틀 85ms)
@@ -6547,6 +6643,7 @@ function svHeroLayeredAttack(S, com, dur){
 function updateSurvival(dt, input){
   const S = AR.sv; if (!S || !S.cfg || !S.player) return;
   S._lpKillN = 0; /* v162(#68706): 처치 LowPolyVFX 3D 파편 프레임당 2회 예산 */
+  S._lpFrameN = 0; S._dmgDomN = 0; /* v164: 3D 파편 버스트 프레임 예산 · 치명타 데미지 숫자 DOM 예산 리셋 */
   /* v10.8 dev/pickle-survival-perf: 백그라운드 탭 복귀·긴 프레임 정지 시 큰 dt 로 순간이동/즉사하지 않게 50ms 상한 (음수·NaN 가드 포함) */
   if (!(dt > 0)) dt = 0; else if (dt > 0.05) dt = 0.05;
   const P = S.player;
@@ -6704,7 +6801,7 @@ function updateSurvival(dt, input){
       for (const e of S.enemies) { if (!e.alive) continue; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < rr + 0.5 && d > rr - 0.9) svDamageEnemy(e, lvlDmg, def.col); }
     } else if (w.id === 'bolt') {
       w.cdT = def.cd[w.lvl - 1] * cdMul;
-      const list = svNearestN(P.x, P.z, rng + 4, w.lvl + (ev ? 4 : 0) + (S.extraProj || 0)).slice(); // v44: 사본(풀 재사용 버퍼 보호)
+      const list = svNearestN(P.x, P.z, rng + 4, w.lvl + (ev ? 4 : 0) + (S.extraProj || 0)); /* v164: 복사본 배열 할당 제거 — 루프 안에서 svNearestN 재호출 없음 */
       if (S.projectiles.length < 260) for (const e of list) { if (S.projectiles.length >= 260) break; S.projectiles.push({ kind: 'bolt', x: P.x, z: P.z, tx: e.x, tz: e.z, target: e, spd: 17, dmg: lvlDmg, life: 1.4, col: def.col, splash: ev ? 3.2 : (w.lvl >= 3 ? 1.6 : 0), homing: ev }); }
     } else if (w.id === 'flame') {
       w.cdT = def.cd[w.lvl - 1] * cdMul;
@@ -6876,7 +6973,8 @@ function updateSurvival(dt, input){
     const aw = S.weapons.find(q => q.id === 'aura');
     const auraR = aw ? SV_WEAPONS.aura.r[aw.lvl - 1] * (aw.evolved ? 1.45 : 1) * ((S.classMod && S.classMod.aura) || 1) : 0;
     const auraR2 = auraR > 0 ? auraR * auraR : 0;
-    for (const b of S.breakables) { if (!b.alive) continue; b.grp.position.y = Math.sin(S.t * 2 + b.ph) * 0.04; const bdx = b.x - P.x, bdz = b.z - P.z; const d2 = bdx * bdx + bdz * bdz; if (d2 < 0.9025 || (auraR2 > 0 && d2 < auraR2)) svBreak(b); }
+    /* v164: 240개 소품 전수 매프레임 location·bob → 28m 밖은 그룹 hidden + 계산 스킵 (보이지 않는 서브트리 렌더 리스트 제외) */
+    for (const b of S.breakables) { if (!b.alive) continue; const bdx = b.x - P.x, bdz = b.z - P.z; const d2 = bdx * bdx + bdz * bdz; const near = d2 < 784; if (b.grp.visible !== near) b.grp.visible = near; if (!near) continue; b.grp.position.y = Math.sin(S.t * 2 + b.ph) * 0.04; if (d2 < 0.9025 || (auraR2 > 0 && d2 < auraR2)) svBreak(b); }
   }
   // 보스 타이머 (v10.5: 3분 빠른 판 = 중간 보스 1:30 / 정규·무한 = 2분 주기 · v127: 정규·무한 첫 보스 4:00 → 2:00 로 주석과 일치)
   S.bossT -= dt;
@@ -7083,7 +7181,8 @@ function svUpdateModels(dt){
     if (Math.abs(p.group.scale.x - scNow) > 0.002) p.group.scale.setScalar(scNow);
     if (p.glowSp && (e.role === 'bomber' || e.role === 'boss' || e.role === 'mage')) p.glowSp.material.opacity = (e.role === 'boss' ? 0.6 : 0.45) + 0.3 * Math.sin(t * (e.role === 'bomber' ? 13 : 5) + (e.ph || 0));
     const face = Math.atan2(P.x - e.x, P.z - e.z); p.group.rotation.y = face;
-    if ((S._aliveCount || 0) > (_lowM ? 16 : 26)) { p._mdAcc = (p._mdAcc || 0) + dt; const _mi = _lowM ? 0.045 : 0.033; if (p._mdAcc >= _mi) { p.mixer.update(p._mdAcc); p._mdAcc = 0; } } else { p.mixer.update(dt); }
+    /* v164: 40마리 초과 혼잡 시 스킨 애니메이션 20Hz(0.05s)까지 상한 — 스켈레톤·본 행렬 갱신 비용 절감 */
+    if ((S._aliveCount || 0) > (_lowM ? 16 : 26)) { p._mdAcc = (p._mdAcc || 0) + dt; const _mi = (S._aliveCount || 0) > 40 ? 0.05 : (_lowM ? 0.045 : 0.033); if (p._mdAcc >= _mi) { p.mixer.update(p._mdAcc); p._mdAcc = 0; } } else { p.mixer.update(dt); }
     if (p.flashT > 0) { p.flashT -= dt; if (p.flashT <= 0) { if (e.golden) { for (const mm of p.mats) if (mm.emissive) { mm.emissive.setHex(0xaa6a00); mm.emissiveIntensity = 1.1; } } else for (const mm of p.mats) if (mm.emissive) { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 1; } } }
   }
   // 직선 투사체(단검·화살) 비주얼
@@ -7111,7 +7210,8 @@ function svUpdateHoly(){
     for (let i = 0; i < S.holyGold.length; i++) if (S.holyGold[i].group.visible) S.holyGold[i].group.visible = false;
     if (S.holyTrails) for (let i = 0; i < S.holyTrails.length; i++) if (S.holyTrails[i].visible) S.holyTrails[i].visible = false;
     if (S.holyRing) S.holyRing.visible = false;
-    S.holyInfo = (w && !S.over) ? { count: 0, active: false, onT: +(w.onT || 0).toFixed(2), restT: +(w.restT || 0).toFixed(2), evolved: !!w.evolved } : null;
+    if (!(w && !S.over)) S.holyInfo = null;
+    else { const _hi = S.holyInfo || (S.holyInfo = {}); _hi.count = 0; _hi.active = false; _hi.onT = +(w.onT || 0).toFixed(2); _hi.restT = +(w.restT || 0).toFixed(2); _hi.evolved = !!w.evolved; }
     return;
   }
   const def = SV_WEAPONS.holy;
@@ -7149,7 +7249,9 @@ function svUpdateHoly(){
     S.holyRing.visible = true; S.holyRing.position.set(P.x, 0.06, P.z); S.holyRing.scale.setScalar(orbitR);
     S.holyRing.material.color.setHex(ev ? 0xffd45e : 0x9fdcff); S.holyRing.material.opacity = (ev ? 0.16 : 0.09) + 0.03 * Math.sin(S.t * 7);
   }
-  S.holyInfo = { count: n, active: true, onT: +(w.onT || 0).toFixed(2), restT: +(w.restT || 0).toFixed(2), orbitR: +orbitR.toFixed(2), scale: +scale.toFixed(3), baseScale: +hm.scale.toFixed(3), len: +hm.len.toFixed(2), ratio: +(hm.len / SV_BODY_H).toFixed(2), range: +hm.range.toFixed(2), spin: +spd.toFixed(2), evolved: ev, gold: ev, trail: ev ? 'gold' : 'steel', trailVis: (S.holyTrails || []).filter(q => q.visible).length, x: +S.holySteel[0].group.position.x.toFixed(2) };
+  /* v164: 프레임마다 새 객체 + filter 배열 생성 제거 — 재사용 객체에 필드만 갱신 */
+  { const _hi = S.holyInfo || (S.holyInfo = {}); let _tv = 0; if (S.holyTrails) for (let i = 0; i < S.holyTrails.length; i++) if (S.holyTrails[i].visible) _tv++;
+    _hi.count = n; _hi.active = true; _hi.onT = +(w.onT || 0).toFixed(2); _hi.restT = +(w.restT || 0).toFixed(2); _hi.orbitR = +orbitR.toFixed(2); _hi.scale = +scale.toFixed(3); _hi.baseScale = +hm.scale.toFixed(3); _hi.len = +hm.len.toFixed(2); _hi.ratio = +(hm.len / SV_BODY_H).toFixed(2); _hi.range = +hm.range.toFixed(2); _hi.spin = +spd.toFixed(2); _hi.evolved = ev; _hi.gold = ev; _hi.trail = ev ? 'gold' : 'steel'; _hi.trailVis = _tv; _hi.x = +S.holySteel[0].group.position.x.toFixed(2); }
 }
 
 /* v44: 몬스터 웨이브! 핀치(두 손가락)·마우스 휠 줌 — 0.78×~1.35× (기본 1.08× 살짝 멀리), 부드러운 댐핑 */
@@ -7182,15 +7284,22 @@ function updateSurvivalCamera(dt){
 function updateSurvivalInstances(){
   const S = AR.sv; if (!S.coinMesh || !S.gemTiers) return; const t = S.t;
   const P = S.player || { x: 0, z: 0 }; const dtG = Math.max(0, Math.min(0.05, t - (S._gspLastT != null ? S._gspLastT : t))); S._gspLastT = t;
-  if (S.fireflies) {
-    /* v148 저사양: 반딧불 56개 → 절반·업데이트 3프레임에 1회(보이는 반짝임은 유지) */
+  /* v164: 반딧불이 2D 스프라이트 56장 → InstancedMesh 1콜(3D 발광 오브) · 저사양은 절반 인원 + 3프레임에 1회 갱신 */
+  if (S.fireflyInst && S.fireflyData) {
     const _lowF = svLowSpec(S);
     const _ft = (S._fTick = ((S._fTick || 0) + 1) % (_lowF ? 3 : 1));
-    if (!_lowF || _ft === 0) for (let i = 0; i < S.fireflies.length; i++) {
-      const ff = S.fireflies[i];
-      if (_lowF && (i % 2)) { if (ff.visible) ff.visible = false; continue; }
-      if (ff.visible === false) ff.visible = true;
-      const u = ff.userData; ff.position.x = u.bx + Math.sin(t * 0.5 + u.ph) * 1.4; ff.position.z = u.bz + Math.cos(t * 0.4 + u.ph * 1.3) * 1.4; ff.position.y = 1.4 + Math.sin(t * 0.9 + u.ph) * 0.5; ff.material.opacity = 0.32 + 0.3 * Math.sin(t * 2.1 + u.ph);
+    if (!_lowF || _ft === 0) {
+      const _fs = svScratch(); const _fm = _fs.m4, _fp = _fs.p4, _fq = _fs.q4, _fsz = _fs.s4;
+      const _off = S._ffOff || (S._ffOff = new THREE.Matrix4().makeTranslation(0, -60, 0));
+      _fq.identity();
+      for (let i = 0; i < S.fireflyData.length; i++) {
+        const fd = S.fireflyData[i];
+        if (_lowF && (i % 2)) { S.fireflyInst.setMatrixAt(i, _off); continue; }
+        _fp.set(fd.bx + Math.sin(t * 0.5 + fd.ph) * 1.4, 1.4 + Math.sin(t * 0.9 + fd.ph) * 0.5, fd.bz + Math.cos(t * 0.4 + fd.ph * 1.3) * 1.4);
+        _fsz.setScalar(fd.sc * (0.85 + 0.25 * Math.sin(t * 2.1 + fd.ph)));
+        _fm.compose(_fp, _fq, _fsz); S.fireflyInst.setMatrixAt(i, _fm);
+      }
+      S.fireflyInst.instanceMatrix.needsUpdate = true;
     }
   }
   if (S.lanterns) for (let i = 0; i < S.lanterns.length; i++) S.lanterns[i].material.opacity = 0.5 + 0.16 * Math.sin(t * 4 + i * 1.3);
