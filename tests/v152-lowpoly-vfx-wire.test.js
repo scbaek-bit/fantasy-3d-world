@@ -92,7 +92,7 @@ section('=== [A] 정적 계약 — node --check · SAVE 불변 · 로드 순서 
   ok('수정 3파일 평면 금지 토큰 0 유지 — v144/v148 RingGeometry·PlaneGeometry·ctx.arc 없음 · dungeon 새 코드에 LowPolyVFX 외 평면 추가 0',
     SRC.v144.indexOf('RingGeometry') < 0 && SRC.v144.indexOf('PlaneGeometry') < 0 && SRC.v144.indexOf('ctx.arc') < 0
     && SRC.v148.indexOf('RingGeometry') < 0 && SRC.v148.indexOf('ctx.arc') < 0
-    && (SRC.dungeon.match(/new THREE\.Sprite\(/g) || []).length === 9 /* 기존 9개 그대로 — 새 평면 스프라이트 0 */);
+    && (SRC.dungeon.match(/new THREE\.Sprite\(/g) || []).length === 0 /* v165: 잔여 9개(횃불·화로·샘·보스·포탈·Kenney 플래시)도 전부 3D 로 교체 — 새 평면 스프라이트 0 */);
 }
 
 /* ================================================================ [B] 안전 강등 (LowPolyVFX 부재) */

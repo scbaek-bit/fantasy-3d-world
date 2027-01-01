@@ -435,21 +435,23 @@ W.addPetDecor = function(pet, rarity, aura){
     ring.rotation.x = -Math.PI / 2; ring.position.y = y || 0.045; g.add(ring); return ring;
   };
   const mkGlow = (color, op, scale) => {
-    const sp = new THREE.Sprite(sharedMat('glowm:' + color + '|' + op, () => new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending })));
-    sp.position.y = H * 0.5; sp.scale.setScalar(H * scale); g.add(sp); return sp;
+    /* v165: 빌보드 Sprite → 로우폴리 3D 발광 오브(공유 지오메트리 + 색|투명도 캐시 재질) */
+    const m = W.fx3dGlow(0, H * 0.5, 0, color, H * scale, op);
+    g.add(m); return m;
   };
+  const mkSpark = (color, size) => { const m = W.fx3dSpark(color, size); g.add(m); out.sparks.push(m); return m; };
   const out = { ring: null, glow: null, crown: null, sparks: [], auraRing: null, auraGlow: null };
   // 희귀도 차별화
   if (rarity === 'uncommon') out.ring = mkRing(0.30, 0.38, 0x7fe08a, 0.5);
-  else if (rarity === 'rare') { out.ring = mkRing(0.32, 0.42, 0x6fb0ff, 0.62); out.crown = W.makeCrown(pet); g.add(out.crown); for (let i = 0; i < 2; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color: 0xbfe0ff, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.setScalar(0.2); g.add(sp); out.sparks.push(sp); } }
+  else if (rarity === 'rare') { out.ring = mkRing(0.32, 0.42, 0x6fb0ff, 0.62); out.crown = W.makeCrown(pet); g.add(out.crown); for (let i = 0; i < 2; i++) mkSpark(0xbfe0ff, 0.2); }
   else if (rarity === 'legendary') { out.ring = mkRing(0.36, 0.50, 0xffd45e, 0.8); out.glow = mkGlow(0xffd45e, 0.4, 1.8); out.crown = W.makeCrown(pet); g.add(out.crown); }
-  else if (rarity === 'mythic') { out.ring = mkRing(0.40, 0.58, 0xff8ad0, 0.84); out.glow = mkGlow(0xff9ad8, 0.42, 1.9); out.crown = W.makeCrown(pet); g.add(out.crown); for (let i = 0; i < 3; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color: 0xfff2b8, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.setScalar(0.22); g.add(sp); out.sparks.push(sp); } }
+  else if (rarity === 'mythic') { out.ring = mkRing(0.40, 0.58, 0xff8ad0, 0.84); out.glow = mkGlow(0xff9ad8, 0.42, 1.9); out.crown = W.makeCrown(pet); g.add(out.crown); for (let i = 0; i < 3; i++) mkSpark(0xfff2b8, 0.22); }
   // 진화 오라 (불꽃/달빛/황금)
   const au = D.AURA[aura || 'none'];
   if (au.tier > 0) {
     out.auraRing = mkRing(0.42 + au.tier * 0.04, 0.54 + au.tier * 0.05, au.color, 0.8, 0.07 + au.tier * 0.015);
     out.auraGlow = mkGlow(au.color, 0.34 + au.tier * 0.04, 1.75 + au.tier * 0.15);
-    for (let i = 0; i < 1 + au.tier; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color: au.color, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.setScalar(0.18); g.add(sp); out.sparks.push(sp); }
+    for (let i = 0; i < 1 + au.tier; i++) mkSpark(au.color, 0.18);
   }
   pet.decor = out; pet.rarity = rarity; pet.aura = aura || 'none';
   return out;
@@ -558,6 +560,114 @@ W.tickShadow = function(light, dt){
   if (light.userData._st > _iv) { light.userData._st = 0; try { light.shadow.needsUpdate = true; } catch (e) {} }
   if (W._shadowDirty) { W._shadowDirty = false; try { light.shadow.needsUpdate = true; } catch (e) {} }
 };
+
+/* ================================================================== v165 — 필드·결투장·카페 잔여 2D Sprite 소탕 (3D 로우폴리 + LowPolyVFX)
+   ?v=163 실기기: "2d 이펙트 다 걷어 낸다면서ㅠ 게임들 느려". v164 몬스터 웨이브! Sprite 0 에 이어
+   필드(petland-world.js) 의 글로우·불꽃·별가루 빌보드와 fx.burst 스프라이트 풀 호출을 로우폴리 3D + LowPolyVFX 로 교체한다.
+   · 지상 픽업 아이콘(petland-v101.js food-*) 등 의미상 필요한 아이콘만 유지 — 이 파일의 빌보드는 전부 연출용이라 0개
+   · 글로우/불꽃 = 공유 지오메트리(다면체 구 · 원뿔) + 색|투명도 캐시 재질의 3D 발광 메시 (빌보드 제거 · 반투명 오버드로↓)
+   · 파티클 버스트 = LowPolyVFX.sparks/smoke (InstancedMesh) · 프레임 예산(고 5 / 저 3) · 저사양 50% 캡
+   · W.createFX(호환 팩토리)는 v149 계약·아케이드(무접촉)용으로 원문 유지하되 필드·카페·결투장은 makeFx3D 퍼사드를 쓴다 */
+const FX3D_BUDGET_HIGH = 5, FX3D_BUDGET_LOW = 3;
+function fx3dGeoOrb(){ return sharedGeo('fx3dOrb', () => new THREE.IcosahedronGeometry(0.5, 1)); }
+function fx3dGeoSpark(){ return sharedGeo('fx3dSpark', () => new THREE.OctahedronGeometry(0.5, 0)); }
+function fx3dGeoFlame(){ return sharedGeo('fx3dFlame', () => { const g = new THREE.ConeGeometry(0.42, 1.15, 5); g.translate(0, 0.575, 0); return g; }); }
+function fx3dLow(){ try { return (W.quality === 'low' || W.quality === 'ultra') || (W.particleScale != null && W.particleScale <= 0.5) || W.lowFps === true || (W.autoFps != null && W.autoFps > 0 && W.autoFps < 42); } catch (e) { return false; } }
+function fx3dMat(color, opacity, own){ const mk = () => new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: opacity, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false }); return own ? mk() : sharedMat('fx3dGlow:' + color + '|' + opacity, mk); }
+W.fx3dGlow = function(x, y, z, color, size, opacity, opt){
+  opt = opt || {};
+  const m = new THREE.Mesh(fx3dGeoOrb(), fx3dMat(color, opacity == null ? 0.5 : opacity, !!opt.own));
+  m.position.set(x || 0, y || 0, z || 0); m.scale.setScalar(size || 1); m.renderOrder = opt.renderOrder != null ? opt.renderOrder : 4;
+  m.userData.fx3d = 'glow'; m.userData.base = size || 1;
+  if (opt.parent) opt.parent.add(m);
+  return m;
+};
+W.fx3dSpark = function(color, size, opt){
+  opt = opt || {};
+  const mat = opt.own ? fx3dMat(color, opt.opacity == null ? 0.9 : opt.opacity, true) : sharedMat('fx3dSparkM:' + color, () => new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false }));
+  const m = new THREE.Mesh(fx3dGeoSpark(), mat);
+  m.scale.setScalar(size || 0.2); m.renderOrder = 4; m.userData.fx3d = 'spark';
+  if (opt.parent) opt.parent.add(m);
+  return m;
+};
+W.fx3dFlame = function(x, y, z, color, size, opacity, opt){
+  opt = opt || {};
+  const m = new THREE.Mesh(fx3dGeoFlame(), fx3dMat(color, opacity == null ? 0.9 : opacity, opt.own !== false));
+  m.position.set(x || 0, y || 0, z || 0); m.scale.setScalar(size || 1); m.renderOrder = opt.renderOrder != null ? opt.renderOrder : 4;
+  m.userData.fx3d = 'flame'; m.userData.base = size || 1;
+  if (opt.parent) opt.parent.add(m);
+  return m;
+};
+/* LowPolyVFX 3D 파편 버스트 — v164 몬스터 웨이브! arcadeLpBurst 와 같은 파라미터(시각 1:1) */
+function fx3dLpBurst(scene, x, y, z, color, k){
+  try {
+    const LP = (typeof window !== 'undefined' && window.LowPolyVFX) ? window.LowPolyVFX : (D && D.LowPolyVFX);
+    if (!LP || !scene) return 0;
+    LP.attach(scene);
+    const c = color != null ? color : 0xffe08a;
+    const want = Math.max(1, Math.min(10, Math.round(k || 4)));
+    let made = LP.sparks({ x: +x || 0, y: y != null ? +y : 1.0, z: +z || 0 }, { colors: [c, 0xffffff], count: want, size: 0.75, speed: 1.2, life: 0.9 });
+    if (want >= 6) { try { made += LP.smoke({ x: +x || 0, y: (y != null ? +y : 1.0) + 0.2, z: +z || 0 }, { colors: [0x8f8fa2, 0xd8d2c6], count: 2, size: 0.5, life: 0.8 }); } catch (e) {} }
+    return made || 0;
+  } catch (e) { return 0; }
+}
+W.fx3dLpBurst = fx3dLpBurst;
+function fx3dLpBudget(fx, scene, x, y, z, color, k, force){
+  try {
+    if (!fx) return 0;
+    let n = Math.max(1, Math.min(10, Math.round(+k || 3)));
+    if (!force) {
+      const cap = fx3dLow() ? FX3D_BUDGET_LOW : FX3D_BUDGET_HIGH;
+      if ((fx._lpFrameN || 0) >= cap) return 0;
+      fx._lpFrameN = (fx._lpFrameN || 0) + 1;
+      if (fx3dLow()) n = Math.max(1, Math.round(n * 0.5));   /* 저사양 50% 캡 */
+    }
+    return fx3dLpBurst(scene, x, y, z, color, n);
+  } catch (e) { return 0; }
+}
+/* 스프라이트 풀(W.createFX) 퍼사드 — burst/lure/ring 전부 3D 로만 나가고 Sprite 는 한 장도 만들지 않는다.
+   프레임 예산: 고 5 / 저 3회(force 예외) · 충격파 리본은 프레임당 2회 · 큰 충격은 3D 균열(V143VFX.impact) 유지. */
+W.makeFx3D = function(scene, base){
+  const fx = {
+    _lpFrameN: 0, _shockFrameN: 0, isFx3D: true,
+    burst(x, y, z, o){
+      o = o || {};
+      const col = o.color != null ? o.color : 0xffe08a;
+      const k = Math.max(1, Math.round((o.count || 4) * 0.6));
+      return fx3dLpBudget(fx, scene, x, y, z, col, k, !!o.force);
+    },
+    ring(x, z, o){
+      o = o || {};
+      const col = o.color != null ? o.color : 0xffe08a; const r1 = Math.max(0.6, +o.r1 || 2.0); const life = o.life || 0.45;
+      try {
+        const V = D.V143VFX;
+        if (V && V.impact && r1 >= 2.8 && life <= 0.72) {
+          if (V.impact(scene, 'crack', x, z, { color: col, r: Math.min(2.2, 0.9 + r1 * 0.24), life: 1.2 + life * 1.6, debris: 6 })) return;
+        }
+      } catch (e) {}
+      if (r1 >= 2.2 && (fx._shockFrameN || 0) < 2) {
+        try {
+          const V14 = D.V144VFX;
+          if (V14 && V14.shockwave) {
+            fx._shockFrameN = (fx._shockFrameN || 0) + 1;
+            if (V14.shockwave(scene, x, z, { color: col, r0: +o.r0 || 0.2, r1: r1, life: life, opacity: o.opacity != null ? o.opacity : 0.95, y: 0.55 })) return fx3dLpBudget(fx, scene, x, 0.45, z, col, 3, false);
+          }
+        } catch (e) {}
+      }
+      return fx3dLpBudget(fx, scene, x, 0.45, z, col, Math.max(1, Math.round((3 + r1 * 2.4) * 0.6)), false);
+    },
+    lure(x, y, z, tx, ty, tz, o){ o = o || {}; return fx3dLpBudget(fx, scene, x, y, z, o.color != null ? o.color : 0x7fd8ff, 2, false); },
+    update(dt){
+      fx._lpFrameN = 0; fx._shockFrameN = 0;
+      if (base && base.update) base.update(dt);
+      else { try { if (D.V143VFX && D.V143VFX.update) D.V143VFX.update(dt); } catch (e) {} }
+    }
+  };
+  return fx;
+};
+/* 킬·타격 진동/SFX 스로틀 (v164 몬스터 웨이브! 70ms·140ms 기준) */
+const _fx3dThr = {};
+W.fx3dThrottle = function(kind, ms){ const n = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); if (n - (_fx3dThr[kind] || 0) < ms) return false; _fx3dThr[kind] = n; return true; };
 
 /* ================================================================== 공용 FX (스프라이트 버스트 · 링) */
 W.createFX = function(scene){
@@ -1156,7 +1266,7 @@ W.buildFieldScene = function(){
       const lx = px - nx * 0.3 * side, lz = pz - nz * 0.3 * side;
       const cap = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.12, 6), dockMatD); cap.position.set(lx, 1.26, lz); sc.add(cap);
       const bulb = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.2, 6), new THREE.MeshStandardMaterial({ color: 0xfff0c4, emissive: 0xffbe58, emissiveIntensity: 1.25, roughness: 0.45 })); bulb.position.set(lx, 1.1, lz); sc.add(bulb);
-      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffcf7a, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(lx, 1.1, lz); glow.scale.setScalar(1.9); sc.add(glow);
+      const glow = W.fx3dGlow(lx, 1.1, lz, 0xffcf7a, 1.9, 0.7, { own: true, parent: sc });
       const light = new THREE.PointLight(0xffc070, 0.95, 12, 1.8); light.position.set(lx, 1.15, lz); sc.add(light);
       Fd.dockLanterns.push({ glow, light, bulb });
     });
@@ -1256,7 +1366,7 @@ W.buildFieldScene = function(){
       ].join('\n')
     });
     const portalMesh = new THREE.Mesh(new THREE.CircleGeometry(1.58, 48), gatePortalMat); portalMesh.position.set(0, 3.42, 0.16); gateG.add(portalMesh); Fd.portalMesh = portalMesh; Fd.gatePortalUni = gpUni;
-    const portalGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || W.ASSETS.vfx.twirl_01 || W.ASSETS.vfx.magic_01, color: 0x9d7aff, transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending })); portalGlow.position.set(0, 3.42, 0.35); portalGlow.scale.setScalar(3.3); gateG.add(portalGlow); Fd.portalGlow = portalGlow;
+    const portalGlow = W.fx3dGlow(0, 3.42, 0.35, 0x9d7aff, 3.3, 0.28, { own: true, parent: gateG }); Fd.portalGlow = portalGlow;
     // 상승 룬 별가루 (Points)
     try {
       const runeTex = canvasTex(64, 64, (x, w, h) => { x.clearRect(0, 0, w, h); const g = x.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, 'rgba(255,244,214,1)'); g.addColorStop(0.4, 'rgba(255,220,150,0.65)'); g.addColorStop(1, 'rgba(200,150,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); x.strokeStyle = 'rgba(255,250,235,.96)'; x.lineWidth = 4; x.lineCap = 'round'; x.beginPath(); x.moveTo(32, 14); x.lineTo(32, 50); x.moveTo(32, 20); x.lineTo(42, 30); x.moveTo(32, 32); x.lineTo(22, 24); x.stroke(); });
@@ -1274,8 +1384,8 @@ W.buildFieldScene = function(){
       const bowlB = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.36, 0.36, 10), gDark); bowlB.position.set(bx, 1.24, bz); gateG.add(bowlB);
       const rimG = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.055, 6, 16), gGold); rimG.rotation.x = Math.PI / 2; rimG.position.set(bx, 1.42, bz); gateG.add(rimG);
       const emberBed = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.3, 0.1, 10), new THREE.MeshStandardMaterial({ color: 0xff7a2e, emissive: 0xff5a1e, emissiveIntensity: 1.1, roughness: 0.7 })); emberBed.position.set(bx, 1.42, bz); gateG.add(emberBed);
-      const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.flame_02 || null, color: 0xffa63a, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); fl.position.set(bx, 1.86, bz); fl.scale.setScalar(1.55); fl.userData.base = 1.55; gateG.add(fl); Fd.dungeonFlames.push(fl);
-      const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xff9a4a, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending })); gl.position.set(bx, 1.8, bz); gl.scale.setScalar(2.6); gateG.add(gl);
+      const fl = W.fx3dFlame(bx, 1.56, bz, 0xffa63a, 1.55, 0.9, { parent: gateG }); fl.userData.base = 1.55; Fd.dungeonFlames.push(fl);
+      const gl = W.fx3dGlow(bx, 1.8, bz, 0xff9a4a, 2.6, 0.3, { parent: gateG });
       const pl = new THREE.PointLight(0xff9a4a, 1.05, 13, 1.8); pl.position.set(bx, 2.1, bz); gateG.add(pl); Fd.dungeonFlames.push(pl);
       for (let k = 0; k < 7; k++) { const em = new THREE.Mesh(new THREE.OctahedronGeometry(0.05, 0), new THREE.MeshBasicMaterial({ color: 0xffb44a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); em.position.set(bx + (grng() - 0.5) * 0.4, 1.6 + grng() * 0.4, bz + (grng() - 0.5) * 0.4); gateG.add(em); Fd.gateEmbers.push({ m: em, bx, bz, y: em.position.y, t: grng(), sp: 0.5 + grng() * 0.6, ox: em.position.x - bx, oz: em.position.z - bz }); }
     }
@@ -1337,8 +1447,8 @@ W.buildFieldScene = function(){
         x.fillStyle = 'rgba(18,10,46,0.94)'; V96Round(x, 4, 4, w - 8, h - 8, 24); x.fill(); x.strokeStyle = '#63f0ff'; x.lineWidth = 7; V96Round(x, 4, 4, w - 8, h - 8, 24); x.stroke();
         x.fillStyle = '#fff2b0'; x.font = "800 62px 'Jalnan','Jua',sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('오락실', w / 2, h / 2 + 3);
       });
-      const ng = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x63f0ff, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending })); ng.position.set(0, 3.15, 0.35); ng.scale.setScalar(2.4); g.add(ng); BA.neon.push({ m: ng, ph: 0.3 });
-      [[-0.82, 0x63f0ff], [0.82, 0xff6ad5]].forEach(([sx, cc], i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: cc, transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending })); s.position.set(sx, 1.4, 0.3); s.scale.setScalar(1.5); g.add(s); BA.neon.push({ m: s, ph: i * 1.4 + 0.6 }); });
+      const ng = W.fx3dGlow(0, 3.15, 0.35, 0x63f0ff, 2.4, 0.42, { own: true, parent: g }); BA.neon.push({ m: ng, ph: 0.3 });
+      [[-0.82, 0x63f0ff], [0.82, 0xff6ad5]].forEach(([sx, cc], i) => { const s = W.fx3dGlow(sx, 1.4, 0.3, cc, 1.5, 0.38, { own: true, parent: g }); BA.neon.push({ m: s, ph: i * 1.4 + 0.6 }); });
       sc.add(g);
       Fd.booths.push({ id: 'arcade', name: '오락실 입구', go: '입장', goLabel: '입장', hub: true, game: null, soon: false, arcadeRole: 'entrance', x: slot.x, z: slot.z, colR: 1.25, nearR: 3.5, top: { x: slot.x, y: 3.75, z: slot.z }, group: g, badge: null, near: false });
     }
@@ -1401,7 +1511,7 @@ W.buildFieldScene = function(){
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 2.5, 8), new THREE.MeshStandardMaterial({ color: 0x4a5260, roughness: 0.5, metalness: 0.5 })); pole.position.set(x, 1.25, z); pole.castShadow = true; sc.add(pole);
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshStandardMaterial({ color: 0xfff2c8, emissive: 0xffd88a, emissiveIntensity: 0.6, roughness: 0.4 })); bulb.position.set(x, 2.62, z); sc.add(bulb);
     if (Fd.lampMats) Fd.lampMats.push(bulb.material);
-    { const gs = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffcf7a, transparent: true, opacity: 0.06, depthWrite: false, blending: THREE.AdditiveBlending })); gs.position.set(x, 2.66, z); gs.scale.setScalar(1.9); sc.add(gs); if (Fd.lampGlows) Fd.lampGlows.push(gs); }
+    { const gs = W.fx3dGlow(x, 2.66, z, 0xffcf7a, 1.9, 0.06, { own: true, parent: sc }); if (Fd.lampGlows) Fd.lampGlows.push(gs); }
   });
   for (let i = 0; i < 22; i++) {
     const a = i / 22 * TAU + 0.14; if ((i % 5) === 0) continue;
@@ -1683,7 +1793,7 @@ W.buildFieldScene = function(){
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.095, 2.6, 8), new THREE.MeshStandardMaterial({ color: 0x4a5260, roughness: 0.45, metalness: 0.55 })); pole.position.set(x, 1.3, z); pole.castShadow = true; pole.receiveShadow = true; sc.add(pole);
     const lampGlow = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), new THREE.MeshStandardMaterial({ color: 0xfff2c8, emissive: 0xffd88a, emissiveIntensity: 0.75, roughness: 0.35 })); lampGlow.position.set(x, 2.72, z); lampGlow.castShadow = true; sc.add(lampGlow);
     if (Fd.lampMats) Fd.lampMats.push(lampGlow.material);
-    { const gs = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffcf7a, transparent: true, opacity: 0.06, depthWrite: false, blending: THREE.AdditiveBlending })); gs.position.set(x, 2.76, z); gs.scale.setScalar(2.0); sc.add(gs); if (Fd.lampGlows) Fd.lampGlows.push(gs); }
+    { const gs = W.fx3dGlow(x, 2.76, z, 0xffcf7a, 2.0, 0.06, { own: true, parent: sc }); if (Fd.lampGlows) Fd.lampGlows.push(gs); }
   });
   // 꽃잎 · 바람 Points
   const petalN = 140; const petalPos = new Float32Array(petalN * 3); Fd.petalData = [];
@@ -1747,7 +1857,7 @@ W.buildFieldScene = function(){
   /* ---- 히어로 · FX · 안내 도깨비불 ---- */
   Fd.hero = (W.makeClassHero ? W.makeClassHero((D.game.hero || {}).cls || 'knight') : W.makeHero());
   if (Fd.hero) { Fd.hero.group.position.set(Fd.player.x, 0, Fd.player.z); sc.add(Fd.hero.group); }
-  Fd.fx = W.createFX(sc);
+  Fd.fx = W.makeFx3D(sc, W.createFX(sc));   /* v165: 스프라이트 풀 → 3D 퍼사드(LowPolyVFX 파편 · 프레임 예산 고 5/저 3) */
   Fd.labels = [];
   /* v95(#55264·#55278·#55289): 가이드 요정 → 날개 달린 미니 드래곤(Quaternius Animated Monsters 'Dragon', CC0 1.0) 0.48m — 별도 날개 합성 없이 GLB 원본 그대로.
      드래곤 GLB 로드 실패 시에만 지체 없이 미니 사자(lion.glb 0.42m) + 기존 2장 새날개(ExtrudeGeometry) 폴백. */
@@ -1765,8 +1875,7 @@ W.buildFieldScene = function(){
     }
   } catch (e) { fairyPet = null; fairyKind = 'none'; }
   if (!fairyPet) { /* 폴백: 모델 미로드 시 작은 크림 구체 */ const fb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), new THREE.MeshStandardMaterial({ color: 0xfff8ec, roughness: 0.82 })); fairy.add(fb); fairyKind = 'orb'; }
-  const fGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || W.ASSETS.vfx.circle_03, color: 0xffe9a8, transparent: true, opacity: 0.30, depthWrite: false, blending: THREE.AdditiveBlending }));
-  fGlow.scale.setScalar(0.38); fGlow.position.set(0, 0.012, -0.045); fairy.add(fGlow); /* v134: 발광·그림자 프록시도 비례 축소 */
+  const fGlow = W.fx3dGlow(0, 0.012, -0.045, 0xffe9a8, 0.38, 0.30, { parent: fairy }); /* v134: 발광·그림자 프록시도 비례 축소 */
   fairy.scale.setScalar(1.0);
   fairy.visible = false; sc.add(fairy); Fd.guideOrb = fairy; Fd.guideWings = fairyWings;
   Fd._fairyKind = fairyKind;
@@ -2126,7 +2235,7 @@ W.updateField = function(dt, input){
   if (Fd.fireflies) Fd.fireflies.material.opacity = na * (0.65 + 0.3 * Math.sin(t * 3));
   if (Fd.petals) Fd.petals.material.opacity = (0.9 - 0.45 * na) * (0.9 + 0.1 * Math.sin(t * 1.4));
   if (Fd.farClouds) Fd.farClouds.rotation.y = t * 0.004;
-  if (Fd.portalGlow) { Fd.portalGlow.material.opacity = 0.6 + 0.25 * Math.sin(t * 2.6); Fd.portalGlow.material.rotation = t * 0.5; }
+  if (Fd.portalGlow) { Fd.portalGlow.material.opacity = 0.6 + 0.25 * Math.sin(t * 2.6); Fd.portalGlow.rotation.y = t * 0.5; Fd.portalGlow.rotation.x = t * 0.23; }
   if (Fd.altarOrb) { Fd.altarOrb.position.y = 1.45 + Math.sin(t * 1.8) * 0.12; Fd.altarOrb.rotation.y = t; }
   if (Fd.runeRing) { Fd.runeRing.rotation.z = t * 0.4; Fd.runeRing.material.opacity = 0.4 + 0.2 * Math.sin(t * 2.2); }
   /* v10.5: 달빛 연못 툰 워터 셰이더 · 수련 잎/연꽃 · 부두 등불 */
@@ -2139,7 +2248,7 @@ W.updateField = function(dt, input){
   if (Fd.gateKeyRune) { Fd.gateKeyRune.rotation.y = t * 1.6; Fd.gateKeyRune.position.y = 7.12 + Math.sin(t * 2.2) * 0.06; }
   if (Fd.gateRunePts && Fd.gateRuneData) { const arr = Fd.gateRunePts.geometry.attributes.position.array; for (let ri = 0; ri < Fd.gateRuneData.length; ri++) { const d = Fd.gateRuneData[ri]; d.y += dt * d.sp; if (d.y > 5.7) { d.y = 0.05; d.a = Math.random() * TAU; d.r = 0.25 + Math.random() * 1.35; } const ra = d.a + t * 0.4; arr[ri * 3] = Math.cos(ra) * d.r; arr[ri * 3 + 1] = d.y + 0.4; arr[ri * 3 + 2] = Math.sin(ra) * d.r * 0.5 + 0.1; } Fd.gateRunePts.geometry.attributes.position.needsUpdate = true; }
   if (Fd.gateEmbers) for (let ei = 0; ei < Fd.gateEmbers.length; ei++) { const em = Fd.gateEmbers[ei]; em.t += dt * em.sp; if (em.t > 1) em.t -= 1; em.m.position.set(em.bx + em.ox + Math.sin(t * 3 + ei) * 0.08, 1.5 + em.t * 1.3, em.bz + em.oz + Math.cos(t * 2.4 + ei) * 0.06); em.m.material.opacity = Math.sin(em.t * Math.PI) * 0.9; em.m.scale.setScalar(0.7 + em.t * 0.6); }
-  if (Fd.dungeonFlames) for (let fi = 0; fi < Fd.dungeonFlames.length; fi++) { const fq = Fd.dungeonFlames[fi]; if (fq.isSprite) { fq.material.opacity = 0.82 + 0.16 * Math.sin(t * 11 + fi * 2.3); fq.scale.setScalar((fq.userData.base || 1.5) + 0.18 * Math.sin(t * 9 + fi * 1.3)); } else if (fq.isPointLight) { fq.intensity = 0.95 + 0.22 * Math.sin(t * 8.3 + fi * 1.9); } }
+  if (Fd.dungeonFlames) for (let fi = 0; fi < Fd.dungeonFlames.length; fi++) { const fq = Fd.dungeonFlames[fi]; if (fq.isSprite || fq.isMesh) { fq.material.opacity = 0.82 + 0.16 * Math.sin(t * 11 + fi * 2.3); fq.scale.setScalar((fq.userData.base || 1.5) + 0.18 * Math.sin(t * 9 + fi * 1.3)); } else if (fq.isPointLight) { fq.intensity = 0.95 + 0.22 * Math.sin(t * 8.3 + fi * 1.9); } }
   /* v10.6: 광장 3D 부스 거리 애니메이션 — 붕어빵 김 · 아쿠아 수조 물고기/기포 · 오락실 네온 · 등불 */
   if (Fd.boothAnim) {
     const BA = Fd.boothAnim;
@@ -2710,8 +2819,8 @@ W.hitRock = function(rock, dmg){
   rock.cd = 0.18; rock.hp -= 1; rock.shakeT = 0.26;
   const fx = Fd.fx;
   if (fx) fx.burst(rock.x, rock.baseY + rock.sc * 0.55, rock.z, { color: 0xd8dce4, count: 8, speed: 2.4, up: 1.8, size: 0.26, life: 0.42, tex: 'smoke_03' });
-  try { const S = window.GameAudio || {}; if (S.hit) S.hit(false); if (S.bonk) S.bonk && S.bonk(); } catch (e) {}
-  try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(8); } catch (e) {}
+  try { if (W.fx3dThrottle('rockHitSfx', 70)) { const S = window.GameAudio || {}; if (S.hit) S.hit(false); if (S.bonk) S.bonk && S.bonk(); } } catch (e) {}
+  try { if (W.fx3dThrottle('rockHitVib', 120) && navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(8); } catch (e) {}
   if (rock.hp > 0) { Fd.lastRock = { hp: rock.hp, maxHp: rock.maxHp, x: rock.x, z: rock.z, broke: false, at: performance.now() }; return { broke: false, hp: rock.hp }; }
   // 부서짐
   rock.alive = false; rock.respawnT = 45; rock.shakeT = 0;
@@ -3045,7 +3154,7 @@ W.buildCafeScene = function(){
       const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.15, 6), new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 0.8 })); cord.position.set(sx, 4.2 - 0.575, sz); sc.add(cord);
       const shade = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.34, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0xf0b95c, roughness: 0.55, side: THREE.DoubleSide, emissive: 0xffb347, emissiveIntensity: 0.35 })); shade.position.set(sx, 2.92, sz); sc.add(shade);
       const cup = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), new THREE.MeshStandardMaterial({ color: 0xfff2c8, emissive: 0xffcf7a, emissiveIntensity: 1.35, roughness: 0.4 })); cup.position.set(sx, 2.78, sz); sc.add(cup);
-      const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffc878, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending })); gl.position.set(sx, 2.74, sz); gl.scale.setScalar(1.5); sc.add(gl); Cf.sconces.push({ gl, cup });
+      const gl = W.fx3dGlow(sx, 2.74, sz, 0xffc878, 1.5, 0.34, { own: true, parent: sc }); Cf.sconces.push({ gl, cup });
     });
     const clockG = new THREE.Group(); clockG.position.set(-3.95, 3.32, -HD + 0.08);
     const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.05, 24), new THREE.MeshStandardMaterial({ color: 0x9c6b3f, roughness: 0.5 })); rim.rotation.x = Math.PI / 2; clockG.add(rim);
@@ -3059,7 +3168,7 @@ W.buildCafeScene = function(){
     const plantF = W.ASSETS.furn && W.ASSETS.furn.plant;
     if (plantF) [[3.75, -4.55, 1.05, 0.4], [-3.85, -4.5, 0.95, 1.4]].forEach(([px, pz, ph2, ry]) => { try { const o = W.cloneGltf(plantF, { h: ph2, ry, center: true }); o.model.position.set(px, 0, pz); sc.add(o.model); } catch (e) {} });
   } catch (e) {}
-  Cf.fx = W.createFX(sc);
+  Cf.fx = W.makeFx3D(sc, W.createFX(sc));   /* v165: 카페도 Sprite 0 — 3D 파편 퍼사드 */
   Cf.furnGroup = new THREE.Group(); sc.add(Cf.furnGroup);
   Cf.petsGroup = new THREE.Group(); sc.add(Cf.petsGroup);
   return sc;
@@ -3426,8 +3535,8 @@ W.buildArenaScene = function(){
   [[-6.9, -6.1], [6.9, -6.1], [-6.9, 6.1], [6.9, 6.1], [0, -7.6], [0, 7.9]].forEach(([x, z]) => {
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.52, 0.55, 8), new THREE.MeshStandardMaterial({ color: 0x5c4a3a, roughness: 0.9 })); base.position.set(x, 0.27, z); base.castShadow = true; sc.add(base);
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.34, 0.28, 10), new THREE.MeshStandardMaterial({ color: 0x3d3028, roughness: 0.7, metalness: 0.3 })); bowl.position.set(x, 0.66, z); sc.add(bowl);
-    const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.flame_02 || null, color: 0xff9a2c, transparent: true, opacity: 0.98, depthWrite: false, blending: THREE.AdditiveBlending })); fl.position.set(x, 1.25, z); fl.scale.setScalar(1.75); sc.add(fl);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: 0xffb040, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(x, 1.15, z); glow.scale.setScalar(3.4); sc.add(glow);
+    const fl = W.fx3dFlame(x, 0.8, z, 0xff9a2c, 1.4, 0.98, { parent: sc });
+    const glow = W.fx3dGlow(x, 1.15, z, 0xffb040, 3.4, 0.55, { own: true, parent: sc });
     Ar.braziers.push(fl); Ar.braziers.push(glow);
   });
   /* v117(#58888): 원경 — 생기 있는 초록 소나무 숲 · 초록 언덕 · 밝은 성곽 탑(붉은 지붕) */
@@ -3442,7 +3551,7 @@ W.buildArenaScene = function(){
   /* 해저드/픽업 메시 */
   const snackG = new THREE.Group();
   const snCore = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 10), new THREE.MeshStandardMaterial({ color: 0xffe066, emissive: 0xffb400, emissiveIntensity: 0.9, metalness: 0.5, roughness: 0.2 }));
-  const snGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || W.ASSETS.vfx.circle_03, color: 0xffd45e, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); snGlow.scale.setScalar(1.9); snackG.add(snCore); snackG.add(snGlow); snackG.visible = false; sc.add(snackG); Ar.snackMesh = snackG;
+  const snGlow = W.fx3dGlow(0, 0, 0, 0xffd45e, 1.9, 0.9, { parent: snackG }); snackG.add(snCore); snackG.visible = false; sc.add(snackG); Ar.snackMesh = snackG;
   const padG = new THREE.Group();
   const padBase = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.3, 0.12, 24), new THREE.MeshStandardMaterial({ color: 0x63c7f5, roughness: 0.5, transparent: true, opacity: 0.75, emissive: 0x1b6fa8, emissiveIntensity: 0.4 })); padBase.position.y = 0.08; padG.add(padBase);
   /* v150: 2D 평면 링 → 입체 3D Torus 아크(굵기 0.09m 관) — 3/4 원호 게이지 그대로 */
@@ -3452,7 +3561,7 @@ W.buildArenaScene = function(){
   const shockMesh = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.2, 8, 44), new THREE.MeshBasicMaterial({ color: 0xff4a3a, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
   shockMesh.rotation.x = -Math.PI / 2; shockMesh.position.y = 0.06; shockMesh.visible = false; sc.add(shockMesh); Ar.shockMesh = shockMesh;
 
-  Ar.fx = W.createFX(sc);
+  Ar.fx = W.makeFx3D(sc, W.createFX(sc));   /* v165: 결투장도 Sprite 0 — 3D 파편 퍼사드 */
   Ar.camShake = 0; Ar.camZoom = 0;
   return sc;
 };
@@ -3723,7 +3832,7 @@ function doHit(att, tgt, mul, opt){
     A.fx.burst((att.x + tgt.x) / 2, 0.95, (att.z + tgt.z) / 2, { color: elA.color, count: opt.perfect ? 22 : 12, speed: opt.perfect ? 4.4 : 3.2, up: 2.6, size: opt.perfect ? 0.36 : 0.28, life: 0.58, tex: opt.perfect ? 'star_08' : 'star_01' });
     A.fx.ring(tgt.x, tgt.z, { color: elA.color, r0: 0.3, r1: opt.perfect ? 2.8 : 1.9, life: 0.4 });
   }
-  const Sfx = window.GameAudio; try { Sfx && Sfx.clash && Sfx.clash({ heavy: opt.perfect || dmg > att.atk * 1.2, vol: 0.85 }); } catch (e) {}
+  const Sfx = window.GameAudio; try { if (W.fx3dThrottle('arenaClash', 70)) Sfx && Sfx.clash && Sfx.clash({ heavy: opt.perfect || dmg > att.atk * 1.2, vol: 0.85 }); } catch (e) {}
   addFloat((em > 1.05 ? '▲' : em < 0.95 ? '▼' : '') + dmg, tgt.x, 1.7, tgt.z, opt.perfect ? '#ffe033' : (att.side === 'p' ? '#fff3c4' : '#ff9a8a'), opt.perfect || em > 1.05);
   if (em > 1.05) addFloat('유리!', tgt.x, 2.25, tgt.z, '#8ce690', false, 0.7); else if (em < 0.95) addFloat('불리', tgt.x, 2.25, tgt.z, '#9fb2c8', false, 0.7);
   A.log.push({ t: A.t, att: att.key, tgt: tgt.key, dmg, hp: tgt.hp, em: +em.toFixed(2), perfect: !!opt.perfect });
@@ -3738,8 +3847,8 @@ function damagePlayer(dmg, src, opt){
   Ar.hitstop = Math.max(Ar.hitstop, 0.07); Ar.camShake = 0.3; Ar.kick = 0.3; Ar.kickDir = Math.random() < 0.5 ? 1 : -1;
   Ar.crowdJump = Math.max(Ar.crowdJump, 0.7); Ar.combo = 0;
   addFloat('-' + dmg, pf.x, 1.8, pf.z, '#ff6a5a', true);
-  try { window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {}
-  if (D.game.settings.vibration && navigator.vibrate) { try { navigator.vibrate(18); } catch (e) {} }
+  try { if (W.fx3dThrottle('arenaHurtSfx', 140)) window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {}
+  if (D.game.settings.vibration && navigator.vibrate && W.fx3dThrottle('arenaHurtVib', 140)) { try { navigator.vibrate(18); } catch (e) {} }
   Ar.log.push({ t: Ar.t, playerHit: dmg, hp: pf.hp });
   if (pf.hp <= 0) {
     pf.ko = true; pf.state = 'ko'; pf.stateT = 0.9; pf.focus = false; pf.isPlayer = false; pf.tele = null;
@@ -3756,8 +3865,8 @@ function killFighter(f){
   f.ko = true; f.state = 'ko'; f.stateT = 0.9; f.pet.setState('hurt', { restart: true }); f.tele = null; f.focus = false;
   A.crowdJump = 1.3;
   if (A.fx) { A.fx.burst(f.x, 0.9, f.z, { color: 0xffe9a8, count: 22, speed: 3.0, up: 3.0, size: 0.32, life: 0.9, tex: 'star_06' }); A.fx.ring(f.x, f.z, { color: 0xffd45e, r0: 0.4, r1: 2.6, life: 0.6 }); }
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.spark_01 || null, color: 0xffe9a8, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
-  sp.position.set(f.x, 0.35, f.z); sp.scale.setScalar(0.3); A.scene.add(sp); A.sparkleDust.push({ sp, ph: Math.random() * 6 });
+  const sp = W.fx3dSpark(0xffe9a8, 0.3, { own: true, opacity: 0.85 });
+  sp.position.set(f.x, 0.35, f.z); A.scene.add(sp); A.sparkleDust.push({ sp, ph: Math.random() * 6 });
   try { window.GameAudio && window.GameAudio.voice && window.GameAudio.voice('ko', { vol: 0.8, gap: 0 }); } catch (e) {}
 }
 
