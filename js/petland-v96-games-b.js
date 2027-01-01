@@ -563,6 +563,9 @@ function tkMeasure(G, H){
     const hits = (r) => !!(r && r.height > 8 && (!cr || cr.width < 20 || (r.right > cr.left + 2 && r.left < cr.right - 2)));
     if (rb && hits(rb)) btnBot = Math.max(btnBot, rb.bottom);
     if (rm && hits(rm)) btnBot = Math.max(btnBot, rm.bottom);
+    /* v160: 타일 트리오 상단 DOM 밴드(FEVER 바·경고 알약, 고정 52px) — 보드가 그 밑에서 시작하도록 실측에 포함 */
+    const qt = document.querySelector('#v160TkTop'); const rt = qt && qt.getBoundingClientRect();
+    if (rt && rt.height > 8 && hits(rt)) btnBot = Math.max(btnBot, rt.bottom);
   } catch (e) {}
   return { sc: sc, cvTop: cvTop, btnBot: btnBot };
 }
@@ -1338,14 +1341,15 @@ function tileDraw(){
     }
   }
   x.restore(); /* 트레이 변환 끝 */
-  /* v113: 빈 칸 배지 — 트레이 위 우측 작은 표시(v127: 웜크림/딥틸 1톤, 경고 시 허니골드·레드) */
-  { const _free = 7 - G.tray.length; const _pw = 58, _ph = 20, _px = 358, _py = G.H - 92;
+  /* v113: 빈 칸 배지 — 트레이 위 우측 작은 표시(v127: 웜크림/딥틸 1톤, 경고 시 허니골드·레드)
+     v160: MatchTileSkins 가 `빈칸 N` DOM 필(.v160-tk-free)로 그릴 때는 캔버스 배지를 건너뛴다 */
+  if (!window.__TK_V160_DOM_FREE) { const _free = 7 - G.tray.length; const _pw = 58, _ph = 20, _px = 358, _py = G.H - 92;
     x.save(); V96.rr(x, _px, _py, _pw, _ph, 10); x.fillStyle = _free <= 1 ? '#E84545' : _free <= 2 ? '#F59E0B' : '#FFF8EC'; x.fill();
     x.lineWidth = 1.2; x.strokeStyle = _free <= 2 ? '#FFF8EC' : '#0F766E'; x.stroke();
     x.font = "800 12px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillStyle = _free <= 2 ? '#FFFFFF' : '#0F766E'; x.fillText('빈칸 ' + _free, _px + _pw / 2, _py + _ph / 2 + 0.5); x.restore(); }
   /* v127: 보드 위 빈 띠(세이프 탑 70 논리px 위)에 트레이 임박 경고 배지 — 보드 타일은 절대 가리지 않는다 */
-  { const _free = 7 - G.tray.length;
+  if (!window.__TK_V160_DOM_TOP) { const _free = 7 - G.tray.length;
     if (_free <= 2) {
       const _danger = _free <= 1; const _pulse = 0.5 + 0.5 * Math.sin(G.t * TK_PULSE_W);
       const _txt = _danger ? '마지막 한 칸! 다음 타일이면 꽉 참' : '빈칸 2칸! 같은 3개를 모으세요';
@@ -1357,8 +1361,9 @@ function tileDraw(){
       x.lineWidth = _danger ? 2.6 : 1.8; x.strokeStyle = '#FFF8EC'; x.stroke();
       x.globalAlpha = 1; x.fillStyle = '#FFF8EC'; x.fillText(_txt, 210, _by + _bh / 2 + 0.5); x.restore();
     } }
-  /* v144: 연속 매치 피버 바 — 매치가 이어질수록 차오르는 게이지 (보드 위 세이프 밴드 y 46..62, 타일 안 가림) */
-  {
+  /* v144: 연속 매치 피버 바 — 매치가 이어질수록 차오르는 게이지 (보드 위 세이프 밴드 y 46..62, 타일 안 가림)
+     v160: 세로 모드에서는 상단 DOM 밴드(#v160TkTop .v160-tk-fever)가 대신 그린다 (타이머·점수 칩과 겹침 0) */
+  if (!window.__TK_V160_DOM_TOP) {
     const _fp = G.feverT > 0 ? clamp(G.feverT / 5, 0, 1) * 100 : clamp(G.feverPts || 0, 0, 100);
     if (_fp > 0.5 || G.feverT > 0) {
       const _bw = 196, _bh = 16, _bx = 210 - _bw / 2, _by = 46; /* y 46..62 — 경고 알약(14..44) 아래·보드 타일(>=70) 위 */
