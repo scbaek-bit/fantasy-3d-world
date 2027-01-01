@@ -178,18 +178,8 @@ function tickBars(){
       if (b && b.alive && b.hp / Math.max(1, b.maxHp) > 0.6) S._v96rage = false;
     } else if (gid === 'rush' && AR.rush && AR.rush.enemies) {
       const R = AR.rush; const cam = R.cam; const B = R.boss;
-      /* v10.11(?v=42): 팡팡 러시! 모든 몬스터 머리 위 미니 HP 바 — 졸개 38px · 방패/돌진 중형·정예 52px */
-      for (const e of R.enemies) {
-        if (!e.alive || !e.maxHp) continue; if (e.z > 1.5 || e.z < -58) continue;
-        /* v104: T-Rex 거구(앞 8.4m·뒤 9m) 뒤·몸통에 가려지는 졸개 HP 바는 숨김 — 보스 실루엣 깔끔 */
-        if (B && B.alive && Math.abs(e.x - B.x) < 2.9 && e.z <= B.z + 8.6 && e.z >= B.z - 9.2) continue;
-        const isB = e.role === 'brute';
-        const pos = project(e.x, (isB ? (e.elite ? 4.2 : 3.5) : (e.elite ? 2.05 : 1.9)), e.z, cam); /* v117(#58334): 적 크기 +35~45% 확대(정예 +18~26%)에 맞춘 머리 위 높이(기존 2.55/1.42 + 정예 0.12) */
-        if (!pos) continue;
-        if (!isB) { /* v100(#55693): 졸개 바끼리 뭉치지 않게 최소 간격(수평 30px·수직 10px) */ let crowd = false; for (let oi = 0; oi < out.length; oi++) { const o = out[oi]; if (o.kind === 'boss') continue; if (Math.abs(o.x - pos.x) < 30 && Math.abs(o.y - pos.y) < 10) { crowd = true; break; } } if (crowd) continue; }
-        const _dko = (e.ep && e.ep.ko) || '';
-        pushBar(out, pos, e.hp, e.maxHp, isB ? 'elite' : 'mob', isB ? (e.elite ? '정예 ' + (_dko || '빅 디노') : (_dko || '빅 디노')) : '');
-      }
+      /* v164(44298): Last War: Survival 정석 — 잡몹·중형 몬스터 머리 위에 HP 바·이름표를 수십 개 띄우지 않는다.
+         화면 중앙을 검게 덮던 '트라이벌/빅 디노' 라벨·빨간 HP 바를 제거 → 보스 HP 바 1개 + 배럴/게이트 3D 숫자판만 선명하다. */
       if (B && B.alive) {
         const pos = project(B.x, RUSH_BOSS_BAR_Y, B.z, cam); /* v100(#55693): 균일 4.2× 거대 보스 머리 위 — 잘리지 않게 */
         pushBar(out, pos, B.hp, B.maxHp, 'boss', B.warning ? '⚠ 돌진 준비' : '레드 데몬');

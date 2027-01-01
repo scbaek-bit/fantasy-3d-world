@@ -171,6 +171,16 @@ function rushGateApplySquadStaged(squadN, kind, val, gain, flipped, stage){
 /* 과밀 탄환 시각 절제 — 생존 탄환이 64발을 넘으면 짝수 인덱스 탄은 판정만 하고 렌더를 생략(짝/홀 고정 → 깜빡임 0) */
 function rushBulletVisThin(R){ const bs = (R && R.bullets) || []; let n = 0; for (let i = 0; i < bs.length; i++) { const b = bs[i]; if (b && b.alive) n++; } return n > RUSH_V163_BULLET_VIS_CAP ? 2 : 1; }
 function rushSoftExtra(extra){ const e = Math.max(0, +extra || 0); return e <= RUSH_EXTRA_SOFT ? e : RUSH_EXTRA_SOFT + (e - RUSH_EXTRA_SOFT) * RUSH_EXTRA_SOFT_K; }
+/* v164(44298): 실기기 S.1 66% 에서 분대 ×44 · 화력 ×62.7 폭주 + 분대가 개미처럼 작아 보이던 문제
+   · S.1 게이트/오크통은 ×2 대신 +2/+3 만 — 분대 곡선을 완만하게(상한 44 는 그대로 두되 거기까지 못 가게)
+   · 분대 3D 메시 최소 크기 고정(×1.85) — 리더(1.72m)·적(1.4~2.75m)과 어울리는 0.8~1.0m 로 일관
+   · 낡은 단검 탄환 — 화면을 덮던 거대 검 1.3m급 → 가는 연사 볼트(폭 0.36× · 길이 0.86× · 헤일로 0.55×) */
+const RUSH_V164_SQUAD_SCALE_K = 1.85;
+const RUSH_V164_S1_GATE_ADD = 2;
+const RUSH_V164_S1_LV_EVERY = 2;              /* S.1 은 좋은 게이트 2개마다 화력 Lv +1 (기존 매 게이트 +1 → 절반) */
+const RUSH_V164_DAGGER_SLIM_X = 0.36, RUSH_V164_DAGGER_SLIM_Y = 0.36, RUSH_V164_DAGGER_SLIM_Z = 0.86, RUSH_V164_DAGGER_HALO_K = 0.55;
+function rushV164S1(stage){ return (Math.floor(+stage || 1) || 1) <= 1; }
+function rushV164SquadScaleK(){ return RUSH_V164_SQUAD_SCALE_K; }
 function rushSquadGainK(before){
   const b = Math.max(0, +before || 0);
   if (b < RUSH_SQUAD_SOFT) return 1;
@@ -827,6 +837,43 @@ function rushApplyWeaponLook(){
   try { rush143HudSync(R, true); } catch (e) {}
 }
 
+/* v164(44298): HELP! 구출 영웅 — 원시 원통+원뿔+박스 대검 폐기 → 실제 3D 클래스 영웅(1.55m · 리더와 같은 계열 스케일) + 3D GLB 대검(화염 대검 = Sword_Big.glb)
+   group.name = 'LW_HERO'(lastwar 모듈 추적 계약) · 다른 클래스를 골라 리더와 구분되는 빅 웨폰 영웅으로 보인다 */
+const RUSH_V164_ALLY_SCALE = 1.16;
+function rushDisposeAllyHero(api){
+  if (!api) return;
+  var hero = api.api || api;
+  try { if (hero._rushGLB) { if (hero._rushGLB.parent) hero._rushGLB.parent.remove(hero._rushGLB); hero._rushGLB = null; } } catch (e) {}
+  try { if (hero._rushGLBL) { if (hero._rushGLBL.parent) hero._rushGLBL.parent.remove(hero._rushGLBL); hero._rushGLBL = null; } } catch (e) {}
+  try { if (hero._rushW) { if (hero._rushW.parent) hero._rushW.parent.remove(hero._rushW); rushDisposeObj(hero._rushW); hero._rushW = null; } } catch (e) {}
+  try { if (hero.dispose) hero.dispose(); } catch (e) {}
+  try { var g = api.group; if (g && g.parent) g.parent.remove(g); } catch (e) {}
+}
+function rushMakeAllyHero(R, opt){
+  opt = opt || {};
+  if (!R || !R.scene || !W.makeClassHero) return null;
+  var leadCls = R.leaderCls || (D.game && D.game.hero && D.game.hero.cls) || 'knight';
+  var order = ['barbarian', 'rogue', 'ranger', 'mage', 'knight'].filter(function(c){ return c !== leadCls; });
+  var hero = null, cls = null;
+  for (var i = 0; i < order.length && !hero; i++) {
+    cls = order[i];
+    try { hero = W.makeClassHero(cls, { height: opt.height || 1.55 }); } catch (e) { hero = null; }
+    if (hero && !hero.group) hero = null;
+  }
+  if (!hero) return null;
+  var g = new THREE.Group(); g.name = opt.name || 'LW_HERO';
+  g.add(hero.group);
+  g.scale.setScalar((R.leaderBaseScale || 1) * (opt.scale || RUSH_V164_ALLY_SCALE));
+  try { if (opt.weapon !== false) rushAttachWeapon(hero, opt.weapon || 'flame'); } catch (e) {}
+  try { if (hero.play) hero.play('Running_A', 1.05); } catch (e) {}
+  var api = {
+    group: g, api: hero, cls: cls, weapon: opt.weapon === false ? null : (opt.weapon || 'flame'),
+    play: function(n, ts){ try { if (hero.play) hero.play(n, ts || 1); } catch (e) {} },
+    update: function(dt){ try { if (hero.update) hero.update(dt); } catch (e) {} },
+    dispose: function(){ rushDisposeAllyHero(api); }
+  };
+  return api;
+}
 /* ================================================================ v144 — True-3D VFX: 실제 3D 무기 GLB 투사체 1:1 매칭 · 평면 링 0 (CPL.V144VFX)
    · 모든 무기 티어(낡은 단검·쌍검·화염 대검·번개 포격·초고속 레이저)와 분대 정예 8종(연사·산탄·성검·화염·빙결·번개·쌍도끼·레이저)이
      '손에 든 그 3D 무기 GLB/형태 그대로' 회전하며 비행한다.
@@ -1824,7 +1871,9 @@ function rushGateLayout(g){
 function rushGateObjs(it, R, rng, stage){
   /* v160(44202): ×배율 게이트 희소화 — 초반 46% → 3~5스테이지 36% → 6+ 26% · ×3 는 22%(기존 35%) */
   const mulP = stage >= 6 ? 0.26 : stage >= 3 ? 0.36 : 0.46;
-  const mkGood = () => rng() < mulP ? { kind: 'mul', val: stage >= 8 && rng() < 0.22 ? 3 : 2 } : { kind: 'add', val: 2 + Math.floor(rng() * (3 + stage * 0.3)) };
+  /* v164(44298): S.1 은 곱하기 게이트 없이 +2 만 — 66% 만에 분대 44·화력 ×62.7 로 폭주하던 초반 곡선을 완만하게 */
+  const _s1 = rushV164S1(stage);
+  const mkGood = () => (!_s1 && rng() < mulP) ? { kind: 'mul', val: stage >= 8 && rng() < 0.22 ? 3 : 2 } : { kind: 'add', val: _s1 ? RUSH_V164_S1_GATE_ADD : 2 + Math.floor(rng() * (3 + stage * 0.3)) };
   const mkBad = () => rng() < 0.5 ? { kind: 'sub', val: 1 + Math.floor(rng() * (2 + stage * 0.15)) } : { kind: 'div', val: 2 };
   const mkEvolve = () => {
     const cur = (R && R.wTier) || 1; const key = (R && R.weapon) || 'dagger';
@@ -1837,13 +1886,13 @@ function rushGateObjs(it, R, rng, stage){
   };
   let a, b;
   const kind = it.kind;
-  if (kind === 'grow') { const V = 3 + Math.min(6, Math.floor(stage * 0.45)); const ND = Math.max(3, Math.min(5, V + 2)); a = { kind: 'grow', val: V, gain: V + 1, charge: 0, need: ND, flipped: false }; b = mkBad(); }
+  if (kind === 'grow') { const V = _s1 ? 2 : 3 + Math.min(6, Math.floor(stage * 0.45)); const ND = Math.max(3, Math.min(5, V + 2)); a = { kind: 'grow', val: V, gain: V + 1, charge: 0, need: ND, flipped: false }; b = mkBad(); }
   else if (kind === 'evolve') { a = mkEvolve(); b = { kind: 'add', val: 5 }; }
   else if (kind === 'weapon') { const pool = RUSH_WKEYS.filter(k => k !== ((R && R.weapon) || '')); const wid = pool[Math.floor(rng() * pool.length)] || 'twin'; a = { kind: 'weapon', wid: wid, val: 0 }; b = mkBad(); }
   else if (kind === 'gamble') { a = { kind: 'add', val: 2 }; b = { kind: 'gamble', val: 3 }; }
   else if (kind === 'choice') {
-    if (it.gi === 0) { a = { kind: 'add', val: 2 }; b = rng() < 0.5 ? { kind: 'add', val: 3 } : { kind: 'mul', val: 2 }; }
-    else { a = mkGood(); b = mkGood(); if (a.kind === b.kind) b = a.kind === 'add' ? { kind: 'mul', val: 2 } : { kind: 'add', val: 3 + Math.floor(rng() * 4) }; }
+    if (it.gi === 0) { a = { kind: 'add', val: 2 }; b = _s1 ? { kind: 'add', val: 3 } : (rng() < 0.5 ? { kind: 'add', val: 3 } : { kind: 'mul', val: 2 }); }
+    else { a = mkGood(); b = mkGood(); if (a.kind === b.kind) b = _s1 ? { kind: 'add', val: 3 } : (a.kind === 'add' ? { kind: 'mul', val: 2 } : { kind: 'add', val: 3 + Math.floor(rng() * 4) }); }
   }
   else if (kind === 'duel') { a = mkGood(); b = mkBad(); }
   else { a = mkGood(); b = mkBad(); }
@@ -2111,10 +2160,11 @@ function rushMakeOakBarrel(x, halfLen, hp, reward, opt){
 }
 function rushBarrelRewardFor(tier, rng, R){
   const roll = rng();
-  if (tier === 0) { if (roll < 0.45) return { kind: 'squad', val: 1 }; if (roll < 0.80) return { kind: 'pet', val: 1 }; return { kind: 'squad', val: 2 }; }
-  if (roll < 0.34) return { kind: 'weapon', val: 1 };
-  if (roll < 0.72) return { kind: 'squad', val: 3 };
-  return { kind: 'pet', val: 2 };
+  const _s1 = !!R && rushV164S1(R.stage); /* v164(44298): S.1 오크통 보상도 +1/+2 · 강화 +1 로 완만하게 */
+  if (tier === 0) { if (roll < 0.45) return { kind: 'squad', val: 1 }; if (roll < 0.80) return { kind: 'pet', val: 1 }; return { kind: 'squad', val: _s1 ? 1 : 2 }; }
+  if (roll < 0.34) return _s1 ? { kind: 'pet', val: 1 } : { kind: 'weapon', val: 1 }; /* v164(44298): S.1 은 무기 진화 없이(목표 티어 1) 강화 +1 */
+  if (roll < 0.72) return { kind: 'squad', val: _s1 ? 2 : 3 };
+  return { kind: 'pet', val: _s1 ? 1 : 2 };
 }
 function spawnBarrelRow(it){
   const R = AR.rush; const stage = R.stage; const rng = R.rng || Math.random;
@@ -2383,7 +2433,7 @@ function startRush(stage){
   R.rushRateT = 0; /* v127: ×게이트 연사 펄스 타이머 */
   R.hitParts = []; if (R.hitMesh) { R.hitMesh.count = 0; R.hitMesh.visible = false; R._hitN = 0; } if (R.bulletHalo) { R.bulletHalo.count = 0; R.bulletHalo.visible = false; R._haloN = 0; } /* v120: 이번 판 피격 스파크·헤일로 잔상 제거 */
   if (R.coinPool) for (const _c of R.coinPool) { _c.alive = false; _c.m.visible = false; }
-  R.lv = rushStartLv(stage); R.lv0 = R.lv; R.wLv = 0; R.recoil = 0;
+  R.lv = rushStartLv(stage); R.lv0 = R.lv; R.wLv = 0; R.recoil = 0; R._v164LvN = 0;
   /* v143 — 새 판: 보너스 벽·압박 장벽·웨이브·진화 빔 잔여물 정리 */
   try { if (R.bonus) disposeBonusWall(R); if (R.press && R.press.group && R.scene) R.scene.remove(R.press.group); if (R.evoBeam && R.scene) R.scene.remove(R.evoBeam); } catch (e) {}
   R.bonus = null; R.press = null; R.wave = null; R.evoBeam = null; R.evoBeamT = 0; R.waveN = 0; R.pressCount = 0; R.pressBreaks = 0; R.pressHitT = 0;
@@ -3083,7 +3133,7 @@ function updateRushInstances(dt){
     const _ox = vf.ox * _oxK * (vf.ox > 0 ? _fitR : _fitL);
     const _oz = vf.z * _zK;
     q.pet.group.visible = !blinkHide; q.pet.group.position.set(clamp(R.squadX + _ox + Math.sin(t * 3 + q.ph) * 0.05, -4.62, 4.62), hop, _oz + (R.recoil || 0) * 0.08);
-    q.pet.group.rotation.y = Math.PI + Math.sin(t * 5 + q.ph) * 0.12; q.pet.group.scale.setScalar((q.baseScale || 1) * RUSH_SQUAD_VIS_SCALE * pop * _sizeK * (_isElite ? 1.14 : 1));
+    q.pet.group.rotation.y = Math.PI + Math.sin(t * 5 + q.ph) * 0.12; q.pet.group.scale.setScalar((q.baseScale || 1) * RUSH_SQUAD_VIS_SCALE * RUSH_V164_SQUAD_SCALE_K * pop * _sizeK * (_isElite ? 1.14 : 1)); /* v164(44298): 분대 최소 크기 고정(×1.85) — 개미처럼 작아 보이던 0.44~0.53m → 0.81~0.98m */
     if (q.aura) { q.aura.visible = _isElite && !blinkHide; if (_isElite) { const _as = 1 + 0.08 * Math.sin(t * 8 + q.ph * 2); q.aura.scale.set(_as, _as, 1); } }
     if (!_pre && q.popT > 0) q.popT = Math.max(0, q.popT - dt * 2.6);
     if (q.hero) { try { q.pet.play((i % 4 === 3) ? 'Running_B' : 'Running_A', (q.speedK || 1) * (1.05 + (i % 3) * 0.09)); if (i < 12 || (((_frS + i) & 1) === 0)) q.pet.update(dt * (i < 12 ? 1 : 2)); } catch (e) {} }
@@ -3127,6 +3177,8 @@ function updateRushInstances(dt){
       else if (kind === 'odray') { q4.identity(); const op = 1 + 0.1 * Math.sin(t * 26 + i * 1.3); s4.set(1, 1, op); }
       else { q4.identity(); s4.set(1, 1, 1); }
       const _bsk = b.sk || 1; if (_bsk !== 1) { s4.x *= _bsk; s4.y *= _bsk; s4.z *= (1 + (_bsk - 1) * 0.7); } /* v120: 무기·레벨 강화마다 탄이 굵어진다 */
+      /* v164(44298): 낡은 단검 탄환 — 화면을 덮던 거대 3D 검 → 가는 연사 볼트(폭 0.36× · 길이 0.86×) */
+      if (kind === 'dagger') { s4.x *= RUSH_V164_DAGGER_SLIM_X; s4.y *= RUSH_V164_DAGGER_SLIM_Y; s4.z *= RUSH_V164_DAGGER_SLIM_Z; }
       m4.compose(p4, q4, s4);
       const cCore = b.hi != null ? b.hi : 0xffffff, cTail = b.col != null ? b.col : 0x4dffcf, cRim = b.rim != null ? b.rim : 0x075247;
       lay.core.setMatrixAt(idx, m4); lay.rim.setMatrixAt(idx, m4); lay.tail.setMatrixAt(idx, m4);
@@ -3152,7 +3204,7 @@ function updateRushInstances(dt){
       const b = R.bullets[i]; if (!b || !b.alive) continue; if (hi >= R.bulletCap) break;
       if (R._bulVisThin === 2 && (i & 1)) continue; /* v163: 과밀 시 짝수 탄 헤일로 생략 */
       if (R.v144Ready && rush144VisualOf(b)) continue; /* v144 — 3D 무기·빔·번개는 자체 3D 표면과 꼬리를 가진다(평면 헤일로 미사용) */
-      const kind = b.kind || 'orb'; const hs = RUSH_BULLET_HALO[kind] || 0.95; const hz = RUSH_BULLET_HALO_Z[kind] || 0;
+      const kind = b.kind || 'orb'; const hs = (RUSH_BULLET_HALO[kind] || 0.95) * (kind === 'dagger' ? RUSH_V164_DAGGER_HALO_K : 1); const hz = RUSH_BULLET_HALO_Z[kind] || 0;
       const _sc = hs * (b.sk || 1) * (0.94 + 0.08 * Math.sin(t * 26 + i * 1.7));
       p4.set(b.x, b.y != null ? b.y : 1.02, b.z + hz); s4.set(_sc, _sc, 1); q4.copy(R._haloQ);
       m4.compose(p4, q4, s4); R.bulletHalo.setMatrixAt(hi, m4);
@@ -3737,7 +3789,10 @@ function updateRush(dt, input){
           /* v120(#59502): 분대 게이트 연산을 순수 함수로 통일 — ×2/×3은 실제 인원을 정확히 배율만큼 곱한다(캡 140 · capped 표시) */
           const _gr = rushGateApplySquadStaged(R.squadN, hk, hv, hg, hflip, R.stage);
           R.squadN = _gr.after; R.bestSquad = Math.max(R.bestSquad, R.squadN);
-          if (good) R.lv = Math.min(30, (R.lv || 1) + 1); /* v84: 성장 레벨 업 */
+          if (good) { /* v164(44298): S.1 은 좋은 게이트 2개마다 화력 Lv +1 — 초반 화력 지수(×62.7) 폭주 완화 */
+            if (rushV164S1(R.stage)) { R._v164LvN = (R._v164LvN || 0) + 1; if ((R._v164LvN % RUSH_V164_S1_LV_EVERY) === 0) R.lv = Math.min(30, (R.lv || 1) + 1); }
+            else R.lv = Math.min(30, (R.lv || 1) + 1);
+          } /* v84: 성장 레벨 업 */
           const sym = hk === 'add' ? '+' + hv + '!' : hk === 'mul' ? '×' + hv + '!' : hk === 'sub' ? '-' + hv + '!' : hk === 'div' ? '÷' + hv + '!' : (hflip ? '+' + (hg != null ? hg : hv + 1) : '-' + hv) + '!';
           arcadeFloat(sym + '  ' + before + ' → ' + R.squadN + (_gr.capped && good ? '  MAX!' : ''), good ? '#ffe066' : '#ff8a7a', true);
           if (good) {
@@ -7509,6 +7564,15 @@ W.arcadeDebug = {
     stageSquadCap: rushStageSquadCap, stageEnemyHpKFn: rushStageEnemyHpK, softExtraV163: rushSoftExtraV163, gateApplyStaged: rushGateApplySquadStaged,
     bulletVisThin: rushBulletVisThin, biomeFor: rushBiomeFor, stageThemes: RUSH_STAGE_THEMES,
     biomeKeys(){ return RUSH_STAGE_THEMES.map(function(b){ return b.key; }); }
+  },
+  /* v164(44298) — HELP! 구출 영웅 = 실제 3D 클래스 영웅 + 3D GLB 대검 · S.1 완만 곡선 · 분대 최소 크기 · 단검 탄환 절제 검증 훅 */
+  v164: {
+    squadScaleK: RUSH_V164_SQUAD_SCALE_K, s1GateAdd: RUSH_V164_S1_GATE_ADD, s1LvEvery: RUSH_V164_S1_LV_EVERY,
+    daggerSlim: { x: RUSH_V164_DAGGER_SLIM_X, y: RUSH_V164_DAGGER_SLIM_Y, z: RUSH_V164_DAGGER_SLIM_Z, haloK: RUSH_V164_DAGGER_HALO_K },
+    allyScale: RUSH_V164_ALLY_SCALE, s1: rushV164S1, squadScaleKFn: rushV164SquadScaleK, gateObjsV164: function(kind, gi, stage){ var R = AR.rush; var rng = (R && R.rng) || D._rng(1000 + 911); return rushGateObjs({ kind: kind, gi: gi == null ? 9 : gi }, R, rng, stage || 1); },
+    makeAlly: function(R, opt){ return rushMakeAllyHero(R || AR.rush, opt); },
+    disposeAlly: function(api){ rushDisposeAllyHero(api); },
+    allyHeroInfo: function(){ var R = AR.rush; if (!R || !R.scene) return null; var h = R.scene.getObjectByName('LW_HERO'); if (!h) return null; var names = []; h.traverse(function(o){ if (o.isMesh || o.isSkinnedMesh) names.push(o.name || o.type); }); return { group: h.name, children: h.children.length, scale: +h.scale.x.toFixed(3), meshN: names.length, hasWeapon: !!(R.scene.getObjectByName('rush_weapon') || (function(){ var f = false; h.traverse(function(o){ if (o.name === 'rush_w_holder' || o.name === 'rush_weapon') f = true; }); return f; })()) }; }
   },
   /* v148 — 몬스터 웨이브! 자석 반경 · 젬 병합 · 저사양 예산 검증 훅 */
   v148: {
