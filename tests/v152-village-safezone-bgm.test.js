@@ -433,10 +433,10 @@ function loadAudio() {
   const ac = h.AC.instances[0];
   ac.currentTime = 1.0; h.tick50(); ac.currentTime = 1.1; h.tick50();
   const songs = h.GA.bgmSongs();
-  ok('village 곡 — 포근한 마을 · 74BPM · 16마디 · 오르골+우쿨렐레 · 퍼커션 0', songs.village && songs.village.name === '포근한 마을' && songs.village.bpm === 74 && songs.village.bars === 16 && songs.village.layers.indexOf('musicBox') >= 0 && songs.village.layers.indexOf('ukulele') >= 0 && songs.village.layers.indexOf('perc') < 0, songs.village);
-  ok('danger 곡 — 위험한 몬스터 구역 · 116BPM · 16마디 · 펄스 베이스 + tense 퍼커션', songs.danger && songs.danger.name === '위험한 몬스터 구역' && songs.danger.bpm === 116 && songs.danger.bars === 16 && songs.danger.layers.indexOf('pulse') >= 0 && songs.danger.layers.indexOf('perc') >= 0, songs.danger);
-  ok('dungeon 곡(기존) — 고대 던전의 메아리 · 80BPM · 하프/페달/심장박동', songs.dungeon && songs.dungeon.name === '고대 던전의 메아리' && songs.dungeon.bpm === 80 && songs.dungeon.layers.indexOf('heartbeat') >= 0);
-  ok('3종 무드 서로 다른 곡 — 이름 · BPM 모두 다름 (74 / 116 / 80)', songs.village.name !== songs.danger.name && songs.village.name !== songs.dungeon.name && songs.danger.name !== songs.dungeon.name && songs.village.bpm !== songs.danger.bpm && songs.village.bpm !== songs.dungeon.bpm && songs.danger.bpm !== songs.dungeon.bpm);
+  ok('village 곡 — 포근한 마을 · 82BPM(v161 재튜닝) · 16마디 · 오르골+우쿨렐레 · 퍼커션 0', songs.village && songs.village.name === '포근한 마을' && songs.village.bpm === 82 && songs.village.bars === 16 && songs.village.layers.indexOf('musicBox') >= 0 && songs.village.layers.indexOf('ukulele') >= 0 && songs.village.layers.indexOf('perc') < 0, songs.village);
+  ok('danger 곡 — 위험한 몬스터 구역 · 134BPM(v161 재작곡) · 16마디 · 16분 베이스 + battle 퍼커션', songs.danger && songs.danger.name === '위험한 몬스터 구역' && songs.danger.bpm === 134 && songs.danger.bars === 16 && songs.danger.layers.indexOf('bass16') >= 0 && songs.danger.layers.indexOf('perc') >= 0 && AUDIO.includes("song.perc === 'battle'"), songs.danger);
+  ok('dungeon 곡 — 고대 던전의 메아리 · 144BPM(v161 다크 비트) · 페달/심장박동/16분 베이스/오르간/dark 퍼커션', songs.dungeon && songs.dungeon.name === '고대 던전의 메아리' && songs.dungeon.bpm === 144 && songs.dungeon.layers.indexOf('heartbeat') >= 0 && songs.dungeon.layers.indexOf('bass16') >= 0 && songs.dungeon.layers.indexOf('organ') >= 0 && AUDIO.includes("song.perc === 'dark'"));
+  ok('3종 무드 서로 다른 곡 — 이름 · BPM 모두 다름 (82 / 134 / 144)', songs.village.name !== songs.danger.name && songs.village.name !== songs.dungeon.name && songs.danger.name !== songs.dungeon.name && songs.village.bpm !== songs.danger.bpm && songs.village.bpm !== songs.dungeon.bpm && songs.danger.bpm !== songs.dungeon.bpm);
   ok('3종 무드 코드 진행(조)이 다름 — village 첫 코드 G maj7 · danger D m7 · dungeon A m9', AUDIO.includes("chords: [[55, 'maj7'], [52, 'm7'], [48, 'maj7'], [50, '7sus']") && AUDIO.includes("chords: [[50, 'm7'], [50, 'm7'], [46, 'maj7']") && AUDIO.includes("chords: [[45, 'm9'], [41, 'm7'], [48, 'm7']"));
 
   /* 마을 → 필드 → 던전 전환: 0.8s/0.7s 크로스페이드 + 새 곡 시작 */

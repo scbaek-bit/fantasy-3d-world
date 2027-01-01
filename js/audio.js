@@ -283,6 +283,7 @@ window.GameAudio = (function(){
   /* ================================================================ v9.2 절차적 BGM 엔진
      16~32마디(≥30~70초) 무중단 · currentTime 룩어헤드 스케줄링 · 저역통과 필터 + 소프트 컴프레서 · 무드별 크로스페이드 */
   const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const MARIMBA_SEQ = [0, 2, 1, 3, 2, 3, 1, 2]; /* v161: 마림바 오스티나토 패턴 */
   const CH = { 'maj7': [0, 4, 7, 11], 'm7': [0, 3, 7, 10], 'm9': [0, 3, 7, 10, 14], 'maj9': [0, 4, 7, 11, 14], '7sus': [0, 5, 7, 10], 'add9': [0, 4, 7, 14], 'm7b5': [0, 3, 6, 10], 'six': [0, 4, 7, 9], 'maj': [0, 4, 7], 'm': [0, 3, 7] };
   // 각 곡: 16 또는 32마디 · 코드 진행(마디마다) · 멜로디(8마디 프레이즈 × 섹션) · 아르페지오 · 베이스
   const BGM_SONGS = {
@@ -374,13 +375,13 @@ window.GameAudio = (function(){
       ]
     },
     dungeon: {
-      name: '고대 던전의 메아리', bpm: 80, bars: 16, beatPerBar: 4, cutoff: 1900, padVol: 0.06, padType: 'sine', bassVol: 0.11, arpVol: 0.026, arpDiv: 2, arpPattern: [0, 2, 1, 3, 2, 1, 3, 2], melVol: 0.046, swing: 0, harp: true, pedal: true, heartbeat: true,
+      name: '고대 던전의 메아리', bpm: 144, bars: 16, beatPerBar: 4, cutoff: 4800, padVol: 0.048, padType: 'triangle', bassVol: 0.12, arpVol: 0.044, arpDiv: 4, arpPattern: [0, 1, 2, 1, 0, 2, 3, 2, 0, 1, 2, 1, 3, 2, 1, 2], melVol: 0.052, swing: 0, harp: false, pedal: true, heartbeat: true, perc: 'dark', bass16: true, organ: true,
       chords: [[45, 'm9'], [41, 'm7'], [48, 'm7'], [43, 'm7b5'], [45, 'm9'], [52, 'm7'], [50, 'm7'], [43, 'm7b5'], [45, 'm9'], [48, 'm7b5'], [41, 'm7'], [43, 'maj7'], [45, 'm9'], [40, 'm7'], [43, 'm7b5'], [45, 'm7']],
       melody: [
-        [[0, 69, 2], [2, 72, 1], [3, 71, 1]], [[0, 69, 2], [2, 67, 2]], [[0, 64, 1.5], [1.5, 67, 0.5], [2, 72, 2]], [[0, 71, 2], [2, 69, 1], [3, 67, 1]],
-        [[0, 72, 2], [2, 76, 1], [3, 74, 1]], [[0, 72, 2], [2, 69, 2]], [[0, 74, 1], [1, 72, 1], [2, 71, 2]], [[0, 67, 2], [2, 71, 1], [3, 74, 1]],
-        [[0, 72, 2], [2, 69, 1], [3, 64, 1]], [[0, 67, 2], [2, 71, 1], [3, 74, 1]], [[0, 76, 1], [1, 74, 1], [2, 72, 2]], [[0, 69, 3], [3, 72, 1]],
-        [[0, 69, 1], [1, 72, 1], [2, 74, 1], [3, 76, 1]], [[0, 72, 2], [2, 67, 2]], [[0, 71, 1], [1, 69, 1], [2, 67, 1], [3, 64, 1]], [[0, 69, 4]]
+        [[0, 69, 0.5], [0.5, 69, 0.25], [0.75, 72, 0.25], [1, 76, 0.5], [1.5, 74, 0.5], [2, 72, 0.25], [2.25, 71, 0.25], [2.5, 69, 0.5], [3, 74, 0.5], [3.5, 76, 0.5]], [[0, 77, 0.5], [0.5, 76, 0.25], [0.75, 74, 0.25], [1, 72, 0.5], [1.5, 69, 0.5], [2, 65, 0.5], [2.5, 69, 0.5], [3, 72, 0.5], [3.5, 74, 0.5]], [[0, 76, 0.5], [0.5, 76, 0.25], [0.75, 79, 0.25], [1, 84, 0.5], [1.5, 83, 0.5], [2, 79, 0.25], [2.25, 76, 0.25], [2.5, 74, 0.5], [3, 72, 0.5], [3.5, 71, 0.5]], [[0, 71, 0.5], [0.5, 74, 0.25], [0.75, 71, 0.25], [1, 67, 0.5], [1.5, 71, 0.5], [2, 74, 0.5], [2.5, 77, 0.5], [3, 76, 1]],
+        [[0, 69, 0.5], [0.5, 69, 0.25], [0.75, 72, 0.25], [1, 76, 0.5], [1.5, 79, 0.5], [2, 81, 0.5], [2.5, 79, 0.5], [3, 76, 0.5], [3.5, 74, 0.5]], [[0, 76, 0.5], [0.5, 79, 0.25], [0.75, 76, 0.25], [1, 72, 0.5], [1.5, 71, 0.5], [2, 69, 0.5], [2.5, 72, 0.5], [3, 74, 1]], [[0, 74, 0.5], [0.5, 72, 0.25], [0.75, 71, 0.25], [1, 69, 0.5], [1.5, 67, 0.5], [2, 69, 0.5], [2.5, 71, 0.5], [3, 72, 0.5], [3.5, 74, 0.5]], [[0, 71, 0.5], [0.5, 74, 0.5], [1, 79, 0.5], [1.5, 77, 0.5], [2, 76, 2]],
+        [[0, 81, 0.5], [0.5, 79, 0.25], [0.75, 76, 0.25], [1, 72, 0.5], [1.5, 69, 0.5], [2, 72, 0.5], [2.5, 76, 0.5], [3, 74, 0.5], [3.5, 72, 0.5]], [[0, 71, 0.5], [0.5, 74, 0.25], [0.75, 71, 0.25], [1, 67, 0.5], [1.5, 71, 0.5], [2, 74, 0.5], [2.5, 77, 0.5], [3, 79, 1]], [[0, 84, 0.5], [0.5, 83, 0.25], [0.75, 81, 0.25], [1, 79, 0.5], [1.5, 76, 0.5], [2, 74, 0.5], [2.5, 72, 0.5], [3, 69, 0.5], [3.5, 71, 0.5]], [[0, 67, 0.5], [0.5, 69, 0.5], [1, 72, 0.5], [1.5, 74, 0.5], [2, 76, 2]],
+        [[0, 69, 0.5], [0.5, 72, 0.25], [0.75, 74, 0.25], [1, 76, 0.5], [1.5, 79, 0.5], [2, 81, 0.5], [2.5, 84, 0.5], [3, 83, 0.5], [3.5, 81, 0.5]], [[0, 79, 0.5], [0.5, 76, 0.25], [0.75, 72, 0.25], [1, 69, 0.5], [1.5, 67, 0.5], [2, 64, 0.5], [2.5, 67, 0.5], [3, 69, 1]], [[0, 71, 0.5], [0.5, 69, 0.25], [0.75, 67, 0.25], [1, 64, 0.5], [1.5, 67, 0.5], [2, 71, 0.5], [2.5, 74, 0.5], [3, 71, 0.5], [3.5, 69, 0.5]], [[0, 69, 2], [2, 72, 0.5], [2.5, 71, 0.5], [3, 69, 1]]
       ]
     },
     /* v111: 설원 — 맑은 글로켄슈필 메아리 + 윈드벨 (D 장조 · 96BPM) */
@@ -394,20 +395,20 @@ window.GameAudio = (function(){
         [[0, 79, 1], [1, 81, 1], [2, 83, 1], [3, 86, 1]], [[0, 83, 2], [2, 79, 1], [3, 76, 1]], [[0, 76, 1], [1, 79, 1], [2, 81, 1], [3, 83, 1]], [[0, 78, 2], [2, 81, 1], [3, 86, 1]]
       ]
     },
-    /* v111: 수중 — 몽환적 수중 아르페지오 + 거품/소나르 (F# 단조 · 72BPM) */
+    /* v161: 오션 먹방! — 청량하고 경쾌한 언더워터 신스 팝 (D 장조 · 124BPM · 버블 아르페지오 + 워터 퍼커션) */
     aqua: {
-      name: '수중 아르페지오', bpm: 72, bars: 16, beatPerBar: 4, cutoff: 2100, padVol: 0.066, padType: 'sine', bassVol: 0.07, arpVol: 0.03, arpDiv: 4, arpPattern: [0, 1, 2, 3, 4, 3, 2, 1, 0, 2, 1, 3, 4, 3, 2, 0], melVol: 0.042, swing: 0, underwater: true,
-      chords: [[54, 'm9'], [50, 'maj7'], [57, 'maj9'], [61, 'm7'], [54, 'm9'], [52, 'm7'], [50, 'maj7'], [59, '7sus'], [54, 'm9'], [57, 'maj7'], [61, 'm7'], [59, 'm7'], [52, 'm7'], [50, 'maj7'], [57, 'maj9'], [54, 'm9']],
+      name: '오션 먹방 언더워터', bpm: 124, bars: 16, beatPerBar: 4, cutoff: 4600, padVol: 0.04, padType: 'triangle', bassVol: 0.09, arpVol: 0.046, arpDiv: 4, arpPattern: [0, 1, 2, 3, 4, 3, 2, 1, 0, 2, 1, 3, 4, 3, 2, 0], melVol: 0.056, swing: 0.03, underwater: true, perc: 'aqua',
+      chords: [[62, 'maj7'], [59, 'm7'], [55, 'maj7'], [57, 'add9'], [62, 'maj9'], [59, 'm7'], [55, 'maj7'], [57, '7sus'], [62, 'maj7'], [59, 'm7'], [55, 'maj7'], [57, 'add9'], [64, 'm7'], [59, 'm7'], [57, '7sus'], [62, 'maj9']],
       melody: [
-        [[0, 81, 2], [2, 85, 2]], [[0, 86, 2], [2, 81, 1], [3, 78, 1]], [[0, 88, 2], [2, 85, 2]], [[0, 85, 2], [2, 80, 2]],
-        [[0, 81, 1], [1, 85, 1], [2, 88, 2]], [[0, 88, 2], [2, 83, 1], [3, 79, 1]], [[0, 86, 2], [2, 85, 1], [3, 81, 1]], [[0, 83, 2], [2, 78, 1], [3, 81, 1]],
-        [[0, 78, 1.5], [1.5, 81, 0.5], [2, 85, 2]], [[0, 88, 2], [2, 85, 1], [3, 81, 1]], [[0, 80, 2], [2, 85, 1], [3, 83, 1]], [[0, 83, 2], [2, 86, 1], [3, 83, 1]],
-        [[0, 79, 2], [2, 83, 1], [3, 88, 1]], [[0, 81, 2], [2, 86, 2]], [[0, 88, 2], [2, 81, 1], [3, 85, 1]], [[0, 78, 4]]
+        [[0, 74, 0.5], [0.5, 78, 0.5], [1, 81, 0.5], [1.5, 78, 0.5], [2, 81, 0.5], [2.5, 86, 0.5], [3, 83, 0.5], [3.5, 81, 0.5]], [[0, 78, 0.5], [0.5, 81, 0.5], [1, 83, 1], [2, 81, 0.5], [2.5, 78, 0.5], [3, 76, 0.5], [3.5, 74, 0.5]], [[0, 79, 0.5], [0.5, 83, 0.5], [1, 86, 0.5], [1.5, 83, 0.5], [2, 79, 0.5], [2.5, 83, 0.5], [3, 86, 1]], [[0, 81, 0.5], [0.5, 78, 0.5], [1, 74, 0.5], [1.5, 78, 0.5], [2, 81, 1], [3, 83, 0.5], [3.5, 85, 0.5]],
+        [[0, 86, 0.5], [0.5, 83, 0.5], [1, 81, 0.5], [1.5, 78, 0.5], [2, 81, 0.5], [2.5, 83, 0.5], [3, 86, 0.5], [3.5, 90, 0.5]], [[0, 88, 0.5], [0.5, 86, 0.5], [1, 83, 1], [2, 81, 0.5], [2.5, 83, 0.5], [3, 86, 0.5], [3.5, 83, 0.5]], [[0, 79, 0.5], [0.5, 83, 0.5], [1, 86, 0.5], [1.5, 83, 0.5], [2, 79, 0.5], [2.5, 81, 0.5], [3, 83, 1]], [[0, 81, 0.5], [0.5, 78, 0.5], [1, 76, 0.5], [1.5, 74, 0.5], [2, 78, 1], [3, 81, 0.5], [3.5, 78, 0.5]],
+        [[0, 74, 0.5], [0.5, 78, 0.5], [1, 81, 0.5], [1.5, 86, 0.5], [2, 88, 0.5], [2.5, 86, 0.5], [3, 81, 0.5], [3.5, 78, 0.5]], [[0, 83, 0.5], [0.5, 81, 0.5], [1, 78, 0.5], [1.5, 81, 0.5], [2, 83, 1], [3, 86, 0.5], [3.5, 88, 0.5]], [[0, 86, 0.5], [0.5, 83, 0.5], [1, 79, 0.5], [1.5, 83, 0.5], [2, 86, 0.5], [2.5, 83, 0.5], [3, 78, 1]], [[0, 81, 0.5], [0.5, 78, 0.5], [1, 76, 0.5], [1.5, 74, 0.5], [2, 76, 1], [3, 78, 0.5], [3.5, 81, 0.5]],
+        [[0, 76, 0.5], [0.5, 79, 0.5], [1, 83, 0.5], [1.5, 86, 0.5], [2, 88, 0.5], [2.5, 86, 0.5], [3, 83, 0.5], [3.5, 79, 0.5]], [[0, 78, 0.5], [0.5, 81, 0.5], [1, 83, 0.5], [1.5, 86, 0.5], [2, 83, 1], [3, 81, 0.5], [3.5, 78, 0.5]], [[0, 79, 0.5], [0.5, 83, 0.5], [1, 86, 0.5], [1.5, 88, 0.5], [2, 86, 0.5], [2.5, 83, 0.5], [3, 81, 0.5], [3.5, 79, 0.5]], [[0, 86, 0.5], [0.5, 83, 0.5], [1, 81, 0.5], [1.5, 78, 0.5], [2, 74, 2]]
       ]
     },
-    /* v152(#66941): 마을 안전 구역 — 평화롭고 포근한 마을 멜로디 (G 장조 · 74BPM · 오르골+우쿨렐레, 퍼커션 0) */
+    /* v161: 마을 안전 구역 — 따뜻하고 평화로운 어쿠스틱 (G 장조 · 82BPM · 오르골+우쿨렐레, 퍼커션 0) */
     village: {
-      name: '포근한 마을', bpm: 74, bars: 16, beatPerBar: 4, cutoff: 3100, padVol: 0.056, padType: 'triangle', bassVol: 0.07, arpVol: 0.03, arpDiv: 2, arpPattern: [0, 1, 2, 3, 2, 1, 2, 3], melVol: 0.05, swing: 0.08, musicBox: true, ukulele: true,
+      name: '포근한 마을', bpm: 82, bars: 16, beatPerBar: 4, cutoff: 3300, padVol: 0.05, padType: 'triangle', bassVol: 0.074, arpVol: 0.032, arpDiv: 2, arpPattern: [0, 1, 2, 3, 2, 1, 2, 3], melVol: 0.052, swing: 0.07, musicBox: true, ukulele: true,
       chords: [[55, 'maj7'], [52, 'm7'], [48, 'maj7'], [50, '7sus'], [55, 'maj9'], [52, 'm7'], [57, 'm7'], [50, '7sus'], [55, 'maj7'], [52, 'm7'], [48, 'maj7'], [50, 'six'], [57, 'm7'], [52, 'm7'], [48, 'maj7'], [50, 'add9']],
       melody: [
         [[0, 74, 1.5], [1.5, 79, 0.5], [2, 78, 1], [3, 74, 1]], [[0, 76, 1], [1, 74, 1], [2, 71, 2]], [[0, 72, 1.5], [1.5, 76, 0.5], [2, 74, 1], [3, 72, 1]], [[0, 74, 2.5], [3, 76, 0.5], [3.5, 74, 0.5]],
@@ -416,9 +417,9 @@ window.GameAudio = (function(){
         [[0, 76, 1], [1, 74, 1], [2, 72, 1], [3, 69, 1]], [[0, 71, 1], [1, 74, 1], [2, 76, 2]], [[0, 79, 1.5], [1.5, 76, 0.5], [2, 74, 1], [3, 72, 1]], [[0, 74, 2], [2, 71, 1], [3, 69, 1]]
       ]
     },
-    /* v152(#66941): 마을 밖 몬스터 구역 — 긴장감 있는 탐험/전투 리듬 (D 단조 · 116BPM · 16분 오스티나토 + 펄스 베이스 + 드럼) */
+    /* v161: 마을 밖 몬스터 구역/들판 전투/돌발 레이드 — 긴장감 100% 단조 비트 (D 단조 · 134BPM · 16분 베이스 + 킥/스네어/하이햇) */
     danger: {
-      name: '위험한 몬스터 구역', bpm: 116, bars: 16, beatPerBar: 4, cutoff: 2400, padVol: 0.038, padType: 'triangle', bassVol: 0.112, arpVol: 0.034, arpDiv: 4, arpPattern: [0, 0, 1, 0, 2, 0, 1, 0, 0, 0, 1, 0, 3, 0, 2, 1], melVol: 0.046, swing: 0, perc: 'tense', pulse: true,
+      name: '위험한 몬스터 구역', bpm: 134, bars: 16, beatPerBar: 4, cutoff: 4600, padVol: 0.03, padType: 'triangle', bassVol: 0.116, arpVol: 0.046, arpDiv: 4, arpPattern: [0, 0, 1, 0, 2, 0, 1, 0, 0, 0, 1, 0, 3, 0, 2, 1], melVol: 0.054, swing: 0, perc: 'battle', bass16: true,
       chords: [[50, 'm7'], [50, 'm7'], [46, 'maj7'], [46, 'maj7'], [50, 'm7'], [50, 'm7'], [48, 'maj7'], [57, 'maj'], [50, 'm7'], [50, 'm7'], [46, 'maj7'], [46, 'maj7'], [53, 'maj'], [55, 'm7'], [57, '7sus'], [57, 'maj']],
       melody: [
         [[0, 74, 0.75], [0.75, 74, 0.25], [1, 77, 1], [2, 76, 0.5], [2.5, 74, 0.5], [3, 72, 1]], [[0, 74, 1.5], [1.5, 72, 0.5], [2, 69, 2]], [[0, 70, 1], [1, 74, 1], [2, 77, 1.5], [3.5, 74, 0.5]], [[0, 72, 1], [1, 74, 1], [2, 70, 2]],
@@ -458,25 +459,25 @@ window.GameAudio = (function(){
       chords: [[60, 'maj'], [55, 'maj'], [57, 'm'], [53, 'maj'], [60, 'maj'], [55, 'maj'], [57, 'm'], [53, '7sus']],
       hook: [[0, 3, 2, 1], [2, 3, 1, 0], [0, 2, 3, 1], [3, 1, 2, -1]], rhythm: [R8b, R8, R8b, R8]
     },
-    rush: { // 팡팡 러시! — 질주하는 밝은 148BPM 16비트 아케이드
-      name: '팡팡 러시 질주', bpm: 148, cutoff: 4400, padType: 'triangle', padVol: 0.03, bassVol: 0.095, arpVol: 0.042, arpDiv: 4, arpPattern: [0, 2, 1, 3, 2, 1, 3, 2, 0, 2, 1, 3, 2, 3, 1, 2], melVol: 0.052, perc: 'arcade', swing: 0, pulse: true,
-      chords: [[60, 'maj'], [64, 'maj'], [57, 'm'], [55, 'maj'], [60, 'maj'], [64, 'maj'], [57, 'm'], [55, '7sus']],
-      hook: [[0, 2, 3, 2], [1, 3, 2, 1], [0, 2, 1, 3], [2, 1, 0, -1]], rhythm: [R8b, R8, R8b, R8]
+    rush: { // v161: 팡팡 러시! — 하이텐션 아케이드/록 러너 (E 단조 · 140BPM · 드라이브 신스 + 16분 베이스 + 4분 킥)
+      name: '팡팡 러시 질주', bpm: 140, cutoff: 5400, padType: 'triangle', padVol: 0.026, bassVol: 0.105, arpVol: 0.05, arpDiv: 4, arpPattern: [0, 2, 1, 3, 2, 1, 3, 2, 0, 2, 1, 3, 2, 3, 1, 2], melVol: 0.058, perc: 'runner', swing: 0, bass16: true, drive: true,
+      chords: [[52, 'm'], [48, 'maj'], [55, 'maj'], [50, 'maj'], [52, 'm'], [48, 'maj'], [55, 'maj'], [50, '7sus']],
+      hook: [[0, 2, 3, 2, 1, 2, 3, 4], [1, 3, 2, 1, 0, 2, 1, 3], [0, 2, 3, 4, 3, 2, 1, 0], [2, 1, 0, -1, 0, 1, 2, 3]], rhythm: [R8b, R8, R8b, R8]
     },
     petdoku: { // 펫도쿠 — 생각하는 오르골 퍼즐 84BPM
       name: '펫도쿠 생각 오르골', bpm: 84, cutoff: 3000, padType: 'sine', padVol: 0.05, bassVol: 0.07, arpVol: 0.036, arpDiv: 2, arpPattern: [0, 1, 2, 3, 2, 1, 3, 2], melVol: 0.042, swing: 0.05, musicBox: true,
       chords: [[60, 'maj7'], [57, 'm7'], [53, 'maj9'], [55, 'add9'], [60, 'maj7'], [52, 'm7'], [53, 'maj7'], [55, '7sus']],
       hook: [[0, 1, 2, 3], [2, 3, 1, 0], [1, 2, 3, 2], [3, 2, 1, -1]], rhythm: [R4, R4d, R4, R4d]
     },
-    survival: { // 몬스터 웨이브! — 어둠의 행진 132BPM 단조
-      name: '몬스터 웨이브 어둠의 행진', bpm: 138, cutoff: 3200, padType: 'triangle', padVol: 0.05, bassVol: 0.105, arpVol: 0.03, arpDiv: 4, arpPattern: [0, 1, 2, 1, 0, 2, 1, 2, 0, 1, 3, 1, 0, 2, 1, 2], melVol: 0.046, perc: 'arcade', swing: 0, pulse: true,
-      chords: [[50, 'm'], [46, 'm'], [48, 'maj'], [45, 'm'], [50, 'm'], [53, 'm'], [48, 'maj'], [45, '7sus']],
-      hook: [[0, 2, 1, -1], [1, 2, 0, 2], [0, 1, 2, 1], [2, 1, 0, -1]], rhythm: [R4, R4d, R4, R6]
+    survival: { // v161: 몬스터 웨이브! — 고딕 오르간/신스 146BPM 단조 · 16분 베이스 · 묵직한 행진 퍼커션
+      name: '몬스터 웨이브 어둠의 행진', bpm: 146, cutoff: 4800, padType: 'triangle', padVol: 0.044, bassVol: 0.112, arpVol: 0.038, arpDiv: 4, arpPattern: [0, 1, 2, 1, 0, 2, 1, 2, 0, 1, 3, 1, 0, 2, 1, 2], melVol: 0.05, perc: 'gothic', swing: 0, bass16: true, organ: true,
+      chords: [[45, 'm'], [45, 'm'], [41, 'm'], [41, 'm'], [43, 'maj'], [43, 'maj'], [40, 'm'], [40, 'm']],
+      hook: [[0, 2, 1, -1, 0, 2, 3, 2], [1, 2, 0, 2, 3, 2, 1, 0], [0, 1, 2, 1, 2, 3, 2, -1], [2, 1, 0, -1, 0, -1, 2, 1]], rhythm: [R4, R4d, R4, R6]
     },
-    match3: { // 스위트 팡팡! — 사탕처럼 달콤한 118BPM
-      name: '스위트 팡팡 캔디 팝', bpm: 118, cutoff: 4000, padType: 'triangle', padVol: 0.038, bassVol: 0.085, arpVol: 0.04, arpDiv: 2, arpPattern: [0, 2, 1, 3, 2, 3, 1, 2], melVol: 0.05, swing: 0.07,
+    match3: { // v161: 스위트 팡팡! — 통통 튀는 밝은 퍼즐 팝 (C 장조 · 118BPM · 오르골 스파클 + 팝 퍼커션)
+      name: '스위트 팡팡 캔디 팝', bpm: 118, cutoff: 4800, padType: 'triangle', padVol: 0.032, bassVol: 0.085, arpVol: 0.046, arpDiv: 4, arpPattern: [0, 2, 1, 3, 2, 3, 1, 2, 0, 2, 3, 1, 2, 1, 3, 2], melVol: 0.058, swing: 0.06, perc: 'pop', musicBox: true,
       chords: [[60, 'maj'], [55, 'maj'], [57, 'm7'], [53, 'maj7'], [60, 'six'], [52, 'm7'], [53, 'maj7'], [55, 'add9']],
-      hook: [[0, 2, 1, 3], [2, 1, 2, 0], [1, 3, 2, 1], [3, 2, 1, -1]], rhythm: [R8b, R4d, R8, R4d]
+      hook: [[0, 2, 3, 2, 1, 3, 2, -1], [2, 1, 2, 0, 3, 2, 1, 2], [1, 3, 2, 1, 0, 2, 3, 2], [3, 2, 1, -1, 0, 1, 2, 0]], rhythm: [R8b, R8, R8, R8b]
     },
     suika: { // 수박게임 — 통통 튀는 96BPM
       name: '수박 머지 통통', bpm: 96, cutoff: 3200, padType: 'sine', padVol: 0.045, bassVol: 0.08, arpVol: 0.038, arpDiv: 2, arpPattern: [0, 1, 2, 1, 3, 1, 2, 1], melVol: 0.048, swing: 0.1,
@@ -518,10 +519,10 @@ window.GameAudio = (function(){
       chords: [[53, 'maj7'], [50, 'm7'], [55, 'maj9'], [48, 'add9'], [53, 'maj7'], [52, 'm7'], [48, 'maj7'], [55, '7sus']],
       hook: [[0, 1, 2, 1], [2, 3, 2, -1], [1, 2, 3, 2], [3, 2, 1, 0]], rhythm: [R4d, R4, R4d, R4]
     },
-    tileking: { // 타일 트리오! — 위엄 있는 궁정 108BPM
-      name: '타일 트리오 궁정 행진', bpm: 108, cutoff: 3000, padType: 'sine', padVol: 0.048, bassVol: 0.088, arpVol: 0.034, arpDiv: 2, arpPattern: [0, 1, 2, 3, 2, 3, 1, 2], melVol: 0.05, swing: 0,
+    tileking: { // v161: 타일 트리오! — 집중되는 경쾌한 마림바 그루브 (C 장조 · 104BPM · 마림바 오스티나토 + 우드 클라베)
+      name: '타일 트리오 마림바 그루브', bpm: 104, cutoff: 3800, padType: 'sine', padVol: 0.042, bassVol: 0.09, arpVol: 0.04, arpDiv: 2, arpPattern: [0, 1, 2, 3, 2, 3, 1, 2], melVol: 0.054, swing: 0.05, perc: 'marimba', marimba: true,
       chords: [[60, 'maj'], [57, 'maj7'], [53, 'maj7'], [55, 'maj'], [60, 'maj'], [52, 'm7'], [53, 'maj'], [55, '7sus']],
-      hook: [[0, 2, 3, 2], [1, 2, 3, 1], [0, 1, 2, 3], [3, 2, 1, 0]], rhythm: [R4, R4d, R4, R4]
+      hook: [[0, 2, 3, 2, 1, 2, 3, 2], [1, 2, 3, 1, 2, 3, 2, 1], [0, 1, 2, 3, 2, 1, 2, 3], [3, 2, 1, 0, 1, 2, 1, -1]], rhythm: [R8b, R8, R8b, R8]
     }
   };
   Object.keys(MG_THEMES).forEach(id => { const key = 'mg_' + id; BGM_SONGS[key] = mgBuildSong(MG_THEMES[id]); MOOD_ALIAS[key] = key; });
@@ -737,6 +738,41 @@ window.GameAudio = (function(){
         bgmTone(start + q8 * step8, 'triangle', pf, step8 * 0.85, 0.004, 0.055, acc ? 0.055 : 0.032, 0);
       }
     }
+    /* v161: 16분 베이스 펄스 · 고딕 오르간 스탭 · 드라이브 신스 · 마림바 오스티나토 (노드/리터럴 할당 0) */
+    if (song.bass16) {
+      const s16 = beat * 0.25;
+      for (let k16 = 0; k16 < 16; k16++) {
+        const acc = (k16 & 3) === 0;
+        const f8 = mtof(root - 12 + (((k16 & 7) === 6) ? 7 : 0) + ((k16 & 7) === 2 ? 12 : 0));
+        bgmTone(start + k16 * s16, 'triangle', f8, s16 * 1.9, 0.004, s16 * 0.9, acc ? 0.062 : 0.038, 0);
+      }
+    }
+    if (song.organ) {
+      const limO = light ? 1 : 3;
+      for (let qo = 0; qo < 4; qo += 2) {
+        const stO = start + beat * qo;
+        for (let io = 0; io < limO; io++) bgmTone(stO, 'triangle', mtof(root + 12 + ivs[io]), beat * 0.92, 0.02, 0.35, 0.032, io === 1 ? 3 : -3);
+        if (!light) bgmTone(stO, 'sine', mtof(root), beat * 0.92, 0.02, 0.4, 0.045, 0);
+      }
+    }
+    if (song.drive) {
+      const s16d = beat * 0.25;
+      for (let kd = 0; kd < 8; kd++) {
+        const stD = start + (kd * 2 + 1) * s16d;
+        const mD = root + 24 + ivs[(kd * 2 + 1) % nIv];
+        bgmTone(stD, 'triangle', mtof(mD), s16d * 1.7, 0.006, s16d * 0.7, 0.026, 0);
+        if (!light) bgmTone(stD, 'sine', mtof(mD + 12), s16d * 1.4, 0.005, s16d * 0.6, 0.012, 0);
+      }
+    }
+    if (song.marimba) {
+      const step8m = beat * 0.5;
+      const mseq = MARIMBA_SEQ;
+      for (let qm = 0; qm < 8; qm++) {
+        const mM = root + 12 + ivs[mseq[qm] % nIv] + (qm === 5 ? 12 : 0);
+        bgmTone(start + qm * step8m + ((qm & 1) ? 0.012 : 0), 'triangle', mtof(mM), 0.22, 0.004, 0.16, qm === 0 ? 0.05 : 0.036, 0);
+        if (!light) bgmTone(start + qm * step8m, 'sine', mtof(mM + 12), 0.14, 0.003, 0.1, 0.016, 0);
+      }
+    }
     // 5) 아주 옅은 리듬 (아케이드/아레나/던전 심장박동)
     if (song.heartbeat) {
       bgmSlide(start, 'sine', 66, 34, 0.14, 0.006, 0.1, 0.095);
@@ -766,6 +802,89 @@ window.GameAudio = (function(){
         bgmNoise(start + beat * 3.5, 'highpass', 6600, 0.8, 0.03, 0.012);
         if ((barIdx & 1) === 1) { bgmSlide(start + beat * 3, 'sine', 70, 38, 0.2, 0.005, 0.14, 0.07); bgmNoise(start + beat * 3, 'bandpass', 1800, 1.2, 0.08, 0.02); }
       }
+    } else if (song.perc === 'battle') {
+      /* v161: 들판 전투 · 돌발 레이드 — 134BPM 킥(0·1.5·2·3.5박) + 2·4박 스네어 + 16분 하이햇 + 4마디 톰 필 */
+      const s16b = beat * 0.25;
+      bgmSlide(start, 'sine', 128, 40, 0.17, 0.004, 0.11, 0.13);
+      bgmSlide(start + beat * 1.5, 'sine', 120, 42, 0.13, 0.004, 0.09, 0.085);
+      bgmSlide(start + beat * 2, 'sine', 124, 40, 0.16, 0.004, 0.1, 0.115);
+      bgmSlide(start + beat * 3.5, 'sine', 118, 44, 0.12, 0.004, 0.085, 0.08);
+      bgmNoise(start + beat * 1, 'bandpass', 1900, 0.9, 0.12, 0.085);
+      bgmNoise(start + beat * 3, 'bandpass', 1700, 0.9, 0.12, 0.09);
+      bgmNoise(start + beat * 1, 'highpass', 5200, 0.7, 0.035, 0.03);
+      bgmNoise(start + beat * 3, 'highpass', 5200, 0.7, 0.035, 0.032);
+      if (!light) for (let hb = 0; hb < 16; hb += 2) bgmNoise(start + hb * s16b, 'highpass', 6800, 0.8, 0.02, (hb & 2) ? 0.014 : 0.02);
+      if ((barIdx & 3) === 3) { bgmSlide(start + beat * 3.25, 'sine', 150, 70, 0.09, 0.004, 0.06, 0.07); bgmSlide(start + beat * 3.75, 'sine', 130, 60, 0.08, 0.004, 0.055, 0.065); }
+      if (barIdx % 8 === 0) bgmNoise(start, 'highpass', 4200, 0.7, 0.3, 0.035);
+    } else if (song.perc === 'dark') {
+      /* v161: 던전 · 보스전 — 144BPM 묵직한 더블킥(0·3·6·8·11·14) + 2·4박 스네어 + 16분 햇 + 4마디 톰 롤 + 8마디 크래시 */
+      const s16k = beat * 0.25;
+      bgmSlide(start, 'sine', 150, 34, 0.19, 0.004, 0.12, 0.16);
+      bgmSlide(start + s16k * 3, 'sine', 138, 36, 0.13, 0.004, 0.09, 0.11);
+      bgmSlide(start + s16k * 6, 'sine', 140, 36, 0.13, 0.004, 0.09, 0.12);
+      bgmSlide(start + beat * 2, 'sine', 146, 34, 0.18, 0.004, 0.11, 0.15);
+      bgmSlide(start + s16k * 11, 'sine', 132, 38, 0.12, 0.004, 0.085, 0.1);
+      bgmSlide(start + s16k * 14, 'sine', 136, 38, 0.12, 0.004, 0.085, 0.105);
+      bgmNoise(start + beat * 1, 'bandpass', 1500, 0.8, 0.14, 0.1);
+      bgmNoise(start + beat * 1, 'highpass', 4600, 0.7, 0.05, 0.035);
+      bgmNoise(start + beat * 3, 'bandpass', 1400, 0.8, 0.15, 0.11);
+      bgmNoise(start + beat * 3, 'highpass', 4600, 0.7, 0.05, 0.038);
+      if ((barIdx & 3) === 3) { bgmSlide(start + beat * 3, 'sine', 170, 84, 0.1, 0.004, 0.07, 0.09); bgmSlide(start + beat * 3.5, 'sine', 150, 74, 0.1, 0.004, 0.07, 0.095); bgmSlide(start + s16k * 15, 'sine', 134, 66, 0.09, 0.004, 0.06, 0.1); }
+      if (!light) for (let hk = 0; hk < 16; hk++) { if (hk === 14) continue; bgmNoise(start + hk * s16k, 'highpass', 7200, 0.8, 0.02, (hk & 3) === 2 ? 0.014 : 0.009); }
+      if ((barIdx & 7) === 0) { bgmNoise(start, 'highpass', 3600, 0.7, 0.42, 0.05); bgmTone(start, 'triangle', mtof(root - 12), 0.9, 0.01, 0.7, 0.06, 0); }
+    } else if (song.perc === 'gothic') {
+      /* v161: 몬스터 웨이브! — 146BPM 고딕 행진 (4분 킥 + 2·4박 스네어 + 8분 햇 + 8마디 파이프 오르간 종 + 4마디 톰 필) */
+      const s16g = beat * 0.25;
+      for (let qg = 0; qg < 4; qg++) bgmSlide(start + beat * qg, 'sine', qg === 2 ? 120 : 132, 40, 0.14, 0.004, 0.09, qg === 2 ? 0.12 : 0.1);
+      bgmSlide(start + s16g * 10, 'sine', 118, 44, 0.11, 0.004, 0.08, 0.08);
+      bgmNoise(start + beat * 1, 'bandpass', 1700, 0.9, 0.11, 0.075);
+      bgmNoise(start + beat * 3, 'bandpass', 1600, 0.9, 0.11, 0.08);
+      if (!light) for (let hg = 0; hg < 8; hg++) bgmNoise(start + hg * beat * 0.5, 'highpass', 6600, 0.8, 0.022, (hg & 1) ? 0.011 : 0.02);
+      if ((barIdx & 7) === 0) { bgmTone(start, 'sine', mtof(root - 12), 1.6, 0.02, 1.2, 0.06, 0); bgmTone(start, 'triangle', mtof(root + 7), 1.2, 0.02, 0.9, 0.04, 0); bgmNoise(start, 'highpass', 3200, 0.7, 0.5, 0.04); }
+      if ((barIdx & 3) === 3) { bgmSlide(start + beat * 3.25, 'sine', 150, 76, 0.09, 0.004, 0.06, 0.075); bgmSlide(start + beat * 3.75, 'sine', 132, 68, 0.09, 0.004, 0.06, 0.08); }
+    } else if (song.perc === 'runner') {
+      /* v161: 팡팡 러시! — 140BPM 록 러너 (4분 킥 + 2·4박 스네어 + 16분 햇 + 오프비트 오픈햇 + 크래시) */
+      const br = beat;
+      for (let qr = 0; qr < 4; qr++) bgmSlide(start + br * qr, 'sine', 148, 40, 0.13, 0.004, 0.085, qr === 0 ? 0.14 : 0.11);
+      bgmNoise(start + br * 1, 'bandpass', 2000, 0.9, 0.11, 0.085);
+      bgmNoise(start + br * 3, 'bandpass', 1900, 0.9, 0.11, 0.09);
+      bgmNoise(start + br * 1, 'highpass', 5600, 0.7, 0.03, 0.03);
+      bgmNoise(start + br * 3, 'highpass', 5600, 0.7, 0.03, 0.032);
+      if (!light) { for (let hr = 0; hr < 8; hr++) bgmNoise(start + hr * br * 0.5, 'highpass', 7400, 0.8, 0.018, (hr & 1) ? 0.007 : 0.016); for (let orr = 0; orr < 4; orr++) bgmNoise(start + (orr + 0.5) * br, 'bandpass', 5200, 1.2, 0.05, 0.026); }
+      if ((barIdx & 3) === 0) bgmNoise(start, 'highpass', 4000, 0.7, 0.34, 0.05);
+      if ((barIdx & 3) === 3) bgmNoise(start + br * 3.5, 'bandpass', 2600, 0.8, 0.26, 0.04);
+    } else if (song.perc === 'pop') {
+      /* v161: 스위트 팡팡! — 118BPM 통통 튀는 팝 퍼커션 (킥 + 클랩 + 16분 셰이커 + 블룹) */
+      const s16p = beat * 0.25;
+      bgmSlide(start, 'sine', 120, 52, 0.12, 0.004, 0.08, 0.1);
+      bgmSlide(start + beat * 2, 'sine', 116, 50, 0.12, 0.004, 0.08, 0.09);
+      bgmSlide(start + s16p * 11, 'sine', 110, 54, 0.09, 0.004, 0.06, 0.06);
+      bgmNoise(start + beat * 1, 'bandpass', 2200, 1.1, 0.07, 0.06);
+      bgmNoise(start + beat * 3, 'bandpass', 2300, 1.1, 0.07, 0.065);
+      if (!light) for (let hp = 0; hp < 16; hp++) bgmNoise(start + hp * s16p, 'highpass', 7800, 0.9, 0.015, (hp & 3) === 2 ? 0.012 : 0.007);
+      bgmSlide(start + beat * 1.5, 'sine', 480, 900, 0.06, 0.006, 0.04, 0.02);
+      bgmSlide(start + beat * 2.5, 'sine', 520, 1040, 0.06, 0.006, 0.04, 0.022);
+    } else if (song.perc === 'marimba') {
+      /* v161: 타일 트리오! — 104BPM 마림바 그루브 (소프트 킥 + 우드 클라베 + 8분 셰이커) */
+      bgmSlide(start, 'sine', 104, 50, 0.11, 0.004, 0.07, 0.075);
+      bgmSlide(start + beat * 2, 'sine', 98, 48, 0.1, 0.004, 0.07, 0.065);
+      bgmNoise(start + beat * 0.5, 'bandpass', 1700, 3.5, 0.03, 0.03);
+      bgmNoise(start + beat * 1.5, 'highpass', 7000, 0.9, 0.018, 0.012);
+      bgmNoise(start + beat * 2.5, 'bandpass', 1900, 3.5, 0.03, 0.032);
+      bgmNoise(start + beat * 3, 'highpass', 7000, 0.9, 0.018, 0.01);
+      bgmNoise(start + beat * 3.5, 'highpass', 7600, 0.9, 0.018, 0.013);
+      bgmNoise(start + beat * 1.75, 'bandpass', 1500, 3, 0.025, 0.018);
+    } else if (song.perc === 'aqua') {
+      /* v161: 오션 먹방! — 124BPM 물결 퍼커션 (통통 킥 + 버블 셰이커 + 블룹 슬라이드) */
+      const s16a = beat * 0.25;
+      bgmSlide(start, 'sine', 110, 56, 0.12, 0.006, 0.07, 0.09);
+      bgmSlide(start + beat * 2, 'sine', 104, 54, 0.11, 0.006, 0.07, 0.08);
+      if (!light) for (let ha = 0; ha < 8; ha++) bgmNoise(start + (ha + 0.5) * beat * 0.5, 'bandpass', 2400, 1.6, 0.035, 0.022);
+      bgmNoise(start + beat * 1, 'highpass', 6800, 0.9, 0.022, 0.02);
+      bgmNoise(start + beat * 3, 'highpass', 6800, 0.9, 0.022, 0.022);
+      bgmSlide(start + beat * 0.75, 'sine', 420, 960, 0.07, 0.006, 0.04, 0.022);
+      bgmSlide(start + beat * 2.75, 'sine', 520, 1180, 0.07, 0.006, 0.04, 0.024);
+      bgmSlide(start + s16a * 14, 'sine', 360, 820, 0.06, 0.006, 0.04, 0.018);
     }
   }
   /* v111: iOS 백그라운드 복귀 시 suspended/interrupted 컨텍스트 안전 재개 */
@@ -1438,7 +1557,7 @@ window.GameAudio = (function(){
     moleTap(){ const f = 560; tone({ freq: f, to: f * 1.6, type: 'triangle', cutoff: 3600, dur: 0.08, vol: 0.14, attack: 0.003, wet: 0.18 }); noise({ type: 'lowpass', f0: 1200, f1: 260, dur: 0.06, vol: 0.14, wet: 0.08 }); },
     isRunning(){ return !!(ctx && ctx.state === 'running' && unlocked); },
     bgmInfo(){ return { started: bgmStarted, running: !!(ctx && ctx.state === 'running'), unlocked, paused: false, engine: 'procedural-v95', mood: bgmEngine.mood, moodReq: bgmMood, name: bgmEngine.song ? bgmEngine.song.name : null, bars: bgmEngine.song ? bgmEngine.song.bars : 0, loopSec: bgmEngine.song ? +(bgmEngine.song.bars * 4 * 60 / bgmEngine.song.bpm).toFixed(1) : 0, bar: bgmEngine.bar, barsPlayed: bgmEngine.barsPlayed, gain: bgmEngine.bus ? +(bgmEngine.bus.gain.gain.value * bgmEngine.bus.vol.gain.value).toFixed(3) : 0, env: bgmEngine.bus ? +bgmEngine.bus.gain.gain.value.toFixed(3) : 0, cutoff: bgmEngine.song ? bgmEngine.song.cutoff : 0, xfadeIn: bgmEngine.xfadeIn, xfadeOut: bgmEngine.xfadeOut, switches: bgmEngine.switches || 0, lastFade: bgmEngine.lastFade || null }; },
-    bgmSongs(){ const o = {}; Object.keys(BGM_SONGS).forEach(k => { const s2 = BGM_SONGS[k]; o[k] = { name: s2.name, bpm: s2.bpm, bars: s2.bars, loopSec: +(s2.bars * 4 * 60 / s2.bpm).toFixed(1), chords: s2.chords.length, melodyBars: s2.melody.length, cutoff: s2.cutoff || 0, layers: ['musicBox', 'ukulele', 'harp', 'pedal', 'heartbeat', 'glock', 'windBell', 'underwater', 'pulse', 'perc'].filter(f => f === 'perc' ? !!s2.perc : !!s2[f]) }; }); return o; },
+    bgmSongs(){ const o = {}; Object.keys(BGM_SONGS).forEach(k => { const s2 = BGM_SONGS[k]; o[k] = { name: s2.name, bpm: s2.bpm, bars: s2.bars, loopSec: +(s2.bars * 4 * 60 / s2.bpm).toFixed(1), chords: s2.chords.length, melodyBars: s2.melody.length, cutoff: s2.cutoff || 0, layers: ['musicBox', 'ukulele', 'harp', 'pedal', 'heartbeat', 'glock', 'windBell', 'underwater', 'pulse', 'bass16', 'organ', 'drive', 'marimba', 'perc'].filter(f => f === 'perc' ? !!s2.perc : !!s2[f]) }; }); return o; },
     /* v111: 테스트·디버그용 — 무드 별칭 표 */
     moodAliases(){ return Object.assign({}, MOOD_ALIAS); },
     /* v135: 펜타토닉 콤보 피치·리미터 검증용 */

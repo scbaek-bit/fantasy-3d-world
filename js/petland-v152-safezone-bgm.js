@@ -35,7 +35,7 @@ const ZONE_HYSTERESIS = 2.0;        /* 안전 구역으로 들어올 때 2m 안�
 const SAFE_HINT_CD = 90;            /* 안전 구역 안내 토스트 쿨다운(초) — 스팸 금지 */
 const LANDMARK_MOODS = { citadel: 'citadel', forest: 'forest', deepforest: 'forest', lake: 'lake', snowfield: 'snow' };
 
-const state = { inVillage: true, s: -99, x: 0, z: 5.6, t: 0, lastMood: null, lastToastT: -1e9, changes: 0 };
+const state = { inVillage: true, s: -99, x: 0, z: 5.6, t: 0, lastMood: null, lastToastT: -1e9, changes: 0, combatT: -1e9 };
 const stats = { steps: 0, clamps: 0, aggroResets: 0, phaseCancels: 0, arrowsCulled: 0, raidDisengage: 0, leashes: 0, moodSwitches: 0, restarts: 0, toasts: 0 };
 
 /* ---- 순수 지오메트리 ---- */
@@ -96,7 +96,7 @@ function zoneId(){
 }
 function moodFromState(night, zone){
   if (state.inVillage) return night ? 'night' : 'village';
-  if (!night) { const lm = LANDMARK_MOODS[zone || zoneId()]; if (lm) return lm; }
+  if (!night) { const lm = LANDMARK_MOODS[zone || zoneId()]; if (lm && !landmarkCombatHot()) return lm; }
   return 'danger';
 }
 /* 테스트·디버그용: (x,z) 로 이동했을 때의 무드 — 히스테리시스 상태를 함께 갱신한다 */
@@ -104,6 +104,24 @@ function moodAt(x, z, night, zone){
   update(x, z);
   return moodFromState(night === undefined ? isNightNow() : !!night, zone);
 }
+/* v161(#68133): 마을 밖 명소(성채·숲·호수·설원)에서도 실제 교전/돌발 레이드가 벌어지면 평화 명소곡 대신 전투곡(danger)!
+   - 돌발 레이드 슬라임이 깨어 있거나(awake), 필드 몬스터가 추격/공격 예고 중이면 전투 열기(combat hot)로 판정
+   - 추격이 끊긴 뒤에도 4초간은 전투곡을 유지(경계 떨림 0) — fieldCombatHot 은 updateField 훅(매 프레임)에서 state.t 를 갱신한다 */
+const COMBAT_HOLD_SEC = 4.0;
+function fieldCombatHot(){
+  try {
+    const WILD = W.wildV93; const Fd = W.field; const p = Fd && Fd.player; if (!WILD || !p) return false;
+    const R = WILD.raid;
+    if (R && R.active && R.ent && R.ent.awake) { state.combatT = state.t + COMBAT_HOLD_SEC; return true; }
+    const pool = WILD.pool || [];
+    for (let i = 0; i < pool.length; i++) {
+      const M = pool[i]; if (!M || !M.active || M.dying) continue;
+      if (M.state === 'chase' || M.phase) { state.combatT = state.t + COMBAT_HOLD_SEC; return true; }
+    }
+  } catch (e) {}
+  return state.t < state.combatT;
+}
+function landmarkCombatHot(){ try { return state.t < state.combatT || fieldCombatHot(); } catch (e) { return false; } }
 
 /* ================================================================ 2) window.VillageSafeZone 공개 API */
 const SZ = window.VillageSafeZone = {
@@ -125,7 +143,7 @@ const SZ = window.VillageSafeZone = {
   moodAt: moodAt,
   moodFromState: function(night, zone){ return moodFromState(!!night, zone); },
   reset: function(x, z){
-    state.inVillage = true; state.s = -99; state.t = 0; state.lastMood = null; state.lastToastT = -1e9; state.changes = 0;
+    state.inVillage = true; state.s = -99; state.t = 0; state.lastMood = null; state.lastToastT = -1e9; state.changes = 0; state.combatT = -1e9;
     stats.steps = stats.clamps = stats.aggroResets = stats.phaseCancels = stats.arrowsCulled = stats.raidDisengage = stats.leashes = stats.moodSwitches = stats.restarts = stats.toasts = 0;
     if (typeof x === 'number' && typeof z === 'number') { state.x = x; state.z = z; state.inVillage = isSafe(x, z); }
     return state;
@@ -142,6 +160,8 @@ W.fieldMood = function(){
   const night = isNightNow();
   if (!p) return night ? 'night' : 'village';
   update(p.x, p.z);
+  /* v161(#68133): 마을 밖에서 교전/레이드 중이면 명소 평화곡 대신 danger (전투곡) */
+  if (!state.inVillage && fieldCombatHot()) return 'danger';
   return moodFromState(night);
 };
 
@@ -250,7 +270,8 @@ function tickZone(dt, P){
   state.t += dt;
   const res = update(P.x, P.z);
   if (!res.changed) return;
-  requestMood(moodFromState(isNightNow()));
+  /* v161: 밖으로 나가는 순간 이미 교전 중이면(돌발 레이드 포함) 곧바로 전투곡으로 */
+  requestMood((!res.inVillage && fieldCombatHot()) ? 'danger' : moodFromState(isNightNow()));
   if (state.t - state.lastToastT > SAFE_HINT_CD) {
     state.lastToastT = state.t; stats.toasts++;
     if (!res.inVillage) toastSafe('안전 구역 밖이에요 — 몬스터가 다가와요!', 'warn');
