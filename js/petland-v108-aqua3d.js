@@ -1576,6 +1576,9 @@ function fishFileFor(art, seed){
   for (let i = 0; i < arr.length; i++) if (A3.fishSrc[arr[i]]) return arr[i];
   return A3.fishSrc.tetra ? 'tetra' : (Object.keys(A3.fishSrc)[0] || null);
 }
+/* v177 병렬3 — 물고기 선회·기울임 반응 속도: 좌우 반전 π 회전 0.37s → 0.21s · 기울임·꼬리짓 상향 */
+const SWIM_V177_MAX_TURN = 15, SWIM_V177_YAW_K = 20, SWIM_V177_ROLL_K = 14, SWIM_V177_PITCH_K = 12;
+const SWIM_V177_BANK_W = 0.042, SWIM_V177_BANK_FREQ = 2.3, SWIM_V177_BOOST_BANK_FREQ = 5.8;
 /* v82: 물고기 유영 기울기 자연화 — 프레임률 독립 · 몸집 비례 선회 속도 · 회전 각속도에 비례한 롤(몸 기울기) · atan2 피치 · 전 물고기 미세 반동 */
 function swimTilt(ent, vx, vy, dt, opt){
   opt = opt || {}; if (!(dt > 0)) dt = 0.016;
@@ -1585,20 +1588,20 @@ function swimTilt(ent, vx, vy, dt, opt){
   if (spd > (opt.moveTh || 6)) {
     const tyaw = (vx || 0) >= 0 ? Math.PI / 2 : -Math.PI / 2;
     let dy = tyaw - ent.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-    /* 초당 최대 회전각(rad/s) 제한 — 큰 물고기일수록 선회가 완만하고, FPS와 무관하게 같은 속도 */
-    const maxTurn = (8.4 / (1 + Math.max(0, sizeK - 1) * 0.35)) * k;
-    const step = Math.max(-maxTurn * dt, Math.min(maxTurn * dt, dy * Math.min(1, dt * 14)));
+    /* 초당 최대 회전각(rad/s) 제한 — 큰 물고기일수록 선회가 완만하고, FPS와 무관하게 같은 속도 · v177: 8.4 → 15 */
+    const maxTurn = (SWIM_V177_MAX_TURN / (1 + Math.max(0, sizeK - 1) * 0.35)) * k;
+    const step = Math.max(-maxTurn * dt, Math.min(maxTurn * dt, dy * Math.min(1, dt * SWIM_V177_YAW_K)));
     ent.yaw += step;
     const angVel = step / dt; /* 실제 회전 각속도(rad/s) */
     const tRoll = Math.max(-0.44, Math.min(0.44, -angVel * 0.078 * boot)); /* 선회 중 몸을 안쪽으로 기울임 — 직진하면 0으로 복원 */
-    ent.bankRoll += (tRoll - ent.bankRoll) * Math.min(1, dt * 8);
+    ent.bankRoll += (tRoll - ent.bankRoll) * Math.min(1, dt * SWIM_V177_ROLL_K);
     const tPitch = Math.max(-0.42, Math.min(0.42, Math.atan2(vy || 0, Math.abs(vx || 0) + 26) * 0.95 * boot));
-    ent.pitch += (tPitch - ent.pitch) * Math.min(1, dt * 7);
+    ent.pitch += (tPitch - ent.pitch) * Math.min(1, dt * SWIM_V177_PITCH_K);
   } else {
     ent.pitch += (0 - ent.pitch) * Math.min(1, dt * 4.5);
     ent.bankRoll += (0 - ent.bankRoll) * Math.min(1, dt * 5);
   }
-  if (ent.bank) { const sw = 0.035 + (opt.boost ? 0.03 : 0); const t0 = opt.t != null ? opt.t : 0, ph = ent.phase || 0; ent.bank.rotation.z = Math.sin(t0 * (opt.boost ? 5.2 : 1.9) + ph) * sw; ent.bank.rotation.x = Math.sin(t0 * 1.35 + ph * 1.7) * 0.02; }
+  if (ent.bank) { const sw = SWIM_V177_BANK_W + (opt.boost ? 0.03 : 0); const t0 = opt.t != null ? opt.t : 0, ph = ent.phase || 0; ent.bank.rotation.z = Math.sin(t0 * (opt.boost ? SWIM_V177_BOOST_BANK_FREQ : SWIM_V177_BANK_FREQ) + ph) * sw; ent.bank.rotation.x = Math.sin(t0 * 1.35 + ph * 1.7) * 0.02; }
   return spd;
 }
 /* v127: 플레이어 3D 메시 스케일 벡터 — 먹방 puff(입 오물오물) + 성장 탄성 팝(popF)을 한 자리에서 곱한다.
@@ -1952,7 +1955,7 @@ function frame(dt){
     A3.predators = pred; A3.scared = predNear;
     const hid = _hidNow; A3.hidden = hid;
     if (predNear > 0 && !hid) { A3.heartbeatT -= dt; if (A3.heartbeatT <= 0) { A3.heartbeatT = 0.85; A3Sfx.heartbeat(); } } else A3.heartbeatT = 0;
-    if (pe.mixer) pe.mixer.update(dt);
+    if (pe.mixer) pe.mixer.update(dt * (G.boostT > 0 ? 1.35 : (spd > 170 ? 1.12 : 1))); /* v177: 부스트·고속 헤엄 때 꼬리짓도 빠르게 */
     /* v165: '나' 은근한 후광 — 빌보드 → 3D 다면체 발광 메시(색·투명도·크기 애니메이션 유지) */
     {
       if (!A3.skinSprite || A3.skinKey !== 'halo') {

@@ -130,7 +130,7 @@ const RUSH_SQUAD_PULSE_DUR = 0.55;             /* 게이트 통과 순간 군단
 const RUSH_SQUAD_SOFT = 16;
 const RUSH_SQUAD_SOFT_FULL = 44;
 const RUSH_SQUAD_SOFT_MIN_K = 0.25;
-const RUSH_FIRE_CD_FLOOR = 0.07;
+const RUSH_FIRE_CD_FLOOR = 0.06; /* v177: 0.07 → 0.06 (최대 연사 +17%) */
 const RUSH_EXTRA_SOFT = 8;
 const RUSH_EXTRA_SOFT_K = 0.35;
 /* v162(44252): 대량 분대 그래픽 보호 — 최소 DPR 하한(해상도 뭉개짐 0) + 탄환 이펙트 밀도 상한 */
@@ -169,6 +169,30 @@ const RUSH_V173_ENEMY_CAP = 56;
 const RUSH_V173_ESCORT_CAP = 48;
 const RUSH_V173_DECOR_Z_NEAR = 14;
 const RUSH_V173_DECOR_Z_FAR = -82;
+/* v177 병렬3 — 오션·러시·웨이브 동작 속도·입력 반응성 튜닝(전→후 수치는 tests/v177-3d-speed.test.js 가 고정) */
+const RUSH_V177_STEER_K = 32;          /* 좌우 추종 1차 댐핑 계수(s^-1) — 기존 dt×13(τ≈77ms) → 1-exp(-dt×32)(τ≈31ms) 즉각 반응 */
+const RUSH_V177_INPUT_K = 12.5;        /* 조이스틱 목표 이동 속도(m/s) — 9.5 → 12.5 (+32%) */
+const RUSH_V177_DRAG_K = 0.030;        /* 좌우 드래그 감도 — 0.022 → 0.030 (+36%) */
+const RUSH_V177_BASE_CD = 0.108;       /* 기본 연사 간격 — 0.12 → 0.108 (+11% 연사) */
+const RUSH_V177_RATE_PULSE_K = 0.66;   /* ×게이트 통과 직후 연사 펄스 시작 배율 — 0.72 → 0.66 */
+const RUSH_V177_FIRE_FLOOR = 0.06;     /* 연사 실효 하한 — 0.08 → 0.06 (+33% 최대 연사) */
+const RUSH_V177_BULLET_K = 1.12;       /* 탄속 배율 — 38~106 → 42.6~118.7 m/s */
+const RUSH_V177_KB_K = 1.28;           /* 적 피격 넉백 배율 — 1.8 → 2.30 */
+const RUSH_V177_KB_DECAY = 11;         /* 넉백 감쇠 — dt×7(τ≈143ms) → dt×11(τ≈91ms) */
+const RUSH_V177_DIE_T = 0.36;          /* 처치 시체 잔존 — 0.50 → 0.36초 */
+const RUSH_V177_DIE_TS = 2.3;          /* 사망 애니 배속 — 1.7 → 2.3 */
+const RUSH_V177_CAM_X_K = 8;           /* 카메라 X 추종 — dt×5 → dt×8 */
+const RUSH_V177_CATCHUP_MAX = 0.05;    /* 프레임 드랍 보정 1회 추가 스텝 상한(초) — 20fps 미만에서도 실시간 유지 */
+const SV_V177_MAG_PULL_K = 1.5;        /* 일반 자석 젬 흡입 가속·속도 배율 — 1.0 → 1.5× (질질 끌림 제거) */
+const SV_V177_MAG_PULL_VMAX = 32;      /* 일반 자석 젬 최고 속도 — 22 → 32 m/s */
+const SV_V177_MAG_POP_T = 0.03;        /* 일반 자석 pop-out 시간 — 0.08 → 0.03초 */
+const SV_V177_CD_K = 0.90;             /* 서바이벌 무기 쿨타임 배율 — ×0.90 (+11% 공속) */
+const SV_V177_PROJ_K = 1.20;           /* 서바이벌 투사체 속도 배율 — ×1.20 */
+const SV_V177_KB = 0.36;               /* 서바이벌 잡몹 넉백 계수 — 0.30 → 0.36 */
+const SV_V177_KB_DECAY = 12;           /* 서바이벌 넉백 감쇠 — dt×9 → dt×12 */
+const SV_V177_DIE_T = 0.40;            /* 서바이벌 처치 시체 잔존 — 0.55 → 0.40초 */
+const SV_V177_DIE_TS = 2.2;            /* 서바이벌 사망 애니 배속 — 1.7 → 2.2 */
+const SV_V177_PLAYER_SPD = 5.6;        /* 서바이벌 기본 이동 속도 — 5.2 → 5.6 m/s (+7.7%) */
 function rushV173Stage(stage){ return (Math.floor(+stage || 1) || 1) >= 2; }
 /* v162(#68706): 3D 게임(러시·웨이브) 잔여 2D 스프라이트 임팩트 → LowPolyVFX 각진 3D 파편·연기로 교체(미탑재 시 무해 no-op) */
 function arcadeLpBurst(scene, x, y, z, color, k, lvK){
@@ -278,7 +302,7 @@ const RUSH_V163_STAGE_CAP_BASE = 44;
 const RUSH_V163_STAGE_CAP_STEP = 0;            /* S.1 만 44명 상한, S.2+ 는 v120 상한(140) — v127 런타임 계약 보존 */
 const RUSH_V163_EXTRA_KNEE = 16.4;
 const RUSH_V163_EXTRA_KNEE_K = 0.35;
-const RUSH_V163_FIRE_CD_FLOOR = 0.08;
+const RUSH_V163_FIRE_CD_FLOOR = 0.06; /* v177: 0.08 → 0.06 — 과밀 억제는 유지하며 후반 연사 체감 상향 */
 const RUSH_V163_STAGE_ENEMY_HP_K = 0.40;
 const RUSH_V163_BOSS_STAGE_SEC_K = 0.20;
 const RUSH_V163_BULLET_VIS_CAP = 64;
@@ -382,7 +406,7 @@ function rushFormationMaxOx(nDraw){
    기존: stream/2.7 선형 페널티 때문에 3명→7명 초당 탄 수가 13.5발로 평평(×2 게이트를 지나도 화력 변화 0).
    → 줄기 계수를 √(streams/2.7) 로 완만하게(1→2명은 그대로 · 3→7명 연사 증가) + ×게이트 직후 RUSH_RATE_PULSE_DUR 초 연사 펄스(간격 ×0.72). */
 const RUSH_RATE_PULSE_DUR = 1.1;               /* ×게이트 통과 직후 빠른 연사 지속(초) */
-const RUSH_RATE_PULSE_K = 0.72;                /* 연사 펄스 시작 간격 배율(0.72 → 최대 +39% 연사 속도) */
+const RUSH_RATE_PULSE_K = RUSH_V177_RATE_PULSE_K; /* v177: 0.72 → 0.66 — ×게이트 직후 시작 간격 0.66(+51% 연사 속도) */
 function rushRatePulseK(R){
   if (!R || !(R.rushRateT > 0)) return 1;
   return RUSH_RATE_PULSE_K + (1 - RUSH_RATE_PULSE_K) * (1 - clamp(R.rushRateT / RUSH_RATE_PULSE_DUR, 0, 1));
@@ -404,7 +428,7 @@ function rushVolleySpec(R, vis, noPulse){
   const v = vis || (R && R.weapon ? (RUSH_WEAPONS[R.weapon] || RUSH_BVIS._default) : RUSH_BVIS._default);
   const streamK = Math.max(1, Math.sqrt(streams / 2.7));
   const pulseK = noPulse ? 1 : rushRatePulseK(R);
-  const fireCd = Math.max(RUSH_FIRE_CD_FLOOR, RUSH_V163_FIRE_CD_FLOOR, (0.12 * streamK * pulseK) / ((v.cdMul || 0.60) * lvK * wK * extraRate * stageRate)); /* v163: 연사 실효 하한 0.08s — 과밀 탄환 커튼 억제 */
+  const fireCd = Math.max(RUSH_FIRE_CD_FLOOR, RUSH_V163_FIRE_CD_FLOOR, (RUSH_V177_BASE_CD * streamK * pulseK) / ((v.cdMul || 0.60) * lvK * wK * extraRate * stageRate)); /* v163: 연사 실효 하한 · v177: 0.12→0.108 · 하한 0.06s */
   return { n: n, od: od, stage: stage, stageBonus: stageBonus, stageRate: stageRate, cols: cols, streams: streams, extra: extra, extraEff: extraEff, extraDmg: extraDmg, extraRate: extraRate, extraSpd: extraSpd, lvK: lvK, wK: wK, streamK: streamK, pulseK: pulseK, fireCd: fireCd, gapX: rushStreamGapX(cols) };
 }
 /* v127 PURE HELPERS (2) END */
@@ -591,7 +615,7 @@ W.arcadeQuit = function(){
 };
 W.arcadeInput = function(x, z){ AR.input = { x: x || 0, z: z || 0 }; return true; };
 W.arcadePointerDrag = function(dx, dy){
-  if (AR.active === 'rush') { AR.rush.targetX = clamp(AR.rush.targetX + dx * 0.022, -4.7, 4.7); AR.rush.dragging = 0.3; }
+  if (AR.active === 'rush') { AR.rush.targetX = clamp(AR.rush.targetX + dx * RUSH_V177_DRAG_K, -4.7, 4.7); AR.rush.dragging = 0.3; }
   return true;
 };
 
@@ -1140,6 +1164,7 @@ const SV_MAG_DROP_CD = 14;         /* v170: 자석 아이템 드랍 쿨타임(�
 const SV_MAG_VAC_R = 12;           /* v170: 필드 자석 흡입 반경(m) — 화면 내 + 주변 보석 */
 const SV_MAG_PULL_V0 = 9;          /* v170: 진공 흡입 시작 속도(m/s) */
 const SV_MAG_PULL_VMAX = 34;       /* v170: 진공 흡입 최고 속도(m/s) */
+/* v177 병렬3 — 자석 흡입 속도 상수는 상단 RUSH_V177/SV_V177 블록에 모아 둔다(SV_V177_MAG_PULL_K·VMAX·POP_T) */
 const SV_GEM_ALIVE_CAP_HIGH = 84;  /* XP 젬 동시 표시 상한(고/중) */
 const SV_GEM_ALIVE_CAP_LOW = 54;   /* 저사양·저FPS 상한 */
 const SV_COIN_ALIVE_CAP_HIGH = 36;
@@ -2229,23 +2254,23 @@ function spawnGateRow(it){
   const wA = mkWall(rushGateWallColor(a)), wB = mkWall(rushGateWallColor(b));
   g.add(wA); g.add(wB);
   /* 숫자판 — 512×576 투명 판을 벽 정면에 */
-  const plateGeo = new THREE.PlaneGeometry(2.62, 2.95);
+  const plateGeo = new THREE.PlaneGeometry(2.86, 3.22); /* v177: 숫자판 +9% — 원경에서도 게이트 숫자가 시원하게 */
   const plateMat1 = new THREE.MeshBasicMaterial({ map: pA.tex, transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
   const plateMat2 = new THREE.MeshBasicMaterial({ map: pB.tex, transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
-  const p1 = new THREE.Mesh(plateGeo, plateMat1); p1.position.set(0, 1.34, 0.05); p1.renderOrder = 4; g.add(p1);
-  const p2 = new THREE.Mesh(plateGeo, plateMat2); p2.position.set(0, 1.34, 0.05); p2.renderOrder = 4; g.add(p2);
+  const p1 = new THREE.Mesh(plateGeo, plateMat1); p1.position.set(0, 1.46, 0.05); p1.renderOrder = 4; g.add(p1);
+  const p2 = new THREE.Mesh(plateGeo, plateMat2); p2.position.set(0, 1.46, 0.05); p2.renderOrder = 4; g.add(p2);
   /* v165: 게이트 광휘 빌보드 → 3D 다면체 발광(성장형 게이트 색 변화를 위해 own 재질) */
-  const gl1 = rush3dGlow(rushGateColors(a), 0.16, 1.25, { y: 1.24, z: -0.14, parent: g, own: true });
-  const gl2 = rush3dGlow(rushGateColors(b), 0.16, 1.25, { y: 1.24, z: -0.14, parent: g, own: true });
+  const gl1 = rush3dGlow(rushGateColors(a), 0.16, 1.35, { y: 1.36, z: -0.14, parent: g, own: true });
+  const gl2 = rush3dGlow(rushGateColors(b), 0.16, 1.35, { y: 1.36, z: -0.14, parent: g, own: true });
   /* 금속 기둥 — 양끝 2 + 가운데 경계 기둥(움직이는 게이트에선 좌우로) */
   const postMat = new THREE.MeshStandardMaterial({ color: 0x8fa2ba, metalness: 0.78, roughness: 0.32, emissive: 0x0e1826, emissiveIntensity: 0.5 });
   const capMatA = new THREE.MeshStandardMaterial({ color: 0x9ed4ff, emissive: rushGateWallColor(a), emissiveIntensity: 1.1, roughness: 0.35, metalness: 0.2 });
   const capMatB = new THREE.MeshStandardMaterial({ color: 0xffc0b8, emissive: rushGateWallColor(b), emissiveIntensity: 1.1, roughness: 0.35, metalness: 0.2 });
   const mkPost = (px, capMat) => {
     const grpP = new THREE.Group(); grpP.position.set(px, 0, 0);
-    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.95, 0.3), postMat); shaft.position.y = 1.475; grpP.add(shaft);
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.26, 3.22, 0.32), postMat); shaft.position.y = 1.61; grpP.add(shaft);
     const base = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.26, 0.44), postMat); base.position.y = 0.13; grpP.add(base);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), capMat || postMat); cap.position.y = 3.04; grpP.add(cap);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 10), capMat || postMat); cap.position.y = 3.34; grpP.add(cap);
     g.add(grpP); return grpP;
   };
   mkPost(-RUSH_LANE_HALF - 0.12, capMatA); mkPost(RUSH_LANE_HALF + 0.12, capMatB);
@@ -2258,7 +2283,7 @@ function spawnGateRow(it){
   [[-1, rushGateColors(a)], [1, rushGateColors(b)]].forEach(function (pr, pi) {
     for (let k = 0; k < 3; k++) {
       const tw = rush3dStar(0xffffff, 0, 0.4, { parent: g, own: true, renderOrder: 5 }); /* v165: 트윙클 빌보드 → 3D 팔각 별 */
-      twinkles.push({ sp: tw, side: pr[0], col: pr[1], ox: (k - 1) * 0.86 + (pi ? 0.28 : -0.22), oy: 1.28 + (((k + pi) % 2) ? 0.55 : -0.4), ph: k * 2.1 + pi * 1.3 + rng() * 1.6, s: 0.44 + k * 0.12 });
+      twinkles.push({ sp: tw, side: pr[0], col: pr[1], ox: (k - 1) * 0.86 + (pi ? 0.28 : -0.22), oy: 1.40 + (((k + pi) % 2) ? 0.55 : -0.4), ph: k * 2.1 + pi * 1.3 + rng() * 1.6, s: 0.44 + k * 0.12 });
     }
   });
   const gate = { z: _z0, x1: 0, x2: 0, split: 0, a: a, b: b, moving: moving, mx: 0, mdir: rng() < 0.5 ? 1 : -1, group: g, p1: p1, p2: p2, mats: [plateMat1, plateMat2], walls: [wA, wB], wallMats: [wA.material, wB.material], centerPost: cPost, caps: [capMatA, capMatB],
@@ -4053,7 +4078,7 @@ function rushHitEnemy(e, b){
   if (b.freeze) { e.slowT = Math.max(e.slowT || 0, b.freeze); if (R.fx) R.fx.burst(e.x, 1.0, e.z, { color: 0x9ff0ff, count: 4, speed: 1.6, up: 1.2, size: 0.2, life: 0.3, tex: 'star_01' }); }
   if (b.burn) { e.burnT = Math.max(e.burnT || 0, b.burn); e.burnDmg = b.burnDmg || Math.max(0.3, (b.dmg || 1) * (b.burnDps || 0.3)); e.burnTick = Math.min(e.burnTick == null ? 0.5 : e.burnTick, 0.25); }
   if (b.chain && !b._chained) { b._chained = true; let cn = 0; for (const o of R.enemies) { if (o === e || !o.alive || cn >= b.chain) continue; if (Math.hypot(o.x - e.x, o.z - e.z) <= (b.chainR || 3.6)) { cn++; o.hp -= dmg * 0.65; o.hitT = 0.12; if (R.fx) { R.fx.burst(o.x, 1.0, o.z, { color: b.col || 0xffe84a, count: 5, speed: 2.6, up: 1.8, size: 0.24, life: 0.24, tex: 'star_01' }); rush144Shock(R, o.x, o.z, { color: 0xffe84a, r0: 0.1, r1: 0.9, life: 0.16, opacity: 0.85 }); } if (o.hp <= 0) rushKillEnemy(o, 0, b.col); } } }
-  e.kb = Math.max(-3.4, (e.kb || 0) - (isB ? 0.55 : 1.8) * (b.kbK || 1));
+  e.kb = Math.max(-4.4, (e.kb || 0) - (isB ? 0.55 : 1.8) * RUSH_V177_KB_K * (b.kbK || 1));
   if (e.ep) { e.ep.flashT = 0.09; for (const mm of e.ep.mats) if (mm.emissive) { mm.emissive.setHex(RUSH_V171_FLASH_COL); mm.emissiveIntensity = RUSH_V171_FLASH_I; } if (e.ep.cur !== e.ep.acts.atk) svPlay(e.ep, 'atk', 1.7, true); } /* v171(44597): 흰 화이트아웃 플래시 → 은은한 연보라 피격 틴트 */
   /* v96(#55380·43578): 착탄 스파크 — 소형 흰 코어 1~2 + 무기색 파편 3~4개(깔끔한 소형), 레이저·성검·화염·쌍도끼는 링까지 · v120(#59502): 인스턴스 스파크(흰 십자 섬광 + 무기색 파편) 추가 */
   const _bcol = (b && b.col != null) ? b.col : 0xfff0d8;
@@ -4081,7 +4106,7 @@ function rushKillEnemy(e, pts, col){
   if (R.odT > 0) R.odCoins = (R.odCoins || 0) + (isB ? 6 : e.role === 'caster' ? 4 : 2); else rushAddOd(R, crit ? 16 : isB ? 10 : 3); const add = pts || ((isB ? 35 : 10) + Math.min(20, R.combo)); R.score += add;
   if (add >= 30 || crit) arcadeFloat((crit ? 'CRITICAL! ' : '') + '+' + add + (R.combo >= 5 ? ' ×' + Math.min(3, 1 + Math.floor(R.combo / 8)) : ''), crit ? '#ffb24a' : '#ffe066', crit);
   if (crit) rushPop('CRIT!', '+' + add, 'crit', e.x, 1.9, e.z);
-  if (e.ep) { const pl = e.ep; pl.dying = true; pl.dieT = 0.5; pl.flashT = 0; for (const mm of pl.mats) if (mm.emissive) { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 0; } svPlay(pl, 'die', 1.7, true); }
+  if (e.ep) { const pl = e.ep; pl.dying = true; pl.dieT = RUSH_V177_DIE_T; pl.flashT = 0; for (const mm of pl.mats) if (mm.emissive) { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 0; } svPlay(pl, 'die', RUSH_V177_DIE_TS, true); }
   /* v170(44476): 처치마다 4중 버스트 → 소프트 먼지 1퍼프 + 작은 충격파·파편만 (성능·시야) */
   if (R.fx) { R.fx.burst(e.x, 0.85, e.z, { color: isB ? 0xffb27a : 0xf2ead8, count: isB ? 8 : 5, speed: 2.2, up: 1.8, size: 0.26, life: 0.42, tex: 'smoke_03' }); rush144Shock(R, e.x, e.z, { color: crit ? 0xffb24a : (col || 0xffe9a8), r0: 0.2, r1: isB ? 1.9 : 1.2, life: 0.26, opacity: 0.8 }); }
   try { const VV = D.V144VFX; if (VV && VV.createSparkBurst && R.scene) VV.createSparkBurst({ x: e.x, y: 0.85, z: e.z, scene: R.scene }, crit ? 0xffb24a : (col || 0xffe9a8), isB ? 6 : 4); } catch (er) {}
@@ -4439,9 +4464,10 @@ function updateRush(dt, input){
   if (R.odT > 0) { R.odT -= dt; if (R.odT <= 0) R.odT = 0; }
   { const _oa = rushOdAura(R); const _on = R.odT > 0; if (_oa) { _oa.visible = _on; if (_on) { _oa.position.set(R.squadX || 0, 0.1, 0.72); const _s = 1 + 0.1 * Math.sin(t * 11); _oa.scale.setScalar(_s); _oa.rotation.z = t * 3.0; _oa.material.opacity = 0.65 + 0.3 * Math.sin(t * 13); } } }
   // 좌우 조종 (조이스틱 또는 드래그)
-  if (input && Math.abs(input.x) > 0.06) R.targetX = clamp(R.targetX + input.x * 9.5 * dt, -4.7, 4.7);
+  if (input && Math.abs(input.x) > 0.06) R.targetX = clamp(R.targetX + input.x * RUSH_V177_INPUT_K * dt, -4.7, 4.7);
   if (R.dragging > 0) R.dragging -= dt;
-  R.squadX = lerp(R.squadX, R.targetX, Math.min(1, dt * 13));
+  /* v177: 프레임률 독립 1차 추종 — dt×13 단순 lerp(τ≈77ms)에서 τ≈31ms 로 즉각 반응 */
+  R.squadX += (R.targetX - R.squadX) * (1 - Math.exp(-dt * RUSH_V177_STEER_K));
   // v10.11(?v=42): 진행도 기반 속도 커브 — 초반 0.90× 여유 → 후반 1.85× 긴박
   const prog = clamp(R.traveled / cfg.length, 0, 1);
   R.progress = prog; R.speedMul = 0.9 + 0.95 * prog;
@@ -4511,7 +4537,7 @@ function updateRush(dt, input){
             const _dG = R.squadN - before;
             if (hk === 'mul') rushPop('×' + hv + '!', before + ' → ' + R.squadN + (_gr.capped ? ' MAX!' : ''), 'crit', vx, 2.05, 0.35);
             else if (_dG > 0) rushPop('+' + _dG, '분대 ' + before + ' → ' + R.squadN, 'levelup', vx, 1.95, 0.35);
-            R.squadPulseT = RUSH_SQUAD_PULSE_DUR * (hk === 'mul' ? 1.2 : 1); rushHudSquadPop(hk === 'mul'); R.rushRateT = RUSH_RATE_PULSE_DUR * (hk === 'mul' ? 1 : 0.6); if (R.fireCd > 0.02) R.fireCd = 0.02; /* v120: 군단 팽창 펄스 + HUD 숫자 펄스 팝 · v127: 연사 펄스 + 늘어난 줄기로 즉시 일제사격 */
+            R.squadPulseT = RUSH_SQUAD_PULSE_DUR * (hk === 'mul' ? 1.2 : 1); rushHudSquadPop(hk === 'mul'); R.rushRateT = RUSH_RATE_PULSE_DUR * (hk === 'mul' ? 1 : 0.6); R.fireCd = 0; /* v177: 게이트 통과 순간 즉시 일제사격 */ /* v120: 군단 팽창 펄스 + HUD 숫자 펄스 팝 · v127: 연사 펄스 + 늘어난 줄기로 즉시 일제사격 */
           }
           if (rb) { rush143Badge(R, 'risk', 'RISK BREAKER! 돌파 +3'); try { Sfx().parry && Sfx().parry(); } catch (e) {} }
           try { const _S0 = Sfx(); if (good && hk === 'mul' && _S0.gateMul) _S0.gateMul(hv); else if (_S0[(good ? 'gateGood' : 'gateBad')]) _S0[(good ? 'gateGood' : 'gateBad')](); } catch (e) {}
@@ -4652,7 +4678,7 @@ function updateRush(dt, input){
         const b = R.bullets.find(q => !q.alive) || (R.bullets.length < R.bulletCap ? (R.bullets.push({ alive: false, x: 0, z: 0 }) && R.bullets[R.bullets.length - 1]) : null);
         if (!b) continue;
         b.alive = true; b.age = 0; b.ox = ox; b.x = ox + rnd(-0.03, 0.03); b.y = 1.02 + rnd(-0.04, 0.04); b.z = -0.85 - zStag + rnd(-0.02, 0.02); b.pz = b.z; /* v91(#54883): 캐릭터 앞 총구에서 출발 · v175: age(발사 후 경과) 로 직후 0.08s 팽창 펄스 */
-        b.wid = R.weapon || null; b.kind = _odOn ? 'odray' : vis.kind; b.vmode = _v144vm.mode; b.vkey = _v144vm.key; b.col = _sTail; b.hi = _odOn ? 0xffffff : _cHi; b.rim = _sRim; /* v96: 2톤 — 무기색 테일 + 흰 코어 + 진한 림 (OD 슬림 발광 빔) */ b.spd = (vis.spd || 40) * extraSpd; b.ph = rnd(0, TAU); b.trail = vis.trail != null ? vis.trail : 0.1; b.weave = vis.weave || 0; b.wave = !!vis.wave;
+        b.wid = R.weapon || null; b.kind = _odOn ? 'odray' : vis.kind; b.vmode = _v144vm.mode; b.vkey = _v144vm.key; b.col = _sTail; b.hi = _odOn ? 0xffffff : _cHi; b.rim = _sRim; /* v96: 2톤 — 무기색 테일 + 흰 코어 + 진한 림 (OD 슬림 발광 빔) */ b.spd = (vis.spd || 40) * extraSpd * RUSH_V177_BULLET_K; /* v177: 탄속 ×1.12 — 화면에 꽂히는 즉시 적중 */ b.ph = rnd(0, TAU); b.trail = vis.trail != null ? vis.trail : 0.1; b.weave = vis.weave || 0; b.wave = !!vis.wave;
         b.sk = 1 + Math.min(0.26, (R.wLv || 0) * 0.06) + Math.min(0.12, Math.max(0, ((R.wTier || 1) - 1)) * 0.04) + ((R.evoBoostShots > 0) ? 0.25 : 0) + Math.min(0.08, Math.max(0, ((R.lv || 1) - 1)) * 0.004); /* v120: 무기·레벨 강화마다 탄이 굵어진다 · v143: 티어·진화 첫 3발 1.25× */
         b.dmg = Math.round((vis.dmg || 1) * (1 + ((R.lv || 1) - 1) * 0.05) * (1 + (R.wLv || 0) * 0.12) * extraDmg * _odDmg * 10) / 10; b.hitR = vis.hitR || 0.62; b.pierce = vis.pierce != null ? vis.pierce : 0; b.splash = vis.splash || 0; b.life = vis.life != null ? vis.life : 3; b.hitIds = null; b._firstHit = null;
         b.kbK = vis.kbK || 1; b.freeze = vis.freeze || 0; b.chain = vis.chain || 0; b.chainR = vis.chainR || 0; b._chained = false; /* v84: 넉백·빙결·번개 사슬 */
@@ -4805,7 +4831,7 @@ function updateRush(dt, input){
         if (R.fx) rush144Shock(R, e.x, e.z, { color: 0xff8a2e, r0: 0.2, r1: 1.6, life: 0.3, opacity: 0.9 });
       }
     }
-    const kb = e.kb || 0; if (kb) { e.kb = kb * Math.max(0, 1 - dt * 7); if (Math.abs(e.kb) < 0.05) e.kb = 0; }
+    const kb = e.kb || 0; if (kb) { e.kb = kb * Math.max(0, 1 - dt * RUSH_V177_KB_DECAY); if (Math.abs(e.kb) < 0.05) e.kb = 0; }
     if (e.role === 'caster') {
       /* 원거리 저격수: -15 부근에 정지 사격 · 분대 앞으로 마력탄 발사 */
       if (e.slowT > 0) e.slowT = Math.max(0, e.slowT - dt);
@@ -4976,7 +5002,7 @@ function updateRush(dt, input){
   const _bz = (R.boss && R.boss.alive) ? clamp((R.boss.z + 12) / 8, 0, 1) : 0;
   R.cam.position.y = lerp(R.cam.position.y, 10.0 - 0.4 * _bk + 1.2 * _bk * _bz, Math.min(1, dt * 3));
   R.cam.position.z = lerp(R.cam.position.z, 12.0 + 3.2 * _bk + 2.6 * _bk * _bz, Math.min(1, dt * 3));
-  R.cam.position.x = lerp(R.cam.position.x, R.squadX * 0.42 + (R.boss && R.boss.alive ? (R.boss.x - R.squadX) * 0.18 : 0) * _bk, Math.min(1, dt * 5)) + (Math.random() - 0.5) * rsh * 1.4;
+  R.cam.position.x = lerp(R.cam.position.x, R.squadX * 0.42 + (R.boss && R.boss.alive ? (R.boss.x - R.squadX) * 0.18 : 0) * _bk, Math.min(1, dt * RUSH_V177_CAM_X_K)) + (Math.random() - 0.5) * rsh * 1.4;
   R.cam.lookAt(R.squadX * 0.32 + (R.boss && R.boss.alive ? (R.boss.x - R.squadX) * 0.22 : 0) * _bk, 0.0 + 4.2 * _bk + 1.0 * _bk * _bz + (Math.random() - 0.5) * rsh * 0.6, -16.0 - 0.5 * _bk);
   const asp = window.innerWidth / window.innerHeight;
   const baseFov = asp < 0.85 ? 60 : 51;
@@ -5286,7 +5312,7 @@ function svXpNeed(lvl){
   const L = Math.max(1, lvl | 0);
   /* v127: 0~60초 레벨업 리듬 — 첫 레벨업 8~16초(시뮬 봇 평균 12초 · 기존 첫 레벨업 19~26초).
      Lv.1~7 구간 10+8L (18·26·34·42·50·58·66) → Lv.8부터 기존 곡선 36+5L(76·81·86…)로 자연 합류, Lv.10 이후 가속 유지 */
-  let base = L <= 7 ? 10 + 8 * L : 36 + 5 * L;
+  let base = L <= 7 ? 8 + 8 * L : 36 + 5 * L; /* v177: 초반 레벨업 템포 — Lv.1 18→16 XP (Lv.2 24 · Lv.3 32 …) */
   const late = L > 10 ? 6 * (L - 10) * (L - 10) : 0;
   return Math.round(base + late);
 }
@@ -5492,7 +5518,7 @@ function startSurvival(stage, mode, opts){
   S.t = 0; S.over = false; S.won = false; S.result = null; S.paused = null; S.pendingOffer = false; S.revived = false;
   /* v151(#66618·#66628): 생존 타이머는 survT = t - bossHold(보스 교전 시간 제외) · 시간 제한 도달 시 왕(최종 보스) 소환 → BOSS! 시간 무제한 */
   S.bossHold = 0; S.survT = 0; S.timeUp = false;
-  S.player = { x: 0, z: 0, hp: 130, maxHp: 130, speed: 5.2, lvl: 1, xp: 0, xpNeed: svXpNeed(1), iframe: 0, face: 0, moving: false };
+  S.player = { x: 0, z: 0, hp: 130, maxHp: 130, speed: SV_V177_PLAYER_SPD, lvl: 1, xp: 0, xpNeed: svXpNeed(1), iframe: 0, face: 0, moving: false }; /* v177: 5.2 → 5.6 m/s */
   /* v170(44549): 선택한 직업(클래스)에 맞는 시작 무기 — opts.cls → 현재 모험가 직업 → 지난 출전 저장 → 기사 (별칭 해석 포함) */
   const _pcls = svResolveStarterClass(opts);
   const _starter = SV_STARTERS[_pcls] || SV_STARTERS.knight;
@@ -6996,7 +7022,7 @@ function svDamageEnemy(e, dmg, col){
   S._hitSeq = (S._hitSeq || 0) + 1; e._hitSeq = S._hitSeq;
   // v9.3 타격감: 흰색 히트 플래시 + 넉백 + 숫자 플로팅
   if (e.pool) { e.pool.flashT = 0.14; for (const mm of e.pool.mats) { if (mm.emissive) { mm.emissive.setHex(0xffffff); mm.emissiveIntensity = 1.9; } } }
-  { const P = S.player; const dx = e.x - P.x, dz = e.z - P.z; const dd = Math.hypot(dx, dz) || 1; const kb = e.boss ? 0.10 : e.elite ? 0.17 : 0.30; e.kx = (e.kx || 0) + dx / dd * kb * 14; e.kz = (e.kz || 0) + dz / dd * kb * 14; }
+  { const P = S.player; const dx = e.x - P.x, dz = e.z - P.z; const dd = Math.hypot(dx, dz) || 1; const kb = e.boss ? 0.10 : e.elite ? 0.17 : SV_V177_KB; e.kx = (e.kx || 0) + dx / dd * kb * 14; e.kz = (e.kz || 0) + dz / dd * kb * 14; } /* v177: 잡몹 넉백 0.30 → 0.36 */
   if (e.pool && e.alive) { e.atkT = Math.max(e.atkT || 0, 0.12); }
   /* v44 최적화: 데미지 숫자 DOM 생성 스로틀 — 치명타만 즉시, 일반 숫자는 90ms 간격(초당 ~11개)으로 제한
      v164: 치명타 즉시 생성도 프레임당 3개 예산(_dmgDomN) — 대량 AoE 치명타로 DOM 노드가 한 프레임에 수십 개 생기던 스파이크 차단 */
@@ -7020,7 +7046,7 @@ function svDamageEnemy(e, dmg, col){
     /* v88: FEVER 게이지 — 처치 + 연속 처치 콤보 보너스 (활성 중엔 정지) */
     { S.feverCombo = (S.feverCombo || 0) + 1; S.feverComboT = 2.6;
       if (!(S.feverT > 0)) { S.fever = Math.min(SV_FEVER_NEED, (S.fever || 0) + (e.boss ? 36 : e.elite ? 15 : 5 + Math.min(4, Math.floor(S.feverCombo / 4)))); if (S.fever >= SV_FEVER_NEED) svStartFever(S); } }
-    if (e.pool && !e.boss) { const pl = e.pool; pl.dying = true; pl.dieT = 0.55; pl.flashT = 0; if (!e.golden) for (const mm of pl.mats) if (mm.emissive) { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 1; } svPlay(pl, 'die', 1.7, true); }
+    if (e.pool && !e.boss) { const pl = e.pool; pl.dying = true; pl.dieT = SV_V177_DIE_T; pl.flashT = 0; if (!e.golden) for (const mm of pl.mats) if (mm.emissive) { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 1; } svPlay(pl, 'die', SV_V177_DIE_TS, true); } /* v177: 시체 0.55→0.40s · 사망 애니 1.7→2.2 */
     else if (e.pool) { const pl = e.pool; pl.dying = true; pl.dieT = 0.8; svPlay(pl, 'die', 1.1, true); }
     // 뼈다귀 파편 퍼프
     if (S.fx) S.fx.burst(e.x, 0.8, e.z, { color: 0xf2ead8, count: e.boss ? 22 : 6, speed: e.boss ? 3.4 : 2.2, up: 2.0, size: e.boss ? 0.34 : 0.24, life: 0.45, tex: 'smoke_03' });
@@ -7326,7 +7352,7 @@ function svAllocGem(S){
 function svPullGem(g, P, opt){
   if (!g || !g.alive || g.pulled) return;
   const vac = !!(opt && opt.vac);
-  g.pulled = true; g.pullSt = 1; g.pullT = vac ? 0.02 : 0.08; g.pspd = vac ? SV_MAG_PULL_V0 : 0; g.vac = vac; /* v98: pop-out 0.12s → 0.08s */
+  g.pulled = true; g.pullSt = 1; g.pullT = vac ? 0.02 : SV_V177_MAG_POP_T; g.pspd = vac ? SV_MAG_PULL_V0 : 0; g.vac = vac; /* v98: pop-out 0.12s → 0.08s · v177: 0.03s 즉시 흡입 */
   const dx = g.x - P.x, dz = g.z - P.z; const dd = Math.hypot(dx, dz) || 1;
   const bx = dx / dd, bz = dz / dd; /* 플레이어 반대 방향 */
   if (vac) { g.pvx = bx * 0.35; g.pvz = bz * 0.35; return; }
@@ -7554,7 +7580,7 @@ function updateSurvival(dt, input){
   { const regen = (S.classMod && S.classMod.regen || 0) + (S.passives.life || 0) * 0.4; if (regen) P.hp = Math.min(P.maxHp, P.hp + regen * dt); if (S.evoFxT > 0) S.evoFxT -= dt; }
   // 젬 스트릭
   if (S.gemStreakT > 0) { S.gemStreakT -= dt; if (S.gemStreakT <= 0) S.gemStreak = 0; }
-  const cdMul = (1 - Math.min(0.45, (S.passives.swift || 0) * 0.09)) * (S.classMod && S.classMod.cd ? S.classMod.cd : 1) * (S.buffT > 0 && S.buffKind === 'spicy' ? (S.buffCd || 0.68) : 1) * (S.feverT > 0 ? (1 / 1.35) : 1); /* v88: FEVER 공속 +35% */
+  const cdMul = SV_V177_CD_K * (1 - Math.min(0.45, (S.passives.swift || 0) * 0.09)) * (S.classMod && S.classMod.cd ? S.classMod.cd : 1) * (S.buffT > 0 && S.buffKind === 'spicy' ? (S.buffCd || 0.68) : 1) * (S.feverT > 0 ? (1 / 1.35) : 1); /* v88: FEVER 공속 +35% · v177: 전체 무기 쿨타임 ×0.90 */
   const dmgMul = (1 + (S.passives.might || 0) * 0.16) * (S.buffT > 0 ? (S.buffMul || 1.25) : 1) * ((S.classMod && S.classMod.dmg) || 1);
   const areaMul = 1 + (S.passives.blast || 0) * 0.12;
   if (S.buffT > 0) S.buffT -= dt;
@@ -7613,7 +7639,7 @@ function updateSurvival(dt, input){
     } else if (w.id === 'bolt') {
       w.cdT = def.cd[w.lvl - 1] * cdMul;
       const list = svNearestN(P.x, P.z, rng + 4, w.lvl + (ev ? 4 : 0) + (S.extraProj || 0)); /* v164: 복사본 배열 할당 제거 — 루프 안에서 svNearestN 재호출 없음 */
-      if (S.projectiles.length < 260) for (const e of list) { if (S.projectiles.length >= 260) break; S.projectiles.push({ kind: 'bolt', x: P.x, z: P.z, tx: e.x, tz: e.z, target: e, spd: 17, dmg: lvlDmg, life: 1.4, col: def.col, splash: ev ? 3.2 : (w.lvl >= 3 ? 1.6 : 0), homing: ev }); }
+      if (S.projectiles.length < 260) for (const e of list) { if (S.projectiles.length >= 260) break; S.projectiles.push({ kind: 'bolt', x: P.x, z: P.z, tx: e.x, tz: e.z, target: e, spd: 17 * SV_V177_PROJ_K, dmg: lvlDmg, life: 1.4, col: def.col, splash: ev ? 3.2 : (w.lvl >= 3 ? 1.6 : 0), homing: ev }); }
     } else if (w.id === 'flame') {
       w.cdT = def.cd[w.lvl - 1] * cdMul;
       const near = svNearestEnemy(P.x, P.z, 60);
@@ -7675,7 +7701,7 @@ function updateSurvival(dt, input){
       const near = svNearestEnemy(P.x, P.z, 60);
       const base = near ? Math.atan2(near.x - P.x, near.z - P.z) : P.face;
       const n = w.lvl + (S.extraProj || 0);
-      for (let k = 0; k < n; k++) { const a = base + (k - (n - 1) / 2) * 0.18; S.projectiles.push({ kind: 'straight', sub: 'ice', x: P.x, z: P.z, vx: Math.sin(a) * 24, vz: Math.cos(a) * 24, dmg: lvlDmg, col: def.col, life: 0.66, hitSet: [], pierce: 1 + w.lvl, size: 1.2 }); }
+      for (let k = 0; k < n; k++) { const a = base + (k - (n - 1) / 2) * 0.18; S.projectiles.push({ kind: 'straight', sub: 'ice', x: P.x, z: P.z, vx: Math.sin(a) * 24 * SV_V177_PROJ_K, vz: Math.cos(a) * 24 * SV_V177_PROJ_K, dmg: lvlDmg, col: def.col, life: 0.66, hitSet: [], pierce: 1 + w.lvl, size: 1.2 }); }
       if (S.fx) S.fx.burst(P.x + Math.sin(base) * 0.5, 0.95, P.z + Math.cos(base) * 0.5, { color: def.col, count: 5, speed: 1.8, up: 1.0, size: 0.22, life: 0.26, tex: 'star_06' });
     } else if (w.id === 'boomerang') {
       w.cdT = def.cd[w.lvl - 1] * cdMul;
@@ -7697,7 +7723,7 @@ function updateSurvival(dt, input){
       const near = svNearestEnemy(P.x, P.z, 60);
       const base = near ? Math.atan2(near.x - P.x, near.z - P.z) : P.face;
       const n = (ev ? 8 + w.lvl : 1 + w.lvl) + (S.extraProj || 0);
-      for (let k = 0; k < n; k++) { const a = ev ? (k / n) * TAU + S.t : base + (k - (n - 1) / 2) * 0.16; S.projectiles.push({ kind: 'straight', sub: 'dagger', x: P.x, z: P.z, vx: Math.sin(a) * 22, vz: Math.cos(a) * 22, dmg: lvlDmg, col: def.col, life: ev ? 0.9 : 0.72, hitSet: [], pierce: ev ? 3 : 1, size: 0.55 }); }
+      for (let k = 0; k < n; k++) { const a = ev ? (k / n) * TAU + S.t : base + (k - (n - 1) / 2) * 0.16; S.projectiles.push({ kind: 'straight', sub: 'dagger', x: P.x, z: P.z, vx: Math.sin(a) * 22 * SV_V177_PROJ_K, vz: Math.cos(a) * 22 * SV_V177_PROJ_K, dmg: lvlDmg, col: def.col, life: ev ? 0.9 : 0.72, hitSet: [], pierce: ev ? 3 : 1, size: 0.55 }); }
       if (D.Sakuga && S.scene) W.svSak(S.scene, ev ? 'slash_spin' : 'thrust_pierce', { x: P.x + Math.sin(base) * 0.9, y: 1.0, z: P.z + Math.cos(base) * 0.9, pal: 'impact_amber', size: ev ? 4.0 : 3.0, dir: base, cam: S.cam, add: true });
       if (S.fx) S.fx.burst(P.x + Math.sin(base) * 0.6, 0.9, P.z + Math.cos(base) * 0.6, { color: def.col, count: 4, speed: 2.2, up: 1.0, size: 0.22, life: 0.25, tex: 'star_08' });
     } else if (w.id === 'arrow') {
@@ -7705,7 +7731,7 @@ function updateSurvival(dt, input){
       const near = svNearestEnemy(P.x, P.z, 60);
       const base = near ? Math.atan2(near.x - P.x, near.z - P.z) : P.face;
       const n = (w.lvl <= 1 ? 1 : w.lvl) + (ev ? 4 : 0) + (S.extraProj || 0);
-      for (let k = 0; k < n; k++) { const a = base + (k - (n - 1) / 2) * 0.13; S.projectiles.push({ kind: 'straight', sub: 'arrow', x: P.x, z: P.z, vx: Math.sin(a) * 27, vz: Math.cos(a) * 27, dmg: lvlDmg, col: ev ? 0xffe9a8 : def.col, life: ev ? 0.95 : 0.62, hitSet: [], pierce: ev ? 9 : 3, size: 0.9, homing: ev, splash: ev ? 1.6 : 0 }); }
+      for (let k = 0; k < n; k++) { const a = base + (k - (n - 1) / 2) * 0.13; S.projectiles.push({ kind: 'straight', sub: 'arrow', x: P.x, z: P.z, vx: Math.sin(a) * 27 * SV_V177_PROJ_K, vz: Math.cos(a) * 27 * SV_V177_PROJ_K, dmg: lvlDmg, col: ev ? 0xffe9a8 : def.col, life: ev ? 0.95 : 0.62, hitSet: [], pierce: ev ? 9 : 3, size: 0.9, homing: ev, splash: ev ? 1.6 : 0 }); }
       if (D.Sakuga && S.scene) W.svSak(S.scene, ev ? 'slash_spin' : 'thrust_pierce', { x: P.x + Math.sin(base) * 0.9, y: 1.05, z: P.z + Math.cos(base) * 0.9, pal: ev ? 'impact_amber' : 'azure_steel', size: ev ? 4.4 : 3.2, dir: base, cam: S.cam, add: true });
       if (S.fx) S.fx.burst(P.x + Math.sin(base) * 0.5, 0.95, P.z + Math.cos(base) * 0.5, { color: def.col, count: 4, speed: 1.8, up: 1.0, size: 0.22, life: 0.25, tex: 'star_06' });
     }
@@ -7745,13 +7771,13 @@ function updateSurvival(dt, input){
       if (S.fx && Math.random() < 0.55) S.fx.burst(p.x, 0.92, p.z, { color: p.col, count: 1, speed: 0.35, up: 0.35, size: 0.24, life: 0.28, tex: 'flame_02' });
       if (p.life <= 0) S.projectiles.splice(i, 1);
     } else if (p.kind === 'straight') {
-      if (p.homing) { let near = null, nd2 = 1e9; for (const e of S.enemies) { if (!e.alive || p.hitSet.includes(e)) continue; const hx = e.x - p.x, hz = e.z - p.z; const hd2 = hx * hx + hz * hz; if (hd2 < nd2) { nd2 = hd2; near = e; } } if (near) { const sp = Math.hypot(p.vx, p.vz) || 24; const a = Math.atan2(near.x - p.x, near.z - p.z); p.vx = lerp(p.vx, Math.sin(a) * sp, Math.min(1, dt * 5)); p.vz = lerp(p.vz, Math.cos(a) * sp, Math.min(1, dt * 5)); } }
+      if (p.homing) { let near = null, nd2 = 1e9; for (const e of S.enemies) { if (!e.alive || p.hitSet.includes(e)) continue; const hx = e.x - p.x, hz = e.z - p.z; const hd2 = hx * hx + hz * hz; if (hd2 < nd2) { nd2 = hd2; near = e; } } if (near) { const sp = Math.hypot(p.vx, p.vz) || 24; const a = Math.atan2(near.x - p.x, near.z - p.z); p.vx = lerp(p.vx, Math.sin(a) * sp, Math.min(1, dt * 8)); p.vz = lerp(p.vz, Math.cos(a) * sp, Math.min(1, dt * 8)); } } /* v177: 유도 선회 dt×5 → ×8 */
       p.x += p.vx * dt; p.z += p.vz * dt;
       if (Math.abs(p.x) > 200 || Math.abs(p.z) > 200) p.life = 0; // v10.8: 19m 구형 아레나 경계 → 월드 경계 (원점 밖에서 쏜 화살·단검이 즉시 소멸하던 버그)
       for (const e of S.enemies) { if (!e.alive || p.hitSet.includes(e)) continue; const ex = e.x - p.x, ez = e.z - p.z; const rr = 0.78 + (e.boss ? 0.7 : 0) + (e.elite ? 0.2 : 0); if (ex * ex + ez * ez < rr * rr) { p.hitSet.push(e); svDamageEnemy(e, p.dmg, p.col); if (p.splash) { for (const o of S.enemies) if (o.alive && o !== e) { const ox = o.x - p.x, oz = o.z - p.z; if (ox * ox + oz * oz < p.splash * p.splash) svDamageEnemy(o, Math.round(p.dmg * 0.5), p.col); } if (S.fx) svShock144(S, p.x, p.z, { color: 0xffe9a8, r0: 0.2, r1: p.splash + 0.4, life: 0.25, opacity: 0.7 }); } if (p.pierce <= 0) { p.life = 0; break; } p.pierce--; } }
       if (p.life <= 0) S.projectiles.splice(i, 1);
     } else if (p.kind === 'boom') {
-      p.dist += 12 * dt; const out = p.dist < p.maxD ? p.dist : Math.max(0, p.maxD * 2 - p.dist); const px2 = P.x + Math.sin(p.ang) * out, pz2 = P.z + Math.cos(p.ang) * out; p.x = px2; p.z = pz2;
+      p.dist += 12 * SV_V177_PROJ_K * dt; const out = p.dist < p.maxD ? p.dist : Math.max(0, p.maxD * 2 - p.dist); const px2 = P.x + Math.sin(p.ang) * out, pz2 = P.z + Math.cos(p.ang) * out; p.x = px2; p.z = pz2;
       for (const e of S.enemies) { if (!e.alive || p.hitSet.includes(e)) continue; const ex = e.x - px2, ez = e.z - pz2; if (ex * ex + ez * ez < 0.7225) { p.hitSet.push(e); svDamageEnemy(e, p.dmg, p.col); } }
       if (p.dist >= p.maxD * 2) S.projectiles.splice(i, 1);
     }
@@ -7797,7 +7823,7 @@ function updateSurvival(dt, input){
     if (!e.alive) continue; /* v10.8: 프레임 중 사망(부활 티켓 폭발·폭탄 연쇄)한 적은 즉시 행동 중단 */
     let dx = P.x - e.x, dz = P.z - e.z; const d = Math.hypot(dx, dz) || 1;
     const mx = dx / d, mz = dz / d;
-    if (e.kx || e.kz) { e.x += e.kx * dt; e.z += e.kz * dt; const kd = Math.max(0, 1 - dt * 9); e.kx *= kd; e.kz *= kd; if (Math.abs(e.kx) < 0.05) e.kx = 0; if (Math.abs(e.kz) < 0.05) e.kz = 0; }
+    if (e.kx || e.kz) { e.x += e.kx * dt; e.z += e.kz * dt; const kd = Math.max(0, 1 - dt * SV_V177_KB_DECAY); e.kx *= kd; e.kz *= kd; if (Math.abs(e.kx) < 0.05) e.kx = 0; if (Math.abs(e.kz) < 0.05) e.kz = 0; } /* v177: 넉백 감쇠 dt×12 */
     const ranged = e.role === 'mage';
     if (ranged) {
       if (d > 6.4) { e.x += mx * e.spd * dt; e.z += mz * e.spd * dt; }
@@ -7894,6 +7920,7 @@ function updateSurvival(dt, input){
         const ux = dx / d, uz = dz / d;
         /* v170(#70482·#70487): 진공(vac) 흡입은 시작 9m/s · 가속 34~84m/s² · 최고 34m/s / 일반 자석 반경은 기존 곡선 유지 */
         g.pspd = g.vac ? Math.min(SV_MAG_PULL_VMAX, (g.pspd || 0) + (34 + Math.min(50, d * 9)) * dt) : Math.min(22, (g.pspd || 0) + (16 + Math.min(26, d * 7)) * dt);
+        if (!g.vac) g.pspd = Math.min(SV_V177_MAG_PULL_VMAX, g.pspd * SV_V177_MAG_PULL_K); /* v177: 일반 자석 흡입 ×1.5 · 최고 32m/s — 질질 끌리지 않고 쏙 */
         /* v80(§16): 젬이 플레이어로 빨려오는 동안 가늘은 스파클 라인(보석 색)이 몸 쪽으로 흐른다 — 65ms 간격 1개 */
         if (S.fx && S.fx.lure && S._lureT <= 0 && d > 0.9) { S._lureT = 0.065; S.fx.lure(g.x, 0.55, g.z, P.x, 0.7, P.z, { color: g.coin ? 0xffd84a : (g.v >= 5 ? 0xff5a6a : g.v >= 3 ? 0x4dffa0 : 0x7fd8ff), size: 0.22, life: 0.16, tex: 'spark_01' }); }
         const step = g.pspd * dt;
@@ -7956,7 +7983,7 @@ function updateSurvival(dt, input){
       let near = null, _nbd = 8.5 * 8.5; for (const e of S.enemies) { if (!e.alive) continue; const dx = e.x - P.x, dz = e.z - P.z; if (dx * dx + dz * dz >= 8.5 * 8.5) continue; const ex = e.x - S.petPos.x, ez = e.z - S.petPos.z; const d2 = ex * ex + ez * ez; if (d2 < _nbd) { _nbd = d2; near = e; } }
       if (near) {
         S.petCd = Math.max(0.55, 1.35 - S.player.lvl * 0.05); const sdmg = 2.5 + S.player.lvl * 2.2 + S.stage * 0.8;
-        S.projectiles.push({ kind: 'bolt', x: S.petPos.x, z: S.petPos.z, tx: near.x, tz: near.z, target: near, spd: 15, dmg: sdmg, life: 1.4, col: (ELEM_COL[D.PETS[S.petKey || 'dog'].elem] || 0xffd45e), splash: 0 });
+        S.projectiles.push({ kind: 'bolt', x: S.petPos.x, z: S.petPos.z, tx: near.x, tz: near.z, target: near, spd: 15 * SV_V177_PROJ_K, dmg: sdmg, life: 1.4, col: (ELEM_COL[D.PETS[S.petKey || 'dog'].elem] || 0xffd45e), splash: 0 });
         S.pet.setState('attack', { restart: true }); if (S.fx) S.fx.burst(S.petPos.x, 0.7, S.petPos.z, { color: ELEM_COL[D.PETS[S.petKey || 'dog'].elem] || 0xffd45e, count: 4, speed: 1.4, up: 1.2, size: 0.18, life: 0.3 });
       } else S.petCd = 0.35;
     }
@@ -8208,11 +8235,26 @@ function updateSurvivalInstances(){
 }
 
 /* ================================================================ 디스패치 · 상태 */
+/* v177 병렬3: 메인 루프가 dt 를 0.05s 로 자른 뒤 넘겨도(20fps 미만) 실제 경과 시간만큼 시뮬레이션을 따라가게 한다.
+   호출 간 실시간(performance.now)이 dt 보다 길면 최대 RUSH_V177_CATCHUP_MAX(0.05s) 만큼 앞서 한 번 더 스텝한다
+   (렌더는 마지막 한 번만 · 10fps 아래는 0.10s 상한으로 기어가지 않게 묶는다). */
+function arcadeCatchupStep(kind, dt){
+  const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
+  if (!now) return 0;
+  const same = (AR._v177CatchKind === kind);
+  const prev = AR._v177CatchT || 0;
+  AR._v177CatchT = now; AR._v177CatchKind = kind;
+  if (!same || !prev) return 0;
+  const real = (now - prev) / 1000;
+  if (!(real > 0.056) || real > 0.16) return 0;
+  const extra = Math.min(RUSH_V177_CATCHUP_MAX, real - dt);
+  return extra > 0.004 ? extra : 0;
+}
 W.updateArcade = function(dt, input){
-  if (!AR.active || AR.paused) return;
-  if (AR.active === 'rush') updateRush(dt, input || { x: 0, z: 0 });
+  if (!AR.active || AR.paused) { AR._v177CatchT = 0; return; }
+  if (AR.active === 'rush') { const _in = input || { x: 0, z: 0 }; const _ex = arcadeCatchupStep('rush', dt); if (_ex > 0) updateRush(_ex, _in); updateRush(dt, _in); }
   else if (AR.active === 'petdoku') updatePetdoku(dt);
-  else if (AR.active === 'survival') updateSurvival(dt, input || { x: 0, z: 0 });
+  else if (AR.active === 'survival') { const _in = input || { x: 0, z: 0 }; const _ex = arcadeCatchupStep('survival', dt); if (_ex > 0) updateSurvival(_ex, _in); updateSurvival(dt, _in); }
   else if (AR.active === 'match3') { AR.t += dt; if (W.updateMatch3) W.updateMatch3(dt); }
   else if (AR.active === 'suika') { AR.t += dt; if (W.updateSuika) W.updateSuika(dt); }
   else if (AR.active === 'mole') { AR.t += dt; if (W.updateMole) W.updateMole(dt); }
