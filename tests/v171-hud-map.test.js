@@ -83,9 +83,9 @@ console.log('\n=== [0] 파일 · node --check · CSS 균형 · index.html 최후
   ok('모든 규칙이 html body:not(#v171ha):not(#v171hb):not(#v171hc) 접두사 (특이도 우회)',
     RULES.length > 40 && RULES.every((r) => splitSel(r.sel).every((s) => s.startsWith('html body') && s.includes(':not(#v171ha):not(#v171hb):not(#v171hc)'))),
     RULES.filter((r) => !splitSel(r.sel).every((s) => s.includes(':not(#v171ha)'))).map((r) => r.sel).slice(0, 3));
-  ok('index.html — style-v171-hud-map.css?v=176 정확히 1회 · v170-aqua-modals 바로 다음 · field-modals·aqua-root 바로 앞',
+  ok('index.html — style-v171-hud-map.css?v=177 정확히 1회 · v170-aqua-modals 바로 다음 · field-modals·aqua-root 바로 앞',
     (HTML.match(/style-v171-hud-map\.css/g) || []).length === 1 &&
-    HTML.includes('<link rel="stylesheet" href="style-v170-aqua-modals.css?v=176">\n<link rel="stylesheet" href="style-v171-hud-map.css?v=176">\n<link rel="stylesheet" href="style-v171-field-modals.css?v=176">\n<link rel="stylesheet" href="style-v171-aqua-root.css?v=176">\n<link rel="stylesheet" href="style-v172-cream-sweep.css?v=176">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=176">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=176">\n</head>'));
+    HTML.includes('<link rel="stylesheet" href="style-v170-aqua-modals.css?v=177">\n<link rel="stylesheet" href="style-v171-hud-map.css?v=177">\n<link rel="stylesheet" href="style-v171-field-modals.css?v=177">\n<link rel="stylesheet" href="style-v171-aqua-root.css?v=177">\n<link rel="stylesheet" href="style-v172-cream-sweep.css?v=177">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=177">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=177">\n</head>'));
 }
 
 /* ================================================================ [1] 월드 맵 셸 */

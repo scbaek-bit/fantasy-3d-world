@@ -1,7 +1,7 @@
 /* v170 2차-4 — 실기기 44541 · 44549 · 44551 (+ 44553/44555/44563/44565 · 70835 · 70875 · 70894) 수정 단위 테스트
    실행: node tests/v170-fixes-44541.test.js   (Node vm + repo 소스 · 브라우저 0 · 스샷 0 · 결정적)
    검증:
-     [A] 문법 · 무접촉(index.html ?v=176 승격)
+     [A] 문법 · 무접촉(index.html ?v=177 승격)
      [B] 44541 보이지 않는 벽 제거(정원 울타리 = 실제 가로대 구간만) + 점프 넘기(canWalk/pushOutSolid jy · height ≤ 1.1m · jumpY > 0.35)
      [C] 44549 몬스터 웨이브! 숲 잔디 광장 — 회색 납작 돌 조각 밀도/크기 대폭 감소
      [D] 44551 오션 — 수조 상단 그라디언트 · 숨음 내 물고기 0.62 하한 + 골드 하이라이트 · 부스트 READY 타이포
@@ -48,7 +48,7 @@ console.log('\n[A] 문법 · 무접촉');
   const bad = [];
   for (const f of files) { try { execFileSync(process.execPath, ['--check', P(f)], { stdio: 'pipe' }); } catch (e) { bad.push(f); } }
   ok('node --check — 수정 JS ' + files.length + '개 전부 통과', bad.length === 0, bad);
-  ok('index.html — 캐시버스터 ?v=176 승격(169→170) · 170 이상', HTML.includes('js/petland-world.js?v=176') && (HTML.match(/\?v=176/g) || []).length >= 150);
+  ok('index.html — 캐시버스터 ?v=177 승격(169→170) · 170 이상', HTML.includes('js/petland-world.js?v=177') && (HTML.match(/\?v=177/g) || []).length >= 150);
   ok('style-v169-aqua-genshin.css — v170 섹션 13 추가(부스트 타이포 · 칩 터치)', CSS169.includes('v170(#44551·#44563)') && CSS169.includes('#aqV168 #aqV168Chips { pointer-events: auto !important; z-index: 60 !important; }'));
 }
 

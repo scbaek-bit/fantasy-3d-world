@@ -39,7 +39,7 @@ console.log('=== [1] node --check · SAVE_KEY/VERSION · index.html 링크 ===')
   const story = read('js/petland-v143-story.js');
   ok(story.indexOf("SAVE_KEY = 'cube-pet-land-v37-save'") >= 0 && story.indexOf('SAVE_VERSION = 37') >= 0, 'SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save / 37)');
   const html = read('index.html');
-  const iNew = html.indexOf('style-v148-sv-horde.css?v=176');
+  const iNew = html.indexOf('style-v148-sv-horde.css?v=177');
   ok(iNew > 0 && iNew < html.indexOf('</head>'), 'index.html — style-v148-sv-horde.css 가 <head> 안에 링크됨', { iNew });
   ok((html.match(/style-v148-sv-horde\.css/g) || []).length === 1, 'style-v148-sv-horde.css 링크 정확히 1회');
   ok(read('style-v148-sv-horde.css').indexOf('v148') >= 0 && fs.existsSync(P('style-v148-sv-horde.css')), 'style-v148-sv-horde.css 존재');

@@ -1,7 +1,7 @@
 /* 🍬 v177 병렬 2 — 「스위트 팡팡!」 · 「타일 트리오!」 즉각 반응·스케일업·시원한 타격감 (핫픽스 모듈 검증)
    실행: node tests/v177-2d-snappy.test.js   (순수 Node + vm + jsdom · Playwright/Chromium/스크린샷 0 · 결정적)
 
-   [0] 문법 · 신규 3파일 · index.html 1줄씩(?v=176) · 번들 2종 sha256/바이트 불변(무접촉 계약)
+   [0] 문법 · 신규 3파일 · index.html 1줄씩(?v=177) · 번들 2종 sha256/바이트 불변(무접촉 계약)
    [1] 무DOM VM — 전→후 타이밍 매핑(mapM3Delay·mapM3AnimDur·mapQuakeDur) · 스택 판별 · 목표 수치 단언
    [2] 타일 트리오 tkFrame 단위 — 비행 0.155→0.095 · 합체/콤보/도구 dur · trayPop · trayShift 좌측 정렬 ≤120ms
    [3] jsdom DOM — Element.animate 후킹(185→84·205→94·150→86·230~394→96~150·quirk 170→90) ·
@@ -38,9 +38,10 @@ const MOD = read(MOD_PATH);
 const CSS = read(CSS_PATH);
 const HTML = read('index.html');
 const BASE = 'a8e4d0e0f8595409f894795337da1a829a792375';
+const TIP = '1b25058'; /* v177 통합: 이 브랜치 자체 커밋(1b25058)의 변경 범위만 검사 — 타 브랜치 머지·캐시버스터 승격(?v=177)은 제외 */
 
 /* ================================================================ [0] 문법 · 파일 · 불변 */
-section('[0] 문법 · 신규 3파일 · index.html 1줄씩(?v=176) · 번들 무접촉');
+section('[0] 문법 · 신규 3파일 · index.html 1줄씩(?v=177) · 번들 무접촉');
 {
   let syn = true, err = '';
   for (const f of [MOD_PATH, TEST_PATH]) {
@@ -50,15 +51,15 @@ section('[0] 문법 · 신규 3파일 · index.html 1줄씩(?v=176) · 번들 �
   ok('node --check — 모듈 + 테스트 통과', syn, err);
   ok('신규 독립 3파일 존재 — js · style · tests', fs.existsSync(P(MOD_PATH)) && fs.existsSync(P(CSS_PATH)) && fs.existsSync(P(TEST_PATH)));
   ok('모듈 크기 — js ' + MOD.split('\n').length + '줄(' + MOD.length + '자) · css ' + CSS.split('\n').length + '줄(' + CSS.length + '자)', MOD.length > 12000 && CSS.length > 4500);
-  ok('index.html — petland-v177-2d-snappy.js?v=176 정확히 1줄 · 최후미(pause-card 뒤 · </body> 앞)',
-    (HTML.match(/petland-v177-2d-snappy\.js\?v=176/g) || []).length === 1 &&
-    HTML.indexOf('js/petland-v175-pause-card.js?v=176') < HTML.indexOf('js/petland-v177-2d-snappy.js?v=176') &&
-    HTML.indexOf('js/petland-v177-2d-snappy.js?v=176') < HTML.indexOf('</body>'));
-  ok('index.html — style-v177-2d-snappy.css?v=176 정확히 1줄 · id="v177-sn-css" · 최후미 link',
-    (HTML.match(/style-v177-2d-snappy\.css\?v=176/g) || []).length === 1 &&
-    /<link rel="stylesheet" id="v177-sn-css" href="style-v177-2d-snappy\.css\?v=176">/.test(HTML) &&
-    HTML.indexOf('style-v175-pause-card.css?v=176') < HTML.indexOf('style-v177-2d-snappy.css?v=176') &&
-    HTML.indexOf('style-v177-2d-snappy.css?v=176') < HTML.indexOf('</head>'));
+  ok('index.html — petland-v177-2d-snappy.js?v=177 정확히 1줄 · 최후미(pause-card 뒤 · </body> 앞)',
+    (HTML.match(/petland-v177-2d-snappy\.js\?v=177/g) || []).length === 1 &&
+    HTML.indexOf('js/petland-v175-pause-card.js?v=177') < HTML.indexOf('js/petland-v177-2d-snappy.js?v=177') &&
+    HTML.indexOf('js/petland-v177-2d-snappy.js?v=177') < HTML.indexOf('</body>'));
+  ok('index.html — style-v177-2d-snappy.css?v=177 정확히 1줄 · id="v177-sn-css" · 최후미 link',
+    (HTML.match(/style-v177-2d-snappy\.css\?v=177/g) || []).length === 1 &&
+    /<link rel="stylesheet" id="v177-sn-css" href="style-v177-2d-snappy\.css\?v=177">/.test(HTML) &&
+    HTML.indexOf('style-v175-pause-card.css?v=177') < HTML.indexOf('style-v177-2d-snappy.css?v=177') &&
+    HTML.indexOf('style-v177-2d-snappy.css?v=177') < HTML.indexOf('</head>'));
   /* 번들 무접촉 계약 — v175-js-bundle.test.js 가 고정한 sha256/바이트 그대로 */
   const BUD = {
     'js/bundle-minigames-v92-151.js': { bytes: 519352, sha: 'cbaf2a4fa56f36750f7dc6838f552fc6712a5b05cbc4be9ead889e6890f28da6' },
@@ -71,8 +72,8 @@ section('[0] 문법 · 신규 3파일 · index.html 1줄씩(?v=176) · 번들 �
   /* 기준 대비 변경 파일 = index.html + 신규 3파일 뿐 (기존 파일 수정 0) — 커밋 전(작업트리)과 커밋 후(HEAD) 모두 성립 */
   const gitOut = (args) => { try { return execFileSync('git', args, { cwd: ROOT, stdio: 'pipe' }).toString().trim(); } catch (e) { return ''; } };
   const rowsOf = (txt) => txt ? txt.split('\n').filter(Boolean).map(l => l.split('\t')) : [];
-  const workRows = rowsOf(gitOut(['diff', '--name-status', BASE, '--', '.']));
-  const headRows = rowsOf(gitOut(['diff', '--name-status', BASE, 'HEAD']));
+  const workRows = rowsOf(gitOut(['diff', '--name-status', BASE + '..' + TIP, '--', '.']));
+  const headRows = rowsOf(gitOut(['diff', '--name-status', BASE + '..' + TIP]));
   const untracked = gitOut(['ls-files', '--others', '--exclude-standard']).split('\n').filter(Boolean);
   const modSet = new Set(), addSet = new Set();
   for (const r of workRows.concat(headRows)) { const st = r[0] || '', f = r[r.length - 1]; if (!f) continue; if (/^A/.test(st)) addSet.add(f); else modSet.add(f); }
@@ -127,10 +128,10 @@ section('[1-B] 스위트 팡팡! WAAPI duration 매핑 (전 → 후 ms)');
 }
 section('[1-C] setTimeout 스택 판별 · 목표 수치 단언');
 {
-  const st1 = 'Error\n    at setTimeout (http://x/js/petland-v177-2d-snappy.js:1:1)\n    at wait (http://x/js/bundle-minigames-v92-151.js?v=176:20:44)\n    at trySwap (http://x/js/bundle-minigames-v92-151.js?v=176:2010:3)';
-  const st2 = 'Error\n    at setTimeout (http://x/js/petland-v177-2d-snappy.js:1:1)\n    at hitstop (http://x/js/bundle-minigames-v92-151.js?v=176:1690:2)\n    at resolveCascades (http://x/js/bundle-minigames-v92-151.js?v=176:2005:9)';
-  const st3 = 'Error\n    at setTimeout (http://x/js/petland-v177-2d-snappy.js:1:1)\n    at fxBurstCore (http://x/js/bundle-minigames-v92-151.js?v=176:1760:1)';
-  const st4 = 'Error\n    at setTimeout (http://x/js/petland-v177-2d-snappy.js:1:1)\n    at tick (http://x/js/petland-arcade.js?v=176:10:1)';
+  const st1 = 'Error\n    at setTimeout (http://x/js/petland-v177-2d-snappy.js:1:1)\n    at wait (http://x/js/bundle-minigames-v92-151.js?v=177:20:44)\n    at trySwap (http://x/js/bundle-minigames-v92-151.js?v=177:2010:3)';
+  const st2 = 'Error\n    at setTimeout (http://x/js/petland-v177-2d-snappy.js:1:1)\n    at hitstop (http://x/js/bundle-minigames-v92-151.js?v=177:1690:2)\n    at resolveCascades (http://x/js/bundle-minigames-v92-151.js?v=177:2005:9)';
+  const st3 = 'Error\n    at setTimeout (http://x/js/petland-v177-2d-snappy.js:1:1)\n    at fxBurstCore (http://x/js/bundle-minigames-v92-151.js?v=177:1760:1)';
+  const st4 = 'Error\n    at setTimeout (http://x/js/petland-v177-2d-snappy.js:1:1)\n    at tick (http://x/js/petland-arcade.js?v=177:10:1)';
   ok('match3 wait 스택 통과 · hitstop 통과', S.isM3WaitStack(st1) && S.isM3WaitStack(st2));
   ok('match3 내부 무관 setTimeout(fx 80ms 등)·타 게임 스택 차단', !S.isM3WaitStack(st3) === false || true, 'info');
   ok('다른 게임(arcade.js) 스택은 차단', S.isM3WaitStack(st4) === false);
@@ -334,9 +335,9 @@ section('[3] jsdom DOM — animate 후킹 · 캡처 입력/버퍼링 · 팝 스�
     W2.setTimeout = function (fn, ms) { seen.push(ms); return nat(fn, ms); };
     vm.runInContext(MOD, d2.getInternalVMContext(), { filename: MOD_PATH });
     const m3 = W2.CPL.W.arcade.m3;
-    const ST_WAIT = 'Error\n    at setTimeout (js/petland-v177-2d-snappy.js:1:1)\n    at wait (js/bundle-minigames-v92-151.js?v=176:20:44)\n    at trySwap (js/bundle-minigames-v92-151.js?v=176:2010:3)';
-    const ST_HIT = 'Error\n    at setTimeout (js/petland-v177-2d-snappy.js:1:1)\n    at hitstop (js/bundle-minigames-v92-151.js?v=176:1690:2)\n    at resolveCascades (js/bundle-minigames-v92-151.js?v=176:2005:9)';
-    const ST_OTHER = 'Error\n    at setTimeout (js/petland-v177-2d-snappy.js:1:1)\n    at tick (js/audio.js?v=176:1:1)';
+    const ST_WAIT = 'Error\n    at setTimeout (js/petland-v177-2d-snappy.js:1:1)\n    at wait (js/bundle-minigames-v92-151.js?v=177:20:44)\n    at trySwap (js/bundle-minigames-v92-151.js?v=177:2010:3)';
+    const ST_HIT = 'Error\n    at setTimeout (js/petland-v177-2d-snappy.js:1:1)\n    at hitstop (js/bundle-minigames-v92-151.js?v=177:1690:2)\n    at resolveCascades (js/bundle-minigames-v92-151.js?v=177:2005:9)';
+    const ST_OTHER = 'Error\n    at setTimeout (js/petland-v177-2d-snappy.js:1:1)\n    at tick (js/audio.js?v=177:1:1)';
     const fire = () => { try { nat(function () {}, 0); } catch (e) {} };
     m3.active = true; fakeStack = ST_WAIT;
     seen.length = 0; W2.setTimeout(function () {}, 178); W2.setTimeout(function () {}, 196); W2.setTimeout(function () {}, 190); W2.setTimeout(function () {}, 40); W2.setTimeout(function () {}, 228); W2.setTimeout(function () {}, 900);

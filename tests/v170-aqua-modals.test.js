@@ -83,9 +83,9 @@ section('[A] 문법 · style-v170-aqua-modals.css · index 링크 · 원신 토�
     !/@import/i.test(CSSX) && !/url\(\s*["']?https?:/i.test(CSSX) && (CSSX.match(/url\(/g) || []).length === 2 &&
     (CSSX.match(/url\("data:image\/svg\+xml/g) || []).length === 2 && !/assets\//.test(CSSX));
 
-  ok('index.html — style-v170-aqua-modals.css?v=176 정확히 1회 · v170-genshin-modals.css 바로 다음 · v171 3종(hud-map·field-modals·aqua-root) 바로 앞',
+  ok('index.html — style-v170-aqua-modals.css?v=177 정확히 1회 · v170-genshin-modals.css 바로 다음 · v171 3종(hud-map·field-modals·aqua-root) 바로 앞',
     (HTML.match(/style-v170-aqua-modals\.css/g) || []).length === 1 &&
-    HTML.includes('<link rel="stylesheet" href="style-v170-genshin-modals.css?v=176">\n<link rel="stylesheet" href="style-v170-aqua-modals.css?v=176">\n<link rel="stylesheet" href="style-v171-hud-map.css?v=176">\n<link rel="stylesheet" href="style-v171-field-modals.css?v=176">\n<link rel="stylesheet" href="style-v171-aqua-root.css?v=176">\n<link rel="stylesheet" href="style-v172-cream-sweep.css?v=176">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=176">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=176">\n</head>'));
+    HTML.includes('<link rel="stylesheet" href="style-v170-genshin-modals.css?v=177">\n<link rel="stylesheet" href="style-v170-aqua-modals.css?v=177">\n<link rel="stylesheet" href="style-v171-hud-map.css?v=177">\n<link rel="stylesheet" href="style-v171-field-modals.css?v=177">\n<link rel="stylesheet" href="style-v171-aqua-root.css?v=177">\n<link rel="stylesheet" href="style-v172-cream-sweep.css?v=177">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=177">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=177">\n</head>'));
 
   ok('다크 슬레이트 글래스 rgba(16, 24, 38, .94)', CSSX.includes('rgba(16, 24, 38, .94)'));
   ok('얇은 골드 림 rgba(232, 199, 122, .48)', CSSX.includes('--v170a-rim: rgba(232, 199, 122, .48)'));
