@@ -1,0 +1,467 @@
+/* ============================================================================
+   👥 v181 병렬 1 — 멀티 캐릭터 3슬롯 선택 모달 (#v181SlotModal)
+   ────────────────────────────────────────────────────────────────────────────
+   ■ 독립 CSS (기존 파일·번들 무접촉 · 모든 규칙 #v181SlotModal 스코프)
+   ■ 원신 톤 다크 슬레이트(#141f30 · #16233a) + 얇은 골드 림(#d7a94a · #e9c46a) + 크림 글씨(#fff6dc)
+   ■ 세로: 컴팩트 1열 3단 / 가로: 3열 나란히 — 390x844 · 360x640 · 844x390 모두 잘림 0 (좁은 카드 안에서 글씨 줄바꿈 허용)
+   ■ 빈 슬롯 카드: 점선 골드 림 + [+ 새 캐릭터 만들기]
+   ■ 필터 효과 0 · 흐림 효과 0 · 텍스트 외곽선 0 (v175 성능 계약 유지)
+   ============================================================================ */
+
+/* ================================================================ 1) 모달 껍데기 (인트로 300 · 로딩 200 위) */
+#v181SlotModal.v181-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 340;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  background: rgba(5, 12, 22, .80);
+  opacity: 1;
+  isolation: isolate;
+  font-family: 'Jua', 'Noto Sans KR', 'Fredoka', sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior: contain;
+  touch-action: manipulation;
+}
+#v181SlotModal.v181-modal[hidden] { display: none !important; }
+html body.v181-open { overflow: hidden; }
+
+/* ================================================================ 2) 시트 */
+#v181SlotModal .v181-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(94vw, 440px);
+  max-width: 94vw;
+  max-height: calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px);
+  margin: 0;
+  padding: 12px;
+  border-radius: 20px;
+  border: 1.5px solid #d7a94a;
+  background: #141f30;
+  background-image: linear-gradient(180deg, #1b2a40 0%, #121c2c 100%);
+  box-shadow: 0 10px 0 rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 236, 180, .14);
+  color: #fff6dc;
+  overflow: hidden;
+}
+
+/* ================================================================ 3) 머리 — 제목 · 안내 · 닫기 */
+#v181SlotModal .v181-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 0;
+}
+#v181SlotModal .v181-headtx {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+#v181SlotModal .v181-title {
+  display: block;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  line-height: 1.15;
+  color: #fff3d0;
+  word-break: keep-all;
+}
+#v181SlotModal .v181-sub {
+  display: block;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #e8d5a8;
+  word-break: keep-all;
+}
+#v181SlotModal .v181-close {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 36px;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid #d7a94a;
+  background: #141f30;
+  background-image: linear-gradient(180deg, #26344b 0%, #141f30 100%);
+  color: #f6e3b4;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .32), inset 0 1px 0 rgba(255, 236, 180, .16);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .2px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+#v181SlotModal .v181-close:active { transform: translateY(1px); }
+
+/* ================================================================ 4) 카드 목록 — 세로 1열 3단 */
+#v181SlotModal .v181-cards {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  margin: 0;
+  padding: 1px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---- 4-a) 저장된 슬롯 카드 ---- */
+#v181SlotModal .v181-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 1.5px solid #d7a94a;
+  background: #16233a;
+  background-image: linear-gradient(180deg, #22314a 0%, #16233a 100%);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .30), inset 0 1px 0 rgba(255, 236, 180, .12);
+  color: #fff6dc;
+}
+#v181SlotModal .v181-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 26px;
+}
+#v181SlotModal .v181-slotno {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(233, 196, 106, .62);
+  background: #101a2a;
+  color: #ffe6ad;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .4px;
+  line-height: 1;
+  white-space: nowrap;
+}
+#v181SlotModal .v181-vac {
+  font-size: 11px;
+  font-weight: 800;
+  color: #c9b98f;
+  line-height: 1;
+  white-space: nowrap;
+}
+#v181SlotModal .v181-del {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 26px;
+  margin: 0;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid #8f6f43;
+  background: #1a2334;
+  color: #ffd9c2;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+#v181SlotModal .v181-del:active { transform: translateY(1px); }
+
+#v181SlotModal .v181-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+#v181SlotModal .v181-name {
+  display: block;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #fff6dc;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+#v181SlotModal .v181-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#v181SlotModal .v181-cls {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e9c46a;
+  color: #14213a;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+#v181SlotModal .v181-lv {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(233, 196, 106, .72);
+  background: #101a2a;
+  color: #ffe6ad;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+#v181SlotModal .v181-where {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #e8d5a8;
+}
+#v181SlotModal .v181-zone {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+#v181SlotModal .v181-day {
+  color: #cfe3ff;
+  white-space: nowrap;
+}
+#v181SlotModal .v181-ago {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #d2c196;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- 4-b) 빈 슬롯 카드 — 점선 골드 림 ---- */
+#v181SlotModal .v181-card.is-empty {
+  border-style: dashed;
+  border-color: #d7a94a;
+  background: #111b2a;
+  background-image: none;
+  box-shadow: inset 0 1px 0 rgba(255, 236, 180, .08);
+}
+#v181SlotModal .v181-empty {
+  padding: 12px 4px 8px;
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #c9b98f;
+  word-break: keep-all;
+}
+
+/* ---- 4-c) 카드 버튼 (이 캐릭터로 시작 · 새 캐릭터 만들기 · 덮어쓰기) ---- */
+#v181SlotModal .v181-go {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 38px;
+  margin: 2px 0 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 2px solid #e9c46a;
+  background: #16233a;
+  background-image: linear-gradient(180deg, #2c3f60 0%, #16233a 100%);
+  color: #fff6dc;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 240, 200, .24);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+#v181SlotModal .v181-go:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 240, 200, .18); }
+#v181SlotModal .v181-go.is-new {
+  width: auto;
+  align-self: center;
+  min-width: 190px;
+  max-width: 100%;
+  min-height: 42px;
+  margin: 0 0 2px;
+  border: 1.5px dashed #e9c46a;
+  background-image: linear-gradient(180deg, #22314a 0%, #16233a 100%);
+  color: #ffe6ad;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .30);
+  font-size: 14px;
+}
+#v181SlotModal .v181-go.is-over {
+  border-color: #e9c46a;
+  color: #fff6dc;
+}
+
+/* ---- 4-d) 삭제 · 덮어쓰기 2단계 확인 ---- */
+#v181SlotModal .v181-card.is-confirm .v181-del,
+#v181SlotModal .v181-card.is-confirm .v181-go { display: none; }
+#v181SlotModal .v181-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(233, 196, 106, .58);
+  background: #101a2a;
+}
+#v181SlotModal .v181-confirm-tx {
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #ffe6ad;
+  word-break: keep-all;
+}
+#v181SlotModal .v181-confirm-btns {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+#v181SlotModal .v181-cb {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 38px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 999px;
+  border: 1px solid #d7a94a;
+  background: #1b2940;
+  color: #f6e3b4;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+#v181SlotModal .v181-cb:active { transform: translateY(1px); }
+#v181SlotModal .v181-cb.is-danger {
+  border-color: #e58e8e;
+  background: #4a1f24;
+  color: #ffe6e6;
+}
+#v181SlotModal .v181-cb.is-gold {
+  border-color: #e9c46a;
+  background: #22314a;
+  background-image: linear-gradient(180deg, #2c3f60 0%, #16233a 100%);
+  color: #fff6dc;
+}
+
+/* ================================================================ 5) 가로 모드 — 3열 나란히 (844x390 잘림 0) */
+@media (orientation: landscape) {
+  #v181SlotModal.v181-modal {
+    padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px calc(env(safe-area-inset-bottom, 0px) + 8px);
+  }
+  #v181SlotModal .v181-sheet {
+    width: min(92vw, 760px);
+    max-width: 92vw;
+    max-height: calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px);
+    padding: 10px 12px;
+    border-radius: 16px;
+  }
+  #v181SlotModal .v181-head { margin-bottom: 8px; }
+  #v181SlotModal .v181-title { font-size: 17px; }
+  #v181SlotModal .v181-sub { font-size: 11px; }
+  #v181SlotModal .v181-close { min-height: 32px; padding: 6px 12px; font-size: 12px; }
+  #v181SlotModal .v181-cards {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  #v181SlotModal .v181-card {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 10px;
+    gap: 4px;
+  }
+  #v181SlotModal .v181-name { font-size: 16px; }
+  #v181SlotModal .v181-cls,
+  #v181SlotModal .v181-lv { font-size: 11px; padding: 3px 8px; }
+  #v181SlotModal .v181-where { font-size: 11px; }
+  #v181SlotModal .v181-ago { font-size: 10px; }
+  #v181SlotModal .v181-main { flex: 1 1 auto; }
+  #v181SlotModal .v181-empty { padding: 8px 2px 4px; font-size: 11px; }
+  #v181SlotModal .v181-go {
+    min-height: 36px;
+    margin-top: auto;
+    padding: 7px 8px;
+    font-size: 13px;
+  }
+  #v181SlotModal .v181-go.is-new { min-width: 0; width: 100%; min-height: 38px; font-size: 12px; margin: auto 0 2px; }
+  #v181SlotModal .v181-del { min-height: 26px; padding: 4px 10px; font-size: 11px; }
+  #v181SlotModal .v181-card-top { min-height: 26px; }
+  #v181SlotModal .v181-confirm { padding: 6px; gap: 4px; }
+  #v181SlotModal .v181-confirm-tx { font-size: 11px; }
+  #v181SlotModal .v181-cb { min-height: 32px; font-size: 12px; padding: 6px 6px; }
+}
+
+/* ================================================================ 6) 모션 최소화 */
+@media (prefers-reduced-motion: reduce) {
+  #v181SlotModal .v181-close:active,
+  #v181SlotModal .v181-del:active,
+  #v181SlotModal .v181-go:active,
+  #v181SlotModal .v181-cb:active { transform: none; }
+}

@@ -36,9 +36,9 @@
 #v178Intro.v178-intro[hidden] { display: none !important; }
 #v178Intro.v178-intro.is-out { opacity: 0; pointer-events: none; }
 
-/* 폴백(?nointro=1) — v178 기존 인트로 화면: 엠블럼·시작 버튼 숨김 */
+/* 폴백(?nointro=1) — v178 기존 인트로 화면: 엠블럼·하단 액션 숨김 */
 #v178Intro.is-legacy .v178-intro-emblem,
-#v178Intro.is-legacy .v178-intro-start { display: none !important; }
+#v178Intro.is-legacy .v178-intro-actions { display: none !important; }
 
 /* ================================================================ 2) 비디오 — 세로 cover · 가로 contain */
 #v178Intro .v178-intro-video {
@@ -175,20 +175,33 @@
   color: #fff4d6;
 }
 
-/* ================================================================ 4-b) 하단 중앙 대형 시작하기 / 이어하기 (원신 톤) */
-#v178Intro .v178-intro-start {
-  -webkit-appearance: none;
-  appearance: none;
+/* ================================================================ 4-b) 하단 중앙 액션 — 이어하기/시작하기(골드) + 처음부터(세컨더리) (원신 톤) */
+#v178Intro .v178-intro-actions {
   position: absolute;
   z-index: 3;
   left: 50%;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 46px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 40px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(72vw, 340px);
+  max-width: 72vw;
+  margin: 0;
+  padding: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+#v178Intro .v178-intro-start {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  z-index: 3;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: min(72vw, 340px);
-  max-width: 72vw;
+  width: 100%;
   min-height: 56px;
   margin: 0;
   padding: 14px 28px;
@@ -207,25 +220,71 @@
   cursor: pointer;
   pointer-events: auto;
   touch-action: manipulation;
-  transform: translateX(-50%);
 }
 #v178Intro .v178-intro-start-label {
   display: block;
   pointer-events: none;
 }
 #v178Intro .v178-intro-start:active {
-  transform: translate(-50%, 2px);
+  transform: translateY(2px);
   box-shadow: 0 2px 0 rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 240, 200, .20);
 }
 #v178Intro .v178-intro-start[data-ready="false"] { opacity: .86; }
+/* v181: '처음부터' 세컨더리 버튼 — 다크 슬레이트 + 얇은 골드 림 */
+#v178Intro .v178-intro-new {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 148px;
+  min-height: 42px;
+  margin: 0;
+  padding: 10px 24px;
+  border-radius: 999px;
+  border: 1.5px solid #d7a94a;
+  background: #141f30;
+  background-image: linear-gradient(180deg, #22314a 0%, #141f30 100%);
+  color: #f6e3b4;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 236, 180, .16);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .4px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+#v178Intro .v178-intro-new[hidden] { display: none !important; }
+#v178Intro .v178-intro-new-label {
+  display: block;
+  pointer-events: none;
+}
+#v178Intro .v178-intro-new:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 236, 180, .12);
+}
 @media (orientation: landscape) {
-  #v178Intro .v178-intro-start {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 26px);
+  #v178Intro .v178-intro-actions {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
     width: min(46vw, 300px);
     max-width: 46vw;
+    gap: 8px;
+  }
+  #v178Intro .v178-intro-start {
     min-height: 48px;
     padding: 10px 24px;
     font-size: 18px;
+  }
+  #v178Intro .v178-intro-new {
+    min-height: 36px;
+    padding: 8px 18px;
+    font-size: 13px;
   }
 }
 
@@ -297,6 +356,6 @@ html body #titleScr .gds-title-secondary.v178-has-replay { display: flex !import
   #v178Intro .v178-intro-emblem { animation: none; }
   #v178Intro .v178-intro-chip:active,
   #v178Intro .v178-intro-start:active,
+  #v178Intro .v178-intro-new:active,
   #titleScr #v178IntroReplay:active { transform: none; }
-  #v178Intro .v178-intro-start:active { transform: translateX(-50%); }
 }

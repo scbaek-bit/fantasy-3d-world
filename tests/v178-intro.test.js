@@ -65,11 +65,16 @@ section('[0] 문법 · 파일 · index.html 불변(기준 cc0ba27) · 번들 11�
     fs.existsSync(P(MOD_PATH)) && fs.existsSync(P(CSS_PATH)) && fs.existsSync(P(TEST_PATH)) && fs.existsSync(P(MP4_PATH)) && fs.existsSync(P(POSTER_PATH)) && fs.existsSync(P(EMBLEM_WEBP)) && fs.existsSync(P(EMBLEM_PNG)));
   ok('모듈 크기 — js ' + MOD.split('\n').length + '줄(' + MOD.length + '자) · css ' + CSS.split('\n').length + '줄(' + CSS.length + '자)', MOD.length > 12000 && CSS.length > 4000);
 
-  ok('index.html 불변 — 기준 ' + TIP.slice(0, 7) + ' 원본에 캐시버스터 승격만 · petland-v178-intro.js?v=179 1줄 · style-v178-intro.css?v=179 1줄',
-    sha256(gitOut(['show', TIP + ':index.html'])) === sha256(HTML.split('?v=179').join('?v=178')) &&
+  const htmlNoV181 = HTML
+    .replace('<link rel="stylesheet" id="v181-sl-css" href="style-v181-slots.css?v=179">\n', '')
+    .replace('<script src="js/petland-v181-slots.js?v=179"></script>\n', '');
+  ok('index.html — 기준 ' + TIP.slice(0, 7) + ' 원본에 캐시버스터 승격 + v181 슬롯 모듈 2줄(style-v181-slots.css · petland-v181-slots.js)만 · petland-v178-intro.js?v=179 1줄 · style-v178-intro.css?v=179 1줄',
+    sha256(gitOut(['show', TIP + ':index.html'])) === sha256(htmlNoV181.split('?v=179').join('?v=178')) &&
     (HTML.match(/js\/petland-v178-intro\.js\?v=179/g) || []).length === 1 &&
     (HTML.match(/style-v178-intro\.css\?v=179/g) || []).length === 1 &&
-    /<link rel="stylesheet" id="v178-in-css" href="style-v178-intro\.css\?v=179">/.test(HTML));
+    /<link rel="stylesheet" id="v178-in-css" href="style-v178-intro\.css\?v=179">/.test(HTML) &&
+    (HTML.match(/style-v181-slots\.css\?v=179/g) || []).length === 1 &&
+    (HTML.match(/js\/petland-v181-slots\.js\?v=179/g) || []).length === 1);
 
   /* 번들 11개 무접촉 — 기준 커밋 cc0ba27 의 원본과 sha256/바이트 완전 일치 */
   const bundles = fs.readdirSync(P('js')).filter((f) => /^bundle-.*\.js$/.test(f)).sort();
@@ -148,14 +153,18 @@ section('[2] CSS 정적 — 엠블럼 상시 · 칩 최상단 컴팩트 · 대�
   ok('칩 컴팩트 — padding: 5px 10px · font-size: 11px · min-height: 26px', /padding:\s*5px 10px;/.test(chipBlock) && /font-size:\s*11px;/.test(chipBlock) && /min-height:\s*26px;/.test(chipBlock), chipBlock.slice(0, 200));
   ok('칩 — 다크 슬레이트(#141f30) + 골드 림(#d7a94a) · 외곽선/그림자 필터 없음', /border:\s*1\.5px solid #d7a94a;/.test(chipBlock) && /background:\s*#141f30;/.test(chipBlock) && !/filter\s*:/.test(chipBlock));
 
-  /* 하단 중앙 대형 시작하기/이어하기 (원신 톤) */
+  /* 하단 중앙 대형 시작하기/이어하기 + 처음부터 세컨더리 (원신 톤) */
+  const actionsBlock = (CSS.match(/#v178Intro \.v178-intro-actions\s*\{[^}]*\}/s) || [''])[0];
   const startBlock = (CSS.match(/#v178Intro \.v178-intro-start\s*\{[^}]*\}/s) || [''])[0];
-  ok('시작 버튼 — 하단 중앙(left 50% · bottom safe-area+46px) · 대형(width min(72vw, 340px) · min-height 56px · 21px)', /left:\s*50%;/.test(startBlock) && /bottom:\s*calc\(env\(safe-area-inset-bottom,\s*0px\)\s*\+\s*46px\);/.test(startBlock) && /width:\s*min\(72vw,\s*340px\);/.test(startBlock) && /min-height:\s*56px;/.test(startBlock) && /font-size:\s*21px;/.test(startBlock));
+  const newBlock = (CSS.match(/#v178Intro \.v178-intro-new\s*\{[^}]*\}/s) || [''])[0];
+  ok('하단 액션 컨테이너 — 중앙 정렬(left 50% · bottom safe-area+40px) · 폭 min(72vw, 340px) · 세로 스택', /position:\s*absolute;/.test(actionsBlock) && /left:\s*50%;/.test(actionsBlock) && /bottom:\s*calc\(env\(safe-area-inset-bottom, 0px\) \+ 40px\);/.test(actionsBlock) && /width:\s*min\(72vw,\s*340px\);/.test(actionsBlock) && /flex-direction:\s*column;/.test(actionsBlock), actionsBlock.slice(0, 160));
+  ok('시작 버튼 — 대형(width 100% · min-height 56px · 21px) · pointer-events: auto', /width:\s*100%;/.test(startBlock) && /min-height:\s*56px;/.test(startBlock) && /font-size:\s*21px;/.test(startBlock) && /pointer-events:\s*auto;/.test(startBlock), startBlock.slice(0, 160));
+  ok('처음부터 버튼 — 세컨더리 다크 슬레이트(#141f30) + 얇은 골드 림(1.5px solid #d7a94a) · 크림 글씨 · [hidden] 숨김', /border:\s*1\.5px solid #d7a94a;/.test(newBlock) && /background:\s*#141f30;/.test(newBlock) && /color:\s*#f6e3b4;/.test(newBlock) && /pointer-events:\s*auto;/.test(newBlock) && /#v178Intro \.v178-intro-new\[hidden\]\s*\{\s*display:\s*none !important;\s*\}/.test(CSS), newBlock.slice(0, 160));
   ok('시작 버튼 — 원신 톤(골드 림 #e9c46a + 남색 그라디언트 + 크림 텍스트) · pointer-events: auto', /border:\s*2px solid #e9c46a;/.test(startBlock) && /linear-gradient\(180deg,\s*#2c3f60/.test(startBlock) && /pointer-events:\s*auto;/.test(startBlock));
 
   /* 포스터 폴백 */
   ok('포스터 폴백 — .v178-intro-poster 배경 url(intro-poster.jpg) + .is-poster 시 비디오 opacity 0', /\.v178-intro-poster\s*\{[^}]*background-image:\s*url\("assets\/media\/intro-poster\.jpg"\);/s.test(CSS) && /#v178Intro\.is-poster\s+\.v178-intro-poster\s*\{\s*opacity:\s*1;\s*\}/.test(CSS) && /#v178Intro\.is-poster\s+\.v178-intro-video\s*\{\s*opacity:\s*0;\s*\}/.test(CSS));
-  ok('폴백(?nointro=1) — .is-legacy 시 엠블럼·시작 버튼 숨김', /#v178Intro\.is-legacy\s+\.v178-intro-emblem,\s*#v178Intro\.is-legacy\s+\.v178-intro-start\s*\{\s*display:\s*none !important;\s*\}/.test(CSS));
+  ok('폴백(?nointro=1) — .is-legacy 시 엠블럼·하단 액션 숨김', /#v178Intro\.is-legacy\s+\.v178-intro-emblem,\s*#v178Intro\.is-legacy\s+\.v178-intro-actions\s*\{\s*display:\s*none !important;\s*\}/.test(CSS));
 
   ok('진행 바 — 하단 중앙(safe-area-inset-bottom) · 골드 그라디언트 · pointer-events: none · height 3px', /\.v178-intro-bar\s*\{[^}]*bottom:\s*calc\(env\(safe-area-inset-bottom,\s*0px\)\s*\+\s*20px\);[^}]*height:\s*3px;[^}]*pointer-events:\s*none;/s.test(CSS) && /\.v178-intro-fill\s*\{[^}]*linear-gradient\(90deg,\s*#f9e2a0/.test(CSS) && /\.v178-intro-fill\s*\{[^}]*transform:\s*scaleX\(0\);/.test(CSS));
   ok('페이드아웃 — transition: opacity .3s ease · .is-out opacity 0', /#v178Intro\.v178-intro\s*\{[^}]*transition:\s*opacity \.3s ease;/s.test(CSS) && /#v178Intro\.v178-intro\.is-out\s*\{\s*opacity:\s*0;\s*pointer-events:\s*none;\s*\}/.test(CSS));
