@@ -1270,22 +1270,42 @@ W.buildFieldScene = function(){
   put('flag_green', 33.5, -28.0, { h: 1.7, center: true }); solid(33.5, -28.0, 0.2, 'flag');
   put('wheelbarrow', 22.5, -21.0, { h: 0.9, ry: 0.6, center: true }); solid(22.5, -21.0, 0.7, 'prop');
 
-  /* ---- 고대 유적 초원 (남동 34, 32) ---- */
-  const ruinSt = new THREE.MeshStandardMaterial({ color: 0xd2c8b2, roughness: 0.86, envMapIntensity: 0.35 });
+  /* ---- 고대 유적 초원 (남동 34, 32) — v172(44601): 균일 7기둥 링 → 랜드마크 원(반경 6~7m) 강약 구도 + 이끼 석재 톤 ---- */
+  const ruinSt = new THREE.MeshStandardMaterial({ color: 0xc8c3b4, roughness: 0.9, envMapIntensity: 0.3 });      /* v172: 0xd2c8b2(흰빛) → 따뜻한 이끼 석재 0xC8C3B4 */
+  const ruinCapSt = new THREE.MeshStandardMaterial({ color: 0xb5b1a3, roughness: 0.93, envMapIntensity: 0.26 });  /* 주두·띠돌 0xB5B1A3 */
+  const ruinMossSt = new THREE.MeshStandardMaterial({ color: 0x7f9a66, roughness: 0.96, envMapIntensity: 0.2, flatShading: true });
   const RC = Fd.RUINS;
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * TAU + 0.2; const broken = i % 3 === 1; const h = broken ? 1.5 : 3.4;
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, h, 10), ruinSt); col.position.set(RC.x + Math.cos(a) * 5.6, h / 2, RC.z + Math.sin(a) * 5.6); col.castShadow = true; col.receiveShadow = true; sc.add(col); solid(col.position.x, col.position.z, 0.62, 'column');
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.26, 1.15), ruinSt); cap.position.set(col.position.x, h + 0.13, col.position.z); cap.castShadow = true; sc.add(cap);
-  }
+  Fd.ruinCols = [];
+  /* 큰 기둥 3(높이 4.6~5.8 · 굵기 반지름 0.62~0.74): 북서 진입로 양옆 문주 2 + 동쪽 1 · 부러진 중 2(2.1~2.7) · 부러진 소 1(1.0) */
+  [
+    { a: 203, r: 7.0, h: 5.8, rad: 0.74, big: true, moss: 1 },
+    { a: 243, r: 6.9, h: 5.0, rad: 0.66, big: true, moss: 0 },
+    { a: 18,  r: 7.0, h: 4.6, rad: 0.62, big: true, moss: 1 },
+    { a: 302, r: 6.6, h: 2.7, rad: 0.54, big: false, moss: 0 },
+    { a: 108, r: 6.8, h: 2.1, rad: 0.52, big: false, moss: 0 },
+    { a: 62,  r: 6.1, h: 1.0, rad: 0.50, big: false, moss: 0 }
+  ].forEach((c, i) => {
+    const a = c.a * Math.PI / 180, px = RC.x + Math.cos(a) * c.r, pz = RC.z + Math.sin(a) * c.r;
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(c.rad * 0.86, c.rad, c.h, 12), ruinSt);
+    col.position.set(px, c.h / 2, pz); col.castShadow = true; col.receiveShadow = true; sc.add(col);
+    if (c.big) {
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(c.rad * 1.07, c.rad * 1.07, 0.24, 12), ruinCapSt); band.position.set(px, c.h - 0.52, pz); band.castShadow = true; sc.add(band);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(c.rad * 2.35, 0.32, c.rad * 2.35), ruinCapSt); cap.position.set(px, c.h + 0.16, pz); cap.castShadow = true; sc.add(cap);
+      const cap2 = new THREE.Mesh(new THREE.BoxGeometry(c.rad * 1.72, 0.2, c.rad * 1.72), ruinSt); cap2.position.set(px, c.h + 0.42, pz); cap2.castShadow = true; sc.add(cap2);
+      if (c.moss) { const ms = new THREE.Mesh(new THREE.IcosahedronGeometry(c.rad * 0.72 + 0.16, 0), ruinMossSt); ms.position.set(px - 0.12, c.h + 0.52, pz + 0.08); ms.scale.set(1.25, 0.34, 1.05); sc.add(ms); }
+    }
+    solid(px, pz, c.rad + 0.12, 'column');
+    Fd.ruinCols.push({ i: i, x: +px.toFixed(2), z: +pz.toFixed(2), h: c.h, rad: c.rad, big: c.big });
+  });
+  /* 넘어진 기둥 마디 1 (서쪽 바닥에 눕힌 원통 — 부러진 기둥의 잔해) */
+  { const fa = 172 * Math.PI / 180, fx = RC.x + Math.cos(fa) * 6.3, fz = RC.z + Math.sin(fa) * 6.3; const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 1.5, 12), ruinSt); drum.position.set(fx, 0.44, fz); drum.rotation.set(0, fa + 0.55, Math.PI / 2); drum.castShadow = true; drum.receiveShadow = true; sc.add(drum); solid(fx, fz, 0.62, 'column'); }
   const altar = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 0.5, 14), stoneDark); altar.position.set(RC.x, 0.25, RC.z); altar.receiveShadow = true; sc.add(altar);
   const runeRing = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.85, 32), new THREE.MeshBasicMaterial({ color: 0x8fd3ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
   runeRing.rotation.x = -Math.PI / 2; runeRing.position.set(RC.x, 0.11, RC.z); sc.add(runeRing); Fd.runeRing = runeRing;   /* v171(44579): 0.06 → 0.11 — 잔디·흙길 위로 분리 */
   const altarOrb = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), new THREE.MeshStandardMaterial({ color: 0xbfe8ff, emissive: 0x4fa6ff, emissiveIntensity: 0.9, roughness: 0.2 })); altarOrb.position.set(RC.x, 1.45, RC.z); sc.add(altarOrb); Fd.altarOrb = altarOrb;
   put('rubble_large', RC.x - 4.2, RC.z + 4.4, { h: 0.9, ry: 0.3, center: true }); solid(RC.x - 4.2, RC.z + 4.4, 0.72, 'rock');
   put('rubble_large', RC.x + 4.6, RC.z - 3.6, { h: 0.8, ry: 1.4, center: true }); solid(RC.x + 4.6, RC.z - 3.6, 0.66, 'rock');
-  put('column', RC.x + 5.2, RC.z + 5.0, { h: 3.0, center: true }); solid(RC.x + 5.2, RC.z + 5.0, 0.56, 'column');
-  put('banner_red', RC.x - 5.4, RC.z - 5.2, { h: 2.4, center: true });
+  put('banner_red', RC.x - 5.4, RC.z - 5.2, { h: 2.4, center: true });   /* v172: 문주 사이(-5.4,-5.2) 깃발만 남기고 KayKit column(-4.2+…) 제거 — 기둥 수 8 → 6 + 잔해 1 */
 
   /* ---- 고대 던전 관문 v10.5 (동쪽 44,-22): 이끼 석조 아치 + 이글거리는 화로 2개 + 소용돌이 보라·황금 포탈 셰이더 + 상승 룬 별가루 + `고대 던전` 현판 ---- */
   const DG = Fd.DUNGEON;
