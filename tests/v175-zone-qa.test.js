@@ -74,6 +74,9 @@ section('[0] 문법 · index.html 로드 순서 · 수정 파일 규약');
       const allowed = new Set([FILES.z173, FILES.fp, FILES.meadow, FILES.ruins, 'tests/v175-zone-qa.test.js']);
       const committed = execFileSync('git', ['diff', '--name-only', BASE + '..' + TIP], { cwd: ROOT, stdio: 'pipe' }).toString().replace(/\n+$/, '').split('\n').filter(Boolean);
       const untracked = execFileSync('git', ['ls-files', '--others', '--exclude-standard'], { cwd: ROOT, stdio: 'pipe' }).toString().replace(/\n+$/, '').split('\n').filter(Boolean);
+      /* v181 44695: 모카 칩 접기(quest-tame js/css) · 고대 유적 밀도/안개(ruins js) · 지역 알약 여백 · 가드 테스트 갱신 */
+      const V181 = ['js/petland-v173-quest-tame.js', 'js/petland-v174-zones-ruins.js', 'style-v173-quest-tame.css', 'tests/v173-quest-tame.test.js', 'tests/v174-zones-ruins.test.js', 'tests/v175-zone-qa.test.js', 'tests/v173-zones.test.js', 'tests/v174-zones-fp.test.js', 'tests/v174-zones-meadow.test.js', 'tests/v175-outer-mobs.test.js', 'tests/v181-ruins-chip.test.js'];
+      for (const f of V181) allowed.add(f);
       const files = Array.from(new Set(committed.concat(untracked)));
       return files.length > 0 && files.every((f) => allowed.has(f));
     } catch (e) { return false; }
@@ -317,7 +320,7 @@ const PAL = {
   forest: { ko: '속삭임 숲', fog: 0x9fd9b4, density: 0.0066, sun: 0xf5ffd6, sunInt: 1.06, az: 0.95, el: 0.62, hemi: 0xd9f7d8, hemiGnd: 0x4a7a52, hemiInt: 0.56, amb: 0xcff0d0, ambInt: 0.06, exposure: 1.0, portal: { x: 0, z: 52.5 }, spawn: { x: 0, z: 46 }, phase: '숲' },
   pond: { ko: '달빛 연못', fog: 0x7f9cd2, density: 0.0060, sun: 0xcfe0ff, sunInt: 0.98, az: 2.35, el: 0.7, hemi: 0xbfd2ff, hemiGnd: 0x2a3a62, hemiInt: 0.52, amb: 0xb8c8ff, ambInt: 0.07, exposure: 0.93, portal: { x: 0, z: 86.5 }, spawn: { x: 0, z: 80 }, phase: '달빛' },
   snow: { ko: '서리 설원', fog: 0xbfdcf2, density: 0.0072, sun: 0xdff1ff, sunInt: 1.18, az: -2.15, el: 0.52, hemi: 0xd8ecff, hemiGnd: 0x93b4d8, hemiInt: 0.52, amb: 0xcfe4ff, ambInt: 0.05, exposure: 0.96, portal: { x: 0, z: 52.5 }, spawn: { x: 0, z: 46 }, phase: '한파' },
-  ruins: { ko: '고대 유적', fog: 0xe8b978, density: 0.0062, sun: 0xffc27a, sunInt: 1.25, az: 2.4, el: 0.38, hemi: 0xffd9a8, hemiGnd: 0xa47a4a, hemiInt: 0.55, amb: 0xffe4c0, ambInt: 0.06, exposure: 1.02, portal: { x: 0, z: 52.5 }, spawn: { x: 0, z: 46 }, phase: '황혼' }
+  ruins: { ko: '고대 유적', fog: 0xe8b978, density: 0.0024, sun: 0xffc27a, sunInt: 1.25, az: 2.4, el: 0.38, hemi: 0xffd9a8, hemiGnd: 0xa47a4a, hemiInt: 0.55, amb: 0xffe4c0, ambInt: 0.06, exposure: 1.02, portal: { x: 0, z: 52.5 }, spawn: { x: 0, z: 46 }, phase: '황혼' }
 };
 const GROUP_NAME = { snow: 'v173Zone-snow', forest: 'v174Zone-forest', pond: 'v174Zone-pond', meadow: 'v174Zone-meadow', ruins: 'v174Zone-ruins' };
 const BANNER = { snow: 'v173zBanner', forest: 'v174zBanner', pond: 'v174zBanner', meadow: 'v174zBanner', ruins: 'v174rBanner' };

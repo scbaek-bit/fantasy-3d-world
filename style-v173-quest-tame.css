@@ -349,3 +349,80 @@ html body:has(#qtDrawer.open) #hud#hud #qtTameBadge#qtTameBadge.v173-qt-tame-bad
   html body #hud #qtChip.v173-qt-chip { font-size: 11px !important; padding: 5px 10px !important; }
   html body #hud #qtChip.v173-qt-chip .v173-qt-txt { max-width: 128px !important; }
 }
+
+/* ================================================================ 6) v181(44695) — #qtChip 접기/펼치기
+   "휑하고 모카 이건 접을수도 있어야지 너무 가린다"
+   · 펼침(기본) 카드 우측 끝 [접기] 토글 — CSS 보더 꺾쇠(i.v173-qt-fold-ico)만 사용, 유니코드 삼각형/화살표 0
+   · 접힘(.is-collapsed) = 퀘스트 아이콘 + 0/1 골드 숫자 배지만 남는 48×36 초슬림 칩 (화면 가림 최소)
+   · 탭해야 펼쳐지고(1탭), 펼침 상태에서 본문을 탭하면 기존처럼 #qtDrawer 오픈 */
+html body #hud #qtChip.v173-qt-chip .v173-qt-fold {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  flex: 0 0 auto !important; width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important;
+  margin: 0 0 0 1px !important; padding: 0 !important; border-radius: 6px !important;
+  background-color: rgba(255, 226, 122, .16) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .5) !important;
+  cursor: pointer !important; pointer-events: auto !important; touch-action: manipulation !important;
+  box-sizing: border-box !important;
+}
+html body #hud #qtChip.v173-qt-chip .v173-qt-fold-ico {
+  display: block !important; width: 7px !important; height: 7px !important;
+  border-left: 2px solid var(--v173-qt-gold) !important;
+  border-top: 2px solid var(--v173-qt-gold) !important;
+  transform: rotate(45deg) translate(1px, 1px) !important;
+}
+/* 접힘 — 48×36 초슬림: 아이콘 16 + 0/1 골드 숫자 배지 (나머지는 숨김) */
+html body #hud #qtChip.v173-qt-chip.is-collapsed {
+  width: var(--v173-qt-fold-w, 48px) !important; min-width: var(--v173-qt-fold-w, 48px) !important; max-width: var(--v173-qt-fold-w, 48px) !important;
+  height: var(--v173-qt-fold-h, 36px) !important; min-height: var(--v173-qt-fold-h, 36px) !important; max-height: var(--v173-qt-fold-h, 36px) !important;
+  padding: 0 3px !important; column-gap: 2px !important; row-gap: 0 !important;
+  flex-wrap: nowrap !important; justify-content: center !important; align-items: center !important;
+  border-radius: 12px !important;
+}
+html body #hud #qtChip.v173-qt-chip.is-collapsed .v173-qt-ico {
+  width: 16px !important; height: 16px !important; min-width: 16px !important; max-width: 16px !important;
+}
+html body #hud #qtChip.v173-qt-chip.is-collapsed .v173-qt-txt,
+html body #hud #qtChip.v173-qt-chip.is-collapsed .v173-qt-unlock,
+html body #hud #qtChip.v173-qt-chip.is-collapsed .v173-qt-fold { display: none !important; }
+html body #hud #qtChip.v173-qt-chip.is-collapsed .v173-qt-prog {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  flex: 0 0 auto !important; min-width: 0 !important; padding: 1px 3px !important; border-radius: 999px !important;
+  background-color: rgba(255, 226, 122, .18) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .55) !important;
+  color: var(--v173-qt-gold) !important; font-size: 10px !important; font-weight: 900 !important; line-height: 1.25 !important;
+  white-space: nowrap !important;
+}
+
+/* ================================================================ 7) v181(44695) — 상단 지역 알약 우측 여백 (고대 유적 · 1일차)
+   44695 실기기: [◆ 고대 유적 · 1일차] 캡슐 끝이 옆 접힘 토글·아케이드 버튼과 약 3px 로 닿음.
+   글씨 13 에서 11.5px · 패딩 8 에서 4px · 캡슐 간격 6 에서 5px · 꺾쇠 30 에서 26px 로 약 24px 줄여 우측 버튼과 ≥ 6px 숨 쉴 틈.
+   · 세로 레이아웃 전용(가로 컴팩트 지오메트리 무접촉) · v167 규칙과 같은 특이도 + 이 파일이 뒤 로드라 이긴다
+   · blur 0 · text-stroke 0 · 실효 저대비 0 */
+@media (orientation: portrait), (min-height: 561px) {
+  html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit):not(#v181ra):not(#v181rb):not(#v181rc) #hud#hud #hudTL#hudTL .v9-tl-col > .v9-chiprow {
+    gap: 4px !important;
+    max-width: calc(100vw - 204px) !important;
+    padding-right: 0 !important;
+  }
+  html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit):not(#v181ra):not(#v181rb):not(#v181rc) #hud#hud #hudTL#hudTL .v9-tl-col > .v9-chiprow #zoneChip#zoneChip {
+    padding: 0 4px !important;
+    gap: 5px !important;
+    font-size: 11.5px !important;
+    letter-spacing: 0 !important;
+    max-width: calc(100vw - 252px) !important;
+  }
+  html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit):not(#v181ra):not(#v181rb):not(#v181rc) #hud#hud #hudTL#hudTL .v9-tl-col > .v9-chiprow #zoneChip#zoneChip #zoneChipTx#zoneChipTx {
+    font-size: 11.5px !important;
+    letter-spacing: 0 !important;
+    word-spacing: 0 !important;
+    line-height: 1.25 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit):not(#v181ra):not(#v181rb):not(#v181rc) #hud#hud #hudTL#hudTL .v9-tl-col > .v9-chiprow #chipsToggle#chipsToggle {
+    flex: 0 0 26px !important; width: 26px !important; height: 26px !important;
+    min-width: 26px !important; min-height: 26px !important; max-height: 26px !important;
+  }
+}
