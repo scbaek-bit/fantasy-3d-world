@@ -1,0 +1,1093 @@
+/* ============================================================================
+   ✨ 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=167 — v169 병렬 1 + v169 병렬 3 (마감 · #70213 · #70225 · #44510)
+   본게임 + 마을 「원신 느낌」 플로팅 HUD (사용자 확정 `style-2-genshin` 시안)
+
+   ■ 승인 시안 — tmp-v169-3styles/style-2-genshin.html/.png
+     · 초경량 반투명 슬레이트 글라스(blur 4~5px) + 얇은 골드 림(rgba(236,216,160,.72))
+     · 3D 월드 개방감 유지 — 불투명 상단/하단 바 0 (HUD 전부 플로팅)
+     · 좌상단 원형 미니맵(골드 이중 링·N 마커) + 지역명 + Lv.1 / HP·MP 2단 얇은 바
+     · 우상단 가벼운 원형 글라스 버튼(치비 아이콘 1세트)
+     · 우측 슬림 글라스 `미션 0/3` 칩(#flMini) · 좌하단 글라스 조이스틱(금선 링)
+     · 우하단 원호 스킬 다이얼 — 글라스 원형 버튼 + 골드 아크 라인 + MP 캡슐 + ULT 골드 글로우
+     · 하단 중앙 3 퀵슬롯(글라스 + 카운트)
+
+   ■ 아이콘 통일 — 한 세트 치비 풀컬러 (#70045 · #70213 · #70225 "안맞는 아이콘만 수정")
+     · 공격  #btnAttack : 클래스 3D 무기(knight_w0 등) → 치비 `sword.png`(44472 밝은 치비 검)
+     · 점프  #btnJump   : 단순 초록 화살/스프링 폐기 → 치비 `wing_boots.png`(날개부츠)
+     · ULT   #btnUlt    : 단순 별 폐기 → 신규 치비 결 벡터 `assets/icons/v169/ult_burst.png`
+                          (황금 검 + 폭발 스타버스트 + 번개 + 스파클 · 128×128 RGBA)
+     · 회피  #btnDodge  : 어두운 회색 armored_boots 그대로 두되 brightness(1.32)·saturate(1.22) 로 밝혀
+                          치비 세트 톤에 맞춤 (wing_boots=점프 · wind_dagger=MP25 와 중복 0)
+     · 스킬 3슬롯 : 치비 PNG (petland-v169-genshin-hud.js --v169-ico) — 평면 별 sparkle_pop 만
+                          JS 보정표로 풍부한 `thunder_bow.png` 로 교체 (kite_shield · wind_dagger 는 유지)
+     · 월드  #v153WorldBtn : 금선 지구 SVG → 치비 `home_plaza.png`(세상 · 마을) 22px(64.7%) 정중앙
+                          (가로 28px 버튼에서는 17px = 60.7%)
+
+   ■ 상단 정렬 (#70213) — 좌상단 미니맵 / 중앙 지역명·Lv.1·HP·MP / 우상단 원형 그리드
+     · 세 블록 맨 윗선 = --v169-st (좌우 여백 12 대칭)
+     · 우상단 3행(34px · 행 간격 12 = 피치 46 · st..st+126) = 좌상단 미니맵 84 + 8 + 채팅/도감 34 (st..st+126)
+       → 3행과 채팅·도감 행이 같은 y(st+92) 에서 시작하고 중심선(st+109)이 일치
+     · 지역명 줄 중심(st+17) = 우상단 1행 중심(st+17) · Lv.1/HP·MP 는 그 아래 st+38
+     · 우상단 그리드 펼침(9버튼 = 5행)이면 미션 칩(#flMini)은 그 아래(st+226 = 252)로 내려겹침 0
+
+   ■ 꺾쇠 방향 (#44510 "화살표 위로 되어있으면 펼침 상태 같잖아") — 접힘/펼침 1:1
+     · 접힘(.chips-collapsed · .tr-collapsed) → v 아래(rotate 180deg · 눌러서 펼치기)
+     · 펼침(:not(.chips-collapsed) · :not(.tr-collapsed)) → ^ 위(rotate 0deg · 눌러서 접기)
+
+   ■ 실기기 상·하 안전영역 (44472 실측 · #70213)
+     · --v169-st: max(26px, env(safe-area-inset-top, 0px))   → 상단 상태표시줄 아래에서 시작
+     · --v169-sb: max(30px, env(safe-area-inset-bottom, 0px)) → 하단 내비게이션 바(||| ○ <) 위로
+     · 퀵슬롯 3칸 · 회피 = calc(--v169-sb + 12px) (바닥선 정렬) · 나머지 다이얼·조이스틱은 그보다 위
+
+   ■ 범위·제약
+     · 신규 CSS 단일 파일(이 파일) + index.html 최후순위 <link> 1줄 — 기존 CSS/JS 무수정
+     · `style-v161-layer-lock.css` 전역 레이어 잠금 100% 유지 (새 body 직속 레이어 0 · z-index 변경 0)
+     · 세로(390×844 · 360×640) 지오메트리는 `@media (orientation: portrait), (min-height: 561px)` 안에만,
+       가로(844×390)는 `style-v152-landscape.css` 의 기존 컴팩트 지오메트리를 그대로 두고 색·표면만 입힌다
+     · 원형 아이콘 버튼 = 지름의 60~66% 정중앙(ui-box-gate) · 칩 안여백 5/10 · line-height ≥1.25 유지
+   ============================================================================ */
+
+/* ---------------------------------------------------------------- 0) 공통 글라스 토큰 */
+html body.mode-field {
+  --v169-glass: linear-gradient(160deg, rgba(24, 34, 52, .66) 0%, rgba(12, 20, 34, .56) 100%);
+  --v169-glass-deep: linear-gradient(160deg, rgba(24, 34, 52, .84) 0%, rgba(14, 22, 36, .78) 100%);
+  --v169-rim: rgba(236, 216, 160, .78);
+  --v169-rim-soft: rgba(238, 220, 166, .34);
+  --v169-cream: #F7EED8;
+  --v169-cream-2: #F1EBDD;
+  --v169-gold: #FFE9AE;
+  --v169-blue: #D9F0FF;
+  --v169-shadow: 0 2px 8px rgba(6, 10, 18, .42);
+  --v169-ring: 0 0 0 3px rgba(20, 30, 46, .26);
+  /* 실기기 안전영역 — 상단 상태표시줄(26px~) · 하단 내비게이션 바(30px~) */
+  --v169-st: max(26px, env(safe-area-inset-top, 0px));
+  --v169-sb: max(30px, env(safe-area-inset-bottom, 0px));
+}
+
+/* ================================================================ 1) 표면 — 원형 글라스 버튼 (우상단·좌상단 보조) */
+html body.mode-field #hud#hud #hudTR#hudTR :is(.v9-iconbtn, .v9-iconbtn.arcade),
+html body.mode-field #hud#hud #hudTR#hudTR #petRing.v9-petring,
+html body.mode-field #hud#hud #hudTL#hudTL #chatBtn.v9-roundbtn,
+html body.mode-field #hud#hud #hudTL#hudTL #codexChip.v9-roundbtn {
+  background: var(--v169-glass) !important;
+  background-image: var(--v169-glass) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v169-rim), var(--v169-shadow), var(--v169-ring) !important;
+  color: #F3E3B0 !important;
+  -webkit-backdrop-filter: blur(4px) saturate(1.1) !important;
+  backdrop-filter: blur(4px) saturate(1.1) !important;
+  filter: none !important;
+}
+/* 치비 아이콘 — 어두운 글라스 위에서 살짝 떠 보이게 */
+html body.mode-field #hud#hud #hudTR#hudTR :is(.v9-iconbtn, .v9-iconbtn.arcade)::before,
+html body.mode-field #hud#hud #hudTL#hudTL :is(#chatBtn, #codexChip).v9-roundbtn::before {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)) !important;
+}
+/* 오락실 핫배지 — 골드 포인트 */
+html body.mode-field #hud#hud #hudTR#hudTR .v9-iconbtn .hot-badge {
+  background: #E39A12 !important;
+  color: #23170A !important;
+  border: 1px solid rgba(255, 244, 208, .92) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .45) !important;
+}
+/* 대표 펫 링 — 어두운 원 + 골드 Lv 칩 */
+html body.mode-field #hud#hud #hudTR#hudTR #petRing.v9-petring img {
+  background: radial-gradient(circle at 40% 35%, #2E4A46 0%, #1D3138 70%, #16242E 100%) !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)) !important;
+}
+html body.mode-field #hud#hud #hudTR#hudTR #petRing.v9-petring .pr-lv {
+  background: rgba(16, 24, 38, .9) !important;
+  color: var(--v169-gold) !important;
+  border: 1px solid rgba(236, 216, 160, .75) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .45) !important;
+}
+/* 우상단 접기/펼치기 — 원형 글라스는 버튼 자체에, ::before 는 치비 꺾쇠만(24px→22px, 지름 65%) */
+html body.mode-field #hud#hud #hudTR#hudTR #trToggle {
+  background: var(--v169-glass) !important;
+  background-image: var(--v169-glass) !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  box-shadow: inset 0 0 0 1px var(--v169-rim), var(--v169-shadow), var(--v169-ring) !important;
+  -webkit-backdrop-filter: blur(4px) saturate(1.1) !important;
+  backdrop-filter: blur(4px) saturate(1.1) !important;
+}
+html body.mode-field #hud#hud #hudTR#hudTR #trToggle::before {
+  background: url('assets/icons/chibi/128/chevron_up.png?v=167') center / 22px 22px no-repeat !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+/* 셰브론 방향 = 실제 상태와 1:1 (#44510 "화살표 위로 되어있으면 펼침 상태 같잖아")
+   접힘(.tr-collapsed) → v 아래(눌러서 펼치기) · 펼침(:not(.tr-collapsed)) → ^ 위(눌러서 접기) */
+html body.mode-field.tr-collapsed #hud#hud #hudTR#hudTR #trToggle::before {
+  transform: translate(-50%, -50%) rotate(180deg) !important;
+}
+html body.mode-field:not(.tr-collapsed) #hud#hud #hudTR#hudTR #trToggle::before {
+  transform: translate(-50%, -50%) rotate(0deg) !important;
+}
+/* 게임 속 세상(월드) 진입 버튼 — 런타임 주입 CSS(뒤 로드)를 이기도록 id 2회 */
+html body.mode-field #v153WorldBtn#v153WorldBtn.v153-wh-btn {
+  background: var(--v169-glass) !important;
+  background-image: var(--v169-glass) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v169-rim), var(--v169-shadow), var(--v169-ring) !important;
+  color: #F6E7B8 !important;
+  -webkit-backdrop-filter: blur(4px) saturate(1.1) !important;
+  backdrop-filter: blur(4px) saturate(1.1) !important;
+}
+html body.mode-field #v153WorldBtn#v153WorldBtn.v153-wh-btn .v153-wh-globe {
+  color: #F6E7B8 !important;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)) !important;
+}
+
+/* ================================================================ 2) 좌상단 — 원형 미니맵 · 지역명 · HP/MP */
+html body.mode-field #hud#hud #hudTL#hudTL #mapBtn.v9-minimap {
+  position: relative !important;
+  background: radial-gradient(circle at 40% 35%, #2E4A46 0%, #1D3138 70%, #16242E 100%) !important;
+  border: 0 !important;
+  box-shadow: 0 0 0 1.5px rgba(240, 222, 170, .95), 0 0 0 4px rgba(20, 30, 46, .5), 0 0 0 5px rgba(240, 222, 170, .28), 0 4px 14px rgba(6, 10, 18, .45) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+  backdrop-filter: blur(4px) !important;
+}
+html body.mode-field #hud#hud #hudTL#hudTL #minimap {
+  display: block !important;
+  border-radius: 50% !important;
+  filter: saturate(.8) brightness(.8) contrast(1.08) !important;
+}
+/* 미니맵 위에 어두운 슬레이트 베일 — 밝은 지도 색을 시안의 딥 네이비 톤으로 가라앉힘 (장식 · url 배경 0) */
+html body.mode-field #hud#hud #hudTL#hudTL #mapBtn.v9-minimap::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: 3px !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle at 42% 36%, rgba(10, 20, 32, .16) 0%, rgba(10, 20, 32, .34) 62%, rgba(6, 14, 24, .62) 100%) !important;
+  box-shadow: inset 0 0 14px rgba(4, 10, 18, .55) !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+}
+
+/* 지역 알약 → 골드 다이아 + 밝은 크림 글씨 (배경 없음) */
+html body.mode-field #hud#hud #hudTL#hudTL .v9-tl-col > .v9-chiprow {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.mode-field #hud#hud #hudTL#hudTL .v9-chiprow #zoneChip {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+  color: #F8EFD9 !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .85), 0 0 10px rgba(0, 0, 0, .45) !important;
+}
+html body.mode-field #hud#hud #hudTL#hudTL .v9-chiprow #zoneChip #zoneChipTx {
+  color: #F8EFD9 !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .85), 0 0 10px rgba(0, 0, 0, .45) !important;
+  font-weight: 800 !important;
+}
+html body.mode-field #hud#hud #hudTL#hudTL .v9-chiprow #zoneChip::before {
+  content: '' !important;
+  display: block !important;
+  width: 8px !important;
+  height: 8px !important;
+  min-width: 8px !important;
+  flex: 0 0 8px !important;
+  border-radius: 0 !important;
+  background: linear-gradient(135deg, #FFF0BE, #D9B266) !important;
+  background-image: linear-gradient(135deg, #FFF0BE, #D9B266) !important;
+  box-shadow: 0 0 6px rgba(255, 226, 150, .8) !important;
+  transform: rotate(45deg) !important;
+}
+/* 정보 칩 꺾쇠(#chipsToggle) 방향 = 실제 상태와 1:1 (#44510)
+   접힘(.chips-collapsed) → v 아래(눌러서 펼치기) · 펼침(:not(.chips-collapsed)) → ^ 위(눌러서 접기)
+   v135 규칙(#chipsToggle#chipsToggle)과 같은 특이도 + 뒤 로드라 이긴다 */
+html body.mode-field.chips-collapsed:not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > .v9-chiprow #chipsToggle#chipsToggle::before {
+  transform: translate(-50%, -50%) rotate(180deg) !important;
+}
+html body.mode-field:not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > .v9-chiprow #chipsToggle#chipsToggle::before {
+  transform: translate(-50%, -50%) rotate(0deg) !important;
+}
+
+/* ================================================================ 3) 우측 미션 칩 (#flMini) — 슬림 글라스 + 골드 좌측선 */
+html body.mode-field #hud#hud #flMini#flMini.v152-fl-chip {
+  background: var(--v169-glass-deep) !important;
+  background-image: var(--v169-glass-deep) !important;
+  border: 0 !important;
+  border-left: 2px solid rgba(240, 222, 170, .95) !important;
+  border-radius: 3px 12px 12px 3px !important;
+  box-shadow: 0 2px 8px rgba(6, 10, 18, .34) !important;
+  color: var(--v169-cream) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .72) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+  backdrop-filter: blur(4px) !important;
+}
+/* 안여백 — 칩 규격 상하 5 / 좌우 10 (좌측선 2px 포함 좌 12 · 높이 28 중앙 정렬) */
+@media (orientation: portrait), (min-height: 561px) {
+  html body.mode-field #hud#hud #flMini#flMini.v152-fl-chip {
+    height: 28px !important;
+    min-height: 28px !important;
+    max-height: 28px !important;
+    padding: 5px 10px 5px 10px !important;
+    align-items: center !important;
+  }
+}
+
+/* ================================================================ 3-1) 필드 토스트 — 어두운 글라스 + 골드 림 (크기·위치는 기존 유지) */
+html body.mode-field #hud#hud #toastLayer#toastLayer .v9-toast {
+  background: var(--v169-glass-deep) !important;
+  background-image: var(--v169-glass-deep) !important;
+  color: var(--v169-cream) !important;
+  box-shadow: inset 0 0 0 1px rgba(236, 216, 160, .62), 0 4px 14px rgba(6, 10, 18, .42) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .6) !important;
+}
+html body.mode-field #hud#hud #toastLayer#toastLayer .v9-toast.good { color: #C9F4D2 !important; }
+html body.mode-field #hud#hud #toastLayer#toastLayer .v9-toast.warn { color: #FFCFC6 !important; }
+html body.mode-field #hud#hud #toastLayer#toastLayer .v9-toast .vt-tx { color: inherit !important; }
+
+/* ================================================================ 4) 하단 3 퀵슬롯 — 글라스 + 카운트(다크 외곽선) */
+html body.mode-field #v105Quick#v105Quick .v105-qslot {
+  background: var(--v169-glass) !important;
+  background-image: var(--v169-glass) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v169-rim), var(--v169-shadow), var(--v169-ring) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+  backdrop-filter: blur(4px) !important;
+}
+html body.mode-field #v105Quick#v105Quick .v105-qslot img {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)) !important;
+}
+html body.mode-field #v105Quick#v105Quick .v105-qslot .v105-qn {
+  background: transparent !important;
+  border: 0 !important;
+  color: #FFF3D2 !important;
+  text-shadow: 0 1px 2px #000, 1px 0 1px #000, -1px 0 1px #000, 0 -1px 1px #000, 0 0 4px rgba(0, 0, 0, .85) !important;
+  box-shadow: none !important;
+}
+
+/* ================================================================ 5) 조이스틱 — 유리 링 + 금선 점선 + 다이아 손잡이 */
+html body.mode-field #hud#hud #joyBase.v9-joybase {
+  background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, .04) 55%, rgba(255, 255, 255, .015) 100%) !important;
+  background-image: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, .04) 55%, rgba(255, 255, 255, .015) 100%) !important;
+  border: 0 !important;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .55), 0 0 0 2.5px rgba(10, 16, 26, .25), 0 4px 14px rgba(6, 10, 18, .25), inset 0 0 14px rgba(255, 255, 255, .08) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.mode-field #hud#hud #joyBase.v9-joybase::before {
+  content: '' !important;
+  position: absolute !important;
+  inset: 14px !important;
+  border-radius: 50% !important;
+  border: 1px dashed rgba(240, 222, 170, .55) !important;
+  pointer-events: none !important;
+}
+html body.mode-field #hud#hud #joyBase.v9-joybase.on {
+  background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .06) 55%, rgba(255, 255, 255, .02) 100%) !important;
+}
+html body.mode-field #hud#hud #joyKnob {
+  background: radial-gradient(circle at 38% 30%, rgba(255, 255, 255, .78), rgba(226, 236, 246, .4) 65%, rgba(190, 210, 230, .26) 100%) !important;
+  background-image: radial-gradient(circle at 38% 30%, rgba(255, 255, 255, .78), rgba(226, 236, 246, .4) 65%, rgba(190, 210, 230, .26) 100%) !important;
+  border: 0 !important;
+  box-shadow: 0 2px 8px rgba(6, 10, 18, .4), inset 0 1px 2px rgba(255, 255, 255, .8), 0 0 0 1px rgba(255, 255, 255, .85) !important;
+}
+html body.mode-field #hud#hud #joyKnob::after {
+  content: '' !important;
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  width: 8px !important;
+  height: 8px !important;
+  margin: -4px 0 0 -4px !important;
+  transform: rotate(45deg) !important;
+  background: rgba(255, 244, 214, .92) !important;
+  box-shadow: 0 0 5px rgba(255, 226, 150, .7) !important;
+}
+
+/* ================================================================ 6) 우하단 원호 스킬 다이얼 — 글라스 + 골드 림 + 아이콘 통일 */
+html body.mode-field #hud#hud #actionCluster#actionCluster :is(#btnAttack, #btnSkill, #btnSkill2, #btnSkill3, #btnUlt, #btnDodge, #btnJump) {
+  background: linear-gradient(160deg, rgba(26, 36, 54, .64) 0%, rgba(12, 20, 34, .56) 100%) !important;
+  background-image: linear-gradient(160deg, rgba(26, 36, 54, .64) 0%, rgba(12, 20, 34, .56) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1.2px rgba(236, 216, 160, .82), 0 2px 9px rgba(6, 10, 18, .42), inset 0 1px 0 rgba(255, 255, 255, .12) !important;
+  color: #F3E3B0 !important;
+  -webkit-backdrop-filter: blur(4px) saturate(1.1) !important;
+  backdrop-filter: blur(4px) saturate(1.1) !important;
+  filter: none !important;
+}
+html body.mode-field #hud#hud #actionCluster#actionCluster :is(#btnAttack, #btnSkill, #btnSkill2, #btnSkill3, #btnUlt, #btnDodge, #btnJump)::before {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)) !important;
+}
+/* 공격 — 손바닥만 한 주 버튼 (골드 이중 림) */
+html body.mode-field #hud#hud #actionCluster#actionCluster #btnAttack {
+  background: radial-gradient(circle at 50% 40%, rgba(40, 54, 76, .64) 0%, rgba(14, 22, 36, .66) 78%) !important;
+  background-image: radial-gradient(circle at 50% 40%, rgba(40, 54, 76, .64) 0%, rgba(14, 22, 36, .66) 78%) !important;
+  box-shadow: inset 0 0 0 2px rgba(244, 228, 180, .95), 0 0 0 3px rgba(18, 26, 40, .4), 0 0 0 4px rgba(238, 220, 166, .35), 0 3px 12px rgba(6, 10, 18, .5), inset 0 0 12px rgba(255, 236, 180, .14) !important;
+}
+/* ULT — 황금 발광 원판 */
+html body.mode-field #hud#hud #actionCluster#actionCluster #btnUlt {
+  background: radial-gradient(circle at 50% 40%, rgba(96, 78, 40, .68) 0%, rgba(30, 26, 24, .7) 76%) !important;
+  background-image: radial-gradient(circle at 50% 40%, rgba(96, 78, 40, .68) 0%, rgba(30, 26, 24, .7) 76%) !important;
+  box-shadow: inset 0 0 0 1.6px rgba(255, 236, 180, .95), 0 0 16px rgba(255, 214, 120, .5), 0 0 30px rgba(255, 196, 90, .26), 0 3px 10px rgba(6, 10, 18, .5), inset 0 0 10px rgba(255, 236, 170, .28) !important;
+}
+html body.mode-field #hud#hud #actionCluster#actionCluster #btnUlt.ready {
+  box-shadow: inset 0 0 0 1.6px rgba(255, 242, 196, 1), 0 0 18px rgba(255, 214, 120, .78), 0 0 36px rgba(255, 196, 90, .44), 0 3px 10px rgba(6, 10, 18, .5) !important;
+}
+html body.mode-field #hud#hud #actionCluster#actionCluster :is(#btnSkill2, #btnSkill3).ready {
+  box-shadow: inset 0 0 0 1.2px rgba(236, 216, 160, .92), 0 2px 9px rgba(6, 10, 18, .42), 0 0 10px rgba(246, 229, 180, .32) !important;
+}
+/* 아이콘 — 공격 = 치비 검(44472) · 점프 = 치비 날개부츠 · ULT = ult_burst(황금 검 폭발) */
+html body.mode-field #hud#hud #actionCluster#actionCluster #btnAttack::before,
+html body.mode-field #hud#hud #actionCluster#actionCluster #btnAttack[data-art]::before {
+  background-image: url('assets/icons/chibi/128/sword.png?v=167') !important;
+  background-size: contain !important;
+}
+html body.mode-field #hud#hud #actionCluster#actionCluster #btnDodge[data-art]::before {
+  background-image: url('assets/icons/chibi/128/armored_boots.png?v=167') !important;
+}
+/* 회피 = 어두운 회색 부츠 그대로(점프 wing_boots · MP25 wind_dagger 와 중복 0) — 치비 세트 밝기로 보정 */
+html body.mode-field #hud#hud #actionCluster#actionCluster #btnDodge::before,
+html body.mode-field #hud#hud #actionCluster#actionCluster #btnDodge[data-art]::before {
+  filter: brightness(1.32) saturate(1.22) drop-shadow(0 1px 2px rgba(0, 0, 0, .5)) !important;
+}
+html body.mode-field #hud#hud #actionCluster#actionCluster #btnJump::before,
+html body.mode-field #hud#hud #actionCluster#actionCluster #btnJump[data-art]::before {
+  background-image: url('assets/icons/chibi/128/wing_boots.png?v=167') !important;
+  background-size: contain !important;
+}
+html body.mode-field #hud#hud #actionCluster#actionCluster #btnUlt::before {
+  background-image: url('assets/icons/v169/ult_burst.png?v=167') !important;
+  background-size: contain !important;
+}
+/* 월드(게임 속 세상) — 금선 지구 SVG 대신 같은 세트 치비 PNG (home_plaza = 세상·마을) */
+html body.mode-field #v153WorldBtn#v153WorldBtn.v153-wh-btn .v153-wh-globe {
+  display: none !important;
+}
+html body.mode-field #v153WorldBtn#v153WorldBtn.v153-wh-btn::before {
+  content: '' !important;
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  width: 22px !important;
+  height: 22px !important;
+  transform: translate(-50%, -50%) !important;
+  background: url('assets/icons/chibi/128/home_plaza.png?v=167') center / 22px 22px no-repeat !important;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)) !important;
+  pointer-events: none !important;
+}
+/* 스킬 3슬롯 — petland-v169-genshin-hud.js 가 장착 스킬의 치비 PNG 를 --v169-ico 로 내려준다(없으면 v161 SVG 폴백) */
+html body.mode-field #hud#hud #actionCluster#actionCluster :is(#btnSkill, #btnSkill[data-art], #btnSkill2, #btnSkill3)::before {
+  background-image: var(--v169-ico, var(--v143-ico)) !important;
+  background-size: contain !important;
+}
+/* MP · ULT 캡슐 → 글씨만 (시안과 같은 얇은 라벨) */
+html body.mode-field #hud#hud #actionCluster#actionCluster :is(#skillMpCost, #skillMpCost2, #skillMpCost3, .v143-cost) {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--v169-blue) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .95), 0 0 3px rgba(20, 60, 110, .9) !important;
+}
+html body.mode-field #hud#hud #actionCluster#actionCluster #ultTag {
+  background: transparent !important;
+  color: var(--v169-gold) !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .95), 0 0 8px rgba(255, 200, 90, .8) !important;
+}
+html body.mode-field #hud#hud #actionCluster#actionCluster #ultTag.short {
+  color: rgba(255, 233, 174, .62) !important;
+}
+html body.mode-field #hud#hud #actionCluster#actionCluster :is(#btnAttack, #btnJump, #btnDodge) .act-tag {
+  background: rgba(10, 16, 26, .62) !important;
+  color: var(--v169-cream) !important;
+  box-shadow: 0 0 0 1px rgba(236, 216, 160, .32) !important;
+}
+/* 상황 버튼(간식 주기 · 고대 던전 입구) — 글라스 알약 */
+html body.mode-field #hud#hud #actionCluster#actionCluster #btnContext {
+  background: var(--v169-glass-deep) !important;
+  background-image: var(--v169-glass-deep) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(236, 216, 160, .72), 0 2px 9px rgba(6, 10, 18, .4) !important;
+  color: var(--v169-cream) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .7) !important;
+}
+
+/* ================================================================ 7) 펼침 상태(카드) — 어두운 글라스 카드 + 크림 글씨 (기존 지오메트리 유지) */
+html body.mode-field:not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col {
+  background: linear-gradient(160deg, rgba(24, 34, 52, .9) 0%, rgba(14, 22, 36, .86) 100%) !important;
+  box-shadow: inset 0 0 0 1px rgba(236, 216, 160, .5), 0 8px 22px rgba(6, 10, 18, .42) !important;
+  border: 0 !important;
+  color: var(--v169-cream) !important;
+}
+html body.mode-field:not(.chips-collapsed) #hud#hud #hudTL#hudTL .v9-tl-col :is(#questLine, #questLine > #questText, #v96StoryChip, #v96StoryChip > span, #v103PubPill, #vipChip, #vipChip > span, #eventChip, #eventChip > span, #coinChip, #coinChip .vc b) {
+  color: var(--v169-cream) !important;
+  text-shadow: none !important;
+}
+html body.mode-field:not(.chips-collapsed) #hud#hud #hudTL#hudTL .v9-tl-col #questLine > i {
+  background: linear-gradient(135deg, #FFF0BE, #D9B266) !important;
+}
+html body.mode-field:not(.chips-collapsed) #hud#hud #hudTL#hudTL .v9-tl-col #v96FtueResume {
+  background: rgba(240, 222, 170, .16) !important;
+  color: var(--v169-gold) !important;
+}
+html body.mode-field:not(.chips-collapsed) #hud#hud #hudTL#hudTL .v9-tl-col > #heroHud {
+  background: rgba(255, 255, 255, .07) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(236, 216, 160, .28) !important;
+}
+html body.mode-field:not(.chips-collapsed) #hud#hud #hudTL#hudTL .v9-tl-col > #heroHud #heroLv {
+  background: rgba(20, 28, 42, .55) !important;
+  color: #F8E7B6 !important;
+  border: 1px solid rgba(238, 217, 160, .65) !important;
+  box-shadow: none !important;
+}
+html body.mode-field:not(.chips-collapsed) #hud#hud #hudTL#hudTL .v9-tl-col > #heroHud :is(#heroHpNum, #heroMpNum) {
+  background: transparent !important;
+  color: var(--v169-cream-2) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+html body.mode-field:not(.chips-collapsed) #hud#hud #hudTL#hudTL .v9-tl-col > #heroHud .hh-hp,
+html body.mode-field:not(.chips-collapsed) #hud#hud #hudTL#hudTL .v9-tl-col > #heroHud .hh-mp {
+  background: rgba(220, 232, 240, .22) !important;
+}
+html body.mode-field:not(.chips-collapsed) #hud#hud #hudTL#hudTL .v9-tl-col > #heroHud #heroHpFill {
+  background: linear-gradient(90deg, #D8F5B8, #8EE07E 55%, #F6E7A6) !important;
+}
+html body.mode-field:not(.chips-collapsed) #hud#hud #hudTL#hudTL .v9-tl-col > #heroHud #heroMpFill {
+  background: linear-gradient(90deg, #8FD8FF, #CDEBFF) !important;
+}
+
+/* ================================================================ 7-0) 온보딩 대화 카드(#poke) — 같은 다크 글라스 톤 (지오메트리 무변경) */
+html body.mode-field #poke#poke.v9-poke {
+  background: var(--v169-glass-deep) !important;
+  background-image: var(--v169-glass-deep) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(236, 216, 160, .72), 0 10px 28px rgba(6, 10, 18, .45) !important;
+  color: var(--v169-cream) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+  backdrop-filter: blur(6px) !important;
+}
+html body.mode-field #poke#poke.v9-poke .poke-bubble b { color: var(--v169-gold) !important; }
+html body.mode-field #poke#poke.v9-poke .poke-bubble p { color: var(--v169-cream) !important; }
+html body.mode-field #poke#poke.v9-poke .poke-name {
+  background: rgba(16, 24, 38, .92) !important;
+  color: var(--v169-gold) !important;
+  border: 1px solid rgba(236, 216, 160, .65) !important;
+}
+html body.mode-field #poke#poke.v9-poke #pokeImg {
+  background: radial-gradient(circle at 40% 35%, #2E4A46 0%, #1D3138 70%, #16242E 100%) !important;
+}
+html body.mode-field #poke#poke.v9-poke #pokeNext {
+  background: linear-gradient(160deg, #FFE08A, #E2A93B) !important;
+  background-image: linear-gradient(160deg, #FFE08A, #E2A93B) !important;
+  color: #2A2010 !important;
+  border: 0 !important;
+  box-shadow: 0 2px 0 rgba(120, 80, 20, .8) !important;
+}
+
+/* ================================================================ 7-1) NPC · 펫 말풍선 — 반투명 다크 슬레이트 글라스 + 골드 포인트 (시안 톤) */
+html body.mode-field #emoteLayer#emoteLayer .fairy-say {
+  background: var(--v169-glass-deep) !important;
+  background-image: var(--v169-glass-deep) !important;
+  color: #F7F0DF !important;
+  box-shadow: inset 0 0 0 1px rgba(236, 216, 160, .72), 0 2px 9px rgba(6, 10, 18, .4) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .65) !important;
+}
+html body.mode-field #emoteLayer#emoteLayer .fairy-say .fs-spark {
+  color: #8FD8FF !important;
+  text-shadow: 0 0 6px rgba(120, 200, 255, .7) !important;
+}
+html body.mode-field #emoteLayer#emoteLayer .fairy-say::after {
+  background: rgba(16, 25, 40, .9) !important;
+  box-shadow: 1px 1px 0 rgba(236, 216, 160, .5) !important;
+}
+html body.mode-field #emoteLayer#emoteLayer .bubble3d {
+  background: var(--v169-glass-deep) !important;
+  background-image: var(--v169-glass-deep) !important;
+  color: #F7F0DF !important;
+  box-shadow: inset 0 0 0 1px rgba(236, 216, 160, .72), 0 2px 9px rgba(6, 10, 18, .4) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .65) !important;
+}
+html body.mode-field #emoteLayer#emoteLayer .bubble3d::after {
+  border-top-color: rgba(16, 25, 40, .9) !important;
+}
+html body.mode-field #emoteLayer#emoteLayer .bubble3d .v101-say-chip {
+  background: rgba(20, 30, 46, .5) !important;
+}
+
+/* ================================================================ 8) 세로 지오메트리 (390×844 · 360×640 · 세로 전반)
+   가로(orientation: landscape, height ≤560)에는 한 규칙도 적용되지 않는다 → v152-landscape 컴팩트 유지 */
+@media (orientation: portrait), (min-height: 561px) {
+
+  /* ---- 8-1) 좌상단 배치 : 미니맵 84 + 보조 2버튼 한 줄(34×2) — 맨 윗선 = --v169-st ---- */
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL {
+    padding-top: var(--v169-st) !important;
+    gap: 8px !important;
+    align-items: flex-start !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL .v9-mini-col {
+    width: 84px !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL #mapBtn.v9-minimap {
+    flex: 0 0 84px !important;
+    width: 84px !important;
+    height: 84px !important;
+    min-width: 84px !important;
+    max-width: 84px !important;
+    min-height: 84px !important;
+    max-height: 84px !important;
+    padding: 3px !important;
+    border-radius: 50% !important;
+    overflow: visible !important;
+    position: relative !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL #minimap {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 50% !important;
+  }
+  /* 미니맵 상단 N 마커 (장식 · url 배경 0 → 게이트 아이콘 비율 검사 제외) */
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL #mapBtn.v9-minimap::before {
+    content: 'N' !important;
+    position: absolute !important;
+    left: 50% !important;
+    top: -7px !important;
+    transform: translateX(-50%) !important;
+    width: 16px !important;
+    height: 16px !important;
+    border-radius: 50% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: linear-gradient(160deg, #FFF3C9, #E2BE74) !important;
+    color: #2A2210 !important;
+    font: 800 9px/1 'Jalnan', sans-serif !important;
+    letter-spacing: .2px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .5) !important;
+    pointer-events: none !important;
+    z-index: 2 !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL :is(#chatBtn, #codexChip).v9-roundbtn {
+    flex: 0 0 34px !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    max-width: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    border-radius: 50% !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL :is(#chatBtn, #codexChip).v9-roundbtn::before {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    background-size: 22px 22px !important;
+  }
+
+  /* ---- 8-2) 지역명 줄 — 글씨만 + 골드 다이아 + 꺾쇠(30px·19px=63%) ---- */
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL .v9-tl-col {
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL .v9-tl-col > .v9-chiprow {
+    width: auto !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 5px !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    border-radius: 0 !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL .v9-chiprow #zoneChip {
+    height: 34px !important;
+    min-height: 34px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 6px !important;
+    font-size: 15px !important;
+    line-height: 1.2 !important;
+    letter-spacing: .3px !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL .v9-chiprow #zoneChip #zoneChipTx {
+    font-size: 15px !important;
+    line-height: 1.2 !important;
+    letter-spacing: .3px !important;
+    word-spacing: .02em !important;
+    white-space: nowrap !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL .v9-chiprow #chipsToggle {
+    flex: 0 0 30px !important;
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+    margin: 0 !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL .v9-chiprow #chipsToggle::before {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    max-width: 30px !important;
+    background-size: 19px 19px !important;
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    opacity: .92 !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL .v9-chiprow #chipsToggle::before {
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .7)) brightness(1.28) saturate(1.08) !important;
+  }
+
+  /* ---- 8-3) HP/MP — 지역명 아래 2단 얇은 바 (display:contents 그리드) ---- */
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL #heroHud#heroHud {
+    position: fixed !important;
+    left: 104px !important;
+    right: auto !important;
+    top: calc(var(--v169-st) + 38px) !important;
+    bottom: auto !important;
+    transform: none !important;
+    width: calc(100vw - 200px) !important;
+    max-width: 196px !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) auto !important;
+    grid-template-rows: 15px 9px !important;
+    row-gap: 5px !important;
+    column-gap: 6px !important;
+    align-items: center !important;
+    padding: 5px 4px 5px 8px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    background: linear-gradient(90deg, rgba(12, 20, 34, .66) 0%, rgba(12, 20, 34, .40) 62%, rgba(12, 20, 34, 0) 100%) !important;
+    background-image: linear-gradient(90deg, rgba(12, 20, 34, .66) 0%, rgba(12, 20, 34, .40) 62%, rgba(12, 20, 34, 0) 100%) !important;
+    border: 0 !important;
+    border-left: 2px solid rgba(238, 217, 160, .9) !important;
+    border-radius: 0 10px 10px 0 !important;
+    box-shadow: 0 2px 10px rgba(6, 10, 18, .26) !important;
+    -webkit-backdrop-filter: blur(4px) saturate(1.1) !important;
+    backdrop-filter: blur(4px) saturate(1.1) !important;
+    overflow: visible !important;
+    z-index: 44 !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL #heroHud#heroHud .hh-top,
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL #heroHud#heroHud .hh-bars {
+    display: contents !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL #heroHud#heroHud #heroLv {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    height: 15px !important;
+    min-height: 15px !important;
+    padding: 0 5px !important;
+    margin: 0 !important;
+    border: 1px solid rgba(238, 217, 160, .68) !important;
+    border-radius: 4px !important;
+    background: rgba(20, 28, 42, .55) !important;
+    color: #F8E7B6 !important;
+    font-size: 9px !important;
+    line-height: 1 !important;
+    letter-spacing: .2px !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+    white-space: nowrap !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL #heroHud#heroHud .hh-bars i.hh-hp {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+    height: 6px !important;
+    min-height: 6px !important;
+    max-height: 6px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 3px !important;
+    background: rgba(220, 232, 240, .24) !important;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .45) !important;
+    overflow: hidden !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL #heroHud#heroHud .hh-bars i.hh-hp em {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    display: block !important;
+    height: 100% !important;
+    border-radius: 3px !important;
+    box-shadow: none !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL #heroHud#heroHud #heroHpGhost {
+    z-index: 0 !important;
+    background: #FFE3A6 !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL #heroHud#heroHud #heroHpFill {
+    z-index: 1 !important;
+    background: linear-gradient(90deg, #D8F5B8, #8EE07E 55%, #F6E7A6 100%) !important;
+    box-shadow: 0 0 6px rgba(190, 240, 160, .55) !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL #heroHud#heroHud .hh-bars i.hh-mp {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+    height: 6px !important;
+    min-height: 6px !important;
+    max-height: 6px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 3px !important;
+    background: rgba(220, 232, 240, .24) !important;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .45) !important;
+    overflow: hidden !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL #heroHud#heroHud .hh-bars i.hh-mp em {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    display: block !important;
+    height: 100% !important;
+    border-radius: 3px !important;
+    box-shadow: 0 0 6px rgba(140, 215, 255, .55) !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL #heroHud#heroHud #heroMpFill {
+    z-index: 1 !important;
+    background: linear-gradient(90deg, #8FD8FF, #CDEBFF) !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL #heroHud#heroHud .hh-bars i.hh-xp {
+    display: none !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL #heroHud#heroHud :is(#heroHpNum, #heroMpNum) {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    height: auto !important;
+    min-height: 0 !important;
+    min-width: 44px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--v169-cream-2) !important;
+    font-size: 9.5px !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+    letter-spacing: .1px !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .85) !important;
+    white-space: nowrap !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL #heroHud#heroHud #heroHpNum {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+  }
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL #heroHud#heroHud #heroMpNum {
+    grid-column: 3 !important;
+    grid-row: 2 !important;
+  }
+  /* MP 파란 구슬 — MP 줄 왼쪽 칸 (시안의 파란 점) */
+  html body.mode-field.chips-collapsed #hud#hud #hudTL#hudTL #heroHud#heroHud::after {
+    content: '' !important;
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    justify-self: center !important;
+    align-self: center !important;
+    width: 9px !important;
+    height: 9px !important;
+    border-radius: 50% !important;
+    background: radial-gradient(circle at 35% 30%, #D9F2FF, #4FAEE8) !important;
+    box-shadow: 0 0 4px rgba(120, 200, 255, .7) !important;
+    pointer-events: none !important;
+  }
+
+  /* ---- 8-4) 우상단 그리드 — 위 여백 --v169-st · 행 간격 12(피치 46) · 오른쪽 12(좌 12 · 미션 칩 12 와 같은 선)
+     3행 = st..st+126 = 좌상단(미니맵 84 + 8 + 34) 과 같은 높이 · 월드 버튼 JS 실측 배치 정합 ---- */
+  html body.mode-field #hud#hud #hudTR#hudTR {
+    padding-top: var(--v169-st) !important;
+    gap: 12px !important;
+    right: max(12px, env(safe-area-inset-right, 0px)) !important;
+  }
+
+  /* ---- 8-4-1) 조이스틱 — 쉴 때(--joyBase:not(.on))만 28px 위로: 바닥 = --v169-sb + 64(94, 44472 실측 94)
+     드래그 중(.on)에는 변환 0 → 손가락 아래(JS 인라인 left/top) 그대로 · 360×640 에서 퀵슬롯과 겹침 0 ---- */
+  html body.mode-field #hud#hud #joyBase.v9-joybase:not(.on) {
+    transform: translateY(-28px) !important;
+  }
+
+  /* ---- 8-4-2) 우상단 그리드 펼침(9버튼 = 5행 · st..st+218)이면 미션 칩을 그 아래(8px)로 — st + 226 = 252
+     (접힘 기본 216 그대로 · 펼침에서 trToggle 이 flMini 와 겹치지 않게) ---- */
+  html body.mode-field.chips-collapsed:not(.tr-collapsed) #hud#hud #flMini#flMini.v152-fl-chip {
+    top: calc(var(--v169-st) + 226px) !important;
+  }
+
+  /* ---- 8-5) 하단 3 퀵슬롯 — 중앙 정렬 38×38 · 내비게이션 바 위(--v169-sb + 12) ---- */
+  html body.mode-field #v105Quick#v105Quick {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    bottom: calc(var(--v169-sb) + 12px) !important;
+    width: auto !important;
+    height: 38px !important;
+    justify-content: center !important;
+  }
+  html body.mode-field.hand-swap #v105Quick#v105Quick {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+  }
+  html body.mode-field #v105Quick#v105Quick .v105-qlist {
+    width: auto !important;
+    height: 38px !important;
+    gap: 9px !important;
+    justify-content: center !important;
+  }
+  html body.mode-field #v105Quick#v105Quick .v105-qslot {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    flex: 0 0 38px !important;
+    border-radius: 50% !important;
+    padding: 0 !important;
+  }
+  html body.mode-field #v105Quick#v105Quick .v105-qslot img {
+    width: 24px !important;
+    height: 24px !important;
+    margin: 0 !important;
+  }
+  html body.mode-field #v105Quick#v105Quick .v105-qslot .v105-qn {
+    position: absolute !important;
+    right: -3px !important;
+    bottom: -4px !important;
+    min-width: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    padding: 0 !important;
+    font-size: 9px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    letter-spacing: 0 !important;
+  }
+
+  /* ---- 8-6) 우하단 원호 다이얼 — 지오메트리 (시안 픽셀 기준 · 박스 겹침 0) ---- */
+  html body.mode-field #hud#hud #actionCluster#actionCluster::before {
+    content: '' !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 240px !important;
+    height: 340px !important;
+    pointer-events: none !important;
+    z-index: 0 !important;
+    background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 240 340%22%3E%3Cpath d=%22M 82.5 188.7 A 99 99 0 0 1 160.4 102.2%22 fill=%22none%22 stroke=%22%23F2E1AE%22 stroke-opacity=%22.72%22 stroke-width=%221.3%22/%3E%3Cpath d=%22M 166.7 97.0 A 103 103 0 0 1 219.6 103.5%22 fill=%22none%22 stroke=%22%23F2E1AE%22 stroke-opacity=%22.42%22 stroke-width=%221.2%22 stroke-dasharray=%222 4%22/%3E%3Cpath d=%22M82.5 185.7 l3 3 -3 3 -3 -3z%22 fill=%22%23F5E3B0%22 opacity=%22.92%22/%3E%3Cpath d=%22M89.2 158.9 l3 3 -3 3 -3 -3z%22 fill=%22%23F5E3B0%22 opacity=%22.92%22/%3E%3Cpath d=%22M103.0 135.0 l3 3 -3 3 -3 -3z%22 fill=%22%23F5E3B0%22 opacity=%22.92%22/%3E%3Cpath d=%22M124.2 114.9 l3 3 -3 3 -3 -3z%22 fill=%22%23F5E3B0%22 opacity=%22.92%22/%3E%3Cpath d=%22M150.4 101.8 l3 3 -3 3 -3 -3z%22 fill=%22%23F5E3B0%22 opacity=%22.92%22/%3E%3Cpath d=%22M174.1 97.2 l3 3 -3 3 -3 -3z%22 fill=%22%23F5E3B0%22 opacity=%22.92%22/%3E%3C/svg%3E") center / 240px 340px no-repeat !important;
+  }
+  html body.mode-field.hand-swap #hud#hud #actionCluster#actionCluster::before {
+    transform: scaleX(-1) !important;
+  }
+  /* 공격 78 @ (right 20 · bottom 102) — 아이콘 50px(64.1%) */
+  html body.mode-field #hud#hud #actionCluster#actionCluster #btnAttack {
+    right: 20px !important;
+    bottom: 102px !important;
+    width: 78px !important;
+    height: 78px !important;
+  }
+  html body.mode-field #hud#hud #actionCluster#actionCluster #btnAttack[data-art]::before {
+    width: 50px !important;
+    height: 50px !important;
+  }
+  /* 회피 42 @ (17 · --v169-sb + 12 = 42) — 27px(64.3%) · 퀵슬롯과 바닥선 정렬 */
+  html body.mode-field #hud#hud #actionCluster#actionCluster #btnDodge {
+    right: 17px !important;
+    bottom: calc(var(--v169-sb) + 12px) !important;
+    width: 42px !important;
+    height: 42px !important;
+  }
+  html body.mode-field #hud#hud #actionCluster#actionCluster #btnDodge[data-art]::before {
+    width: 27px !important;
+    height: 27px !important;
+  }
+  /* 점프 42 @ (14 · 212) — 27px(64.3%) · 날개부츠 */
+  html body.mode-field #hud#hud #actionCluster#actionCluster #btnJump {
+    right: 14px !important;
+    bottom: 212px !important;
+    width: 42px !important;
+    height: 42px !important;
+  }
+  html body.mode-field #hud#hud #actionCluster#actionCluster #btnJump::before,
+  html body.mode-field #hud#hud #actionCluster#actionCluster #btnJump[data-art]::before {
+    width: 27px !important;
+    height: 27px !important;
+  }
+  /* MP20 44 @ (102 · 130) */
+  html body.mode-field #hud#hud #actionCluster#actionCluster #btnSkill {
+    right: 102px !important;
+    bottom: 130px !important;
+    width: 44px !important;
+    height: 44px !important;
+  }
+  html body.mode-field #hud#hud #actionCluster#actionCluster #btnSkill[data-art]::before {
+    width: 28px !important;
+    height: 28px !important;
+  }
+  /* MP25 44 @ (114 · 182) */
+  html body.mode-field #hud#hud #actionCluster#actionCluster #btnSkill2 {
+    right: 114px !important;
+    bottom: 182px !important;
+    width: 44px !important;
+    height: 44px !important;
+  }
+  html body.mode-field #hud#hud #actionCluster#actionCluster #btnSkill2::before {
+    width: 28px !important;
+    height: 28px !important;
+  }
+  /* MP40 44 @ (64 · 216) */
+  html body.mode-field #hud#hud #actionCluster#actionCluster #btnSkill3 {
+    right: 64px !important;
+    bottom: 216px !important;
+    width: 44px !important;
+    height: 44px !important;
+  }
+  html body.mode-field #hud#hud #actionCluster#actionCluster #btnSkill3::before {
+    width: 28px !important;
+    height: 28px !important;
+  }
+  /* ULT 62 @ (118 · 258) — 아이콘 40px(64.5%) */
+  html body.mode-field #hud#hud #actionCluster#actionCluster #btnUlt {
+    right: 118px !important;
+    bottom: 258px !important;
+    width: 62px !important;
+    height: 62px !important;
+  }
+  html body.mode-field #hud#hud #actionCluster#actionCluster #btnUlt::before {
+    width: 40px !important;
+    height: 40px !important;
+  }
+  /* 비용 라벨 — 버튼 안쪽 하단 얇은 글씨 (MP 20/25/40) */
+  html body.mode-field #hud#hud #actionCluster#actionCluster :is(#skillMpCost, #skillMpCost2, #skillMpCost3) {
+    bottom: 2px !important;
+    height: 10px !important;
+    min-height: 10px !important;
+    padding: 0 !important;
+    font-size: 7.5px !important;
+    line-height: 1.25 !important;
+    letter-spacing: .1px !important;
+  }
+  /* ULT 라벨 — 원 아래 골드 캡션 (시안의 ULT) */
+  html body.mode-field #hud#hud #actionCluster#actionCluster #btnUlt #ultTag {
+    left: 50% !important;
+    right: auto !important;
+    bottom: -14px !important;
+    transform: translateX(-50%) !important;
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 0 0 2.4px !important;
+    font-size: 8px !important;
+    font-weight: 900 !important;
+    line-height: 1.25 !important;
+    letter-spacing: 2.4px !important;
+    white-space: nowrap !important;
+  }
+  /* 손 반전(hand-swap) — 같은 수치를 왼쪽 모서리 기준으로 */
+  html body.mode-field.hand-swap #hud#hud #actionCluster#actionCluster :is(#btnAttack, #btnSkill, #btnSkill2, #btnSkill3, #btnUlt, #btnDodge, #btnJump) {
+    right: auto !important;
+  }
+  html body.mode-field.hand-swap #hud#hud #actionCluster#actionCluster #btnAttack { left: 20px !important; }
+  html body.mode-field.hand-swap #hud#hud #actionCluster#actionCluster #btnDodge { left: 17px !important; }
+  html body.mode-field.hand-swap #hud#hud #actionCluster#actionCluster #btnJump { left: 14px !important; }
+  html body.mode-field.hand-swap #hud#hud #actionCluster#actionCluster #btnSkill { left: 102px !important; }
+  html body.mode-field.hand-swap #hud#hud #actionCluster#actionCluster #btnSkill2 { left: 114px !important; }
+  html body.mode-field.hand-swap #hud#hud #actionCluster#actionCluster #btnSkill3 { left: 64px !important; }
+  html body.mode-field.hand-swap #hud#hud #actionCluster#actionCluster #btnUlt { left: 118px !important; }
+  /* 상황 버튼 — ULT 위 10px (겹침 0) */
+  html body.mode-field #hud#hud #actionCluster#actionCluster #btnContext {
+    right: 14px !important;
+    bottom: 330px !important;
+  }
+  /* 온보딩 말풍선(#poke) — ULT 상단(524) 위 8px 이상 (기존 306 → 334, 상황 버튼 표시 시 386) */
+  html body.mode-field #poke.v9-poke {
+    --guide-clearance: 334px !important;
+  }
+  html body.mode-field:has(#btnContext.show) #poke.v9-poke {
+    --guide-clearance: 386px !important;
+  }
+}
+
+/* ================================================================ 9) 가로(844×390 등) — 기존 v152-landscape 컴팩트 지오메트리 유지 + 색만
+   v152-landscape.css 는 런타임 주입(뒤 로드)이라 특이도를 올려 이긴다 */
+@media (orientation: landscape) and (max-height: 560px) {
+  /* 월드 버튼(28px 가로 셸) — 치비 PNG 17px(60.7%) 정중앙 */
+  html body.mode-field #v153WorldBtn#v153WorldBtn.v153-wh-btn::before {
+    width: 17px !important;
+    height: 17px !important;
+    background-size: 17px 17px !important;
+  }
+  html body.mode-field.is-landscape #hud#hud #hudTL#hudTL #mapBtn.v9-minimap {
+    box-shadow: 0 0 0 1.2px rgba(240, 222, 170, .92), 0 0 0 3px rgba(20, 30, 46, .5), 0 0 0 4px rgba(240, 222, 170, .26), 0 2px 8px rgba(6, 10, 18, .42) !important;
+  }
+  html body.mode-field.is-landscape #hud#hud #hudTL#hudTL .v9-chiprow #zoneChip #zoneChipTx {
+    color: #F8EFD9 !important;
+  }
+  html body.mode-field.is-landscape #hud#hud #hudTL#hudTL .v9-chiprow #zoneChip::before {
+    width: 7px !important;
+    height: 7px !important;
+    min-width: 7px !important;
+    flex: 0 0 7px !important;
+  }
+  /* 가로 히어로 HP/MP — 색만 (지오메트리는 v152-landscape 132×22 유지) */
+  html body.mode-field.is-landscape #hud#hud #hudTL#hudTL #heroHud#heroHud {
+    background: linear-gradient(90deg, rgba(12, 20, 34, .72) 0%, rgba(12, 20, 34, .54) 100%) !important;
+    background-image: linear-gradient(90deg, rgba(12, 20, 34, .72) 0%, rgba(12, 20, 34, .54) 100%) !important;
+    border: 0 !important;
+    box-shadow: inset 0 0 0 1px rgba(236, 216, 160, .6), 0 2px 8px rgba(6, 10, 18, .35) !important;
+    color: var(--v169-cream-2) !important;
+  }
+  html body.mode-field.is-landscape #hud#hud #hudTL#hudTL #heroHud#heroHud #heroLv {
+    background: rgba(20, 28, 42, .55) !important;
+    color: #F8E7B6 !important;
+    border: 1px solid rgba(238, 217, 160, .65) !important;
+    box-shadow: none !important;
+  }
+  html body.mode-field.is-landscape #hud#hud #hudTL#hudTL #heroHud#heroHud :is(#heroHpNum, #heroMpNum) {
+    background: transparent !important;
+    color: var(--v169-cream-2) !important;
+    box-shadow: none !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .8) !important;
+  }
+  html body.mode-field.is-landscape #hud#hud #hudTL#hudTL #heroHud#heroHud .hh-hp,
+  html body.mode-field.is-landscape #hud#hud #hudTL#hudTL #heroHud#heroHud .hh-mp {
+    background: rgba(220, 232, 240, .22) !important;
+  }
+  html body.mode-field.is-landscape #hud#hud #hudTL#hudTL #heroHud#heroHud #heroHpFill {
+    background: linear-gradient(90deg, #D8F5B8, #8EE07E 55%, #F6E7A6) !important;
+  }
+  html body.mode-field.is-landscape #hud#hud #hudTL#hudTL #heroHud#heroHud #heroMpFill {
+    background: linear-gradient(90deg, #8FD8FF, #CDEBFF) !important;
+  }
+  /* 가로 미션 칩 — 기존 우상단 76px 자리 유지 */
+  html body.mode-field.is-landscape #hud#hud #flMini#flMini.v152-fl-chip {
+    border-radius: 3px 10px 10px 3px !important;
+  }
+}
