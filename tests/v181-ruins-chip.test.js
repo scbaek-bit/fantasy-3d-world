@@ -5,7 +5,7 @@
    [1] 고대 유적 — 뿌연 안개 완화: FogExp2 0.0062 → 0.0024 (≤ 절반) · 거리별 안개율 32%→5.6% / 79%→20.6%
    [2] 고대 유적 — 밀도·랜드마크 강화: 인스턴스 298 → 690(550~700) · 드로우콜 22(≤24) · 저사양 60% 캡
    [3] aFade 길이 = 인스턴스 수 · 버텍스 컬러 누락 0 (#44601 흰 줄기 재발 방지) · 인스턴스 컬러 일치
-   [4] #qtChip 접기/펼치기(jsdom): 펼침 카드 → [접기] 토글(stopPropagation) → is-collapsed(48×36 ≤ 56px, 아이콘+0/1 골드 배지)
+   [4] #qtChip 접기/펼치기(jsdom): 펼침 카드 → [접기] 토글(stopPropagation) → is-collapsed(v183 44721 알약 pill · height 34px · border-radius 999px · 아이콘+0/1 골드 숫자)
        1탭 → 펼침 · 펼침 본문 탭 → 드로어 · localStorage['ppw_qt_collapsed_v181'] 유지 · 유니코드 화살표 0
    [5] 상단 지역 알약(고대 유적 · 1일차) 우측 여백 — font 11.5px · padding 4px · toggle 26px · 간격 모델 3px → ≥ 23px
 */
@@ -302,7 +302,7 @@ let QD = null;
     stopped >= 1 && winClicks === 0 && Q.isDrawerOpen() === false && chip.classList.contains('is-collapsed') && chip.getAttribute('data-qt-collapsed') === '1' && chip.getAttribute('aria-expanded') === 'false' && Q.isCollapsed() === true,
     { stopped, winClicks, open: Q.isDrawerOpen(), cls: chip.className });
   ok('localStorage 유지 — ppw_qt_collapsed_v181 = "1" · Q.state().collapsed = true', win.localStorage.getItem('ppw_qt_collapsed_v181') === '1' && Q.state().collapsed === true && Q.COLLAPSE_KEY === 'ppw_qt_collapsed_v181');
-  ok('접힘 상태 = 아이콘 + 0/1 골드 숫자 배지만 (CSS .is-collapsed 가 .v173-qt-txt · .v173-qt-unlock · .v173-qt-fold 를 display none · .v173-qt-prog 는 골드 배지)',
+  ok('접힘 상태 = 아이콘 + 0/1 골드 숫자만 (CSS .is-collapsed 가 .v173-qt-txt · .v173-qt-unlock · .v173-qt-fold 를 display none · .v173-qt-prog 는 골드 글씨)',
     /\.v173-qt-chip\.is-collapsed \.v173-qt-txt,[\s\S]*?\.v173-qt-chip\.is-collapsed \.v173-qt-unlock,[\s\S]*?\.v173-qt-chip\.is-collapsed \.v173-qt-fold \{ display: none !important; \}/.test(QCSS_NC) &&
     /\.v173-qt-chip\.is-collapsed \.v173-qt-prog \{[^}]*color: var\(--v173-qt-gold\) !important/.test(QCSS_NC));
   /* 접힘 상태에서 1탭 → 펼침 (드로어 아님) */
@@ -328,22 +328,22 @@ let QD = null;
   ok('공개 API — setCollapsed(false) → toggleCollapsed() → toggleCollapsed() 왕복 · D.QuestTame.V173QuestTame 노출', c1 === false && c2 === true && c3 === false && D.V173QuestTame === Q && typeof Q.setCollapsed === 'function' && typeof Q.applyCollapsed === 'function');
   try { Q.stop(); win.close(); } catch (e) {}
 
-  /* CSS 규격 — 접힘 폭 ≤ 56px · 높이 36px · CSS 보더 꺾쇠 */
+  /* CSS 규격 — v183(44721) 접힘 알약(pill): 가로 auto·최대 84px · 높이 34px · border-radius 999px · padding 4px 12px 4px 7px */
   const foldRule = (QCSS_NC.match(/html body #hud #qtChip\.v173-qt-chip \.v173-qt-fold \{[\s\S]*?\n\}/) || [''])[0];
   const foldIco = (QCSS_NC.match(/html body #hud #qtChip\.v173-qt-chip \.v173-qt-fold-ico \{[\s\S]*?\n\}/) || [''])[0];
   const colRule = (QCSS_NC.match(/html body #hud #qtChip\.v173-qt-chip\.is-collapsed \{[\s\S]*?\n\}/) || [''])[0];
-  const colW = +( (/(?:^|\s)width:\s*var\(--v173-qt-fold-w,\s*(\d+)px\)/.exec(colRule) || [])[1] || 0 );
+  const colW = +( (/(?:^|\s)max-width:\s*var\(--v173-qt-fold-w,\s*(\d+)px\)/.exec(colRule) || [])[1] || 0 );
   const colH = +( (/(?:^|\s)height:\s*var\(--v173-qt-fold-h,\s*(\d+)px\)/.exec(colRule) || [])[1] || 0 );
-  ok('CSS 접힘 칩 — width/height = var(--v173-qt-fold-w/h, ' + colW + '/' + colH + 'px) · JS COLLAPSE_W ' + Q.COLLAPSE_W + ' ≤ 56px · COLLAPSE_H ' + Q.COLLAPSE_H + ' = 36px · min/max 동일 고정',
-    colW > 40 && colW <= 56 && colH === 36 && Q.COLLAPSE_W === colW && Q.COLLAPSE_H === colH && /min-width:\s*var\(--v173-qt-fold-w, \d+px\) !important/.test(colRule) && /max-height:\s*var\(--v173-qt-fold-h, \d+px\) !important/.test(colRule) && /padding:\s*0 3px !important/.test(colRule) && /flex-wrap:\s*nowrap !important/.test(colRule));
+  ok('CSS 접힘 칩(v183 알약) — width auto · max-width/height = var(--v173-qt-fold-w/h, ' + colW + '/' + colH + 'px) · JS COLLAPSE_W ' + Q.COLLAPSE_W + ' ≤ 96px · COLLAPSE_H ' + Q.COLLAPSE_H + ' = 34px · border-radius 999px · padding 4px 12px 4px 7px',
+    colW >= 64 && colW <= 96 && colH === 34 && Q.COLLAPSE_W === colW && Q.COLLAPSE_H === colH && /width:\s*auto !important/.test(colRule) && /min-height:\s*var\(--v173-qt-fold-h, \d+px\) !important/.test(colRule) && /max-height:\s*var\(--v173-qt-fold-h, \d+px\) !important/.test(colRule) && /border-radius:\s*999px !important/.test(colRule) && /padding:\s*4px 12px 4px 7px !important/.test(colRule) && /column-gap:\s*5px !important/.test(colRule) && /flex-wrap:\s*nowrap !important/.test(colRule));
   ok('CSS 접기 토글 — 18×18 · CSS 보더 꺾쇠(border-left + border-top + rotate(45deg)) · 인라인 SVG 0 · border-radius: 50% 0',
     /width:\s*18px !important; height:\s*18px !important/.test(foldRule) && /border-left:\s*2px solid var\(--v173-qt-gold\) !important/.test(foldIco) && /border-top:\s*2px solid var\(--v173-qt-gold\) !important/.test(foldIco) && /transform:\s*rotate\(45deg\)/.test(foldIco) && !/<svg/i.test(QCSS) && !/border-radius:\s*50%/.test(QCSS_NC));
-  ok('CSS — 접힘 배지 .v173-qt-prog 10px/900 골드 + 골드 림(대비 ≥ 7:1) · 접힘 시 .v173-qt-txt 최대폭 해제 않고 숨김', (() => {
+  ok('CSS — 접힘 숫자 .v173-qt-prog 11.5px/900 골드 글씨(별도 박스 0 · 대비 ≥ 7:1) · 접힘 시 .v173-qt-txt 최대폭 해제 않고 숨김', (() => {
     const pr = QCSS_NC.slice(QCSS_NC.indexOf('.v173-qt-chip.is-collapsed .v173-qt-prog'));
     const body = pr.slice(pr.indexOf('{') + 1, pr.indexOf('}'));
     const lum = (c) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
     const L1 = lum([0xFF, 0xE2, 0x7A]), L2 = lum([16, 24, 38]);
-    return /font-size:\s*10px !important/.test(body) && /font-weight:\s*900 !important/.test(body) && /white-space:\s*nowrap !important/.test(body) && (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05) >= 7;
+    return /font-size:\s*11\.5px !important/.test(body) && /font-weight:\s*900 !important/.test(body) && /white-space:\s*nowrap !important/.test(body) && /background-color:\s*transparent !important/.test(body) && /box-shadow:\s*none !important/.test(body) && (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05) >= 7;
   })());
 
   /* 새로고침 유지 — 저장된 "1" 로 시작하면 처음부터 접힘 */

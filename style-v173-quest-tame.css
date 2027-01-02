@@ -353,7 +353,7 @@ html body:has(#qtDrawer.open) #hud#hud #qtTameBadge#qtTameBadge.v173-qt-tame-bad
 /* ================================================================ 6) v181(44695) — #qtChip 접기/펼치기
    "휑하고 모카 이건 접을수도 있어야지 너무 가린다"
    · 펼침(기본) 카드 우측 끝 [접기] 토글 — CSS 보더 꺾쇠(i.v173-qt-fold-ico)만 사용, 유니코드 삼각형/화살표 0
-   · 접힘(.is-collapsed) = 퀘스트 아이콘 + 0/1 골드 숫자 배지만 남는 48×36 초슬림 칩 (화면 가림 최소)
+   · 접힘(.is-collapsed) · v183(44721) = 퀘스트 아이콘 + 0/1 골드 숫자만 남는 매끈한 알약(pill · height 34 · border-radius 999px) 칩 (화면 가림 최소)
    · 탭해야 펼쳐지고(1탭), 펼침 상태에서 본문을 탭하면 기존처럼 #qtDrawer 오픈 */
 html body #hud #qtChip.v173-qt-chip .v173-qt-fold {
   display: inline-flex !important; align-items: center !important; justify-content: center !important;
@@ -370,26 +370,28 @@ html body #hud #qtChip.v173-qt-chip .v173-qt-fold-ico {
   border-top: 2px solid var(--v173-qt-gold) !important;
   transform: rotate(45deg) translate(1px, 1px) !important;
 }
-/* 접힘 — 48×36 초슬림: 아이콘 16 + 0/1 골드 숫자 배지 (나머지는 숨김) */
+/* 접힘 — v181(44695) 접기/펼치기 · v183(44721) "왼쪽 커피 알약 모양으로" - 좌우 완전 둥근 매끈한 알약(pill)
+   아이콘(20px) + 0/1 골드 숫자만 남는 컴팩트 알약 — height 34px · border-radius 999px · padding 4px 12px 4px 7px · gap 5px
+   (안쪽 0/1 은 별도 네모 박스 없이 골드 글씨만 — 바깥 알약 하나로 매끈하게 읽힘) */
 html body #hud #qtChip.v173-qt-chip.is-collapsed {
-  width: var(--v173-qt-fold-w, 48px) !important; min-width: var(--v173-qt-fold-w, 48px) !important; max-width: var(--v173-qt-fold-w, 48px) !important;
-  height: var(--v173-qt-fold-h, 36px) !important; min-height: var(--v173-qt-fold-h, 36px) !important; max-height: var(--v173-qt-fold-h, 36px) !important;
-  padding: 0 3px !important; column-gap: 2px !important; row-gap: 0 !important;
+  width: auto !important; min-width: 0 !important; max-width: var(--v173-qt-fold-w, 84px) !important;
+  height: var(--v173-qt-fold-h, 34px) !important; min-height: var(--v173-qt-fold-h, 34px) !important; max-height: var(--v173-qt-fold-h, 34px) !important;
+  padding: 4px 12px 4px 7px !important; column-gap: 5px !important; row-gap: 0 !important;
   flex-wrap: nowrap !important; justify-content: center !important; align-items: center !important;
-  border-radius: 12px !important;
+  border-radius: 999px !important; overflow: hidden !important;
 }
 html body #hud #qtChip.v173-qt-chip.is-collapsed .v173-qt-ico {
-  width: 16px !important; height: 16px !important; min-width: 16px !important; max-width: 16px !important;
+  width: 20px !important; height: 20px !important; min-width: 20px !important; max-width: 20px !important;
+  flex: 0 0 auto !important;
 }
 html body #hud #qtChip.v173-qt-chip.is-collapsed .v173-qt-txt,
 html body #hud #qtChip.v173-qt-chip.is-collapsed .v173-qt-unlock,
 html body #hud #qtChip.v173-qt-chip.is-collapsed .v173-qt-fold { display: none !important; }
 html body #hud #qtChip.v173-qt-chip.is-collapsed .v173-qt-prog {
   display: inline-flex !important; align-items: center !important; justify-content: center !important;
-  flex: 0 0 auto !important; min-width: 0 !important; padding: 1px 3px !important; border-radius: 999px !important;
-  background-color: rgba(255, 226, 122, .18) !important;
-  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .55) !important;
-  color: var(--v173-qt-gold) !important; font-size: 10px !important; font-weight: 900 !important; line-height: 1.25 !important;
+  flex: 0 0 auto !important; min-width: 0 !important; padding: 0 !important; border-radius: 0 !important;
+  background-color: transparent !important; background-image: none !important; box-shadow: none !important;
+  color: var(--v173-qt-gold) !important; font-size: 11.5px !important; font-weight: 900 !important; line-height: 1.3 !important;
   white-space: nowrap !important;
 }
 
