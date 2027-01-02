@@ -1,12 +1,12 @@
 # 🧹 CLEANUP-PLAN-V173 — CSS 대청소 2단계 (정적 `<link>` 72 → 12 번들 통합 + 실기기 44632 핫픽스)
 
-> 작업: `v173 병렬 4` · 브랜치 `dev/pickle-v173-cleanup2` · 베이스 `aa675217eb2ad40a1d81373d2060b182f13463f5` (`?v=183`)
+> 작업: `v173 병렬 4` · 브랜치 `dev/pickle-v173-cleanup2` · 베이스 `aa675217eb2ad40a1d81373d2060b182f13463f5` (`?v=184`)
 > 성격: **화면 변화 0%** — 연속 `<link>` 원본을 순서 그대로 Concat 한 번들로 교체(캐스케이드 100% 동일). 단, 실기기 `44632` 핫픽스 4줄은 의도된 시각 수정.
 > 검증: `node --check` + `rrweb-cssom` 정적 파싱 + `tests/v173-cleanup2.test.js` (Playwright/Chromium/스크린샷 0)
 
 ## 0. 한눈 요약
 
-| 항목 | 전 (`?v=183`, aa67521) | 후 (v173 작업) | 변화 |
+| 항목 | 전 (`?v=184`, aa67521) | 후 (v173 작업) | 변화 |
 |---|---:|---:|---|
 | `index.html` 정적 로컬 CSS `<link>` | **72개** | **12개** | **-60 (-83%)** |
 | 정적 CSS 파일 수 (디스크) | 72장 | 12장 (번들 7 + 단독 5) | -60장 (병합 원본 67장 삭제) |
@@ -47,22 +47,22 @@
 ## 2. 새 `index.html` `<head>` CSS 링크 순서 (12장)
 
 ```html
-<link rel="stylesheet" href="style-bundle-core.css?v=183">
-<link rel="stylesheet" href="style-v96.css?v=183">
-<link rel="stylesheet" href="style-bundle-v98-109.css?v=183">
-<link rel="stylesheet" href="arcade-play.css?v=183">
-<link rel="stylesheet" href="style-bundle-v54-125.css?v=183">
-<link rel="stylesheet" href="style-bundle-v134-143.css?v=183">
-<link rel="stylesheet" href="style-bundle-v144-148.css?v=183">
-<link rel="stylesheet" href="style-bundle-v151-163.css?v=183">
-<link rel="stylesheet" href="style-bundle-v167-171.css?v=183">
-<link rel="stylesheet" href="style-v172-cream-sweep.css?v=183">
-<link rel="stylesheet" href="style-v172-minigame-ui.css?v=183">
-<link rel="stylesheet" href="style-v172-light-sweep.css?v=183">
+<link rel="stylesheet" href="style-bundle-core.css?v=184">
+<link rel="stylesheet" href="style-v96.css?v=184">
+<link rel="stylesheet" href="style-bundle-v98-109.css?v=184">
+<link rel="stylesheet" href="arcade-play.css?v=184">
+<link rel="stylesheet" href="style-bundle-v54-125.css?v=184">
+<link rel="stylesheet" href="style-bundle-v134-143.css?v=184">
+<link rel="stylesheet" href="style-bundle-v144-148.css?v=184">
+<link rel="stylesheet" href="style-bundle-v151-163.css?v=184">
+<link rel="stylesheet" href="style-bundle-v167-171.css?v=184">
+<link rel="stylesheet" href="style-v172-cream-sweep.css?v=184">
+<link rel="stylesheet" href="style-v172-minigame-ui.css?v=184">
+<link rel="stylesheet" href="style-v172-light-sweep.css?v=184">
 ```
 
 - 블록 A(원 #1~#16) → `style-bundle-core.css` + `style-v96.css` + `style-bundle-v98-109.css`, 그 뒤 preconnect/Google Fonts 링크(위치 그대로), 그 뒤 `arcade-play.css` + 번들 5장 + v172 3종.
-- 캐시버스터는 기존과 동일하게 `?v=183` 유지 (통합 배포 단계에서 일괄 `?v=183` 승격 예정).
+- 캐시버스터는 기존과 동일하게 `?v=184` 유지 (통합 배포 단계에서 일괄 `?v=184` 승격 예정).
 - **캐스케이드 순서 100% 동일 증명**: 새 12링크를 각 번들의 원본 목록으로 펼치면 기존 72파일 순서와 배열이 정확히 일치 (`tests/v173-cleanup2.test.js` [B]). 번들 내용은 생성 당시 원본 연속 Concat 의 sha256·바이트·rrweb-cssom 규칙 수(원본 합계)로 고정 ([C]).
 
 ## 3. 실기기 `44632` 핫픽스 — `←` 뒤로가기 빈 검은 원 → 화살표 부활

@@ -56,7 +56,7 @@ section('[0] 구문 · SAVE 불변 · index.html 로드 · 해시 핀');
   ok('SAVE_KEY · SAVE_VERSION 불변 (core 37 · data 24)', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE) && /D\.SAVE_KEY\s*=\s*'cube-pet-land-v24-save'/.test(DATA) && /D\.SAVE_VERSION\s*=\s*24\s*;/.test(DATA));
   ok('수정 엔진 3파일에 SAVE_KEY/SAVE_VERSION 대입 0', [S106, S108, SHUD].every(s => !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(s)));
   ok('index.html — v168 HUD 스크립트 로드(1개)', (HTML.match(/js\/petland-v168-aqua-roblox\.js/g) || []).length === 1);
-  ok('index.html — 캐시버스터 ?v=183 유지(승격은 통합 배포 단계)', HTML.indexOf('js/petland-v108-aqua3d.js?v=183') > 0 && HTML.indexOf('js/petland-v168-aqua-roblox.js?v=183') > 0);
+  ok('index.html — 캐시버스터 ?v=184 유지(승격은 통합 배포 단계)', HTML.indexOf('js/petland-v108-aqua3d.js?v=184') > 0 && HTML.indexOf('js/petland-v168-aqua-roblox.js?v=184') > 0);
   ok('v168 CSS 는 :has() 0 (저사양 부팅 스타일 재계산 회피 — 클래스 1개로 숨김)', CSS.replace(/\/\*[\s\S]*?\*\//g, '').indexOf(':has(') < 0);
   console.log('  index.html sha256 =', sha('index.html'));
 }

@@ -43,10 +43,10 @@ section('[0] 문법 · index.html 로드 1줄 · 2D Sprite 0 · 신규 파일만
     catch (e) { syn = false; err = f + ': ' + String(e.stderr || e).slice(0, 300); }
   }
   ok('node --check — 모듈 + 테스트 통과', syn, err);
-  ok('index.html — petland-v174-zones-ruins.js?v=183 정확히 1줄 · quest-tame 뒤 · </body> 앞',
-    (HTML.match(/petland-v174-zones-ruins\.js\?v=183/g) || []).length === 1 &&
-    HTML.indexOf('js/petland-v173-quest-tame.js?v=183') < HTML.indexOf('js/petland-v174-zones-ruins.js?v=183') &&
-    HTML.indexOf('js/petland-v174-zones-ruins.js?v=183') < HTML.indexOf('</body>'));
+  ok('index.html — petland-v174-zones-ruins.js?v=184 정확히 1줄 · quest-tame 뒤 · </body> 앞',
+    (HTML.match(/petland-v174-zones-ruins\.js\?v=184/g) || []).length === 1 &&
+    HTML.indexOf('js/petland-v173-quest-tame.js?v=184') < HTML.indexOf('js/petland-v174-zones-ruins.js?v=184') &&
+    HTML.indexOf('js/petland-v174-zones-ruins.js?v=184') < HTML.indexOf('</body>'));
   ok('2D Sprite/SpriteMaterial 0 · InstancedMesh · FogExp2 · 외부 요청/CDN 0 · 링(RingGeometry) 0',
     !/new\s+THREE\.Sprite\s*\(/.test(CODE) && !/SpriteMaterial/.test(CODE) && /InstancedMesh/.test(CODE) && /FogExp2/.test(CODE) &&
     !/https?:\/\//.test(CODE) && !/RingGeometry/.test(CODE));

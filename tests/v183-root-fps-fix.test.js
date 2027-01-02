@@ -36,11 +36,11 @@ for (const f of ['js/petland-v183-root-fps.js', 'js/petland-arcade.js', 'js/petl
   ok('node --check ' + f, okc, msg);
 }
 {
-  const tag = 'js/petland-v183-root-fps.js?v=183';
+  const tag = 'js/petland-v183-root-fps.js?v=184';
   ok('index.html — v183 모듈 <script> 정확히 1줄 · </body> 앞 · v182 HUD 뒤',
     (HTML.split(tag).length - 1) === 1 && HTML.indexOf(tag) < HTML.indexOf('</body>') && HTML.indexOf('petland-v182-fps-hud.js') < HTML.indexOf(tag));
-  /* v183 통합 릴리스 정규화: 캐시버스터 승격 완료(?v=182 → ?v=183) */
-  ok('index.html — ?v=183 캐시버스터 승격 완료(통합 릴리스 · ?v=182 잔존 0)', /petland-v183-root-fps\.js\?v=183/.test(HTML) && !/petland-v183-root-fps\.js\?v=182/.test(HTML));
+  /* v183 통합 릴리스 정규화: 캐시버스터 승격 완료(?v=182 → ?v=184) */
+  ok('index.html — ?v=184 캐시버스터 승격 완료(통합 릴리스 · ?v=182 잔존 0)', /petland-v183-root-fps\.js\?v=184/.test(HTML) && !/petland-v183-root-fps\.js\?v=182/.test(HTML));
   const bundles = fs.readdirSync(P('js')).filter((f) => /^bundle-.*\.js$/.test(f));
   /* v183 통합 릴리스 정규화: 병렬 3(데미지 숫자)이 번들 4개를 정당 수정(v183 주석 포함) — 병렬 4 루트 FPS 마커 한정으로 검사 */
   ok('번들 11개 — v183 루트 FPS 수정 0 (root-fps 마커·RootFps·v183-root 0)', bundles.length === 11 && bundles.every((f) => !/v183-root|RootFps|__v183Root/.test(read('js/' + f))), bundles.length);

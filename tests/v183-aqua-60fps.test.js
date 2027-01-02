@@ -43,7 +43,7 @@ section('[0] 문법 · blur( 0 · 번들 11개 무접촉 · index.html 무접촉
   /* v183 통합 릴리스 정규화: 병렬 3(데미지 숫자)이 번들 4개를 정당 수정(v183 주석 포함) — 병렬 1 상수·헬퍼 한정으로 검사 */
   const leaked = bundles.filter((n) => /_aqMob183|AQ183_|V183_DPR_CAP|__v183Aqua|tier183/.test(read('js/' + n)));
   ok('번들 11개 무접촉 — v183 상수·헬퍼는 단독 JS 에만(번들 내 0건)', bundles.length === 11 && leaked.length === 0, leaked);
-  ok('index.html 무접촉 — petland-v182-fps-hud.js <script> 1줄(?v=183) 그대로', (HTML.match(/<script src="js\/petland-v182-fps-hud\.js\?v=183"><\/script>/g) || []).length === 1);
+  ok('index.html 무접촉 — petland-v182-fps-hud.js <script> 1줄(?v=184) 그대로', (HTML.match(/<script src="js\/petland-v182-fps-hud\.js\?v=184"><\/script>/g) || []).length === 1);
   ok('HUD 신규 코드 — setInterval/MutationObserver/shadowBlur 0 유지', !/setInterval\(|MutationObserver|shadowBlur\s*=/.test(HUD.replace(/\/\*[\s\S]*?\*\//g, '')));
 }
 

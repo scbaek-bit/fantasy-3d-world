@@ -43,7 +43,7 @@ const POSTER_PATH = 'assets/media/intro-poster.jpg';
 const EMBLEM_WEBP = 'assets/ui/title-emblem-v145.webp';
 const EMBLEM_PNG = 'assets/ui/title-emblem-v145.png';
 const BASE = 'cc0ba27d7293334bf17c0e416bc39e6b46aaee4f'; /* ?v=178 릴리스 기준 */
-const TIP = '6452031a28960af90a85394d92c5e6c4be20cf94'; /* v179 통합: 이 브랜치 자체 커밋의 변경 범위만 검사 — 타 브랜치 머지·캐시버스터 승격(?v=183)은 제외 */
+const TIP = '6452031a28960af90a85394d92c5e6c4be20cf94'; /* v179 통합: 이 브랜치 자체 커밋의 변경 범위만 검사 — 타 브랜치 머지·캐시버스터 승격(?v=184)은 제외 */
 const MOD = read(MOD_PATH);
 const CSS = read(CSS_PATH);
 const HTML = read('index.html');
@@ -67,22 +67,22 @@ section('[0] 문법 · 파일 · index.html 불변(기준 cc0ba27) · 번들 11�
 
   /* v182 통합 가드: 기준 원본 + v181 슬롯 2줄 · exclusive 1줄 + v182 haptics-feel · fps-hud 2줄만 */
   const htmlNoV181 = HTML
-    .replace('<link rel="stylesheet" id="v181-sl-css" href="style-v181-slots.css?v=183">\n', '')
-    .replace('<script src="js/petland-v181-slots.js?v=183"></script>\n', '')
-    .replace('<script src="js/petland-v181-minigame-exclusive.js?v=183"></script>\n', '')
-    .replace('<script src="js/petland-v182-haptics-feel.js?v=183"></script>\n', '')
-    .replace('<script src="js/petland-v182-fps-hud.js?v=183"></script>\n', '')
-    .replace('<script src="js/petland-v183-root-fps.js?v=183"></script>\n', '')
-    .replace('<script src="js/petland-v184-no-has.js?v=183"></script>\n', ''); /* v184 병렬 1: :has() 박멸 상태 미러 1줄 */
-  ok('index.html — 기준 ' + TIP.slice(0, 7) + ' 원본에 캐시버스터 승격 + v181 슬롯 2줄 · exclusive 1줄 · v182 모듈 2줄(haptics-feel · fps-hud) · v183 루트 FPS 1줄만 · petland-v178-intro.js?v=183 1줄 · style-v178-intro.css?v=183 1줄',
-    sha256(gitOut(['show', TIP + ':index.html'])) === sha256(htmlNoV181.split('?v=183').join('?v=178')) &&
-    (HTML.match(/js\/petland-v178-intro\.js\?v=183/g) || []).length === 1 &&
-    (HTML.match(/style-v178-intro\.css\?v=183/g) || []).length === 1 &&
-    /<link rel="stylesheet" id="v178-in-css" href="style-v178-intro\.css\?v=183">/.test(HTML) &&
-    (HTML.match(/style-v181-slots\.css\?v=183/g) || []).length === 1 &&
-    (HTML.match(/js\/petland-v181-slots\.js\?v=183/g) || []).length === 1 &&
-    (HTML.match(/js\/petland-v182-haptics-feel\.js\?v=183/g) || []).length === 1 &&
-    (HTML.match(/js\/petland-v182-fps-hud\.js\?v=183/g) || []).length === 1);
+    .replace('<link rel="stylesheet" id="v181-sl-css" href="style-v181-slots.css?v=184">\n', '')
+    .replace('<script src="js/petland-v181-slots.js?v=184"></script>\n', '')
+    .replace('<script src="js/petland-v181-minigame-exclusive.js?v=184"></script>\n', '')
+    .replace('<script src="js/petland-v182-haptics-feel.js?v=184"></script>\n', '')
+    .replace('<script src="js/petland-v182-fps-hud.js?v=184"></script>\n', '')
+    .replace('<script src="js/petland-v183-root-fps.js?v=184"></script>\n', '')
+    .replace('<script src="js/petland-v184-no-has.js?v=184"></script>\n', ''); /* v184 병렬 1: :has() 박멸 상태 미러 1줄 */
+  ok('index.html — 기준 ' + TIP.slice(0, 7) + ' 원본에 캐시버스터 승격 + v181 슬롯 2줄 · exclusive 1줄 · v182 모듈 2줄(haptics-feel · fps-hud) · v183 루트 FPS 1줄만 · petland-v178-intro.js?v=184 1줄 · style-v178-intro.css?v=184 1줄',
+    sha256(gitOut(['show', TIP + ':index.html'])) === sha256(htmlNoV181.split('?v=184').join('?v=178')) &&
+    (HTML.match(/js\/petland-v178-intro\.js\?v=184/g) || []).length === 1 &&
+    (HTML.match(/style-v178-intro\.css\?v=184/g) || []).length === 1 &&
+    /<link rel="stylesheet" id="v178-in-css" href="style-v178-intro\.css\?v=184">/.test(HTML) &&
+    (HTML.match(/style-v181-slots\.css\?v=184/g) || []).length === 1 &&
+    (HTML.match(/js\/petland-v181-slots\.js\?v=184/g) || []).length === 1 &&
+    (HTML.match(/js\/petland-v182-haptics-feel\.js\?v=184/g) || []).length === 1 &&
+    (HTML.match(/js\/petland-v182-fps-hud\.js\?v=184/g) || []).length === 1);
 
   /* 번들 11개 무접촉 — 기준 커밋 cc0ba27 의 원본과 sha256/바이트 완전 일치 */
   const bundles = fs.readdirSync(P('js')).filter((f) => /^bundle-.*\.js$/.test(f)).sort();
@@ -330,7 +330,7 @@ section('[4-A] 통합 타이틀 — 매 진입(재방문 포함) 자동재생 ·
 
   const v = getVideo(env);
   ok('<video> 속성 — playsinline · webkit-playsinline · muted · loop · preload=auto · poster', !!v && v.hasAttribute('playsinline') && v.hasAttribute('webkit-playsinline') && v.hasAttribute('muted') && v.hasAttribute('loop') && v.loop === true && v.getAttribute('preload') === 'auto' && v.getAttribute('poster') === 'assets/media/intro-poster.jpg');
-  ok('<video> src = assets/media/intro-15s.mp4?v=183 · muted=true · load()/play() 호출', v.getAttribute('src') === 'assets/media/intro-15s.mp4?v=183' && v.muted === true && media.loadCalls >= 1 && media.playCalls >= 1, { src: v.getAttribute('src'), loads: media.loadCalls, plays: media.playCalls });
+  ok('<video> src = assets/media/intro-15s.mp4?v=184 · muted=true · load()/play() 호출', v.getAttribute('src') === 'assets/media/intro-15s.mp4?v=184' && v.muted === true && media.loadCalls >= 1 && media.playCalls >= 1, { src: v.getAttribute('src'), loads: media.loadCalls, plays: media.playCalls });
 
   /* 상단 엠블럼 상시 */
   const em = getEmblem(env);
@@ -399,7 +399,7 @@ section('[4-C] 시작하기/이어하기 — 원래 #btnStart 클릭 로직 호�
   click(env, getStart(env));
   const st = API.stats();
   ok('이어하기 탭 — 즉시 시작 시작됨(started · ending · starts 1 · reason=start) · .is-out 페이드', st.started === true && st.ending === true && st.starts === 1 && st.reason === 'start' && getOv(env).classList.contains('is-out'));
-  ok('페이드 중 — 아직 오버레이 표시 · 비디오 src 유지 · #btnStart 클릭 0', getOv(env).hidden === false && getVideo(env).getAttribute('src') === 'assets/media/intro-15s.mp4?v=183' && clicks === 0);
+  ok('페이드 중 — 아직 오버레이 표시 · 비디오 src 유지 · #btnStart 클릭 0', getOv(env).hidden === false && getVideo(env).getAttribute('src') === 'assets/media/intro-15s.mp4?v=184' && clicks === 0);
   const pauseBefore = media.pauseCalls, loadBefore = media.loadCalls;
   clock.advance(299);
   ok('299ms — 아직 페이드 중(오버레이 유지 · 클릭 0)', getOv(env).hidden === false && API.stats().active === true && clicks === 0);

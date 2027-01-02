@@ -67,8 +67,8 @@ console.log('\n[0] 문법 · 불변');
   ok('SAVE_KEY · SAVE_VERSION 불변 — cube-pet-land-v37-save · 37', /D\.SAVE_KEY = 'cube-pet-land-v37-save';/.test(CORE) && /D\.SAVE_VERSION = 37;/.test(CORE));
   ok('style-v114-polish.css 중괄호 균형', (CSS114.match(/\{/g) || []).length === (CSS114.match(/\}/g) || []).length, [(CSS114.match(/\{/g) || []).length, (CSS114.match(/\}/g) || []).length]);
   ok('style-v105-hud.css 중괄호 균형', (CSS105H.match(/\{/g) || []).length === (CSS105H.match(/\}/g) || []).length);
-  ok('index.html 이 실제로 로드하는 파일에 반영 — style-v114-polish.css?v=183 · style-v105-hud.css?v=183 · petland-v105.js?v=183 · petland-onboarding.js?v=183',
-    HTML.includes('href="style-v114-polish.css?v=183"') && HTML.includes('href="style-v105-hud.css?v=183"') && HTML.includes('src="js/petland-v105.js?v=183"') && HTML.includes('src="js/petland-onboarding.js?v=183"') && HTML.includes('src="js/petland-v92.js?v=183"'));
+  ok('index.html 이 실제로 로드하는 파일에 반영 — style-v114-polish.css?v=184 · style-v105-hud.css?v=184 · petland-v105.js?v=184 · petland-onboarding.js?v=184',
+    HTML.includes('href="style-v114-polish.css?v=184"') && HTML.includes('href="style-v105-hud.css?v=184"') && HTML.includes('src="js/petland-v105.js?v=184"') && HTML.includes('src="js/petland-onboarding.js?v=184"') && HTML.includes('src="js/petland-v92.js?v=184"'));
   ok('index.html — #arcadeHubModal 은 .v9-modal · #hud 내부(z-index 30) 에 있고 #v105ChatLayer 는 body 자식(z 64) → 모달 위 관통 원인 구조 확인',
     /<div id="arcadeHubModal" class="v9-modal"/.test(HTML) && /#hud\{ z-index:30 !important; \}/.test(read('style-v92.css')) && /#v105ChatLayer\{ position: fixed; inset: 0; pointer-events: none; z-index: 64;/.test(CSS105H));
   ok('#v105MiniFeed 말줄임 CSS — overflow hidden · row span min-width 0 + text-overflow ellipsis', /#v105MiniFeed\{[^}]*overflow: hidden;/.test(CSS105H) && /#v105MiniFeed \.v105-feed-row span\{ min-width: 0;[^}]*text-overflow: ellipsis;/.test(CSS105H));
@@ -506,7 +506,7 @@ function buildFeedDom() {
       /if \(UI\.worldBubblesBlocked && UI\.worldBubblesBlocked\(\)\) return false;/.test(V95) && /UI\.bubbleAt\(String\(text\)\.slice\(0, 22\), x, y, z, cam, dur \|\| 1\.8, alive\)/.test(V95) && /w\.pet\.group\.visible && w\.pet\.group\.parent/.test(V95));
     ok('arcade-ui 소스 계약 — emoteAt 가 worldBubblesBlocked 사용 · updateEmotes 가 차단/카메라 뒤/화면 밖 아이콘 숨김',
       /if \(UI\.worldBubblesBlocked && UI\.worldBubblesBlocked\(\)\) return;/.test(AUI) && /if \(_blk \|\| !\(v\.z < 1 && v\.z > -1\) \|\| !isFinite\(sx\)/.test(AUI));
-    ok('index.html 무수정 — ?v=183 스크립트/CSS 링크 그대로(새 파일·새 CSS 0)', !fs.existsSync(P('style-v150.css')) && !fs.existsSync(P('js/petland-v150.js')) && HTML.includes('js/petland-v105.js?v=183'));
+    ok('index.html 무수정 — ?v=184 스크립트/CSS 링크 그대로(새 파일·새 CSS 0)', !fs.existsSync(P('style-v150.css')) && !fs.existsSync(P('js/petland-v150.js')) && HTML.includes('js/petland-v105.js?v=184'));
     try { dom.window.close(); } catch (e) {}
   }
 
