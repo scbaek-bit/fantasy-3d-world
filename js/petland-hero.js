@@ -1963,8 +1963,8 @@ W.heroDungeonStrike = function(px, pz, bx, bz, state){
 
 
 /* ================================================================ v9.2: 필드 액션(콤보 · 스킬 · 회피) & 반응 */
-function _heroFloat(text, col){
-  try { if (D.UI && D.UI.floatTextWorld && W.field && W.field.cam) { const p = W.field.player; D.UI.floatTextWorld(text, p.x, 2.05, p.z, col || '#fff3c4', W.field.cam); } } catch (e) {}
+function _heroFloat(text, col, opt){
+  try { if (D.UI && D.UI.floatTextWorld && W.field && W.field.cam) { const p = W.field.player; D.UI.floatTextWorld(text, p.x, 2.05, p.z, col || '#fff3c4', W.field.cam, opt); } } catch (e) {}
 }
 function _heroEmote(kind){ try { const Fd = W.field; const p = Fd.player; if (D.UI && D.UI.emoteAt && Fd.cam) D.UI.emoteAt(kind, p.x, 2.0, p.z, Fd.cam, 1.25); } catch (e) {} }
 function _haptic(ms){ try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
@@ -2204,7 +2204,7 @@ function _heroFieldCommit(Fd, h, g, p){
     if (_rock) { try { _rockRes = W.hitRock(_rock, dmg); } catch (e) { _rockRes = null; } }
   }
   if (_hitAny) {
-    _heroFloat((finisher ? '★ ' : '') + dmg, finisher ? '#ffe033' : '#fff6cf');
+    _heroFloat(String(dmg), finisher ? '#FFE066' : '#FFFFFF', { crit: finisher, dur: finisher ? 0.9 : 0.6 }); /* v183 (#44722): 별표 제거 — 피니셔는 crit 골드 위계 */
     /* v161(#44182): '콤보 N!' 거대 2D 스티커 제거 — 작은 데미지 숫자만 남긴다 */
   } else if (_rockRes) {
     _heroFloat(_rockRes.broke ? '바위 쾅!' : ('돌 ' + (_rockRes.hp != null ? _rockRes.hp : 1) + '/3'), '#d8e0ea');
@@ -2311,7 +2311,7 @@ function starterFieldAction(Fd,h,g,skill){
   const onStep=(a,b)=>impact({kind:'segment',a,b,radius:g.cls==='mage'?.58:.32,splash:g.cls==='mage'?1.25:0});
   const onLand=v=>impact({kind:'area',x:v.x,z:v.z,range:2.0});
   const action=h.attack({dur:skill?.65:Math.max(g.cd,.40),shield:skill&&g.cls==='knight',volley:skill&&g.cls==='ranger'&&!unarmed,meteor:skill&&g.cls==='mage'&&!unarmed,combo:skill?chain:_cstep,skill:skill,onRelease,onStep,onLand});
-  if(skill){Fd.skillCd=W.FIELD_SKILL_CD;Fd.skillName=g.skill;_heroFloat(g.skill+'!','#ffe033');}
+  if(skill){Fd.skillCd=W.FIELD_SKILL_CD;Fd.skillName=g.skill;_heroFloat(g.skill+'!','#ffe033',{ big: true, dur: 1.0 });}
   return {ok:true,pending:true,cls:g.cls,skill:skill?g.skill:null,commitMs:Math.round(action.release*1000),combo:chain,finisher:fin,swing:skill?null:swing,cd:skill?W.FIELD_SKILL_CD:g.cd,aim:_aim||null,motion:action.motion||null};
 }
 
@@ -2377,7 +2377,7 @@ W.heroFieldSkill = function(){
   }
   Fd.hitstop = Math.max(Fd.hitstop || 0, 0.06); Fd.kick = 0.45; Fd.heroSquash = 0.6; Fd.heroSquashDir = -1;
   Fd.flashI = 0.35;
-  _heroFloat('★ ' + g.skill + '!', '#ffe033');
+  _heroFloat(g.skill + '!', '#ffe033', { big: true, dur: 1.0 }); /* v183 (#44722): 별표 제거 */
   _heroEmote('stars'); if(!h.nativeRig)W.heroReact('victory', { emote: false });
   try { Sfx && Sfx.ult && Sfx.ult(); Sfx && Sfx.spell && Sfx.spell(); } catch (e) {}
   _hapticsPlay('crit');

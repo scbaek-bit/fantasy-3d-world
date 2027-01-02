@@ -504,7 +504,7 @@ function castPoolSkill(Fd, h, g, sk){
     try { h._hitPunch = Math.max(h._hitPunch || 0, 0.16); h._hitPunchT = 0.12; } catch (e) {}
     try { Sfx().hit && Sfx().hit(true, 2, 'flesh', 3, W.audioWeaponKey ? W.audioWeaponKey(h) : ''); } catch (e) {}
   }
-  try { UI.floatTextWorld && UI.floatTextWorld('★ ' + sk.ko + '!', p.x, 2.2, p.z, '#ffe033', Fd.cam, { big: true, dur: 1.0 }); } catch (e) {}
+  try { UI.floatTextWorld && UI.floatTextWorld(sk.ko + '!', p.x, 2.2, p.z, '#ffe033', Fd.cam, { big: true, dur: 1.0 }); } catch (e) {} /* v183 (#44722): 별표 제거 */
   try { const xp = D.addHeroXp(6); if (xp && xp.ups > 0) toast('모험가 레벨 업! Lv.' + xp.lvl, 'good'); } catch (e) {}
   try { Sfx().ult && Sfx().ult(); Sfx().spell && Sfx().spell(); } catch (e) {}
   try { UI.updateHeroStatus && UI.updateHeroStatus(); } catch (e) {}

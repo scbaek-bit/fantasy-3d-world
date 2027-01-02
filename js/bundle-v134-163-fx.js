@@ -3573,7 +3573,7 @@ window.CPL = window.CPL || {};
     }
     try { Sfx().whoosh && Sfx().whoosh(2, W.audioWeaponKey ? W.audioWeaponKey(h) : ''); } catch (e) {}
     try { if (kind !== 'heal') { Sfx().ult && Sfx().ult(); Sfx().spell && Sfx().spell(); } } catch (e) {}
-    floatTxt('★ ' + def.ko + '!', p.x, 2.2, p.z, '#ffe033', true);
+    floatTxt(def.ko + '!', p.x, 2.2, p.z, '#ffe033', true); /* v183 (#44722): 별표 제거 */
     try { UI.updateHeroStatus && UI.updateHeroStatus(); } catch (e) {}
     return { ok: true, slot: slot, skill: def.ko, kind: kind, cd: def.cd, mp: def.mp, motion: def.motion, hits: hits };
   }
@@ -3738,7 +3738,7 @@ window.CPL = window.CPL || {};
     try { Sfx().whoosh && Sfx().whoosh(2, W.audioWeaponKey ? W.audioWeaponKey(h) : ''); } catch (e) {}
     try { if (def.kind !== 'heal') { Sfx().ult && Sfx().ult(); Sfx().spell && Sfx().spell(); } } catch (e) {}
     try { if (D.game && D.game.settings && D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(def.kind === 'dash' ? 14 : 24); } catch (e) {}
-    floatTxt('★ ' + def.ko + '!', p.x, 2.2, p.z, '#ffe033', true);
+    floatTxt(def.ko + '!', p.x, 2.2, p.z, '#ffe033', true); /* v183 (#44722): 별표 제거 */
     try { UI.updateHeroStatus && UI.updateHeroStatus(); } catch (e) {}
     try { syncHud(); } catch (e) {}
     return { ok: true, slot: slot, skill: def.ko, kind: def.kind, cd: def.cd, mp: def.mp, motion: def.motion, hits: hits, mode: 'dungeon' };

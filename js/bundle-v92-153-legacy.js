@@ -3159,8 +3159,13 @@ UI.navCloseOverlay = function(){
 
 /* ====================================================================== 2) 월드 플로팅 텍스트 · 말풍선 (DOM, z-index 낮음) */
 UI._floats = []; UI._bubbles = [];
-/* v142: 연타로 같은 자리 숫자가 겹칠 때 미세 분산 오프셋(px) — 84×46px 안에 최근 0.36초 팝이 있으면 다음 칸으로 */
-const FLOAT_SPREAD = [[0, 0], [34, -8], [-34, -8], [18, -32], [-18, -32], [52, -8], [-52, -8]];
+/* v183 병렬 3 (#44722): 원신식 플로팅 데미지 — 연타 겹침 방지 부채꼴 분산(좌우 ±14~38px · 높이 스태거 -10/-24/-38px).
+   84×46px 안에 최근 0.36초 팝이 있으면 다음 칸으로. */
+const FLOAT_SPREAD = [[0, 0], [24, -10], [-24, -10], [38, -24], [-38, -24], [14, -38], [-14, -38]];
+const FLOAT_MAX = 18; /* v183: 동시 활성 상한 ≤ 18 — 넘치면 가장 오래된 팝을 즉시 풀(pool)로 회수 */
+UI._floatPool = [];    /* v183: DOM 풀 — 만료된 .float3d 엘을 재사용(생성/GC 압박 0) */
+const FLOAT_STAR_RE = /^[\s]*[★⭐][\s]*/;
+const FLOAT_NUM_RE = /^[+\-−]?\d[\d,]*$/;
 /* v147: 팡팡 러시! 데미지 팝 ↔ 상단 HUD 비겹침 — 팝 레이어 z-index 는 그대로 두고, 화면에 그릴 팝의 사각형이
    상단 HUD 박스(우상단 무기 칩 #rushWpnChip 등) + 8px 안전 여백에 걸리면 아래(또는 안쪽)로 클램프한다. */
 const POP_HUD_PAD = 8;
@@ -3197,8 +3202,26 @@ UI._popHudBlkReset = function(){ _popHudBlk.at = -1; _popHudBlk.list = []; };
 UI.floatTextWorld = function(text, x, y, z, color, cam, opt){
   opt = opt || {};
   const layer = $('#emoteLayer'); if (!layer || !cam) return;
-  /* v80(§16): 크리티컬은 crit 클래스(골드/오렌지 강조) · 포물선 상승용 좌우 드리프트 dx 부여 */
-  const el = document.createElement('div'); el.className = 'float3d' + (opt.big ? ' big' : '') + (opt.crit ? ' crit' : ''); el.textContent = text;
+  /* v183 병렬 3 (#44722): 원신식 데미지 숫자 — ★/⭐ 기호 전면 제거 · 등급 클래스로 색·크기 위계
+     dmg(일반 화이트 #FFFFFF/#1E293B) · crit(치명타·강타 골드 #FFE066/#3B1F0A) · hurt(피격 코랄 #FB7185) · heal(회복 에메랄드 #4ADE80) · skill(스킬명 골드) */
+  let label = String(text == null ? '' : text), tier = '', dmg = false;
+  if (FLOAT_STAR_RE.test(label)) label = label.replace(FLOAT_STAR_RE, '');
+  else if (/[★⭐]/.test(label)) label = label.replace(/[★⭐]\s*/g, '');
+  label = label.replace(/^\s+|\s+$/g, '') || label;
+  if (FLOAT_NUM_RE.test(label)) {
+    dmg = true;
+    const s0 = label.charAt(0);
+    if (s0 === '+' || s0 === '-' || s0 === '−') tier = ' ' + (s0 === '+' ? 'heal' : 'hurt');
+    else if (opt.crit) tier = ' crit';
+  } else if (opt.crit) tier = ' crit';
+  else if (opt.big && /!$/.test(label)) tier = ' skill';
+  /* v183: 상한(18) 도달 시 가장 오래된 팝 엘을 즉시 재활용(생성 0) · 그 밖엔 풀 재사용 → 없을 때만 생성 */
+  let el;
+  if (UI._floats.length >= FLOAT_MAX) { const old = UI._floats.shift(); el = old.el; try { el.remove(); } catch (e) {} }
+  else if (UI._floatPool && UI._floatPool.length) el = UI._floatPool.pop();
+  else el = document.createElement('div');
+  el.className = 'float3d' + (opt.big ? ' big' : '') + (dmg ? ' dmg' : '') + tier; el.textContent = label;
+  try { el.style.cssText = ''; } catch (e) {}
   el.style.color = color || '#fff3c4'; layer.appendChild(el);
   let spx = 0, spy = 0, s0x = null, s0y = null;
   try {
@@ -3213,9 +3236,10 @@ UI.floatTextWorld = function(text, x, y, z, color, cam, opt){
     }
     const sp = FLOAT_SPREAD[cnt % FLOAT_SPREAD.length]; spx = sp[0]; spy = sp[1];
   } catch (e) {}
-  UI._floats.push({ el, x, y, z, cam, t: 0, dur: opt.dur || 0.85, crit: !!opt.crit, dx: ((Math.random() * 2) - 1) * (opt.drift != null ? opt.drift : 1), spx: spx, spy: spy, _sx: s0x, _sy: s0y });
-  if (UI._floats.length > 24) { const f = UI._floats.shift(); try { f.el.remove(); } catch (e) {} }
+  UI._floats.push({ el, text: label, dmg: dmg, x, y, z, cam, t: 0, dur: opt.dur || 0.85, crit: !!opt.crit || tier === ' crit', dx: ((Math.random() * 2) - 1) * (opt.drift != null ? opt.drift : 1), spx: spx, spy: spy, _sx: s0x, _sy: s0y });
+  if (UI._floats.length > FLOAT_MAX) { const f = UI._floats.shift(); try { f.el.remove(); if (UI._floatPool && UI._floatPool.length < FLOAT_MAX) UI._floatPool.push(f.el); } catch (e) {} }
 };
+
 /* v150(#44069): 모달·시트·미니게임·메뉴·채팅 드로어가 열려 있으면 월드 말풍선을 전부 끈다.
    월드 말풍선 레이어는 #hud(쌓임 30) 바깥의 body 자식이라 모달(도감·오락실 허브 등) 위로 뚫고 나왔다 */
 UI.BUBBLE_BLOCK_SEL = '#arcadePlay.show, .v9-modal.open, .v9-modal[aria-hidden="false"], .sheet.open, .modal.open, #arenaUI.show, #creatorScr.open, #hudMenu.open, #chatDrawer.open';
@@ -3263,7 +3287,8 @@ UI.updateEmotes = function(dt){
   const v = UI._v3 || (UI._v3 = new window.THREE.Vector3());
   const Wd = window.innerWidth, Hd = window.innerHeight;
   for (let i = UI._floats.length - 1; i >= 0; i--) {
-    const f = UI._floats[i]; f.t += dt; if (f.t >= f.dur) { try { f.el.remove(); } catch (e) {} UI._floats.splice(i, 1); continue; }
+    const f = UI._floats[i]; f.t += dt;
+    if (f.t >= f.dur) { try { f.el.remove(); if (UI._floatPool && UI._floatPool.length < FLOAT_MAX) UI._floatPool.push(f.el); } catch (e) {} UI._floats.splice(i, 1); continue; }
     v.set(f.x, f.y, f.z).project(f.cam); const u = f.t / f.dur;
     /* v91(?v=92): 보상 플로팅 텍스트가 화면 좌우·상하 밖으로 잘리지 않게 가장자리 클램프 */
     if (!f._hw) { f._hw = Math.min(Wd * 0.34, (f.el.offsetWidth || 80) / 2 + 8); f._hh = (f.el.offsetHeight || 24) / 2 + 6; }
@@ -3271,9 +3296,14 @@ UI.updateEmotes = function(dt){
     f._sx = _sx0; f._sy = _sy0;
     /* v142: 연타 겹침 방지 — 같은 자리에 최근 팝이 있었으면 미세 분산 오프셋을 더해 분리 */
     const sx = Math.min(Wd - f._hw, Math.max(f._hw, _sx0 + (f.spx || 0))), sy = Math.min(Hd - f._hh - 70, Math.max(Hd * 0.09 + f._hh, _sy0 + (f.spy || 0)));
-    /* v80(§16): 스케일 팝 1.45×→1.0× (0.16s ease-out) · 포물선 상승(위로 솟았다가 살짝 가라앉음) · 좌우 드리프트 */
-    const _pu = Math.min(1, f.t / 0.16); const _ps = 1 + ((f.crit ? 0.55 : 0.45) * Math.pow(1 - _pu, 2));
-    const _ay = f.crit ? (70 * u - 36 * u * u) : (48 * u - 14 * u * u);
+    /* v183 병렬 3 (#44722): 원신식 팝 — 0.7 → 1.25 → 1.0 스케일 팝(0.07s 상승 · 0.11s 정착) → 포물선 감속 상승 → 부드러운 페이드 아웃 */
+    const _ps = (function (tf) {
+      const lo = f.crit ? 0.68 : 0.72, hi = f.crit ? 1.30 : 1.24;
+      if (tf < 0.07) { const e = 1 - Math.pow(1 - tf / 0.07, 2); return lo + (hi - lo) * e; }
+      if (tf < 0.18) { const e = 1 - Math.pow(1 - (tf - 0.07) / 0.11, 3); return hi + (1 - hi) * e; }
+      return 1;
+    })(f.t);
+    const _ay = (f.crit ? 64 : 46) * (2 * u - u * u);   /* 포물선 감속 상승: 1-(1-u)² */
     const _ax = (f.dx || 0) * 14 * Math.sin(u * Math.PI);
     /* v147: 상단 HUD 안전 영역 — 팝 사각형이 HUD 박스 + 8px 에 걸리면 아래로, 아래가 막히면 안쪽(왼쪽)으로 클램프 */
     let _fx = sx + _ax, _fy = sy - _ay;
@@ -3287,7 +3317,11 @@ UI.updateEmotes = function(dt){
       }
     }
     f.el.style.transform = 'translate(-50%,-50%) translate(' + _fx.toFixed(0) + 'px,' + _fy.toFixed(0) + 'px) scale(' + _ps.toFixed(2) + ')';
-    f.el.style.opacity = (v.z < 1 ? Math.max(0, 1 - u * u) : 0).toFixed(2);
+    /* v183: 부드러운 페이드 인(0.05s) + 스무스 페이드 아웃(마지막 ≤0.30s) */
+    let _fo = f.t < 0.05 ? f.t / 0.05 : 1;
+    const _outT = f.dur - f.t, _foDur = Math.min(0.30, f.dur * 0.42);
+    if (_outT < _foDur) { const k = Math.max(0, _outT / _foDur); _fo = Math.min(_fo, k * k * (3 - 2 * k)); }
+    f.el.style.opacity = (v.z < 1 ? _fo : 0).toFixed(2);
   }
   const _bubBlocked = (function(){ try { return !!(UI.worldBubblesBlocked && UI.worldBubblesBlocked()); } catch (e) { return false; } })();
   const _bubPlaced = []; /* v150: 프레임 내 놓인 말풍선 사각형 — 겹침 0px²(간격 ≥ 6px) */

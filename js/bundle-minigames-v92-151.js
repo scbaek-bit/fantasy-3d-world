@@ -4152,7 +4152,7 @@ function raidHit(dmg){
   const crit = Math.random() < 0.18; if (crit) dmg = Math.max(1, Math.round(dmg * 1.6));
   E.hp -= dmg; E.flashT = 0.1; E.awake = true;
   R.parts.mats.forEach(mm => { if (mm.emissive) { mm.emissive.setHex(0xffffff); mm.emissiveIntensity = 1.5; } });
-  floatAt((crit ? '★' : '') + dmg, E.x, 3.5, E.z, crit ? '#FFB020' : '#fff7c8', crit, crit);
+  floatAt(String(dmg), E.x, 3.5, E.z, crit ? '#FFE066' : '#FFFFFF', crit, crit); /* v183 (#44722): 별표 제거 — crit 플래그로 골드 위계 */
   const Fd = W.field; if (Fd.fx) Fd.fx.burst(E.x, 1.9, E.z, { color: 0xffe066, count: crit ? 10 : 5, speed: 2.6, up: 2.0, size: 0.26, life: 0.34, tex: 'star_01' });
   try { const S = window.GameAudio || {}; if (S.thud) S.thud(); } catch (e) {}
   if (E.hp <= 0) raidKill();
@@ -4483,7 +4483,7 @@ function hitMob(M, dmg, opt){
   try { if (W.lockTarget) { const _cur = W.getLockedTarget ? W.getLockedTarget('field') : null; if (!_cur || _cur === M) W.lockTarget('field', M); } } catch (e) {}
   M.hp -= dmg; flash(M.m, 0.09); M.sqT = 0.13; M.sqAmt = crit ? 0.36 : 0.22; M.state = 'chase';
   const dx = M.x - P.x, dz = M.z - P.z; const dd = Math.hypot(dx, dz) || 1; const kb = opt.kb != null ? opt.kb : 1.0; M.x += dx / dd * kb; M.z += dz / dd * kb;
-  floatAt((crit ? '★' : '') + dmg, M.x, 1.75, M.z, crit ? '#FFB020' : '#FFF8EC', crit, crit);
+  floatAt(String(dmg), M.x, 1.75, M.z, crit ? '#FFE066' : '#FFFFFF', crit, crit); /* v183 (#44722): 별표 제거 — crit 플래그로 골드 위계 */
   /* v142: 적 피격 레이어 — 같은 프레임 다중 타격에 보이스가 쏠리지 않게 90ms 스로틀 */
   try { if (Sfx().monsterHurt) { const _hn = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); if (_hn - (hitMob._hurtSfxAt || -1e9) > 90) { hitMob._hurtSfxAt = _hn; Sfx().monsterHurt(); } } } catch (e) {}
   if (Fd.fx && Math.random() < 0.6) Fd.fx.burst(M.x, 1.0, M.z, { color: 0xfff0d8, count: crit ? 6 : 3, speed: 2.0, up: 1.6, size: 0.22, life: 0.32, tex: 'smoke_03' });
