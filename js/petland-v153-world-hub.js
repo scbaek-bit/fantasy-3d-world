@@ -101,7 +101,7 @@ var LAYOUT = {
 var WORLDS = [
   {
     id: 'plaza', name: '햇살 광장', emoji: '🌞', accentColor: '#E0A020',
-    desc: '햇살 가득한 기본 홈',
+    desc: '햇살 가득한 분수 광장',
     gradient: ['#FFD35C', '#E58A16'], emblem: 'sun',
     kaykitTheme: null, kaykitCount: 0,
     status: 'ready', badge: '기본 홈', kind: 'field',
@@ -125,7 +125,7 @@ var WORLDS = [
   },
   {
     id: 'city', name: '모던 시티', emoji: '🏙️', accentColor: '#3B7DD8',
-    desc: '빌딩과 도로가 있는 도시',
+    desc: '빌딩과 도로의 도시',
     gradient: ['#7DB7FF', '#2D6BC4'], emblem: 'city',
     kaykitTheme: 'city', kaykitCount: 41,
     status: 'preview', badge: '도시 테마', kind: 'field',
@@ -149,49 +149,148 @@ var WORLDS = [
   }
 ];
 
-/* v162: 카드 썸네일 실루엣 엠블럼 — 64×40 viewBox · <circle> 0 (path/polygon/rect 만) · 흰 실루엣 */
-var EMBLEMS = {
-  sun: '<path d="M4 37 L19 25 L28 32 L40 21 L60 37 Z" fill="#FFFFFF" fill-opacity=".38"/>' +
-    '<polygon points="32,3 35.4,12.2 45,10.5 38.4,18.2 43.6,27 32,22.6 20.4,27 25.6,18.2 19,10.5 28.6,12.2" fill="#FFFFFF" fill-opacity=".94"/>' +
-    '<polygon points="32,9 34,14.6 32,19.4 30,14.6" fill="#FFFFFF" fill-opacity=".55"/>',
-  forest: '<polygon points="19,4 29.5,20 8.5,20" fill="#FFFFFF" fill-opacity=".94"/>' +
-    '<polygon points="19,12 32.5,31 5.5,31" fill="#FFFFFF" fill-opacity=".94"/>' +
-    '<rect x="16" y="31" width="6" height="7" fill="#FFFFFF" fill-opacity=".72"/>' +
-    '<polygon points="45,15 52.5,26 37.5,26" fill="#FFFFFF" fill-opacity=".7"/>' +
-    '<polygon points="45,22 54.5,34 35.5,34" fill="#FFFFFF" fill-opacity=".7"/>' +
-    '<rect x="43" y="34" width="4" height="4" fill="#FFFFFF" fill-opacity=".55"/>' +
-    '<rect x="4" y="37.5" width="56" height="2" rx="1" fill="#FFFFFF" fill-opacity=".45"/>',
-  castle: '<path d="M7 37 V16 H12 V20 H16 V16 H21 V20 H24 V9 H29 V4 L33 7.5 V9 H35 V20 H38 V16 H43 V20 H48 V16 H52 V20 H57 V37 Z" fill="#FFFFFF" fill-opacity=".94"/>' +
-    '<path d="M27 37 V27 Q27 22.5 32 22.5 Q37 22.5 37 27 V37 Z" fill="#FFFFFF" fill-opacity=".42"/>' +
-    '<rect x="12" y="25" width="4" height="6" rx="1.5" fill="#FFFFFF" fill-opacity=".42"/>' +
-    '<rect x="48" y="25" width="4" height="6" rx="1.5" fill="#FFFFFF" fill-opacity=".42"/>',
-  city: '<rect x="6" y="15" width="13" height="23" rx="1.5" fill="#FFFFFF" fill-opacity=".8"/>' +
-    '<rect x="21" y="7" width="15" height="31" rx="1.5" fill="#FFFFFF" fill-opacity=".94"/>' +
-    '<rect x="38" y="19" width="11" height="19" rx="1.5" fill="#FFFFFF" fill-opacity=".8"/>' +
-    '<rect x="51" y="12" width="8" height="26" rx="1.5" fill="#FFFFFF" fill-opacity=".72"/>' +
-    '<rect x="24.5" y="11" width="3.2" height="3.6" fill="#2D6BC4" fill-opacity=".55"/><rect x="30" y="11" width="3.2" height="3.6" fill="#2D6BC4" fill-opacity=".55"/>' +
-    '<rect x="24.5" y="18" width="3.2" height="3.6" fill="#2D6BC4" fill-opacity=".55"/><rect x="30" y="18" width="3.2" height="3.6" fill="#2D6BC4" fill-opacity=".55"/>' +
-    '<rect x="24.5" y="25" width="3.2" height="3.6" fill="#2D6BC4" fill-opacity=".55"/><rect x="30" y="25" width="3.2" height="3.6" fill="#2D6BC4" fill-opacity=".55"/>' +
-    '<rect x="9.5" y="19" width="3" height="3.2" fill="#2D6BC4" fill-opacity=".45"/><rect x="13" y="19" width="3" height="3.2" fill="#2D6BC4" fill-opacity=".45"/>' +
-    '<rect x="9.5" y="25" width="3" height="3.2" fill="#2D6BC4" fill-opacity=".45"/><rect x="13" y="25" width="3" height="3.2" fill="#2D6BC4" fill-opacity=".45"/>',
-  arcade: '<rect x="11" y="13" width="42" height="22" rx="11" fill="#FFFFFF" fill-opacity=".94"/>' +
-    '<rect x="16.5" y="21.2" width="11" height="3.6" rx="1.4" fill="#D9541F" fill-opacity=".75"/>' +
-    '<rect x="20.3" y="17.4" width="3.6" height="11" rx="1.4" fill="#D9541F" fill-opacity=".75"/>' +
-    '<polygon points="39.5,19 42,22.2 39.5,25.4 37,22.2" fill="#D9541F" fill-opacity=".75"/>' +
-    '<polygon points="45,22.5 47.5,25.7 45,28.9 42.5,25.7" fill="#D9541F" fill-opacity=".75"/>' +
-    '<rect x="29" y="18.5" width="4" height="3" rx="1.2" fill="#D9541F" fill-opacity=".6"/>' +
-    '<rect x="31" y="31" width="4" height="6" rx="1.4" fill="#FFFFFF" fill-opacity=".72"/>',
-  fish: '<polygon points="6,20 21,9 34,12 40,20 34,28 21,31" fill="#FFFFFF" fill-opacity=".94"/>' +
-    '<polygon points="39,20 56,9 51,20 56,31" fill="#FFFFFF" fill-opacity=".8"/>' +
-    '<polygon points="23,12 30,5 33,13" fill="#FFFFFF" fill-opacity=".6"/>' +
-    '<polygon points="16,20 19,17.4 22,20 19,22.6" fill="#0B7EB5" fill-opacity=".75"/>' +
-    '<polygon points="47,6 48.4,8.4 47,10.8 45.6,8.4" fill="#FFFFFF" fill-opacity=".6"/>' +
-    '<polygon points="54,3 55,4.6 54,6.2 53,4.6" fill="#FFFFFF" fill-opacity=".45"/>'
+/* v168(#44425): 카드 풀블리드 멀티 레이어 월드 일러스트 — viewBox 0 0 160 100 · 16:10 · <circle> 0 · 외부 요청 0
+   세계마다 하늘 그라디언트 · 광원 · 원경 · 지형 · 랜드마크 · 전경 디테일을 겹쳐 «한눈에 어떤 세상인지» 구분되게 그린다.
+   id 는 무대별 접두어(v168p-·f-·m-·c-·a-·q-)로 겹치지 않는다. */
+var ART = {
+  /* 햇살 광장 — 노을빛 광장 · 분수 · 햇살 · 시장 천막 */
+  sun: '<defs>' +
+    '<linearGradient id="v168p-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF2BE"/><stop offset=".52" stop-color="#FFC85C"/><stop offset="1" stop-color="#F79228"/></linearGradient>' +
+    '<radialGradient id="v168p-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFF8D2" stop-opacity=".95"/><stop offset="1" stop-color="#FFF8D2" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="v168p-gnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE6A6"/><stop offset="1" stop-color="#EE9526"/></linearGradient>' +
+    '</defs>' +
+    '<rect width="160" height="100" fill="url(#v168p-sky)"/>' +
+    '<ellipse cx="46" cy="31" rx="46" ry="38" fill="url(#v168p-glow)"/>' +
+    '<g fill="#FFF6C4" opacity=".9">' +
+      '<polygon points="62.9,27.9 62.9,32.1 73,30"/><polygon points="59.4,40.5 56.5,43.4 65,48.8"/><polygon points="43.9,47 48.1,47 46,57"/><polygon points="32.6,43.4 35.5,40.5 27,48.8"/>' +
+      '<polygon points="29.1,32.1 29.1,27.9 19,30"/><polygon points="32.6,19.5 35.5,16.6 27,11.2"/><polygon points="48.1,13 43.9,13 46,3"/><polygon points="56.5,16.6 59.4,19.5 65,11.2"/>' +
+    '</g>' +
+    '<ellipse cx="46" cy="31" rx="13" ry="13" fill="#FFF9D6"/>' +
+    '<ellipse cx="42" cy="27" rx="5" ry="3.4" fill="#FFFFFF" opacity=".55"/>' +
+    '<g fill="#FFFFFF" opacity=".82"><ellipse cx="108" cy="18" rx="11" ry="5"/><ellipse cx="117" cy="16" rx="8" ry="4.4"/><ellipse cx="100" cy="20" rx="7" ry="3.6"/><ellipse cx="138" cy="30" rx="8" ry="3.4"/><ellipse cx="145" cy="29" rx="5.5" ry="2.8"/></g>' +
+    '<path d="M0 63 Q18 50 36 58 T72 56 T108 60 T160 53 V100 H0 Z" fill="#F3B04C" opacity=".62"/>' +
+    '<path d="M0 67 Q30 60 62 66 T128 63 T160 67 V100 H0 Z" fill="#8FCB62"/>' +
+    '<path d="M0 73 Q40 66 80 69 T160 70 V100 H0 Z" fill="url(#v168p-gnd)"/>' +
+    '<g fill="#FFF6D2" opacity=".4"><polygon points="78,70 82,70 104,100 56,100"/><polygon points="46,70 48,70 30,100 20,100"/><polygon points="112,70 114,70 142,100 132,100"/></g>' +
+    '<g><ellipse cx="80" cy="86" rx="27" ry="8" fill="#FFEFC2"/><ellipse cx="80" cy="84.4" rx="21" ry="5.6" fill="#63CFF2"/><ellipse cx="80" cy="83.6" rx="14" ry="3.4" fill="#9BE4FB"/><rect x="77.4" y="69" width="5.2" height="15" rx="1" fill="#FFE7A8"/><rect x="80.4" y="69" width="2.2" height="15" fill="#E2A84C"/><ellipse cx="80" cy="68.6" rx="9.6" ry="3.2" fill="#FFF1C6"/><ellipse cx="80" cy="68" rx="6.6" ry="1.9" fill="#7FDBF7"/><ellipse cx="80" cy="62.4" rx="1.5" ry="4.4" fill="#C6F2FF"/><ellipse cx="74.6" cy="64.6" rx="1.2" ry="3" fill="#C6F2FF" opacity=".9"/><ellipse cx="85.4" cy="64.6" rx="1.2" ry="3" fill="#C6F2FF" opacity=".9"/></g>' +
+    '<g><ellipse cx="10" cy="72" rx="9" ry="6.4" fill="#4FA857"/><ellipse cx="18" cy="73" rx="7" ry="5.4" fill="#6DC06C"/><ellipse cx="6" cy="69.4" rx="2.2" ry="2.2" fill="#FF6B7A"/><ellipse cx="13" cy="67.6" rx="2" ry="2" fill="#FFD84D"/><ellipse cx="21" cy="70" rx="2" ry="2" fill="#FFB3C4"/></g>' +
+    '<g><rect x="136.4" y="72" width="2.6" height="12" fill="#B97A3C"/><rect x="126" y="59" width="24" height="13" rx="1.5" fill="#FFF3D6"/><polygon points="129,59 134,59 134,72 129,72" fill="#F26B4B"/><polygon points="139,59 144,59 144,72 139,72" fill="#F26B4B"/><polygon points="122,59 154,59 150,50 126,50" fill="#E8573A"/><polygon points="126,50 150,50 148,55 124,55" fill="#FF8A66" opacity=".55"/></g>' +
+    '<g fill="none" stroke="#8A4A12" stroke-width="1.1" stroke-linecap="round" opacity=".75"><path d="M112 25 q3 -3 6 0 q3 -3 6 0"/><path d="M97 30 q2.4 -2.4 4.8 0 q2.4 -2.4 4.8 0"/></g>',
+
+  /* 에메랄드 숲 — 빛줄기 · 겹겹 소나무 · 버섯 · 반딧불 */
+  forest: '<defs>' +
+    '<linearGradient id="v168f-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DDFBE8"/><stop offset=".5" stop-color="#8BDDAE"/><stop offset="1" stop-color="#2F9C64"/></linearGradient>' +
+    '<linearGradient id="v168f-hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#48B67C"/><stop offset="1" stop-color="#1E7A50"/></linearGradient>' +
+    '</defs>' +
+    '<rect width="160" height="100" fill="url(#v168f-sky)"/>' +
+    '<g fill="#FFFFFF"><polygon points="58,0 76,0 100,72 76,72" opacity=".16"/><polygon points="92,0 103,0 124,68 108,68" opacity=".11"/><polygon points="30,0 38,0 46,60 34,60" opacity=".08"/></g>' +
+    '<path d="M0 54 Q30 40 58 52 T112 48 T160 54 V100 H0 Z" fill="#56BB86" opacity=".7"/>' +
+    '<path d="M0 64 Q34 54 66 62 T130 60 T160 64 V100 H0 Z" fill="url(#v168f-hill)"/>' +
+    '<g fill="#1C6B49" opacity=".85"><polygon points="20,34 30,52 10,52"/><polygon points="20,42 33,64 7,64"/><rect x="18" y="64" width="4" height="8" fill="#14563A"/><polygon points="140,40 148,55 132,55"/><polygon points="140,47 151,66 129,66"/><rect x="138.4" y="66" width="3.2" height="7" fill="#14563A"/></g>' +
+    '<g><rect x="80" y="74" width="4" height="10" rx="1" fill="#6E4A2A"/><polygon points="82,54 94,74 70,74" fill="#39B274"/><polygon points="82,46 92,62 72,62" fill="#2E9C62"/><polygon points="82,46 82,62 72,62" fill="#8AE6B0" opacity=".4"/></g>' +
+    '<g><rect x="51.4" y="70" width="5.4" height="18" rx="1" fill="#7A5230"/><polygon points="54,44 79,78 29,78" fill="#2A9860"/><polygon points="54,30 75,62 33,62" fill="#3BBE74"/><polygon points="54,16 70,44 38,44" fill="#2FA862"/><polygon points="54,44 54,78 29,78" fill="#8BEBB2" opacity=".3"/><polygon points="54,30 54,62 33,62" fill="#8BEBB2" opacity=".38"/><polygon points="54,16 54,44 38,44" fill="#8BEBB2" opacity=".42"/></g>' +
+    '<g><rect x="108" y="66" width="4.4" height="16" rx="1" fill="#7A5230"/><polygon points="110,48 132,79 88,79" fill="#2F9F64"/><polygon points="110,36 128,64 92,64" fill="#44C480"/><polygon points="110,22 125,48 95,48" fill="#33A96A"/><polygon points="110,48 110,79 88,79" fill="#93EDB8" opacity=".28"/><polygon points="110,36 110,64 92,64" fill="#93EDB8" opacity=".36"/><polygon points="110,22 110,48 95,48" fill="#93EDB8" opacity=".4"/></g>' +
+    '<path d="M0 80 Q40 73 80 77 T160 76 V100 H0 Z" fill="#1F7A52"/>' +
+    '<g fill="#17603F" opacity=".8"><polygon points="8,86 10,80 12,86"/><polygon points="14,87 16,81 18,87"/><polygon points="144,86 146,80 148,86"/><polygon points="36,92 38,86 40,92"/></g>' +
+    '<g><ellipse cx="30" cy="80" rx="4.2" ry="2.6" fill="#F25C54"/><rect x="28.6" y="79.6" width="2.8" height="4.8" rx="1" fill="#FFF3D6"/><ellipse cx="28.6" cy="79.2" rx="1" ry=".8" fill="#FFFFFF" opacity=".7"/></g>' +
+    '<g><ellipse cx="20" cy="90" rx="1.8" ry="1.8" fill="#FFE36B"/><ellipse cx="126" cy="88" rx="1.8" ry="1.8" fill="#FF8FB0"/><ellipse cx="142" cy="92" rx="1.6" ry="1.6" fill="#FFE36B"/></g>' +
+    '<g fill="#FFF6A8"><ellipse cx="68" cy="38" rx="1.3" ry="1.3"/><ellipse cx="97" cy="30" rx="1.1" ry="1.1"/><ellipse cx="44" cy="52" rx="1.1" ry="1.1"/><ellipse cx="126" cy="46" rx="1.2" ry="1.2"/><ellipse cx="88" cy="56" rx="1" ry="1"/></g>',
+
+  /* 중세 왕국 — 보랏빛 황혼 · 성채와 첨탑 · 깃발 · 불빛 창 */
+  castle: '<defs>' +
+    '<linearGradient id="v168m-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B1450"/><stop offset=".45" stop-color="#4E3396"/><stop offset=".82" stop-color="#A55FC8"/><stop offset="1" stop-color="#F0A468"/></linearGradient>' +
+    '<radialGradient id="v168m-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFF2C2" stop-opacity=".9"/><stop offset="1" stop-color="#FFF2C2" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="v168m-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6E55C4"/><stop offset="1" stop-color="#3C2C84"/></linearGradient>' +
+    '</defs>' +
+    '<rect width="160" height="100" fill="url(#v168m-sky)"/>' +
+    '<g fill="#FFFFFF" opacity=".85"><rect x="15.2" y="11.2" width="1.6" height="1.6" rx=".8"/><rect x="35.3" y="21.3" width="1.4" height="1.4" rx=".7"/><rect x="57.1" y="9.1" width="1.8" height="1.8" rx=".9"/><rect x="91.3" y="13.3" width="1.4" height="1.4" rx=".7"/><rect x="103.3" y="29.3" width="1.4" height="1.4" rx=".7"/><rect x="147.2" y="25.2" width="1.6" height="1.6" rx=".8"/><rect x="7.4" y="33.4" width="1.2" height="1.2" rx=".6"/><rect x="71.4" y="7.4" width="1.2" height="1.2" rx=".6"/></g>' +
+    '<ellipse cx="122" cy="20" rx="26" ry="22" fill="url(#v168m-glow)"/>' +
+    '<ellipse cx="122" cy="20" rx="9" ry="9" fill="#FFEBAE"/><ellipse cx="119" cy="17" rx="2.6" ry="2" fill="#FFF7D8" opacity=".8"/>' +
+    '<path d="M0 66 L22 46 L40 60 L60 42 L84 66 L110 48 L136 62 L160 50 V100 H0 Z" fill="#3A2A7A"/>' +
+    '<g><rect x="52" y="54" width="56" height="34" fill="url(#v168m-wall)"/><rect x="52" y="49" width="6" height="6" fill="#5A44A8"/><rect x="62" y="49" width="6" height="6" fill="#5A44A8"/><rect x="72" y="49" width="6" height="6" fill="#5A44A8"/><rect x="82" y="49" width="6" height="6" fill="#5A44A8"/><rect x="92" y="49" width="6" height="6" fill="#5A44A8"/><rect x="102" y="49" width="6" height="6" fill="#5A44A8"/></g>' +
+    '<g><rect x="43" y="40" width="14" height="48" fill="#5B45AA"/><rect x="43" y="40" width="4.4" height="48" fill="#7E67CE" opacity=".6"/><polygon points="41,40 50,23 59,40" fill="#8E5BD0"/><polygon points="50,23 41,40 50,40" fill="#BE97F0" opacity=".55"/></g>' +
+    '<g><rect x="103" y="44" width="13" height="44" fill="#5B45AA"/><rect x="103" y="44" width="4" height="44" fill="#7E67CE" opacity=".6"/><polygon points="101,44 109.5,28 118,44" fill="#8E5BD0"/><polygon points="109.5,28 101,44 109.5,44" fill="#BE97F0" opacity=".55"/></g>' +
+    '<g><rect x="68" y="32" width="24" height="56" fill="#6A50BE"/><rect x="68" y="32" width="7" height="56" fill="#8F78DD" opacity=".55"/><polygon points="65,32 80,13 95,32" fill="#A46BE0"/><polygon points="80,13 65,32 80,32" fill="#CFA8F8" opacity=".55"/></g>' +
+    '<g><rect x="79.2" y="3" width="1.6" height="11" rx=".8" fill="#E9D8FF"/><polygon points="80.8,4 92,7.4 80.8,10.8" fill="#FFD45C"/></g>' +
+    '<path d="M72 88 V76 Q72 65 80 65 Q88 65 88 76 V88 Z" fill="#231656"/><path d="M72 88 V76 Q72 65 80 65 Q88 65 88 76" fill="none" stroke="#B99AF0" stroke-width="1.4" opacity=".65"/>' +
+    '<g fill="#FFD36B"><rect x="74.6" y="42" width="4" height="7" rx="2"/><rect x="81.4" y="42" width="4" height="7" rx="2"/><rect x="47.6" y="50" width="3" height="5.4" rx="1.5"/><rect x="107" y="52" width="3" height="5.4" rx="1.5"/><rect x="56.4" y="60" width="3" height="5" rx="1.5"/><rect x="100.6" y="60" width="3" height="5" rx="1.5"/></g>' +
+    '<g><rect x="8" y="72" width="19" height="14" fill="#3A2C7E"/><polygon points="4,72 17.5,61 31,72" fill="#6B4FA8"/><polygon points="17.5,61 4,72 17.5,72" fill="#9A7FDC" opacity=".5"/><rect x="15" y="77" width="4.4" height="4.4" rx="1.5" fill="#FFD36B"/></g>' +
+    '<g><rect x="132" y="70" width="20" height="16" fill="#3A2C7E"/><polygon points="128,70 142,59 156,70" fill="#6B4FA8"/><polygon points="142,59 128,70 142,70" fill="#9A7FDC" opacity=".5"/><rect x="139" y="76" width="4.4" height="4.4" rx="1.5" fill="#FFD36B"/></g>' +
+    '<path d="M0 86 Q40 82 80 84 T160 84 V100 H0 Z" fill="#2A1F60"/>' +
+    '<polygon points="74,86 86,86 98,100 62,100" fill="#4C3A92" opacity=".75"/>' +
+    '<g fill="#4C3A92" opacity=".7"><polygon points="80,89 82,89 84,93 78,93"/><polygon points="80,95 83,95 86,100 77,100"/></g>' +
+    '<g><rect x="62.4" y="82" width="1.2" height="9" fill="#1C1248"/><rect x="96.4" y="82" width="1.2" height="9" fill="#1C1248"/><ellipse cx="63" cy="81" rx="3.6" ry="3.6" fill="#FFB347" opacity=".55"/><ellipse cx="63" cy="81" rx="1.4" ry="1.8" fill="#FFE08A"/><ellipse cx="97" cy="81" rx="3.6" ry="3.6" fill="#FFB347" opacity=".55"/><ellipse cx="97" cy="81" rx="1.4" ry="1.8" fill="#FFE08A"/></g>',
+
+  /* 모던 시티 — 푸른 저녁 하늘 · 마천루 스카이라인 · 불 켜진 창 · 도로 */
+  city: '<defs>' +
+    '<linearGradient id="v168c-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B7E6FF"/><stop offset=".5" stop-color="#5CA8F2"/><stop offset="1" stop-color="#2A5FBA"/></linearGradient>' +
+    '<linearGradient id="v168c-b1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4E8AE0"/><stop offset="1" stop-color="#2452A2"/></linearGradient>' +
+    '<linearGradient id="v168c-b2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#64A0EE"/><stop offset="1" stop-color="#2C5CB4"/></linearGradient>' +
+    '<radialGradient id="v168c-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFF8D2" stop-opacity=".9"/><stop offset="1" stop-color="#FFF8D2" stop-opacity="0"/></radialGradient>' +
+    '</defs>' +
+    '<rect width="160" height="100" fill="url(#v168c-sky)"/>' +
+    '<ellipse cx="124" cy="19" rx="26" ry="22" fill="url(#v168c-glow)"/><ellipse cx="124" cy="19" rx="8" ry="8" fill="#FFF8DC"/>' +
+    '<g fill="#FFFFFF" opacity=".6"><ellipse cx="34" cy="16" rx="12" ry="4.4"/><ellipse cx="43" cy="14" rx="8" ry="3.6"/><ellipse cx="70" cy="24" rx="9" ry="3"/></g>' +
+    '<g fill="#8FC2F7" opacity=".55"><rect x="4" y="46" width="11" height="42" rx="1"/><rect x="17" y="54" width="8" height="34" rx="1"/><rect x="112" y="48" width="13" height="40" rx="1"/><rect x="127" y="56" width="9" height="32" rx="1"/><rect x="137" y="44" width="12" height="44" rx="1"/><rect x="150" y="52" width="10" height="36" rx="1"/></g>' +
+    '<g><rect x="12" y="40" width="25" height="48" fill="url(#v168c-b1)"/><rect x="12" y="40" width="6" height="48" fill="#7FB4F4" opacity=".55"/><g fill="#FFE08A"><rect x="21" y="46" width="4" height="4" rx="1"/><rect x="28" y="46" width="4" height="4" rx="1"/><rect x="21" y="53" width="4" height="4" rx="1"/><rect x="28" y="53" width="4" height="4" rx="1"/><rect x="21" y="60" width="4" height="4" rx="1"/><rect x="28" y="60" width="4" height="4" rx="1"/><rect x="21" y="67" width="4" height="4" rx="1"/><rect x="28" y="74" width="4" height="4" rx="1"/><rect x="21" y="81" width="4" height="4" rx="1"/></g></g>' +
+    '<g><rect x="44" y="22" width="26" height="66" fill="url(#v168c-b2)"/><rect x="44" y="22" width="7" height="66" fill="#9CC8FA" opacity=".55"/><rect x="56" y="9" width="2" height="13" fill="#2A5FBA"/><ellipse cx="57" cy="9" rx="2" ry="2" fill="#FF6B6B"/><g fill="#FFF1B8"><rect x="49" y="28" width="4" height="4" rx="1"/><rect x="56" y="28" width="4" height="4" rx="1"/><rect x="63" y="28" width="4" height="4" rx="1"/><rect x="49" y="36" width="4" height="4" rx="1"/><rect x="63" y="36" width="4" height="4" rx="1"/><rect x="56" y="44" width="4" height="4" rx="1"/><rect x="63" y="44" width="4" height="4" rx="1"/><rect x="49" y="52" width="4" height="4" rx="1"/><rect x="56" y="52" width="4" height="4" rx="1"/><rect x="49" y="60" width="4" height="4" rx="1"/><rect x="63" y="60" width="4" height="4" rx="1"/><rect x="56" y="68" width="4" height="4" rx="1"/><rect x="49" y="76" width="4" height="4" rx="1"/><rect x="63" y="76" width="4" height="4" rx="1"/></g><g fill="#9CD0FF"><rect x="56" y="36" width="4" height="4" rx="1"/><rect x="49" y="44" width="4" height="4" rx="1"/><rect x="63" y="52" width="4" height="4" rx="1"/><rect x="56" y="60" width="4" height="4" rx="1"/><rect x="49" y="68" width="4" height="4" rx="1"/><rect x="63" y="68" width="4" height="4" rx="1"/></g></g>' +
+    '<g><rect x="75" y="46" width="21" height="42" fill="url(#v168c-b1)"/><rect x="75" y="46" width="5" height="42" fill="#7FB4F4" opacity=".5"/><g fill="#FFE08A"><rect x="83" y="52" width="4" height="4" rx="1"/><rect x="90" y="52" width="4" height="4" rx="1"/><rect x="83" y="60" width="4" height="4" rx="1"/><rect x="90" y="68" width="4" height="4" rx="1"/><rect x="83" y="76" width="4" height="4" rx="1"/></g></g>' +
+    '<g><rect x="99" y="34" width="18" height="54" fill="url(#v168c-b2)"/><rect x="99" y="34" width="5" height="54" fill="#9CC8FA" opacity=".55"/><rect x="99" y="30" width="18" height="5" rx="1" fill="#2A5FBA"/><g fill="#FFF1B8"><rect x="106" y="42" width="4" height="4" rx="1"/><rect x="112" y="42" width="4" height="4" rx="1"/><rect x="106" y="50" width="4" height="4" rx="1"/><rect x="112" y="58" width="4" height="4" rx="1"/><rect x="106" y="66" width="4" height="4" rx="1"/><rect x="112" y="74" width="4" height="4" rx="1"/></g></g>' +
+    '<g><rect x="120" y="52" width="22" height="36" fill="url(#v168c-b1)"/><rect x="120" y="52" width="6" height="36" fill="#7FB4F4" opacity=".5"/><rect x="128" y="44" width="8" height="8" rx="1" fill="#24509A"/><g fill="#FFE08A"><rect x="128" y="58" width="4" height="4" rx="1"/><rect x="135" y="58" width="4" height="4" rx="1"/><rect x="128" y="66" width="4" height="4" rx="1"/><rect x="135" y="74" width="4" height="4" rx="1"/></g></g>' +
+    '<g><rect x="144" y="62" width="14" height="26" fill="url(#v168c-b2)"/><g fill="#FFF1B8"><rect x="148" y="68" width="4" height="4" rx="1"/><rect x="153" y="76" width="4" height="4" rx="1"/></g></g>' +
+    '<rect x="0" y="83" width="160" height="4" fill="#4E7BC4"/><rect x="0" y="87" width="160" height="13" fill="#27477E"/>' +
+    '<g fill="#FFE08A" opacity=".9"><rect x="6" y="92.4" width="13" height="2" rx="1"/><rect x="28" y="92.4" width="13" height="2" rx="1"/><rect x="50" y="92.4" width="13" height="2" rx="1"/><rect x="72" y="92.4" width="13" height="2" rx="1"/><rect x="94" y="92.4" width="13" height="2" rx="1"/><rect x="116" y="92.4" width="13" height="2" rx="1"/><rect x="138" y="92.4" width="13" height="2" rx="1"/></g>' +
+    '<g><rect x="70" y="64" width="1.6" height="20" fill="#1E3C70"/><ellipse cx="70.8" cy="62.6" rx="4" ry="3" fill="#FFE08A" opacity=".35"/><ellipse cx="70.8" cy="62.6" rx="2.2" ry="1.8" fill="#FFF3B8"/></g>',
+
+  /* 오락실 파크 — 석양 · 네온 오락기 · 천장 현수막 깃발 */
+  arcade: '<defs>' +
+    '<linearGradient id="v168a-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD27A"/><stop offset=".46" stop-color="#FF8C45"/><stop offset="1" stop-color="#CE4520"/></linearGradient>' +
+    '<linearGradient id="v168a-scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#45E8FF"/><stop offset=".5" stop-color="#636BFF"/><stop offset="1" stop-color="#C24BFF"/></linearGradient>' +
+    '<radialGradient id="v168a-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFF3C4" stop-opacity=".92"/><stop offset="1" stop-color="#FFF3C4" stop-opacity="0"/></radialGradient>' +
+    '</defs>' +
+    '<rect width="160" height="100" fill="url(#v168a-sky)"/>' +
+    '<ellipse cx="128" cy="32" rx="34" ry="30" fill="url(#v168a-glow)"/><ellipse cx="128" cy="32" rx="11" ry="11" fill="#FFF3C4"/>' +
+    '<path d="M0 11 Q40 25 80 13 Q120 25 160 11" fill="none" stroke="#7A2A12" stroke-width="1.2" opacity=".8"/>' +
+    '<g><polygon points="7,15 13,16.6 10,22" fill="#FFE066"/><polygon points="19,19 25,20.6 22,26" fill="#6FE3FF"/><polygon points="31,22 37,23.4 34,29" fill="#FF7BA8"/><polygon points="43,22.4 49,22.6 46,28.6" fill="#FFE066"/><polygon points="55,19.6 61,18.4 58,25" fill="#9CFF8A"/><polygon points="67,14.2 73,12.4 70,19.4" fill="#6FE3FF"/><polygon points="87,14.2 93,12.4 90,19.4" fill="#FF7BA8"/><polygon points="99,19.6 105,18.4 102,25" fill="#FFE066"/><polygon points="111,22.4 117,22.6 114,28.6" fill="#9CFF8A"/><polygon points="123,22 129,23.4 126,29" fill="#6FE3FF"/><polygon points="135,19 141,20.6 138,26" fill="#FF7BA8"/><polygon points="147,15 153,16.6 150,22" fill="#FFE066"/></g>' +
+    '<ellipse cx="130" cy="88" rx="26" ry="7" fill="#5E1A0E" opacity=".45"/>' +
+    '<g><rect x="26" y="34" width="52" height="56" rx="5" fill="#2B1B57"/><rect x="26" y="34" width="52" height="12" rx="5" fill="#FFD84D"/><rect x="26" y="42" width="52" height="4" fill="#FFD84D"/>' +
+      '<g fill="#FFFBE0"><ellipse cx="31" cy="40" rx="1.7" ry="1.7"/><ellipse cx="38.5" cy="40" rx="1.7" ry="1.7"/><ellipse cx="46" cy="40" rx="1.7" ry="1.7"/><ellipse cx="60" cy="40" rx="1.7" ry="1.7"/><ellipse cx="67.5" cy="40" rx="1.7" ry="1.7"/><ellipse cx="75" cy="40" rx="1.7" ry="1.7"/></g>' +
+      '<polygon points="53,36.4 54.5,39.4 57.8,39.8 55.4,42 56,45.2 53,43.6 50,45.2 50.6,42 48.2,39.8 51.5,39.4" fill="#E8412F"/>' +
+      '<rect x="32" y="50" width="40" height="26" rx="2.5" fill="url(#v168a-scr)"/><polygon points="32,50 55,50 39,76 32,76" fill="#FFFFFF" opacity=".16"/>' +
+      '<g fill="#FFFFFF" opacity=".95"><rect x="41" y="56" width="3" height="3"/><rect x="47" y="56" width="3" height="3"/><rect x="39" y="59.5" width="13" height="5" rx="1"/><rect x="37.5" y="62.5" width="3" height="3"/><rect x="50.5" y="62.5" width="3" height="3"/><rect x="42" y="65" width="2.6" height="2.6"/><rect x="46.4" y="65" width="2.6" height="2.6"/></g>' +
+      '<polygon points="63,55.5 64.3,58.4 67.4,58.8 65.1,60.9 65.7,64 63,62.5 60.3,64 60.9,60.9 58.6,58.8 61.7,58.4" fill="#FFE066"/><rect x="59.5" y="67" width="8" height="2.4" rx="1" fill="#FF9AD2"/><rect x="61" y="71" width="5" height="2.4" rx="1" fill="#9CFF8A"/>' +
+      '<polygon points="20,90 84,90 76,79 28,79" fill="#E8412F"/><polygon points="28,79 76,79 74,83 26,83" fill="#FF7A5E" opacity=".7"/>' +
+      '<rect x="40" y="67" width="2.8" height="12" fill="#1B1038"/><ellipse cx="41.4" cy="66" rx="5" ry="5" fill="#FFD84D"/><ellipse cx="39.8" cy="64.4" rx="1.6" ry="1.4" fill="#FFF6C0"/><ellipse cx="58" cy="85" rx="3.6" ry="3" fill="#FFD84D"/><ellipse cx="68" cy="85" rx="3.6" ry="3" fill="#6FE3FF"/><rect x="46" y="86.6" width="10" height="2.8" rx="1.2" fill="#120A28"/>' +
+    '</g>' +
+    '<g><rect x="112" y="74" width="34" height="18" rx="2" fill="#FFF3D6"/><polygon points="116,74 122,74 122,92 116,92" fill="#FF5A4A"/><polygon points="128,74 134,74 134,92 128,92" fill="#FF5A4A"/><polygon points="140,74 144,74 144,92 140,92" fill="#FF5A4A"/><polygon points="108,74 150,74 145,63 113,63" fill="#E8412F"/><polygon points="113,63 145,63 143,67 111,67" fill="#FF8A6E" opacity=".6"/><ellipse cx="122" cy="94" rx="4" ry="4" fill="#2B1B57"/><ellipse cx="136" cy="94" rx="4" ry="4" fill="#2B1B57"/><ellipse cx="122" cy="94" rx="1.6" ry="1.6" fill="#FFD84D"/><ellipse cx="136" cy="94" rx="1.6" ry="1.6" fill="#FFD84D"/></g>' +
+    '<path d="M0 91 Q50 87 100 90 T160 89 V100 H0 Z" fill="#7A2716"/>' +
+    '<g opacity=".9"><ellipse cx="10" cy="60" rx="1.6" ry="1.6" fill="#FFE066"/><ellipse cx="18" cy="48" rx="1.2" ry="1.2" fill="#6FE3FF"/><ellipse cx="92" cy="44" rx="1.4" ry="1.4" fill="#FF7BA8"/><ellipse cx="106" cy="54" rx="1.2" ry="1.2" fill="#FFE066"/><ellipse cx="14" cy="78" rx="1.2" ry="1.2" fill="#9CFF8A"/></g>',
+
+  /* 오션 먹방 — 심해 빛줄기 · 아기포식자 물고기 · 산호 · 해초 · 모래 */
+  fish: '<defs>' +
+    '<linearGradient id="v168q-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7EEBFF"/><stop offset=".34" stop-color="#2CB4EA"/><stop offset=".7" stop-color="#0F6FB8"/><stop offset="1" stop-color="#083A72"/></linearGradient>' +
+    '<linearGradient id="v168q-sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7B0"/><stop offset="1" stop-color="#E8B96A"/></linearGradient>' +
+    '</defs>' +
+    '<rect width="160" height="100" fill="url(#v168q-sea)"/>' +
+    '<g fill="#FFFFFF"><polygon points="18,0 34,0 58,72 34,72" opacity=".13"/><polygon points="66,0 78,0 96,66 80,66" opacity=".1"/><polygon points="118,0 128,0 142,62 128,62" opacity=".09"/></g>' +
+    '<path d="M0 9 Q20 5 40 9 T80 9 T120 9 T160 9" fill="none" stroke="#FFFFFF" stroke-width="1.2" opacity=".38"/>' +
+    '<g fill="#FFFFFF" opacity=".32"><ellipse cx="30" cy="26" rx="2.4" ry="2.4"/><ellipse cx="44" cy="40" rx="1.6" ry="1.6"/><ellipse cx="132" cy="48" rx="2" ry="2"/><ellipse cx="96" cy="22" rx="1.3" ry="1.3"/><ellipse cx="64" cy="16" rx="1.8" ry="1.8"/><ellipse cx="146" cy="26" rx="1.2" ry="1.2"/></g>' +
+    '<g fill="none" stroke="#FFFFFF" stroke-width=".9" opacity=".55"><ellipse cx="120" cy="30" rx="3.2" ry="3.2"/><ellipse cx="110" cy="18" rx="2" ry="2"/><ellipse cx="150" cy="38" rx="2.2" ry="2.2"/></g>' +
+    '<g><polygon points="140,40 149,35.4 149,44.6" fill="#0A4E8C" opacity=".55"/><ellipse cx="136" cy="40" rx="4.4" ry="2.2" fill="#0A4E8C" opacity=".55"/><polygon points="24,58 15,54 15,62" fill="#0A4E8C" opacity=".4"/><ellipse cx="28" cy="58" rx="4" ry="2" fill="#0A4E8C" opacity=".4"/></g>' +
+    '<path d="M0 87 Q26 81 52 86 T104 84 T160 88 V100 H0 Z" fill="url(#v168q-sand)"/>' +
+    '<g fill="#FF7E9D"><rect x="10" y="74" width="3.4" height="14" rx="1.7"/><rect x="15" y="69" width="3.4" height="19" rx="1.7"/><rect x="20" y="76" width="3.4" height="12" rx="1.7"/><rect x="25" y="72" width="3.4" height="16" rx="1.7"/><ellipse cx="11.7" cy="74" rx="2.4" ry="2.4"/><ellipse cx="16.7" cy="69" rx="2.6" ry="2.6"/><ellipse cx="21.7" cy="76" rx="2.4" ry="2.4"/><ellipse cx="26.7" cy="72" rx="2.4" ry="2.4"/></g>' +
+    '<g fill="#FFB45C"><rect x="138" y="76" width="3" height="12" rx="1.5"/><rect x="143" y="72" width="3" height="16" rx="1.5"/><rect x="148" y="78" width="3" height="10" rx="1.5"/><ellipse cx="139.5" cy="76" rx="2.2" ry="2.2"/><ellipse cx="144.5" cy="72" rx="2.4" ry="2.4"/><ellipse cx="149.5" cy="78" rx="2.2" ry="2.2"/></g>' +
+    '<g fill="none" stroke="#2FD39A" stroke-width="2.2" stroke-linecap="round"><path d="M52 90 Q47 81 52 73 Q57 65 52 57"/><path d="M58 90 Q63 84 58 78"/><path d="M108 90 Q113 82 108 74 Q103 66 108 58"/><path d="M115 90 Q111 84 115 79"/></g>' +
+    '<g><polygon points="93,56 110,42 105,56 110,70" fill="#F0701F"/><polygon points="72,44 80,33 86,45" fill="#FF7E2E"/><polygon points="73,68 79,77 84,67" fill="#FF7E2E"/><ellipse cx="72" cy="56" rx="23" ry="12.6" fill="#FF9A3D"/><ellipse cx="73" cy="61" rx="18" ry="6.6" fill="#FFD08A" opacity=".9"/><polygon points="64,44 69,44 75,68 70,68" fill="#FFFFFF" opacity=".55"/><polygon points="78,44 83,44 89,68 84,68" fill="#FFFFFF" opacity=".55"/><polygon points="69,57 76,52 79,60" fill="#FFB35C"/><ellipse cx="57" cy="52" rx="4" ry="4" fill="#FFFFFF"/><ellipse cx="56.2" cy="52.3" rx="2.1" ry="2.1" fill="#17233F"/><ellipse cx="55.4" cy="51.4" rx=".8" ry=".8" fill="#FFFFFF"/><ellipse cx="61.6" cy="60" rx="2.6" ry="1.6" fill="#FF5A4A" opacity=".4"/><path d="M49.6 58.6 Q52.6 60.6 56 58.4" fill="none" stroke="#A84E12" stroke-width="1.3" stroke-linecap="round"/></g>' +
+    '<g><polygon points="30,45 23,41 23,49" fill="#3FD0F5"/><ellipse cx="30" cy="45" rx="7" ry="3.6" fill="#6FE3FF"/><ellipse cx="27.8" cy="44.4" rx="1.2" ry="1.2" fill="#123A66"/><polygon points="29,42 32,39 34,43" fill="#3FD0F5"/></g>' +
+    '<g><polygon points="118,68 128,61 128,75" fill="#E8502E"/><ellipse cx="119" cy="68" rx="9" ry="4.6" fill="#FF6B4A"/><rect x="114" y="63.4" width="3.4" height="9.2" rx="1.6" fill="#FFF6E6"/><rect x="121" y="63.4" width="3.4" height="9.2" rx="1.6" fill="#FFF6E6"/><ellipse cx="112" cy="66.6" rx="1.4" ry="1.4" fill="#17233F"/></g>' +
+    '<g><polygon points="98,89 99.6,92.4 103.4,92.8 100.6,95.4 101.3,99 98,97.2 94.7,99 95.4,95.4 92.6,92.8 96.4,92.4" fill="#FF8A5C"/></g>'
 };
 function emblemSvg(w) {
-  var inner = (w && own(EMBLEMS, w.emblem)) ? EMBLEMS[w.emblem] : EMBLEMS.sun;
-  return '<svg class="v153-wh-emblem" viewBox="0 0 64 40" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">' + inner + '</svg>';
+  var inner = (w && own(ART, w.emblem)) ? ART[w.emblem] : ART.sun;
+  return '<svg class="v153-wh-emblem" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' + inner + '</svg>';
 }
+
 var WORLD_BY_ID = {};
 for (var wi = 0; wi < WORLDS.length; wi++) WORLD_BY_ID[WORLDS[wi].id] = WORLDS[wi];
 var FIELD_IDS = { plaza: 1, forest: 1, medieval: 1, city: 1 };
@@ -452,6 +551,11 @@ function installCss(doc) {
 var SVG_X = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">' +
   '<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 
+/* v168(#44425): 헤더 「옷장」 — OS 셔츠 이모지 폐기 · viewBox 0 0 24 24 인라인 벡터 코트 아이콘(<circle> 0) */
+var SVG_COAT = '<svg class="v153-wh-coat" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+  '<path d="M9.2 3.9 12 6.1l2.8-2.2 4.1 2.7-1.6 3.3-1.6-.8v9.4a1.2 1.2 0 0 1-1.2 1.2H8.5a1.2 1.2 0 0 1-1.2-1.2V9.1l-1.6.8-1.6-3.3z"/>' +
+  '<path d="M12 6.1v13.6"/></svg>';
+
 /* v163(#69073): 월드 버튼 원형 지구 SVG — 상단 원형 아이콘 비율 65%(22/34) · <circle> 없이 path·ellipse 만 */
 var GLOBE_SVG = '<svg class="v153-wh-globe" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
   '<path d="M12 2.6a9.4 9.4 0 1 0 0 18.8a9.4 9.4 0 1 0 0-18.8Z"/>' +
@@ -466,7 +570,7 @@ function modalHTML() {
           '<span class="v153-wh-kicker">GAME WORLD HUB</span>' +
           '<h2 class="v153-wh-title" id="v153WhTitle">게임 속 세상</h2>' +
         '</div>' +
-        '<button type="button" id="v153WhWardrobe" class="v153-wh-wardrobe" aria-label="모험가 옷장 열기">🧥 옷장</button>' +
+        '<button type="button" id="v153WhWardrobe" class="v153-wh-wardrobe" aria-label="모험가 옷장 열기">' + SVG_COAT + '<span class="v153-wh-wardtext">옷장</span></button>' +
         '<button type="button" id="v153WhClose" class="v153-wh-close" aria-label="닫기">' + SVG_X + '</button>' +
       '</header>' +
       '<div class="v153-wh-grid" id="v153WhGrid" role="list" aria-label="월드 목록"></div>' +
@@ -535,14 +639,17 @@ function renderCards() {
     var w = WORLDS[i];
     var isCur = w.id === cur;
     var g = (w.gradient && w.gradient.length >= 2) ? w.gradient : [w.accentColor, w.accentColor];
+    /* v168(#44425): 썸네일은 배지가 덮지 않는 풀블리드 16:10 일러스트 — 배지는 이름 옆 칩, 선택 카드는 금색 「현재」 칩 */
     html += '<button type="button" class="v153-wh-card' + (isCur ? ' current' : '') + '" role="listitem"' +
       ' data-world="' + w.id + '" data-kind="' + w.kind + '"' +
       ' style="--v153-c:' + w.accentColor + ';--v153-g1:' + g[0] + ';--v153-g2:' + g[1] + '"' +
       (isCur ? ' aria-current="true"' : '') + ' aria-label="' + esc(w.name + ' — ' + w.desc + ' · ' + w.badge) + '">' +
-      '<span class="v153-wh-thumb">' + emblemSvg(w) +
-        '<span class="v153-wh-tag ' + (w.status === 'preview' ? 'preview' : 'ready') + '">' + esc(w.badge) + '</span>' +
-      '</span>' +
+      '<span class="v153-wh-thumb">' + emblemSvg(w) + '</span>' +
       '<span class="v153-wh-info">' +
+        '<span class="v153-wh-namerow">' +
+          '<span class="v153-wh-tag ' + (w.status === 'preview' ? 'preview' : 'ready') + '">' + esc(w.badge) + '</span>' +
+          (isCur ? '<span class="v153-wh-cur">현재</span>' : '') +
+        '</span>' +
         '<b class="v153-wh-name">' + esc(w.name) + '</b>' +
         '<span class="v153-wh-desc">' + esc(w.desc) + '</span>' +
       '</span>' +
