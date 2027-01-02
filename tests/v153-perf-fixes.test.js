@@ -136,7 +136,8 @@ section('[1] 구문 · index.html 로드 순서 · SAVE_KEY/SAVE_VERSION 불변 
   const untouched = {
     /* v165 통합 기준 — world(v165 병렬1 잔여 2D Sprite → 로우폴리 3D) · lowspec·v143-story(캐시버스터 165 승격) 해시 갱신
        · data·v96-core 는 무접촉 유지 */
-    'js/petland-world.js': '752d17b4fc0d79f2e2a90531373742e3a37f55043c27aa93ba46de6443361095',
+    /* v168 병렬 3 통합 기준 — world(결투장·카페 옛색감 소탕 · #69682) 해시 갱신 · lowspec·data·core·story 무접촉 유지 */
+    'js/petland-world.js': '62554f3f7cd75867dc1361b1e4566ac5e212941548fd3eff738a2f6a79748fab',
     'js/petland-lowspec.js': '59db5217537c3fbf2d66b14440200b4237920fe2fe24c7cbc745b664301fad66',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
     'js/petland-v96-core.js': '7fbf79bfb5ffaec7873a2b7aaafdb2f8e27107a0604ccbe155f2175a4126330c',
@@ -144,7 +145,7 @@ section('[1] 구문 · index.html 로드 순서 · SAVE_KEY/SAVE_VERSION 불변 
   };
   const bad = [];
   for (const f of Object.keys(untouched)) if (sha(f) !== untouched[f]) bad.push(f);
-  ok('5파일 해시 = v163 통합 기준과 동일 (world·lowspec·data·core·story)', bad.length === 0, bad);
+  ok('5파일 해시 = v168 병렬 3 기준과 동일 (world·lowspec·data·core·story)', bad.length === 0, bad);
   ok('petland-v153-mobile-perf.js = 9352133 과 동일 블롭 (sha256)', sha('js/petland-v153-mobile-perf.js') === MOB_PERF_SHA);
   ok('petland-v153-mobile-perf.js 는 compileAsync 미사용 (r149 안전 규칙 유지)', !/\.compileAsync\s*\(/.test(MP_SRC));
 }

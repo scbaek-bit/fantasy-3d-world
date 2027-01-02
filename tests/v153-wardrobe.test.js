@@ -122,7 +122,7 @@ console.log('\n[0] 문법·파일·보존');
   catch (e) { st = 'ERR ' + e.message; }
   const changed = st.split('\n').filter(Boolean).map(l => l.replace(/^\s*\S+\s+/, '').trim()).filter(Boolean);
   /* v162 병렬 6: Wardrobe 직업 필터 + WorldHub/KayKitWorlds 리뉴얼과 그 회귀 테스트만 변경 허용 */
-  const allowed = new Set([MOD_PATH, CSS_PATH, TEST_PATH, 'js/petland-v153-kaykit-worlds.js', 'js/petland-v153-world-hub.js', 'style-v153-world-hub.css', 'tests/v153-world-hub.test.js', 'tests/v153-kaykit-worlds.test.js', 'tests/v155-wardrobe-attach.test.js', 'tests/v155-world-audit.test.js', 'tests/v158-world-mood.test.js', 'tests/v162-hub-wardrobe.test.js', 'tests/v161-char-anims-icons.test.js']);
+  const allowed = new Set([MOD_PATH, CSS_PATH, TEST_PATH, 'js/petland-v153-kaykit-worlds.js', 'js/petland-v153-world-hub.js', 'style-v153-world-hub.css', 'tests/v153-world-hub.test.js', 'tests/v153-kaykit-worlds.test.js', 'tests/v155-wardrobe-attach.test.js', 'tests/v155-world-audit.test.js', 'tests/v158-world-mood.test.js', 'tests/v162-hub-wardrobe.test.js', 'tests/v161-char-anims-icons.test.js', /* v168 병렬 3: 결투장·카페 옛색감 소탕(#69682) — world + 소유 테스트 */ 'js/petland-world.js', 'tests/v168-arena-tone.test.js', 'tests/v153-perf-fixes.test.js', 'tests/v153-mobile-perf.test.js', 'tests/v153-wardrobe.test.js', 'tests/v162-hub-wardrobe.test.js', 'tests/v163-battle-worldbtn.test.js']);
   ok('기존 추적 파일 수정 0 — 변경/신규 파일은 v162 병렬 6 소유 파일뿐(커밋 후 clean 포함)', changed.every(f => allowed.has(f)), changed);
   ok('SAVE_KEY 불변 — cube-pet-land-v24-save', new RegExp("D\\.SAVE_KEY = '" + SAVE_KEY + "';").test(DATA) && !/cube-pet-land-v/.test(MOD));
   ok('SAVE_VERSION 불변 — 24', new RegExp('D\\.SAVE_VERSION = ' + SAVE_VERSION + ';').test(DATA) && !/SAVE_VERSION\s*=/.test(MOD));

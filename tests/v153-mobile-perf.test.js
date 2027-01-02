@@ -51,14 +51,14 @@ console.log('\n[1] 구문 · 무접촉 파일 · SAVE_KEY 불변');
        · js/petland-arcade.js(v165 병렬2: 팡팡 러시! 잔여 2D Sprite/Sakuga 소탕 — 러시 구간 3D 교체) · js/petland-lowspec.js(캐시버스터 165 승격)
        · js/petland-data.js 는 무접촉 유지(해시 불변) */
     'index.html': 'df0cc78f901d898d31e12470f2322f47fafe66a9b11083abe5a9de081004c21d',
-    'js/petland-world.js': '752d17b4fc0d79f2e2a90531373742e3a37f55043c27aa93ba46de6443361095',
+    'js/petland-world.js': '62554f3f7cd75867dc1361b1e4566ac5e212941548fd3eff738a2f6a79748fab', /* v168 병렬 3: 결투장·카페 옛색감 소탕(#69682) */
     'js/petland-arcade.js': '85d1b6c5f9f4ad45b9bd781723035f696427d4ff87eb94bceaef36b04a06dbef',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
     'js/petland-lowspec.js': '59db5217537c3fbf2d66b14440200b4237920fe2fe24c7cbc745b664301fad66'
   };
   let same = true; const bad = [];
   for (const f in base) if (sha(f) !== base[f]) { same = false; bad.push(f); }
-  ok('5파일 해시 = v163 통합 기준과 동일 (index·world·arcade·data·lowspec)', same, bad);
+  ok('5파일 해시 = v168 병렬 3 기준과 동일 (index·world·arcade·data·lowspec)', same, bad);
   const data = fs.readFileSync(path.join(ROOT, 'js/petland-data.js'), 'utf8');
   ok('SAVE_KEY 불변 = cube-pet-land-v24-save', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v24-save'/.test(data));
   ok('SAVE_VERSION 불변 = 24', /D\.SAVE_VERSION\s*=\s*24\s*;/.test(data));

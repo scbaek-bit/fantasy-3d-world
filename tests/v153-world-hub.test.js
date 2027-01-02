@@ -96,7 +96,8 @@ console.log('\n[0] 문법·파일·보존');
     'js/petland-v153-kaykit-worlds.js', 'js/petland-v153-wardrobe.js', 'style-v153-wardrobe.css',
     'tests/v153-wardrobe.test.js', 'tests/v153-kaykit-worlds.test.js', 'tests/v155-wardrobe-attach.test.js', 'tests/v155-world-audit.test.js',
     'tests/v158-world-mood.test.js', 'tests/v162-hub-wardrobe.test.js', 'tests/v161-char-anims-icons.test.js',
-    'js/petland-world.js', 'js/petland-ui.js', 'js/petland.js', 'js/petland-arcade-ui.js', 'tests/v163-battle-worldbtn.test.js']);
+    'js/petland-world.js', 'js/petland-ui.js', 'js/petland.js', 'js/petland-arcade-ui.js', 'tests/v163-battle-worldbtn.test.js',
+    /* v168 병렬 3(#69682): 결투장·카페 옛색감 소탕 — world + 소유 테스트 */ 'tests/v168-arena-tone.test.js', 'tests/v153-perf-fixes.test.js', 'tests/v153-mobile-perf.test.js', 'tests/v153-wardrobe.test.js', 'tests/v162-hub-wardrobe.test.js']);
   ok('기존 추적 파일 수정 0 — 변경/신규 파일은 v162 병렬 6 · v163 병렬 4 소유 파일뿐', changed.every(f => allowed.has(f)), changed);
   ok('SAVE_KEY 불변 — cube-pet-land-v24-save', new RegExp("D\\.SAVE_KEY = '" + SAVE_KEY + "';").test(DATA) && !/cube-pet-land-v/.test(MOD));
   ok('SAVE_VERSION 불변 — 24', new RegExp('D\\.SAVE_VERSION = ' + SAVE_VERSION + ';').test(DATA) && !/SAVE_VERSION\s*=/.test(MOD));

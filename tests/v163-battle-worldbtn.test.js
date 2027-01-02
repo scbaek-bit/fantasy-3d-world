@@ -57,7 +57,7 @@ section('[0] 문법·파일·보존');
   let st = '';
   try { st = execFileSync('git', ['-C', ROOT, 'status', '--porcelain'], { stdio: 'pipe' }).toString(); } catch (e) { st = 'ERR'; }
   const changed = st.split('\n').filter(Boolean).map(l => l.replace(/^\s*\S+\s+/, '').trim()).filter(Boolean);
-  const allowed = new Set(['js/petland-world.js', 'js/petland-ui.js', 'js/petland.js', 'js/petland-arcade-ui.js', 'js/petland-v153-world-hub.js', 'style-v153-world-hub.css', 'tests/v153-world-hub.test.js', 'tests/v163-battle-worldbtn.test.js']);
+  const allowed = new Set(['js/petland-world.js', 'js/petland-ui.js', 'js/petland.js', 'js/petland-arcade-ui.js', 'js/petland-v153-world-hub.js', 'style-v153-world-hub.css', 'tests/v153-world-hub.test.js', 'tests/v163-battle-worldbtn.test.js', /* v168 병렬 3(#69682) */ 'js/petland-world.js', 'tests/v168-arena-tone.test.js', 'tests/v153-perf-fixes.test.js', 'tests/v153-mobile-perf.test.js', 'tests/v153-wardrobe.test.js', 'tests/v162-hub-wardrobe.test.js', 'tests/v163-battle-worldbtn.test.js']);
   ok('변경 파일 허용 목록 — 승리 연출(2) · 합류 썸네일(2) · 월드 버튼(2) · 테스트(2) 외 0 (커밋 후 clean 포함)', changed.every(f => allowed.has(f)) && (changed.length === 0 || changed.length <= allowed.size), changed.length ? changed : 'clean');
 
   ok('SAVE_KEY / SAVE_VERSION 불변 — cube-pet-land-v24-save · 24 (petland-data.js 무접촉)', /D\.SAVE_KEY = 'cube-pet-land-v24-save';/.test(DATA) && /D\.SAVE_VERSION = 24;/.test(DATA));
