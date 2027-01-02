@@ -1063,6 +1063,15 @@ function _aquaDprQualityCap(baseDpr){
   } catch (e) { return Math.min(+baseDpr || 1, 1.5); }
 }
 
+/* v175 병렬5: 아쿠아 3D 저사양 판정 — low/ultra 등급 또는 지속 저FPS(lowFps) 는 그림자 OFF */
+function _aquaLowTier(){
+  try {
+    if (W && (W.quality === 'low' || W.quality === 'ultra' || W.lowFps === true)) return true;
+    var ls = window.CPL_LOWSPEC; if (ls && typeof ls.status === 'function') { var st = ls.status(); if (st && (st.tier === 'low' || st.tier === 'ultra')) return true; }
+  } catch (e) {}
+  return false;
+}
+
 /* ================================================================ v168(44391): 로블록스 Fish Eat Fish 감성 — 거대 유리 수조 디오라마
    밝은 아쿠아리움 대기실/창문 배경 + 유리 수조 프레임·천장 조명 + 공중 부유 바위섬 3종 + 노란 잠수함 + 침몰선 + 선명한 미역/산호/불가사리.
    전부 로우폴리 병합 Mesh + InstancedMesh(드로우콜 소수) — Sprite 0 · Sakuga 0 · NormalBlending(화이트아웃 0). */
@@ -1251,6 +1260,14 @@ function buildScene(G){
   renderer.setPixelRatio(dpr); renderer.setSize(Wp, Hp, false);
   A3._w = Wp; A3._h = Hp; A3._dpr = dpr;
   try { renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.06; /* v66(#52295): 본게임 43338 ACES + 그림자 */ renderer.shadowMap.enabled = true; renderer.shadowMap.type = (function(){ try { const pf = _perfFixes(); if (pf && typeof pf.aquaShadowType === 'function') return pf.aquaShadowType(THREE, _isMob); } catch (e) {} return _isMob ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; })(); /* v153 병렬6: 모바일 PCFShadowMap */ } catch (e) {}
+  /* v175 병렬5: 아쿠아3D 그림자 맵 60Hz 재렌더 차단 — 모바일은 autoUpdate=false + 8프레임(≈8Hz) 주기 needsUpdate, 저사양(low/ultra)은 OFF */
+  try {
+    const _sms0 = renderer.shadowMap;
+    _sms0.autoUpdate = !_isMob;
+    if (_isMob && _aquaLowTier()) _sms0.enabled = false;
+    if (_isMob) _sms0.needsUpdate = true;
+    A3._shMob = _isMob; A3._shF = 0; A3._shQ = undefined;
+  } catch (e) {}
   A3.renderer = renderer; A3.canvas = cv;
   A3.perf.acc = 0; A3.perf.n = 0; A3.perf.ms = 16.7; A3.perf.dprMul = 1; A3.lastT = 0;
   const gen = A3.gen;
@@ -2250,6 +2267,19 @@ function frame(dt){
     for (let k = wi; k < A3.wavePool.length; k++) if (A3.wavePool[k].visible) A3.wavePool[k].visible = false;
   }
 
+  /* v175 병렬5: 아쿠아3D 그림자 — 모바일 autoUpdate=false 고정 + 8프레임(≈8Hz)마다 1회만 갱신 · 저사양(low/ultra·저FPS) OFF */
+  try {
+    const _smk = renderer.shadowMap;
+    if (_smk && A3._shMob) {
+      if (A3._shQ === undefined || (A3.frames % 20) === 1) {
+        const _lt = _aquaLowTier();
+        if (A3._shQ !== _lt) { A3._shQ = _lt; if (_smk.enabled !== !_lt) { _smk.enabled = !_lt; if (!_lt) _smk.needsUpdate = true; } }
+      }
+      if (_smk.autoUpdate !== false) _smk.autoUpdate = false;
+      if (A3._shQ) A3._shF = 0;
+      else if ((A3._shF = (A3._shF || 0) + 1) >= 8) { _smk.needsUpdate = true; A3._shF = 0; }
+    }
+  } catch (e) {}
   /* --- 렌더 --- */
   try {
     renderer.render(scene, cam);
@@ -2261,7 +2291,7 @@ function frame(dt){
 /* ================================================================ 8) 시작 · 정지 · 상태 */
 function start(G, root){
   stop();
-  A3.G = G; A3.root = root || G.root || null; A3.active = true; A3.ok = false; A3.frameNo = 0; A3.frames = 0; A3.lastEats = G.eats || 0; A3.chewT = 0; A3.fzAmt = 0; A3._fzWas = false;
+  A3.G = G; A3.root = root || G.root || null; A3.active = true; A3.ok = false; A3.frameNo = 0; A3.frames = 0; A3.lastEats = G.eats || 0; A3._shQ = undefined; A3._shF = 0; A3.chewT = 0; A3.fzAmt = 0; A3._fzWas = false;
   A3.playerEnt = null; A3.playerArt = null; A3.playerVar = null; A3.playerVarKey = null; A3.playerRing = null; A3.foodEnts = new Map(); A3.rivalEnts = []; A3.friendEnts = new Map(); A3.whale = null; A3.boat = null; A3.backdrop = null; A3.floor = null; A3.sessionMats = [];
   A3.shieldDome = null; A3.shieldOn = false; A3.shieldShards = [];
   A3._hidVis = null; A3.hidden = false; A3.coverCount = 0;

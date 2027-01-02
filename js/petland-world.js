@@ -106,6 +106,8 @@ W.startAutoFpsProbe = function(){
 };
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = MOBILE_DEVICE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+/* v175 병렬5: 모바일은 생성 시점부터 shadowMap.autoUpdate=false — DRS shadowThrottle 이 100~250ms 주기 needsUpdate 1회성 갱신만 수행(매 프레임 shadow pass 0) */
+if (MOBILE_DEVICE) renderer.shadowMap.autoUpdate = false;
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.00; /* v81(#43338): +15% 화사하게 — ACESFilmic 톤 유지 */
