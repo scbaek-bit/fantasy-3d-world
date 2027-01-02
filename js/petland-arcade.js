@@ -770,7 +770,7 @@ const RUSH_V171_PROJ_STYLE = {
   /* v175 병렬5: slash = 유선형 3D 검기 호(Blade-Arc Ribbon) — radius·width·bank·thickness 로 양끝 테이퍼 초승달을 1회 빌드 */
   slash:  { fam: 'slash',  shape: 'crescent', col: 0xffa62e, glowCol: 0xffe08a, halo: 1.45, radius: 0.56, tube: 0.10, width: 0.27, bank: 0.42, thickness: 0.055, taperPow: 2.2, seg: 22, arc: Math.PI * 1.16, scaleK: 1.62,
             colDagger: 0x38bdf8, colTwinL: 0x63e2ff, colTwinR: 0xffd27a, colFlame: 0xff7a2a, colHoly: 0xffd45a, colSteel: 0xcfeeff },
-  arrow:  { fam: 'arrow',  shape: 'arrow',    col: 0x36ffc4, glowCol: 0xc8fff0, halo: 1.00, radius: 0.19, len: 1.95 },
+  arrow:  { fam: 'arrow',  shape: 'arrow',    col: 0x36ffc4, glowCol: 0xc8fff0, halo: 1.00, radius: 0.076, len: 1.95 }, /* v182 (#44711·#44713): 밑면 반지름 0.19 → 0.076(−60%) 슬림 에너지 트레이서 — 길이는 유지 */
   orb:    { fam: 'orb',    shape: 'orb',      col: 0xa678ff, glowCol: 0x9fe8ff, halo: 1.15, radius: 0.34 },
   bullet: { fam: 'bullet', shape: 'dart',     col: 0xffdf8a, glowCol: 0xfff6d8, halo: 0.60, radius: 0.15, len: 2.7 }
 };
@@ -3740,7 +3740,7 @@ function rushV171ProjMat(){
       'void main(){',
       '  float ndv = clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0);',
       '  float core = smoothstep(0.08, 0.78, ndv);',
-      '  vec3 col = mix(vCol * 0.86, vec3(1.0), 0.20 + 0.72 * core);',
+      '  vec3 col = mix(vCol * 0.95, vec3(1.0), 0.16 + 0.58 * core);', /* v182 병렬 1 (#44711·#44713): 흰 코어 비중을 낮춰 시안·골드·화염 색이 살아나게(흰 원뿔화 0) */
       '  gl_FragColor = vec4(col, 1.0);',
       '}'
     ].join('\n'),
@@ -4062,6 +4062,21 @@ function updateRushInstances(dt){
             cHex = lwzT >= 3 ? ((i & 1) ? 0x2ef2ff : 0xff3344) : (lwzT === 2 ? ((i & 1) ? 0xffb347 : 0xff7a1a) : ((i & 1) ? 0xc9d5e6 : 0xf7fbff));
             s4.set(_g * _ageP * (lwzT === 1 ? 0.86 : 1.0), _g * _ageP * (lwzT === 1 ? 0.86 : 1.0), (_lenK + 0.46 * (sk - 1)) * _ageP);
             e4.set(0, 0, _jit * 0.08); p4.set(b.x, _by, b.z);
+            /* v182 병렬 1 (#44711·#44713): v179 대형화 + 흰색(lwzT 1)이라 일렬 흰 원뿔 벽으로 보이던 것 —
+               기본총·낡은 단검 = 청백/시안·골드 발광 트레이서, Lv.3 화염 대검(wid/kind flame) = 주황·골드 화염 톤 +
+               좌우·앞뒤 엇박자(스태거)로 같은 줄에 나란히 서지 않게 한다 (기하 밑면 반지름도 0.19→0.076 = −60%) */
+            if (lwzT === 1) {
+              const _isFlame = (kind === 'flamecrescent' || kind === 'flame' || wid === 'flame');
+              if (_isFlame) {
+                cHex = (i & 1) ? 0xffd27a : 0xff7a2a;
+                e4.set(0, 0, _jit * 0.30 + ((i & 1) ? 0.14 : -0.14));
+                p4.set(b.x + _jit * 0.46, _by + ((i & 1) ? 0.07 : -0.02), b.z + ((i % 3) * 0.18));
+              } else {
+                cHex = (i & 1) ? 0xffe2a0 : 0x9fe6ff;
+                e4.set(0, 0, _jit * 0.14 + ((i & 1) ? 0.05 : -0.05));
+                p4.set(b.x + _jit * 0.22, _by, b.z + ((i & 1) ? 0.10 : 0));
+              }
+            }
           }
         } else {
         const gp = (1.35 + 0.21 * Math.min(1.7, sk)) * _ageP; /* v179: +30% 굵고 긴 화살 광선 */
