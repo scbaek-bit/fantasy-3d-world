@@ -106,9 +106,9 @@ console.log('\n[0] 문법·파일·보존');
   ok('SAVE_KEY 불변 — cube-pet-land-v24-save', new RegExp("D\\.SAVE_KEY = '" + SAVE_KEY + "';").test(DATA) && !/cube-pet-land-v/.test(MOD));
   ok('SAVE_VERSION 불변 — 24', new RegExp('D\\.SAVE_VERSION = ' + SAVE_VERSION + ';').test(DATA) && !/SAVE_VERSION\s*=/.test(MOD));
   ok('모듈은 localStorage 직접 접근 0 — 저장은 전부 D.save() 경유', !/localStorage/.test(MOD));
-  ok('index.html 주입 — v153-world-hub.js?v=169 1줄 로드',
-    (HTML.match(/petland-v153-world-hub\.js\?v=169/g) || []).length === 1 &&
-    HTML.indexOf('js/petland-v153-world-hub.js?v=169') > 0);
+  ok('index.html 주입 — v153-world-hub.js?v=170 1줄 로드',
+    (HTML.match(/petland-v153-world-hub\.js\?v=170/g) || []).length === 1 &&
+    HTML.indexOf('js/petland-v153-world-hub.js?v=170') > 0);
   ok('모듈 — 백그라운드 setInterval 0(상시 타이머 없음)', !/setInterval/.test(MOD));
 }
 
@@ -192,9 +192,9 @@ const W1 = bootWorld({});
 const E1 = W1.API, D1 = W1.D, win1 = W1.win, doc1 = W1.doc;
 {
   ok('공개 API — window.WorldHub · CPL.WorldHub · CPL.V153WorldHub 동일 · version 153', !!E1 && win1.WorldHub === E1 && D1.WorldHub === E1 && D1.V153WorldHub === E1 && E1.version === 153 && E1.name === 'WorldHub');
-  ok('CSS 자동 주입 1회 — <link id="v153-world-hub-css"> style-v153-world-hub.css?v=169', (() => {
+  ok('CSS 자동 주입 1회 — <link id="v153-world-hub-css"> style-v153-world-hub.css?v=170', (() => {
     const links = doc1.querySelectorAll('link[data-v153-wh]');
-    return links.length === 1 && links[0].id === 'v153-world-hub-css' && links[0].rel === 'stylesheet' && /style-v153-world-hub\.css\?v=169$/.test(links[0].href);
+    return links.length === 1 && links[0].id === 'v153-world-hub-css' && links[0].rel === 'stylesheet' && /style-v153-world-hub\.css\?v=170$/.test(links[0].href);
   })());
   E1.boot(); E1.boot();
   ok('재부팅 멱등 — CSS 링크 1개 · 버튼/모달/틴트 각 1개', doc1.querySelectorAll('link[data-v153-wh]').length === 1 && doc1.querySelectorAll('#v153WorldBtn').length === 1 && doc1.querySelectorAll('#v153WorldModal').length === 1 && doc1.querySelectorAll('#v153WorldTint').length === 1);

@@ -2995,20 +2995,20 @@ const C = W.cafe = {
 };
 
 /* v87(?v=87): 내 카페 상호작용 · 시각 활력 — 주문 대기 배지/말풍선 · 탭 서빙 · +코인 팝 & 가벼운 팡파르 */
-/* v133: 손님 주문 배지 12종도 카페 메뉴 보드와 같은 치비 PNG(?v=169) 1세트 */
+/* v133: 손님 주문 배지 12종도 카페 메뉴 보드와 같은 치비 PNG(?v=170) 1세트 */
 const CAFE_ORDERS = [
-  { ko: '라떼',      img: 'assets/icons/chibi/128/cafe_latte.png?v=169',      pay: 10 },
-  { ko: '케이크',    img: 'assets/icons/chibi/128/cafe_cake.png?v=169',       pay: 12 },
-  { ko: '와플',      img: 'assets/icons/chibi/128/cafe_waffle.png?v=169',     pay: 12 },
-  { ko: '파르페',    img: 'assets/icons/chibi/128/cafe_parfait.png?v=169',    pay: 14 },
-  { ko: '티',        img: 'assets/icons/chibi/128/cafe_tea.png?v=169',        pay: 10 },
-  { ko: '크루아상',  img: 'assets/icons/chibi/128/cafe_croissant.png?v=169',  pay: 11 },
-  { ko: '마키아또',  img: 'assets/icons/chibi/128/cafe_macchiato.png?v=169', pay: 13 },
-  { ko: '아이스크림', img: 'assets/icons/chibi/128/icecream_cone.png?v=169', pay: 11 },
-  { ko: '머핀',      img: 'assets/icons/chibi/128/cafe_muffin.png?v=169',    pay: 11 },
-  { ko: '버블티',    img: 'assets/icons/chibi/128/cafe_bubbletea.png?v=169',      pay: 13 },
-  { ko: '푸딩',      img: 'assets/icons/chibi/128/cafe_pudding.png?v=169',   pay: 12 },
-  { ko: '샌드위치',  img: 'assets/icons/chibi/128/cafe_sandwich.png?v=169',  pay: 14 }
+  { ko: '라떼',      img: 'assets/icons/chibi/128/cafe_latte.png?v=170',      pay: 10 },
+  { ko: '케이크',    img: 'assets/icons/chibi/128/cafe_cake.png?v=170',       pay: 12 },
+  { ko: '와플',      img: 'assets/icons/chibi/128/cafe_waffle.png?v=170',     pay: 12 },
+  { ko: '파르페',    img: 'assets/icons/chibi/128/cafe_parfait.png?v=170',    pay: 14 },
+  { ko: '티',        img: 'assets/icons/chibi/128/cafe_tea.png?v=170',        pay: 10 },
+  { ko: '크루아상',  img: 'assets/icons/chibi/128/cafe_croissant.png?v=170',  pay: 11 },
+  { ko: '마키아또',  img: 'assets/icons/chibi/128/cafe_macchiato.png?v=170', pay: 13 },
+  { ko: '아이스크림', img: 'assets/icons/chibi/128/icecream_cone.png?v=170', pay: 11 },
+  { ko: '머핀',      img: 'assets/icons/chibi/128/cafe_muffin.png?v=170',    pay: 11 },
+  { ko: '버블티',    img: 'assets/icons/chibi/128/cafe_bubbletea.png?v=170',      pay: 13 },
+  { ko: '푸딩',      img: 'assets/icons/chibi/128/cafe_pudding.png?v=170',   pay: 12 },
+  { ko: '샌드위치',  img: 'assets/icons/chibi/128/cafe_sandwich.png?v=170',  pay: 14 }
 ];
 let _cafeTipSndT = 0;
 const _cafeV3 = new THREE.Vector3();

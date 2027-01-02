@@ -1,7 +1,7 @@
 /* 🛠️ v167 병렬 1 — 던전 마을 말풍선 차단 + 던전/필드 hero 2D Sprite·Sakuga 잔여 소탕
    실행: node tests/v167-dungeon-hero.test.js   (Node + jsdom + lib/three.min.js r149 실제 로드)
    검증:
-     [0] 문법·불변 — node --check(수정 4파일 + v105 + 테스트) · SAVE_KEY/SAVE_VERSION 불변 · index.html ?v=169 무접촉
+     [0] 문법·불변 — node --check(수정 4파일 + v105 + 테스트) · SAVE_KEY/SAVE_VERSION 불변 · index.html ?v=170 무접촉
      [1] 정적 — 마을 말풍선: NON_FIELD_BODY_CLASSES(6) · isNonFieldMode · 주입 CSS mode-* 규칙 · MutationObserver 감시
      [2] 런타임(마을 말풍선) — 필드 표시 → 던전 진입 즉시 숨김·문구 비움·인사 일시정지 → 필드 복귀 시 레이어 복구
      [3] 정적 — hero(_heroSak3D) · v143-vfx(_lp3d 저사양 3D) · v143-skills(sak3d) · v105(던전 드랍 3D)
@@ -53,7 +53,7 @@ section('[0] 문법·불변 — node --check · SAVE 불변 · index.html 무접
   const CORE = read('js/petland-v96-core.js');
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY = 'cube-pet-land-v37-save';/.test(CORE) && /D\.SAVE_VERSION = 37;/.test(CORE));
   ok('수정 5파일에 SAVE_KEY / SAVE_VERSION 대입 0', MODS.every((f) => !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(read(f))));
-  ok('index.html 무접촉 — ?v=169 유지(캐시버스터 승격은 통합 머지 담당)', HTML.includes('js/petland-hero.js?v=169') && HTML.includes('js/petland-v163-village-life.js?v=169') && HTML.includes('js/petland-v105.js?v=169'));
+  ok('index.html 무접촉 — ?v=170 유지(캐시버스터 승격은 통합 머지 담당)', HTML.includes('js/petland-hero.js?v=170') && HTML.includes('js/petland-v163-village-life.js?v=170') && HTML.includes('js/petland-v105.js?v=170'));
 }
 
 /* ================================================================ [1] 정적 — 마을 말풍선 */

@@ -11,7 +11,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Sfx = () => window.GameAudio || {};
-const AV = '?v=169'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
+const AV = '?v=170'; /* v53: 아이콘 에셋 캐시버스터 — 현재 버전 쿼리로 통일 */
 
 
 /* v150(#66375): 출전 모달 초상화 로드 실패 시 같은 클래스 무기 아이콘으로 폴백(캐릭터 사라짐 0) */
@@ -185,13 +185,13 @@ function svUpPanelHtml(mode){
     const canUp = !!info.aff;
     const stat = !info.next ? '모든 강화 완료' : (canUp ? '보유 ' + sg + '골드 · 업글 가능' : '보유 ' + sg + '골드 · ' + Math.max(0, (info.next.cost - sg)) + '골드 부족');
     return '<button type="button" class="svu-shop-btn svp-shop-one" data-svprep-shop="1" aria-label="강화 상점 열기 · ' + esc(stat) + '">' +
-      '<img src="assets/icons/chibi/128/gold_hammer.png?v=169" alt="" draggable="false"><b>강화 상점</b><span>(' + esc(stat) + ')</span></button>';
+      '<img src="assets/icons/chibi/128/gold_hammer.png?v=170" alt="" draggable="false"><b>강화 상점</b><span>(' + esc(stat) + ')</span></button>';
   }
   const chips = list.map(u => { const lv = up[u.id] || 0; const src = 'assets/artpack/' + (SV_UP_ART[u.id] || 'survival-aqua/orb') + '.webp' + AV;
     return '<span class="svu-chip' + (lv > 0 ? ' on' : '') + '" data-up="' + u.id + '" title="' + esc(u.ko + ' Lv.' + lv + ' / ' + u.max + ' · ' + u.desc) + '"><img class="svu-ic" src="' + src + '" alt="" draggable="false"><b>' + esc(SV_UP_SHORT[u.id] || u.ko) + '</b><em>Lv.' + lv + '</em></span>'; }).join('');
   const nx = info.aff || info.next;
   const nextTxt = nx ? (info.aff ? '지금 살 수 있어요 · ' + nx.ko + ' Lv.' + (nx.lv + 1) + ' (' + nx.cost + '골드)' : '다음 강화 · ' + nx.ko + ' Lv.' + (nx.lv + 1) + ' (' + nx.cost + '골드 · ' + (nx.cost - sg) + ' 부족)') : '모든 영구 강화 완료!';
-  return '<div class="svu-row"><span class="svu-gold"><img src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="" draggable="false">생존 골드 <b>' + sg + '</b></span><button type="button" class="svu-shop-btn" data-' + (mode || 'sv') + '-shop="1"><img src="assets/icons/chibi/128/gold_hammer.png?v=169" alt="" draggable="false">강화 상점</button></div>' +
+  return '<div class="svu-row"><span class="svu-gold"><img src="assets/artpack/boosters-a/bonus_coins.webp' + AV + '" alt="" draggable="false">생존 골드 <b>' + sg + '</b></span><button type="button" class="svu-shop-btn" data-' + (mode || 'sv') + '-shop="1"><img src="assets/icons/chibi/128/gold_hammer.png?v=170" alt="" draggable="false">강화 상점</button></div>' +
     '<div class="svu-chips">' + chips + '</div>' +
     '<div class="svu-next' + (info.aff ? ' can' : '') + '">' + esc(nextTxt) + '</div>';
 }

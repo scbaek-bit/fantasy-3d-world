@@ -1,14 +1,14 @@
 # v169 병렬 5 — 『오션 먹방!』 PC·모바일 원신(Genshin) 느낌 초슬림 플로팅 HUD
 
 사용자 피드백 `#70132`: "아쿠아 pc 모바일 ui 가 너무 다 크잖아 ㅜㅜ 그리고 이번에 본게임 처럼 그럼 ui로 변경하자 게임 많이 보이게"
-+ 실기기 `44512`(가로 ?v=169): ① 보물상자 배너가 좌측 3번째 칩(퀘스트) 덮음 ② 행운/XP 바가 실시간 순위 3위 덮음 ③ 상단 성장/속도/XP× + 전체 폭 FRENZY 가 큼.
++ 실기기 `44512`(가로 ?v=170): ① 보물상자 배너가 좌측 3번째 칩(퀘스트) 덮음 ② 행운/XP 바가 실시간 순위 3위 덮음 ③ 상단 성장/속도/XP× + 전체 폭 FRENZY 가 큼.
 
 ## 산출물
 
 | 파일 | 내용 |
 |---|---|
 | `style-v169-aqua-genshin.css` | 신규 단일 CSS. 아쿠아 HUD 전체를 초슬림 원신 스타일로 재스타일(고특이도 + `!important`, 런타임 주입 v168 css 보다 먼저 로드돼도 승리) |
-| `index.html` | `style-v169-aqua-genshin.css?v=169` `<link>` 1줄 — 마지막 `<link rel="stylesheet">` |
+| `index.html` | `style-v169-aqua-genshin.css?v=170` `<link>` 1줄 — 마지막 `<link rel="stylesheet">` |
 | `tests/v169-aqua-genshin.test.js` | 정적 검증 62개 (토큰 · 좌표 · 겹침 0 순서 · 44512 보장 · 반응형 · 해시 핀) |
 | `tests/v153-mobile-perf.test.js` · `v164-perf-no2d.test.js` · `v165-no2d-rush-aqua.test.js` · `v167-arena-f5.test.js` | index.html 해시 핀 재계산(새 sha256 `053f4555…`) — v168 통합 때와 같은 관례 |
 

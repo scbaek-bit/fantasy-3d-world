@@ -55,7 +55,7 @@
 var VERSION = 152;
 var NAME = 'FunLoop';
 var STYLE_ID = 'v152-fun-loop-css';
-var CSS_HREF = 'style-v152-fun-loop.css?v=169';
+var CSS_HREF = 'style-v152-fun-loop.css?v=170';
 var TICK_MS = 400;
 var POP_MS = 1700;
 
@@ -140,7 +140,7 @@ var _loaded = false;
 function _preLoad() { return !_loaded && typeof D.load === 'function'; }
 function _save() { try { if (_preLoad()) return false; if (D && typeof D.save === 'function') { D.save(); return true; } } catch (e) {} return false; }
 function _refreshHud() { try { if (D && D.UI && typeof D.UI.refreshHud === 'function') D.UI.refreshHud(); } catch (e) {} }
-function _chibi(id) { return 'assets/icons/chibi/128/' + id + '.png?v=169'; }
+function _chibi(id) { return 'assets/icons/chibi/128/' + id + '.png?v=170'; }
 
 /* 로컬 날짜 문자열 YYYY-MM-DD (게임의 todayKey 규칙과 동일) */
 function dateStr(ts) {

@@ -44,8 +44,8 @@ section('A. 문법 · 파일');
   ok('node --check — v170 신규·수정 JS 8파일 통과', syn, err);
   ok('신규 모듈 js/petland-v170-active-mode.js 존재 · 작은 크기', fs.existsSync(P(AM_PATH)) && AM_SRC.length > 2500 && AM_SRC.split('\n').length < 230, AM_SRC.split('\n').length + '줄');
   ok('ActiveMode 저장/네트워크 호출 0 · 의존성 0', !/localStorage|sessionStorage|fetch\(|XMLHttpRequest|\.save\(/.test(AM_SRC));
-  ok('index.html 이 js/petland-v170-active-mode.js?v=168 로드 · petland-world.js 보다 먼저', HTML.indexOf('js/petland-v170-active-mode.js?v=168') > 0 && HTML.indexOf('js/petland-v170-active-mode.js?v=168') < HTML.indexOf('js/petland-world.js?v=168'));
-  ok('index.html ?v=168 캐시버스터 유지(>=120)', (HTML.match(/\?v=168/g) || []).length >= 120, (HTML.match(/\?v=168/g) || []).length);
+  ok('index.html 이 js/petland-v170-active-mode.js?v=170 로드 · petland-world.js 보다 먼저', HTML.indexOf('js/petland-v170-active-mode.js?v=170') > 0 && HTML.indexOf('js/petland-v170-active-mode.js?v=170') < HTML.indexOf('js/petland-world.js?v=170'));
+  ok('index.html ?v=170 캐시버스터 유지(>=120)', (HTML.match(/\?v=170/g) || []).length >= 120, (HTML.match(/\?v=170/g) || []).length);
   ok('assets/minigames/tileking-bg.jpg 존재', fs.existsSync(P('assets/minigames/tileking-bg.jpg')));
 }
 

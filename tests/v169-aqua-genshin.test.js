@@ -39,11 +39,11 @@ section('[0] 파일 · 구문 · index.html 로드(최후순위) · 옛 자산 �
   ok('style-v169-aqua-genshin.css 존재 · 단일 신규 CSS(25KB 이상)', CSS_RAW.length > 20000, CSS_RAW.length);
   const ob = (CSS.match(/\{/g) || []).length, cb = (CSS.match(/\}/g) || []).length;
   ok('중괄호 균형(문법 파손 0)', ob === cb && ob > 80, { open: ob, close: cb });
-  ok('index.html — v169 <link> 정확히 1줄 · ?v=169', (HTML.match(/style-v169-aqua-genshin\.css\?v=169/g) || []).length === 1);
+  ok('index.html — v169 <link> 정확히 1줄 · ?v=170', (HTML.match(/style-v169-aqua-genshin\.css\?v=170/g) || []).length === 1);
   const links = [...HTML.matchAll(/<link[^>]+rel="stylesheet"[^>]*href="([^"]+)"/g)].map(m => m[1]);
-  ok('index.html — v169 가 마지막 <link rel="stylesheet"> (정적 링크 최후순위)', links.length > 40 && links[links.length - 1] === 'style-v169-aqua-genshin.css?v=169', links.slice(-2));
-  ok('index.html — 기존 v168 HUD 스크립트/캐시버스터 유지 (?v=169 통일 · v168 js ?v=169)', HTML.indexOf('js/petland-v108-aqua3d.js?v=169') > 0 && HTML.indexOf('js/petland-v168-aqua-roblox.js?v=169') > 0 && (HTML.match(/js\/petland-v168-aqua-roblox\.js/g) || []).length === 1);
-  ok('v168 CSS/JS 무접촉 — v169 는 덮어쓰기만(옛 v168 규칙 그대로 존재)', /height: 44px !important/.test(V168CSS) && /width: 172px !important/.test(V168CSS) && /CSS_HREF = 'style-v168-aqua-roblox\.css\?v=169'/.test(V168JS));
+  ok('index.html — v169 가 마지막 <link rel="stylesheet"> (정적 링크 최후순위)', links.length > 40 && links[links.length - 1] === 'style-v169-aqua-genshin.css?v=170', links.slice(-2));
+  ok('index.html — 기존 v168 HUD 스크립트/캐시버스터 유지 (?v=170 통일 · v168 js ?v=170)', HTML.indexOf('js/petland-v108-aqua3d.js?v=170') > 0 && HTML.indexOf('js/petland-v168-aqua-roblox.js?v=170') > 0 && (HTML.match(/js\/petland-v168-aqua-roblox\.js/g) || []).length === 1);
+  ok('v168 CSS/JS 무접촉 — v169 는 덮어쓰기만(옛 v168 규칙 그대로 존재)', /height: 44px !important/.test(V168CSS) && /width: 172px !important/.test(V168CSS) && /CSS_HREF = 'style-v168-aqua-roblox\.css\?v=170'/.test(V168JS));
 }
 
 /* ================================================================ [A] 디자인 토큰 */

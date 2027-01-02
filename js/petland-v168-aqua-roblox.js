@@ -16,7 +16,7 @@ window.CPL = window.CPL || {};
   if (D.AquaRoblox168 && D.AquaRoblox168.__v168) return;
 
   var CSS_ID = 'aqV168Css';
-  var CSS_HREF = 'style-v168-aqua-roblox.css?v=169';
+  var CSS_HREF = 'style-v168-aqua-roblox.css?v=170';
   var CHIBI = 'assets/icons/chibi/128/';
   var POLL_MS = 100;
   var CHIPS = [
@@ -117,7 +117,7 @@ window.CPL = window.CPL || {};
       return root;
     } catch (e) { return null; }
   }
-  function CHIPS_ICON(n) { return CHIBI + n + '.png?v=169'; }
+  function CHIPS_ICON(n) { return CHIBI + n + '.png?v=170'; }
 
   /* v170(#44563): 좌측 칩 3개 — 진짜 패널이 열린다. (v59 API 객체를 arcade-ui 가 D.V59 로 공유하게 고침)
      로그 → 실시간 순위 펼침 · 상점 → v59 상세/강화 패널(openInfo) · 퀘스트 → 상세 목표 패널(openInfo, 없으면 questToast) */
