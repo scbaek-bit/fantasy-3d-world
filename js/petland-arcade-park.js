@@ -890,6 +890,7 @@ function boardHTML() {
   var s = '<div class="pk-board" id="pkBoard" role="img" aria-label="오락실 파크 주사위 보드 12칸">';
   s += boardSVG();
   s += '<div class="pk-board-laps">완주 ' + state.laps + '바퀴</div>';
+  s += '<div class="pk-board-step" id="pkStep" hidden></div>';
   s += '<div class="pk-board-foot">한 바퀴 완주 보너스 코인 +' + LAP_BONUS_COINS + '</div>';
   for (var i = 0; i < BOARD_SIZE; i++) {
     var t = TILES[i], p = NODE_POS[i];
@@ -957,8 +958,10 @@ function resultHTML(res) {
   var lines = '';
   for (var i = 0; i < ld.lines.length; i++) lines += '<span>' + esc(ld.lines[i]) + '</span>';
   var dbl = ld.doubled ? '<span class="pk-result-double">다음 칸 2배 카드 적용!</span>' : '';
+  /* v170: "짜잔!" — 보상 도착 카드 첫머리에 반짝이는 감탄사 (함정은 앗!, 방어는 방패!) */
+  var tadaWord = ld.tone === 'bad' ? '앗!' : ld.tone === 'blocked' ? '방패!' : '짜잔!';
   return '<span class="pk-result-ico">' + landingIconHTML(ld) + '</span>' +
-    '<span class="pk-result-kicker">' + esc(kicker) + '</span>' +
+    '<span class="pk-result-kicker"><b class="pk-result-tada">' + tadaWord + '</b>' + esc(kicker) + '</span>' +
     '<p class="pk-result-title">' + esc(ld.title) + '</p>' +
     dbl + '<div class="pk-result-lines">' + lines + '</div>' +
     '<button type="button" class="pk-result-ok" data-pk="result-ok">계속</button>';
@@ -966,10 +969,10 @@ function resultHTML(res) {
 function walletStripDice() {
   var diceFace = state.dice > 6 ? 6 : (state.dice > 0 ? state.dice : 1);
   return '<div class="pk-wallet">' +
-    '<span class="pk-wchip">' + dieHTML(diceFace, 'sm') + '<b>' + state.dice + '</b></span>' +
-    '<span class="pk-wchip">' + imgTag(ASSET.ticket) + '<b>' + fmtCompact(walletGet('tickets')) + '</b></span>' +
-    '<span class="pk-wchip">' + imgTag(ASSET.coin) + '<b>' + fmtCompact(walletGet('coins')) + '</b></span>' +
-    '<span class="pk-wchip">' + imgTag(ASSET.shield) + '<b>' + state.shields + '</b></span>' +
+    '<span class="pk-wchip" title="보유 주사위">' + dieHTML(diceFace, 'sm') + '<b>' + state.dice + '</b></span>' +
+    '<span class="pk-wchip" title="뽑기권 (캡슐 뽑기 전용)">' + imgTag(ASSET.ticket) + '<b>' + fmtCompact(walletGet('tickets')) + '</b></span>' +
+    '<span class="pk-wchip" title="코인">' + imgTag(ASSET.coin) + '<b>' + fmtCompact(walletGet('coins')) + '</b></span>' +
+    '<span class="pk-wchip" title="함정 방패">' + imgTag(ASSET.shield) + '<b>' + state.shields + '</b></span>' +
     '</div>';
 }
 function dicePanelHTML() {
@@ -1038,6 +1041,7 @@ function revealIconHTML(res) {
 function revealHTML(res) {
   var meta = tierMeta(res.tier);
   return '<div class="pk-reveal">' +
+    '<span class="pk-tada" aria-hidden="true">짜잔!</span>' +
     '<span class="pk-reveal-ico" style="--rl:' + meta.light + '">' + revealIconHTML(res) + '</span>' +
     '<span class="pk-reveal-txt">' +
       '<span class="pk-reveal-tier" style="--rc:' + meta.ink + '"><i style="background:' + meta.color + '"></i>' + meta.ko + ' · ' + meta.pct + '%</span>' +
@@ -1061,9 +1065,9 @@ function gachaPanelHTML() {
   var canTicket = tickets >= GACHA_TICKET_COST && !uiBusy;
   var canCoin = coins >= GACHA_COIN_COST && !uiBusy;
   var s = '';
-  s += '<div class="pk-wallet">' +
-    '<span class="pk-wchip">' + imgTag(ASSET.ticket) + '<b>' + fmtCompact(tickets) + '</b></span>' +
-    '<span class="pk-wchip">' + imgTag(ASSET.coin) + '<b>' + fmtCompact(coins) + '</b></span>' +
+  s += '<div class="pk-wallet pk-wallet-gacha">' +
+    '<span class="pk-wchip"><img src="' + esc(ASSET.ticket) + '" alt="" draggable="false"><span class="pk-wlbl">뽑기권</span><b>' + fmtCompact(tickets) + '</b></span>' +
+    '<span class="pk-wchip"><img src="' + esc(ASSET.coin) + '" alt="" draggable="false"><span class="pk-wlbl">코인</span><b>' + fmtCompact(coins) + '</b></span>' +
     '<span class="pk-wchip">' + imgTag(ASSET.egg) + '<b>' + fmt(state.gacha.pulls) + '회</b></span>' +
     '</div>';
   s += '<section class="pk-machine-card" aria-label="오락실 캡슐 뽑기 머신">';
@@ -1361,6 +1365,16 @@ function boardPopAt(vx, vy, text) {
     addTimer(function () { try { if (pop.parentNode) pop.parentNode.removeChild(pop); } catch (e) {} }, 780);
   } catch (e) {}
 }
+/* v170: 보드 상단 단계 배지 — 굴리기 → N칸 이동 → 짜잔! 맥락 안내 */
+function setBoardStep(text, tone) {
+  try {
+    var el = doc.getElementById('pkStep'); if (!el) return;
+    if (!text) { el.hidden = true; el.textContent = ''; el.className = 'pk-board-step'; return; }
+    el.hidden = false;
+    el.textContent = String(text);
+    el.className = 'pk-board-step' + (tone ? ' is-' + tone : '');
+  } catch (e) {}
+}
 /* 진짜 3D 정육면체 주사위 던지기 — 포물선 상승 → 3축 회전 → 2회 바운스 → 결과 눈 안착 + 착지 스파크 + 보드 미세 셰이크 */
 function startDiceAnim(res) {
   if (!canAnimate()) { finishDiceAnim(res); return; }
@@ -1368,6 +1382,7 @@ function startDiceAnim(res) {
   uiBusy = true; animLock = true; uiMode = 'dice';
   lastDieGold = !!res.golden;
   renderDice();
+  setBoardStep('주사위를 굴려요…', 'roll');
   sfx('roll'); haptic('tap');
   var cube = null, d3 = null, shadow = null, board = null;
   try {
@@ -1475,6 +1490,7 @@ function hopStart(res) {
   var idx = 0;
   var prev = res.from;
   var DUR = 165;
+  setBoardStep('주사위 ' + res.value + '! ' + q.length + '칸 이동', 'roll');
   var raf = root.requestAnimationFrame;
   function markCur(nodeIdx) {
     try {
@@ -1516,12 +1532,18 @@ function hopStart(res) {
         if (last) { last.classList.remove('is-land'); void last.offsetWidth; last.classList.add('is-land'); }
       } catch (e) {}
       try { token.classList.add('is-idle'); } catch (e) {}
-      /* 도착 팝(+코인 등) + 스파크 */
+      /* 도착 팝(+코인 등) + 스파크 — v170: 착지 칸 빛 반짝 + "짜잔!" 단계 배지 + 반짝 효과음 */
       try {
         var ld = res.landing || {};
+        var goodTone = ld.tone !== 'bad' && ld.tone !== 'blocked';
         var pop = ld.popText || (ld.lines && ld.lines[0]) || (ld.tile && ld.tile.name) || '';
+        setBoardStep(goodTone ? ('짜잔! ' + (ld.tileNo || (state.pos + 1)) + '번 칸') : (ld.tone === 'blocked' ? '방패로 막았어요!' : '앗! 함정!'), goodTone ? 'tada' : 'bad');
         boardPopAt(NODE_POS[state.pos].x, NODE_POS[state.pos].y, pop);
         spawnSparksAt(NODE_POS[state.pos].x, NODE_POS[state.pos].y, 8);
+        if (goodTone) {
+          spawnSparksAt(NODE_POS[state.pos].x, NODE_POS[state.pos].y, 6, ['#FFE27A', '#FFF6C9', '#FFC94D']);
+          sfx('chime');
+        }
       } catch (e) {}
       addTimer(function () { finishDiceAnim(res); }, 420);
       return;
@@ -1529,6 +1551,7 @@ function hopStart(res) {
     var to = q[idx++];
     hopTo(to, function () {
       markCur(to);
+      setBoardStep((idx) + ' / ' + q.length + '칸 · ' + (to + 1) + '번 칸!', 'roll');
       sfx('step'); haptic('tap');
       addTimer(next, 55);
     });
@@ -1552,6 +1575,7 @@ function onPullClick(pay) {
 function announceGacha(res) {
   gachaAnnounced = true;
   try {
+    sfx('chime');
     if (res.tier === 'legend') { haptic('victory'); sfx('casinoWin', 3); popText('전설!', shortLabel(res), 'crit'); }
     else if (res.tier === 'epic') { haptic('victory'); sfx('fever'); popText('영웅!', shortLabel(res), 'levelup'); }
     else if (res.tier === 'rare') { haptic('loot'); sfx('chime'); }
@@ -1600,7 +1624,7 @@ function startGachaAnim(res) {
       var stage = doc.getElementById('pkStage');
       if (stage) {
         var cc = gachaAnimColor || CAP_COLORS[0];
-        var fx = '<i class="pk-beam" style="--bc:' + cc[1] + ';"></i>';
+        var fx = '<i class="pk-flash"></i><i class="pk-beam" style="--bc:' + cc[1] + ';"></i>';
         for (var i = 0; i < 10; i++) {
           var ang = (Math.PI * 2 * i / 10) + 0.2;
           var dist = 30 + (i % 3) * 10;
@@ -1610,6 +1634,7 @@ function startGachaAnim(res) {
       }
     } catch (e) {}
     try {
+      sfx('chime');
       if (res.tier === 'legend') { haptic('victory'); sfx('casinoWin', 3); popText('전설!', shortLabel(res), 'crit'); }
       else if (res.tier === 'epic') { haptic('victory'); sfx('fever'); popText('영웅!', shortLabel(res), 'levelup'); }
       else if (res.tier === 'rare') { haptic('loot'); sfx('chime'); }

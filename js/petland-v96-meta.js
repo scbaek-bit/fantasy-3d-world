@@ -218,7 +218,7 @@ function i3(k){ return '<img class="v96-i3d" src="' + (I3[k] || I3.coin) + '" al
 D.EXCHANGE_ITEMS = [
   { id: 'coin',    ko: '코인 꾸러미',     icon: 'coin',  cost: 1,  limit: 0,  desc: '오락실 티켓 1장 → 코인 100',            act(){ D.game.coins += 100; return '코인 +100'; } },
   { id: 'candy',   ko: '진화 사탕',       icon: 'candy', cost: 2,  limit: 0,  desc: '펫 성장에 꼭 필요해요',                 act(){ D.game.treats += 1; return '진화 사탕 +1'; } },
-  { id: 'gacha',   ko: '뽑기권',          icon: 'ticket', cost: 4, limit: 10, desc: '보물 뽑기 1회에 사용 (한정 10회)',        act(){ D.game.arcade.tickets = (D.game.arcade.tickets || 0) + 1; return '뽑기권 +1'; } },
+  { id: 'gacha',   ko: '뽑기권',          icon: 'ticket', cost: 4, limit: 10, desc: '오락실 티켓 4장 → 뽑기권 1장 (한정 10회)', act(){ D.game.arcade.tickets = (D.game.arcade.tickets || 0) + 1; return '뽑기권 +1'; } },
   { id: 'egg',     ko: '신비한 펫 알',    icon: 'egg',   cost: 5,  limit: 0,  desc: '미보유 색 변종 또는 새 펫 부화!',        act(){ const pool = []; D.PET_KEYS.forEach(k => { D.PET_COLOR_ORDER.forEach(cl => { if (!D.variantOwned(k, cl)) pool.push([k, cl]); }); }); if (!pool.length) { D.game.evoGold = (D.game.evoGold || 0) + 1; return '황금 진화 사탕 +1 (도감 완성!)'; } const [k, cl] = pool[(Math.random() * pool.length) | 0]; const e = D.grantPet(k, { color: cl, allowDup: true }); return '알 부화! 「' + D.PETS[k].ko + ' · ' + D.PET_COLOR_BY_ID[cl].ko + '」'; } },
   { id: 'scroll',  ko: '강화 주문서',     icon: 'scroll', cost: 6, limit: 0,  desc: '모험가 장비 강화 레벨 +1',              act(){ D.game.hero.gearLv = Math.min(9, (D.game.hero.gearLv || 1) + 1); return '장비 강화 Lv.' + D.game.hero.gearLv; } },
   { id: 'decor',   ko: '진귀 카페 가구',  icon: 'furniture',  cost: 8,  limit: 4,  desc: '한정 가구(벨벳 티소파·수박 화분·두더지 굴 쿠션·펫 디저트 진열대)', act(){ const list = ['sweet', 'melonpot', 'molehill', 'treatstand']; const g = D.game; const nxt = list.find(id => !(g.furniture[id] && g.furniture[id].n > 0)); const id = nxt || list[(Math.random() * list.length) | 0]; g.furniture[id] = g.furniture[id] || { n: 0, lv: 1 }; g.furniture[id].n = 1; const sl = D.freeSlot(id); if (sl && !Object.values(g.furnSlots).includes(id)) g.furnSlots[sl] = id; return '카페 가구 「' + (D.FURN_BY_ID[id] || {}).ko + '」 획득!'; } },
@@ -227,12 +227,21 @@ D.EXCHANGE_ITEMS = [
 ];
 V96.openExchange = function(){
   const S = D.game.shop;
-  const body = '<div class="v96-shop-top"><span class="vs-ticket">' + i3('arcade') + '오락실 티켓 <b>' + S.tickets + '</b></span><span>모든 미니게임 클리어로 모아요!</span></div>' +
+  /* v170(44525): 오락실 티켓(결제 전용) ↔ 뽑기권(뽑기 전용) — 아이콘·라벨 명확 분리 */
+  const gachaTk = (D.game.arcade && D.game.arcade.tickets) || 0;
+  const body = '<div class="v96-shop-top">' +
+    '<span class="vs-ticket"><em class="vs-tag">결제</em>' + i3('arcade') + '오락실 티켓 <b>' + S.tickets + '</b></span>' +
+    '<span class="vs-gacha"><em class="vs-tag">뽑기</em>' + i3('ticket') + '뽑기권 <b>' + gachaTk + '</b></span>' +
+    '<span class="vs-note">교환 결제는 오락실 티켓만 · 뽑기권은 보물 뽑기 · 캡슐 뽑기 전용!</span></div>' +
     '<div class="v96-exgrid">' + D.EXCHANGE_ITEMS.map(it => {
       const bought = S.bought[it.id] || 0; const soldout = it.limit > 0 && bought >= it.limit; const can = !soldout && S.tickets >= it.cost;
-      return '<div class="v96-exitem' + (soldout ? ' sold' : can ? ' can' : '') + '"><i class="vex-ico">' + i3(it.icon) + '</i><div class="vex-info"><b>' + esc(it.ko) + '</b><small>' + esc(it.desc) + '</small>' + (it.limit > 0 ? '<em>교환 ' + bought + '/' + it.limit + '</em>' : '') + '</div><button type="button" class="v96-buy" data-ex-buy="' + it.id + '"' + (!can ? ' disabled' : '') + '>' + i3('arcade') + ' ' + it.cost + '</button></div>';
+      const isGacha = it.id === 'gacha';
+      return '<div class="v96-exitem' + (isGacha ? ' is-gacha' : '') + (soldout ? ' sold' : can ? ' can' : '') + '"><i class="vex-ico">' + i3(it.icon) + '</i><div class="vex-info"><b>' + esc(it.ko) + '</b><small>' + esc(it.desc) + '</small>' +
+        (isGacha ? '<em class="vex-gain">' + i3('ticket') + '뽑기권 +1 지급</em>' : '') +
+        (it.limit > 0 ? '<em class="vex-limit">교환 ' + bought + '/' + it.limit + '</em>' : '') +
+        '</div><button type="button" class="v96-buy" data-ex-buy="' + it.id + '" aria-label="오락실 티켓 ' + it.cost + '장으로 ' + esc(it.ko) + ' 교환"' + (!can ? ' disabled' : '') + '>' + i3('arcade') + '<b>' + it.cost + '</b><span class="vbt-cur">티켓</span></button></div>';
     }).join('') + '</div>';
-  const m = modal('v96ExchangeModal', '경품 교환소', '오락실 티켓으로 골드 · 전설 장비 · 펫 알 · 카페 가구 교환', body); openModal(m, 'exchange');
+  const m = modal('v96ExchangeModal', '경품 교환소', '오락실 티켓으로 골드 · 장비 · 펫 알 · 가구 교환', body); openModal(m, 'exchange');
 };
 V96.buyExchange = function(id){
   const S = D.game.shop; const it = D.EXCHANGE_ITEMS.find(x => x.id === id); if (!it) return { ok: false };
@@ -243,7 +252,7 @@ V96.buyExchange = function(id){
   D.save(); UI.refreshHud && UI.refreshHud();
   if (W.spawnPartyPets && D.app.mode === 'field') { try { W.spawnPartyPets(); } catch (e) {} }
   V96.sfx('coin'); V96.haptic(14); V96.confetti(document.body, 18);
-  UI.toast(it.ko + ' 교환 완료! ' + msg, 'good');
+  UI.toast('짜잔! ' + it.ko + ' 교환 완료! ' + msg, 'good');
   V96.openExchange(); return { ok: true, msg, tickets: S.tickets };
 };
 
