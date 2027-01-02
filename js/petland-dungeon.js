@@ -1220,7 +1220,7 @@ W.dungeonHitBoss = function(dmg){
       }
     } catch (e) {}
     try { if (window.GameAudio) { if (window.GameAudio.bossFanfare) window.GameAudio.bossFanfare(); else if (window.GameAudio.victory) window.GameAudio.victory(); } } catch (e) {}
-    try { if (D.game && D.game.settings && D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate([30, 40, 70]); } catch (e) {}
+    try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('victory', { src: 'dg.bossClear', shake: 5, flash: '#ffe066', flashOp: 0.18 }); else if (D.game && D.game.settings && D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate([30, 40, 70]); } catch (e) {}
     try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.38, intensity: 0.8, color: '#F4B63F', kind: 'flare', sound: 'boom', spread: 0.55 }); } catch (e) {}
     try { W.spawnWildPets && W.spawnWildPets(); } catch (e) {}
     return res;
@@ -1318,7 +1318,7 @@ W.dungeonForceAttack = function(){
     for (const m of G2.mobs) { if (m.alive && Math.hypot(m.x - p.x, m.z - p.z) < range + 0.4) dgSakHit(G2.scene, m.x, 1.2, m.z, { pal: _pal2, size: _swStep === 4 ? 2.0 : 1.3, crit: _swStep === 4, heavy: _swStep === 4 }); } } } catch (e) {}
   if (G2.hero && G2.hero.attack) G2.hero.attack({ dur: 0.34, alt: Math.random() < 0.5, combo: _swStep });
   p.atkCd = Math.max(p.atkCd, g.cd || 0.3); G2.atkFxT = 0.2; G2.heroSquash = 0.5; G2.heroReactT = 0.3;
-  if (mobHits || hitBoss) { try { if (dgThrottle('atkWhoosh', 70)) window.GameAudio && window.GameAudio.whoosh && window.GameAudio.whoosh(1); } catch (e) {} try { if (dgThrottle('hitVib', 140) && D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(14); } catch (e) {} }
+  if (mobHits || hitBoss) { try { if (dgThrottle('atkWhoosh', 70)) window.GameAudio && window.GameAudio.whoosh && window.GameAudio.whoosh(1); } catch (e) {} try { if (dgThrottle('hitVib', 140)) { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse(hitBoss ? 'heavy' : 'hit', { src: 'dg.hit' }); else if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(14); } } catch (e) {} }
   const xp = hitBoss || mobHits ? (D.addHeroXp ? D.addHeroXp(2) : null) : null; if (xp && xp.ups && D.UI && D.UI.toast) D.UI.toast('모험가 레벨 업! Lv.' + xp.lvl, 'good');
   return { ok: true, hit: mobHits > 0 || hitBoss, mobs: mobHits, boss: hitBoss, dmg, aim: _aim || null };
 };
@@ -1343,7 +1343,7 @@ W.dungeonForceSkill = function(){
   G2.lastStrike = (g.skill || '스킬') + '!';
   if (D.UI) { if (D.UI.toast) D.UI.toast('★ ' + (g.skill || '스킬') + '!', 'good'); }
   try { window.GameAudio && window.GameAudio.ult && window.GameAudio.ult(); window.GameAudio && window.GameAudio.spell && window.GameAudio.spell(); } catch (e) {}
-  try { if (dgThrottle('skillVib', 140) && D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+  try { if (dgThrottle('skillVib', 140)) { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('crit', { src: 'dg.skill', hitstop: 24 }); else if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(30); } } catch (e) {}
   const xp = D.addHeroXp ? D.addHeroXp(5) : null; if (xp && xp.ups && D.UI && D.UI.toast) D.UI.toast('모험가 레벨 업! Lv.' + xp.lvl, 'good');
   return { ok: true, skill: g.skill, dmg, hit, mobs: mobHits, boss: bdmg > 0 };
 };
@@ -1361,7 +1361,7 @@ W.dungeonDodge = function(){
   try { if (G2.scene) dgSak(G2.scene, 'dash_burst', { x: p.x, y: 0.42, z: p.z, pal: 'stone_dust', size: 2.8, flip: dx < -0.08 }); } catch (e) {}
   /* v170(#70835): 던전 회피 시전음 — skillSfx('dodge') 우선 · 없으면 GameAudio.roll 폴백 */
   try { var _vsd = (window.CPL && window.CPL.V143S) ? window.CPL.V143S.skillSfx : null; if (_vsd) _vsd('dodge', (D.game && D.game.hero && D.game.hero.cls) || (W.heroGear && W.heroGear() || {}).cls, ''); else window.GameAudio && window.GameAudio.roll && window.GameAudio.roll(); } catch (e) {}
-  try { if (dgThrottle('dodgeVib', 120) && D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+  try { if (dgThrottle('dodgeVib', 120)) { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('tap', { src: 'dg.dodge', shake: 1.6, shakeMs: 70 }); else if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(12); } } catch (e) {}
   return { ok: true };
 };
 
@@ -1563,7 +1563,7 @@ function dgStartBossIntro(G2){
   try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.36, intensity: 0.7, color: '#F4B63F', kind: 'flare', sound: 'boom', spread: 0.55 }); } catch (e) {}
   try { if (G2.scene) dgSak(G2.scene, 'ground_slam', { x: B.x, y: 1.4, z: B.z, pal: 'crimson_fury', size: 12 }); } catch (e) {}
   try { window.GameAudio && window.GameAudio.roar && window.GameAudio.roar(); } catch (e) {}
-  try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([30, 40, 60]); } catch (e) {}
+  try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('boss', { src: 'dg.bossAppear' }); else if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([30, 40, 60]); } catch (e) {}
 }
 /* ================================================================ v112 — 2페이즈 '분노 폭발' 고대비 바닥 예고 원 (NormalBlending 진홍 #D92D20 + 흰 테두리 · T-Rex 돌진 레인과 동일 기준)
    · 원 밖으로 걸어 나가거나 회피 무적(G2.dodgeT)으로 피할 수 있는 1회성 광역 폭발.
@@ -1678,7 +1678,7 @@ function dgBossPhase2(G2, B){
   try { window.CPL_HAPTICS?.play?.('bossPhase'); } catch (e) {}
   try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.4, intensity: 0.8, color: '#E84545', kind: 'flare', text: 'RAGE!', size: 16, sound: 'fever', spread: 0.55 }); } catch (e) {}
   try { window.GameAudio && window.GameAudio.roar && window.GameAudio.roar(); } catch (e) {}
-  try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([40, 30, 70]); } catch (e) {}
+  try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('boss', { src: 'dg.bossRage' }); else if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([40, 30, 70]); } catch (e) {}
   dgStartRageWarn(G2, B);
 }
 function beginSlam(boss, player) {
@@ -1799,7 +1799,7 @@ function dgUpdateGimmicks(G2, dt, t, p){
       try { if (D.FX && D.FX.boom) D.FX.boom({ x: window.innerWidth / 2, y: window.innerHeight * 0.42, intensity: 0.6, color: '#5FD8FF', kind: 'flare', sound: 'fever', spread: 0.5 }); } catch (e) {}
       /* v112: 회복 피드백 선명화 — 큰 POP(+got HP · 회복의 샘) */
       try { window.CPL_POP?.show?.('+' + got + ' HP', '회복의 샘', 'dodge', window.innerWidth * 0.5, window.innerHeight * 0.44); } catch (e) {}
-      try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([16, 30, 24]); } catch (e) {}
+      try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('combo', { src: 'dg.heal', flash: '#7CE86A', flashOp: 0.12 }); else if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([16, 30, 24]); } catch (e) {}
       if (D.UI && D.UI.refreshHud) D.UI.refreshHud();
     }
   }
@@ -1846,7 +1846,7 @@ function dgUpdateGimmicks(G2, dt, t, p){
         /* v112: 함정 피드백 선명화 — 코랄 POP + hit 햅틱 */
         try { window.CPL_POP?.show?.('-' + dd, '가시 함정', 'boom', window.innerWidth * 0.5, window.innerHeight * 0.44); } catch (e) {}
         try { window.CPL_HAPTICS?.play?.('hit'); } catch (e) {}
-        try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(24); } catch (e) {}
+        try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('hurt', { src: 'dg.trap' }); else if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(24); } catch (e) {}
         if (D.UI && D.UI.refreshHud) D.UI.refreshHud();
         if (p.hp <= 0) dgPlayerDown('trap');
       }

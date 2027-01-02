@@ -1684,6 +1684,7 @@ function aqBoostHoldStart(G, pid){
   if (G.boostEnergy == null) G.boostEnergy = AQ_BOOST_MAX;
   if (G.boostEnergy <= 0.02) { G.boostHold = false; G.boostHoldId = pid; G.boostLocked = true; try { V96.sfx('err'); } catch (e) {} return false; }
   G.boostHold = true; G.boostHoldId = pid; G.boostLocked = false; G.boostDownAt = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('combo', { src: 'aqua.boost', shake: 2.2, shakeMs: 80 }); } catch (e) {}
   return true;
 }
 function aqBoostHoldRelease(G, pid){
@@ -2507,6 +2508,7 @@ function aqStep(dt){
         /* v127: 라이벌 흡수 = 큰 성장 — 3D scale 팝 + 짧은 파티클 · v147: 히트스탑 + 기포/스파크 버스트 */
         aqGrowPop(G, 0.26, 'rival'); aqGrowBurst(G, 10, ['#FFE887', '#FFB15C', '#FFFFFF']);
         aqHitstop(G, AQ_HITSTOP_MAX); aqEatBurst(G, r.x, r.y, 2.2, ['#FFE887', '#FFB15C', '#FFFFFF']);
+        try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('heavy', { src: 'aqua.rivalEat', shake: 3.4, hitstop: 24 }); } catch (e) {}
         const sc = aqScreen(G, r.x, r.y);
         aqPop(G, { x: clamp(sc[0], 60, AQW - 60), y: Math.max(80, sc[1] - 20), text: '냠냠! ' + r.name + ' 흡수! +' + gain + ' XP · +' + _rcoin + ' 코인', c: '#FFE887', dur: 1.1, size: 15 });
         aqBanner(G, r.name + ' 냠냠!', '라이벌 흡수 +' + gain + ' XP · 코인 +' + _rcoin, '#FFB15C', 1.3);
@@ -2580,6 +2582,7 @@ function aqStep(dt){
         /* v127: 친구 물고기 흡수도 같은 성장 팝·파티클 · v147: 히트스탑 + 기포/스파크 버스트 */
         aqGrowPop(G, 0.26, 'friend'); aqGrowBurst(G, 10, ['#FFE887', '#FFB15C', '#FFFFFF']);
         aqHitstop(G, AQ_HITSTOP_MAX); aqEatBurst(G, fr.x, fr.y, 2.2, ['#FFE887', '#FFB15C', '#FFFFFF']);
+        try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('heavy', { src: 'aqua.friendEat', shake: 3.4, hitstop: 24 }); } catch (e) {}
         const scf = aqScreen(G, fr.x, fr.y);
         aqPop(G, { x: clamp(scf[0], 60, AQW - 60), y: Math.max(80, scf[1] - 20), text: '냠냠! ' + fnm2 + ' 흡수! +' + fg2 + ' XP', c: '#FFE887', dur: 1.15, size: 15 });
         aqBanner(G, fnm2 + ' 냠냠!', '친구 물고기 흡수 +' + fg2 + ' XP · 코인 +' + _fcoin, '#FFB15C', 1.3);
@@ -2751,6 +2754,7 @@ function aqStartFrenzy(G){
   aqStartFeedRain(G); /* v168(44393): 먹이 폭주! — 주황·빨강 먹이 알갱이 비 */
   aqBanner(G, '먹이 폭주!!', '주황·빨강 먹이 알갱이 폭우! · 성장·XP ×2', '#FFE066', 2.0);
   G.flash = Math.max(G.flash || 0, 0.75); G.shake = Math.max(G.shake || 0, 0.28);
+  try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('ult', { src: 'aqua.frenzy' }); } catch (e) {}
   try { V96.sfx('fever'); V96.haptic && V96.haptic([18, 30, 18]); } catch (e) {}
   aqBoom(G, AQW / 2, AQH * 0.34, { intensity: 1.8, text: '', color: '#FFD75E', sound: false, spread: 1.4 });
   G.trails = G.trails || [];
@@ -2833,6 +2837,8 @@ function aqPlayerEat(G, f){
     aqHitstop(G, AQ_HITSTOP_MIN + (AQ_HITSTOP_MAX - AQ_HITSTOP_MIN) * clamp((_fr - 0.15) / 0.55, 0, 1));
     aqEatBurst(G, f.x, f.y, 0.7 + _fr * 1.6, (f.rainbow || f.gold) ? ['#FFE066', '#FFFFFF', '#FFF3B0'] : null);
     aqGrowPop(G, 0.10 + Math.min(0.12, (f.r || 10) / 420), 'fish');
+    /* v182: 포식 크기별 진동·타격감 — 작은 먹이 tap / 보통 hit / 큰 먹이 heavy */
+    try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse(_fr >= 0.6 ? 'heavy' : (_fr >= 0.28 ? 'hit' : 'tap'), { src: 'aqua.eat', shake: _fr >= 0.6 ? 2.8 : (_fr >= 0.28 ? 1.6 : 0), shakeMs: 70 }); } catch (e) {}
   }
   else if (f.sp !== 'pellet') aqGrowPop(G, 0.16, f.sp);
   aqComboCheck(G, f.x, f.y); /* v103·v111: 25콤보 체인 보상 */
@@ -3008,6 +3014,7 @@ function aqLevelCheck(G){
     aqGrowPop(G, AQ_GROW_POP_MAX, 'level');
     aqGrowBurst(G, 12, ['#FFE887', '#B8FFF6', '#FFFFFF']);
     if (aqFxOk(G, 'growRing', 0.25)) { G.trails = G.trails || []; G.trails.push({ x: G.p.x, y: G.p.y, r: Math.max(20, G.size * 0.55), vr: 260, t: 0, dur: 0.45, c: '#FFE887', w: 4 }); }
+    try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('levelUp', { src: 'aqua.levelUp' }); } catch (e) {}
     try { V96.sfx('jingle'); V96.haptic && V96.haptic([12, 20, 12]); } catch (e) {}
     /* v47: 알 부화 팝업이 떠 있으면 Lv.N 배지가 팝업 아래 테두리에 겹치지 않게 그 아래로 비켜 표시 */
     const _lvY = G.eggHatch ? Math.min(AQH - 110, AQH * 0.42 + 56 + 124) : AQH * 0.54;

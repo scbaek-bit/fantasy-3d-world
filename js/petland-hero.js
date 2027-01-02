@@ -545,6 +545,17 @@ function _hitPunchMul(amp, t) {
 }
 W.hitPunchMul = _hitPunchMul;
 function _hapticsPlay(kind) {
+  /* v182: 전 게임 통합 타격감 엔진 CPL.Feel — 묵직한 패턴 + 마이크로 셰이크 + 가장자리 플래시 */
+  try {
+    var _F = (typeof window !== 'undefined' && window.CPL && window.CPL.Feel) || null;
+    if (_F && typeof _F.pulse === 'function') {
+      var _k = kind === 'crit' ? 'crit' : kind === 'hit' ? 'hit' : kind === 'dodge' ? 'tap' : kind === 'levelup' ? 'levelUp' : (kind || 'tap');
+      var _o = { src: 'hero.' + (kind || 'tap') };
+      if (kind === 'dodge') { _o.shake = 1.6; _o.shakeMs = 70; }
+      if (kind === 'crit') { _o.hitstop = 24; }
+      if (_F.pulse(_k, _o)) return true;
+    }
+  } catch (e) {}
   try { if (typeof window !== 'undefined' && window.CPL_HAPTICS && typeof window.CPL_HAPTICS.play === 'function') { if (window.CPL_HAPTICS.play(kind)) return true; } } catch (e) {}
   try { if (D.game && D.game.settings && D.game.settings.vibration !== false && typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(kind === 'crit' ? 22 : kind === 'hit' ? 12 : 8); } catch (e) {}
   return false;

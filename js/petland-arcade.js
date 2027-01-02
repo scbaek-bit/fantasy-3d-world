@@ -1639,7 +1639,7 @@ function rushEvolveRush(R, hit){
     /* 첫 3발은 강화 크기 1.25× · v150: 진화 직후 첫 1발은 강조 펄스(더 굵게 + 총구 충격파 1회) */
     R.evoBoostShots = 3; R.evoPulseShot = 1;
     try { const _s = Sfx(); if (_s.weaponEvolve) _s.weaponEvolve(wp.tier); else { if (_s.gateGood) _s.gateGood(); setTimeout(function(){ try { if (_s.jingleJackpot) _s.jingleJackpot(); else if (_s.victory) _s.victory(); } catch (e) {} }, 120); } } catch (e) {}
-    try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([24, 30, 40]); } catch (e) {}
+    try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('evo', { src: 'rush.evolve' }); else if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([24, 30, 40]); } catch (e) {}
     try { rushAddOd(R, 20); } catch (e) {}
     try { rush143HudSync(R, true); } catch (e) {}
   } else {
@@ -1655,7 +1655,7 @@ function rushEvolveRush(R, hit){
     if (R.fx) { rush144Shock(R, R.squadX, 0.3, { color: wp.col, r0: 0.4, r1: 4.4, life: 0.45, opacity: 0.95 }); R.fx.burst(R.squadX, 1.4, 0.3, { color: wp.col, count: 26, speed: 4.4, up: 3.0, size: 0.38, life: 0.7, tex: 'star_01' }); }
     R.gateFlash = 0.5; R.gateFlashCol = wp.tierCol || '#ffe066'; R.gateGuardT = Math.max(R.gateGuardT || 0, 0.8); R.squadPulseT = RUSH_SQUAD_PULSE_DUR; if (R.fireCd > 0.02) R.fireCd = 0.02;
     try { const _s = Sfx(); if (_s.weaponEvolve) _s.weaponEvolve(4); else if (_s.gateGood) _s.gateGood(); } catch (e) {}
-    try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([20, 24, 30]); } catch (e) {}
+    try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('evo', { src: 'rush.awaken', shake: 3.4, flashOp: 0.10 }); else if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([20, 24, 30]); } catch (e) {}
     try { rush143HudSync(R, true); } catch (e) {}
   }
 }
@@ -2794,7 +2794,7 @@ function rushStartOd(R){
   if (R.fx) { rush144Shock(R, lx, 0.3, { color: 0xffd23a, r0: 0.5, r1: 6.4, life: 0.6, opacity: 1 }); rush144Shock(R, lx, 0.25, { color: 0xfff3a8, r0: 0.3, r1: 3.4, life: 0.42, opacity: 0.95 }); R.fx.burst(lx, 1.4, 0.2, { color: 0xffe066, count: 36, speed: 5.2, up: 3.4, size: 0.4, life: 0.8, tex: 'star_01' }); }
   arcadeFloat('+1줄기!', '#ffe066', true); /* v117(#58334): 상단 중복 OVERDRIVE! 텍스트 배너 제거 — 하단 OVERDRIVE! 게이지 1개로 통일 */
   try { const Sf = Sfx(); if (!(Sf.overdrive && Sf.overdrive())) { if (Sf.jingleJackpot) Sf.jingleJackpot(); if (Sf.victory) Sf.victory(); } } catch (e) {} /* v135: 오버드라이브 전용 레이어드 사운드(없으면 기존 징글 폴백) */
-  try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([24, 30, 40]); } catch (e) {}
+  try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('ult', { src: 'rush.od' }); else if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([24, 30, 40]); } catch (e) {}
 }
 function rushAddOd(R, n){
   if (!R || R.over || R.odT > 0) return;
@@ -4385,6 +4385,7 @@ function rushHitBoss(b){
   try { const VV = D.V144VFX; if (VV && VV.createSparkBurst && R.scene) VV.createSparkBurst({ x: b.x != null ? b.x : B.x, y: 1.6, z: b.z != null ? b.z : B.z, scene: R.scene }, b.col != null ? b.col : 0xffd45e, 4); } catch (er) {}
   rushAddHitSpark((b.x != null ? b.x : B.x) + rnd(-0.45, 0.45), 2.4 + rnd(-0.3, 0.5), B.z + rnd(-0.4, 0.6), b.col != null ? b.col : 0xffd45e, 0xffffff); /* v120: 보스 피격도 섬광+파편 */
   if ((R._popT || 0) <= 0) { R._popT = 0.07; try { if (D.UI && D.UI.floatTextWorld && R.cam) D.UI.floatTextWorld('-' + Math.round(b.dmg || 1), B.x + rnd(-0.5, 0.5), 6.2, B.z, '#ffd45e', R.cam, { dur: 0.42 }); } catch (er) {} }
+  try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('hit', { src: 'rush.bossHit', shake: 1.5, shakeMs: 70, flash: null }); } catch (er) {}
   if (B.hp <= 0) killRushBoss();
 }
 /* v56(기준표 §14-3): 플레이어 피격 공통 처리 — 붉은 비네트 플래시 + 셰이크 + 진동 35ms + Jalnan −N 팝 + 0.85초 무적 깜빡임 */
@@ -4595,7 +4596,7 @@ function explodeBarrel(h){
   R.hitstop = Math.max(R.hitstop || 0, 0.07); if (R.fx) { rush144Shock(R, h.x, h.z, { color: 0xffb24a, r0: 0.4, r1: 4.8, life: 0.42, opacity: 1 }); rush144Shock(R, h.x, h.z, { color: 0xfff3a8, r0: 0.2, r1: 2.8, life: 0.3, opacity: 0.95 }); R.fx.burst(h.x, 1.0, h.z, { color: 0xff7a2e, count: 26, speed: 4.6, up: 3.0, size: 0.4, life: 0.55, tex: 'flame_02' }); R.fx.burst(h.x, 1.2, h.z, { color: 0xffe066, count: 14, speed: 3.4, up: 2.6, size: 0.3, life: 0.45, tex: 'star_01' }); }
   arcadeFloat('쾅! 폭발!', '#ffb24a', true);
   try { Sfx().boom && Sfx().boom(); } catch (e) {}
-  try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(30); } catch (e) {}
+  try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('boom', { src: 'rush.barrel' }); else if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(30); } catch (e) {}
   const rad = 4.4;
   for (const e of R.enemies) { if (!e.alive) continue; if (Math.hypot(e.x - h.x, e.z - h.z) <= rad) rushKillEnemy(e, 0, 0xffa64d); }
   for (const o of R.hazards) { if (o === h || !o.alive) continue; if (Math.hypot(o.x - h.x, o.z - h.z) <= 3.0) { if (o.kind === 'barrel') { if (!R.chain) R.chain = []; R.chain.push({ h: o, t: 0.09 }); } else { o.hp -= 4; o.hitT = 0.12; if (o.hp <= 0) breakBarrier(o); } } }
@@ -4799,7 +4800,7 @@ function updateRush(dt, input){
           }
           if (rb) { rush143Badge(R, 'risk', 'RISK BREAKER! 돌파 +3'); try { Sfx().parry && Sfx().parry(); } catch (e) {} }
           try { const _S0 = Sfx(); if (good && hk === 'mul' && _S0.gateMul) _S0.gateMul(hv); else if (_S0[(good ? 'gateGood' : 'gateBad')]) _S0[(good ? 'gateGood' : 'gateBad')](); } catch (e) {}
-          try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(good ? 24 : [30, 30, 40]); } catch (e) {}
+          try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse(good ? ((hk === 'mul' || hk === 'grow') ? 'crit' : 'combo') : 'hurt', { src: 'rush.gate', flash: good ? ((hk === 'mul' || hk === 'grow') ? '#ffe066' : '#7fe0ff') : '#ff5a4a', flashOp: 0.14 }); else if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(good ? 24 : [30, 30, 40]); } catch (e) {}
           if (good) {
             /* v82: 게이트 통과 손맛 — 컬러 플래시 + 분대원 순차 합류 팝(popDelay) + 별 폭발 + 합류 톡톡 효과음 쥬스 */
             const _mul = hk === 'mul' || hk === 'grow'; rushAddOd(R, _mul ? 26 : 14); const _visCap = RUSH_SQUAD_VIS_CAP + 1; const _b0 = Math.min(before, _visCap); const _joined = Math.max(0, Math.min(R.squadN, _visCap) - _b0);
@@ -5179,7 +5180,7 @@ function updateRush(dt, input){
     rushPop('RED DEMON!', '거대 보스 등장', 'crit');
     if (R.fx) { rush144Shock(R, 0, -30, { color: 0xff5a4a, r0: 1, r1: 9, life: 0.9, opacity: 1 }); R.fx.burst(0, 1.5, -30, { color: 0xff5a4a, count: 30, speed: 5, up: 4, size: 0.4, life: 0.8, tex: 'flare_01' }); }
     try { Sfx().roar && Sfx().roar(); } catch (e) {}
-    try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([40, 40, 80]); } catch (e) {}
+    try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('boss', { src: 'rush.bossAppear' }); else if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([40, 40, 80]); } catch (e) {}
   }
   if (R.bossWarnT > 0) R.bossWarnT -= dt;
   if (R.boss && R.boss.alive) {
@@ -5192,7 +5193,7 @@ function updateRush(dt, input){
       if (R.bossGroup) R.bossGroup.scale.setScalar(RUSH_BOSS_SCALE * 1.1); /* v100(#55693): 2페이즈도 균일 확대 */
       if (R.fx) { rush144Shock(R, R.boss.x, R.boss.z, { color: 0xff5a4a, r0: 0.6, r1: 7.0, life: 0.6, opacity: 1 }); R.fx.burst(R.boss.x, 1.8, R.boss.z, { color: 0xff6a4a, count: 40, speed: 5.2, up: 3.0, size: 0.42, life: 0.8, tex: 'flare_01' }); }
       try { Sfx().roar && Sfx().roar(); } catch (e) {}
-      try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([40, 30, 70]); } catch (e) {}
+      try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('boss', { src: 'rush.bossRage' }); else if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([40, 30, 70]); } catch (e) {}
     }
     if (R.boss.phase >= 2) {
       R.boss.waveT -= dt;
@@ -5326,7 +5327,7 @@ function killRushBoss(){
   if (R.fx) { for (let k = 0; k < 14; k++) setTimeout(() => { try { if (R.fx) R.fx.burst((R.boss ? R.boss.x : 0) + rnd(-2.2, 2.2), 2.2, (R.boss ? R.boss.z : -10) + rnd(-1.4, 1.4), { color: 0xffe066, count: 14, speed: 5.6, up: 10.5, size: 0.48, life: 1.45, tex: 'circle_03', grav: 15 }); } catch (e) {} }, 250 + k * 80); }
   /* v127: 보스 격파 순간 배너 4중 겹침 정리 — V96 중앙 배너·FX 'JACKPOT!'·월드 코인 숫자 3개 제거, BOSS 격파 POP + 상단 토스트 1개만 */
   try { Sfx().victory && Sfx().victory(); Sfx().jingleJackpot && Sfx().jingleJackpot(); } catch (e) {}
-  try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([50, 30, 110]); } catch (e) {}
+  try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('boss', { src: 'rush.bossKill', shake: 6.5, shakeMs: 200, flash: '#ffe066', flashOp: 0.2, hitstop: 30 }); else if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([50, 30, 110]); } catch (e) {}
 }
 function finishRush(won){
   const R = AR.rush; if (R.over) return;
@@ -5615,6 +5616,7 @@ function svEvoCelebrate(S, wid, opt){
   S.evoBanner = { text: '궁극 진화!', name: name, t: 0, dur: 3.4, wid: wid, ult: true };
   S.shake = Math.max(S.shake || 0, 0.95); S.evoFxT = 2.4;
   S.hitstopT = Math.max(S.hitstopT || 0, 0.16);
+  try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('evo', { src: 'sv.evo' }); } catch (e) {}
   const _low = (typeof svLowSpec === 'function') ? svLowSpec(S) : false;
   const _k = _low ? 0.55 : 1;
   if (S.fx) {
@@ -5672,7 +5674,7 @@ function svStartFever(S){
   if (S.fx) { svShock144(S, P.x, P.z, { color: 0xffd23a, r0: 0.5, r1: 6.5, life: 0.6, opacity: 1 }); svShock144(S, P.x, P.z, { color: 0xfff3a8, r0: 0.3, r1: 3.6, life: 0.42, opacity: 0.95 }); S.fx.burst(P.x, 1.0, P.z, { color: 0xffe066, count: 30, speed: 4.6, up: 3.6, size: 0.34, life: 0.75, tex: 'star_01' }); }
   try { if (D.Sakuga && S.scene) { W.svSak(S.scene, 'charge_aura', { x: P.x, y: 1.1, z: P.z, pal: 'impact_amber', size: 5.4, dur: 1.0, loop: false, fade: true, add: true }); W.svSak(S.scene, 'slash_cross', { x: P.x, y: 1.2, z: P.z, pal: 'impact_amber', size: 5.2, add: true }); } } catch (e) {}
   try { const Sf = Sfx(); if (Sf.jingleJackpot) Sf.jingleJackpot(); if (Sf.victory) Sf.victory(); } catch (e) {}
-  try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([24, 30, 40]); } catch (e) {}
+  try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse('ult', { src: 'sv.fever' }); else if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([24, 30, 40]); } catch (e) {}
 }
 /* ================================================================ v108(#56344) 몬스터 웨이브! — 돌발 보물 상자/황금 몹 · 30초 웨이브 클라이맥스 · 진화 히트스톱 */
 function svGoldifyPool(p){
@@ -7329,6 +7331,7 @@ function svDamageEnemy(e, dmg, col){
     /* v44 최적화: 처치 FX.boomAt(전역 파티클 alloc)은 140ms 스로틀 + 적이 많을 땐 보스·정예만 */
     try { const nowT = performance.now(); const _boomGap = 140; if (S.cam && (!S._lastBoomT || nowT - S._lastBoomT > _boomGap) && (e.boss || e.elite || (S._aliveCount || 0) <= 36)) { S._lastBoomT = nowT; const fxb = D.FX || window.FX; if (fxb && fxb.boomAt) fxb.boomAt({ x: e.x, y: e.boss ? 2.0 : 0.8, z: e.z }, S.cam, { intensity: e.boss ? 1.9 : e.elite ? 1.15 : 0.9, color: '#FFE9A8', kind: 'star', sound: false, haptic: false, shake: false, spread: 0.78 }); } } catch (er) {}
     // 타격감: 죽음 폭발 버스트 + 주변 연쇄 넉백/팝 + 마이크로 화면 흔들림
+    try { if (window.CPL && window.CPL.Feel) window.CPL.Feel.pulse(e.boss ? 'boss' : (crit ? 'crit' : 'kill'), { src: 'sv.kill', shake: e.boss ? 5.5 : (e.elite ? 3.2 : 0.0), hitstop: e.boss ? 26 : 0 }); } catch (e) {}
     S.shake = Math.max(S.shake || 0, e.boss ? 0.75 : e.elite ? 0.28 : 0.1);
     if (S.fx) { S.fx.burst(e.x, 0.7, e.z, { color: col || 0xffe9a8, count: e.boss ? 26 : 7, speed: e.boss ? 3.6 : 2.4, up: 2.2, size: e.boss ? 0.36 : 0.26, life: 0.45 }); if (e.boss || e.elite) svShock144(S, e.x, e.z, { color: col || 0xffe9a8, r0: 0.3, r1: e.boss ? 4.2 : 2.0, life: 0.38, opacity: 0.8 }); }
     for (const o of S.enemies) { if (o.alive && o !== e) { const dx = o.x - e.x, dz = o.z - e.z, dd = Math.hypot(dx, dz); if (dd < 1.9 && dd > 0.01) { const psh = (1 - dd / 1.9) * 0.9; o.x += dx / dd * psh; o.z += dz / dd * psh; } } }
