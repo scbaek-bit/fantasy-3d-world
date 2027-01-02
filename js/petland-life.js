@@ -16,7 +16,8 @@ function thumbRig(){
   if (_tr) return;
   const c = document.createElement('canvas'); c.width = 128; c.height = 128;
   /* v144: preserveDrawingBuffer:false — readPixels/toDataURL 은 _tr.render 직후 같은 태스크에서 동기 수행 */
-  _tr = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: false });
+  /* v172 병렬 5 (#71271): 모바일 antialias OFF(MSAA 백버퍼 절감) — 데스크톱만 antialias */
+  _tr = new THREE.WebGLRenderer({ canvas: c, antialias: !(W && W.isMobile), alpha: true, preserveDrawingBuffer: false });
   _tr.setPixelRatio(1); _tr.setSize(128, 128, false); _tr.outputEncoding = THREE.sRGBEncoding; _tr.toneMapping = THREE.ACESFilmicToneMapping; _tr.toneMappingExposure = 1.15;
   _ts = new THREE.Scene(); if (W.envTex) _ts.environment = W.envTex;
   _ts.add(new THREE.HemisphereLight(0xffffff, 0x9fb8a8, 1.0));
@@ -51,7 +52,13 @@ function bakeThumb(key, obj, opt){
   } catch (e) { return ''; }
 }
 W.assetThumb = function(key){ return W._thumbs[key] || ''; };
-W.bakeThumbs = function(){
+/* v172 병렬 5 (#71271): 썸네일 베이킹 종료 시 보조 WebGL 컨텍스트 즉시 해제(dispose+forceContextLoss) — 필요하면 thumbRig() 가 다시 만든다 */
+W.releaseThumbRig = function(){
+  try { if (_tr) { _tr.dispose(); try { _tr.forceContextLoss(); } catch (e) {} } } catch (e) {}
+  _tr = null; _ts = null; _tc = null;
+  return true;
+};
+W.bakeThumbs = function(){ try {
   // 가구
   Object.keys(D.FURN_BY_ID).forEach(id => {
     const gltf = W.ASSETS.furn[id]; if (!gltf || W._thumbs['furn:' + id]) return;
@@ -64,6 +71,7 @@ W.bakeThumbs = function(){
     const b = new THREE.Box3().setFromObject(m); m.scale.setScalar(1 / Math.max(0.01, b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z)); bakeThumb('dish:' + id, m, { ry: id === 'moon' ? 2.35 : id === 'spicy' ? 1.15 : 0.55 }); } catch (e) {} });
   // 장비 (클래스별 무기 소품)
   if (D.HERO_ORDER) D.HERO_ORDER.forEach(cls => { if (W._thumbs['gear:' + cls]) return; if (W.makeClassHero) { try { const h = W.makeClassHero(cls, { height: 1.42 }); if (h) { h.group.rotation.y = 0; bakeThumb('gear:' + cls, h.group, { ry: 0.4 }); } } catch (e) {} } });
+  } finally { try { W.releaseThumbRig(); } catch (e) {} }
 };
 W.loadLifeAssets = function(){
   return new Promise((res) => {

@@ -11,6 +11,7 @@
      current()          현재 모드 (미설정 null)
      is(mode)           현재 모드 === mode (인자 없으면 모드가 설정돼 있는지)
      is2D() / is3DPaused()  2D 미니게임 활성 → 3D 렌더/업데이트 스킵해야 하면 true
+     isMainWorldPaused()  v172 병렬 5 (#71271): 본게임 3D 월드(필드·타이틀) 정지 — 2D 미니게임(match3·tileking) + 자체 WebGLRenderer 아쿠아(aqua)
      is3D()            3D 를 쓰는 모드(field · dungeon · rush · survival · aqua)인지
      register(id, opt) 루프 등록 — opt: { when(mode)→bool | [modes] | 생략 시 id===mode, pause(), resume() }
      unregister(id)    등록 해제
@@ -86,6 +87,9 @@ function is(mode) {
 }
 
 function is3DPaused() { return inList(TWO_D, S.mode); }   /* 2D 미니게임 활성 → 3D 스킵 */
+/* v172 병렬 5 (#71271): 본게임 3D 월드(필드·타이틀) 정지 — 2D 미니게임 + 자체 WebGLRenderer 를 쓰는 아쿠아까지.
+   아쿠아(aqua)는 자기 렌더러로 따로 그리므로 본게임 W.renderer.render()·W.updateField()·마을/들판 보조 rAF 가 전부 멈춰야 한다 */
+function isMainWorldPaused() { return is3DPaused() || S.mode === 'aqua'; }
 function is3D() { return inList(THREE_D, S.mode); }
 function isGame() { return inList(MODES, S.mode); }
 
@@ -116,7 +120,7 @@ function state() {
   return {
     version: VERSION, mode: S.mode, prev: S.prev, sets: S.sets, changes: S.changes,
     pauses: S.pauses, resumes: S.resumes, errors: S.errors, events: S.events,
-    is2D: is3DPaused(), is3DPaused: is3DPaused(), is3D: is3D(), isGame: isGame(),
+    is2D: is3DPaused(), is3DPaused: is3DPaused(), isMainWorldPaused: isMainWorldPaused(), is3D: is3D(), isGame: isGame(),
     history: hist.slice(), loops: ls
   };
 }
@@ -130,7 +134,7 @@ function reset() {
 var AM = {
   VERSION: VERSION, version: VERSION, name: 'ActiveMode',
   MODES: MODES.slice(), TWO_D: TWO_D.slice(), THREE_D: THREE_D.slice(),
-  set: set, current: function () { return S.mode; }, is: is, is2D: is3DPaused, is3DPaused: is3DPaused, is3D: is3D, isGame: isGame,
+  set: set, current: function () { return S.mode; }, is: is, is2D: is3DPaused, is3DPaused: is3DPaused, isMainWorldPaused: isMainWorldPaused, is3D: is3D, isGame: isGame,
   register: register, unregister: unregister, wants: wants, runs: loopRuns, modes: function () { return MODES.slice(); },
   state: state, reset: reset
 };

@@ -52,9 +52,10 @@ section('=== [A] node --check — v144 모바일 60fps 손댄 파일 ===');
 section('=== [B] 정적 게이트 — preserveDrawingBuffer · 모바일 그림자 · mapSize · 무접촉 ===');
 {
   const noPdbTrue = (s) => s.indexOf('preserveDrawingBuffer: true') < 0;
-  ok('petland-world 포트레이트 렌더러 preserveDrawingBuffer:false', noPdbTrue(SRC.world) && SRC.world.indexOf("_pr = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: false })") >= 0);
+  /* v172 병렬 5 (#71271): 보조 프리뷰 렌더러도 모바일 antialias OFF(MSAA 백버퍼 절감) */
+  ok('petland-world 포트레이트 렌더러 preserveDrawingBuffer:false · 모바일 antialias OFF', noPdbTrue(SRC.world) && SRC.world.indexOf("_pr = new THREE.WebGLRenderer({ canvas: c, antialias: !MOBILE_DEVICE, alpha: true, preserveDrawingBuffer: false })") >= 0);
   ok('petland-hero 크리에이터 미리보기 preserveDrawingBuffer:false', noPdbTrue(SRC.hero) && SRC.hero.indexOf("preserveDrawingBuffer: false })") >= 0);
-  ok('petland-life 썸네일 preserveDrawingBuffer:false', noPdbTrue(SRC.life) && SRC.life.indexOf("_tr = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: false })") >= 0);
+  ok('petland-life 썸네일 preserveDrawingBuffer:false · 모바일 antialias OFF', noPdbTrue(SRC.life) && SRC.life.indexOf("_tr = new THREE.WebGLRenderer({ canvas: c, antialias: !(W && W.isMobile), alpha: true, preserveDrawingBuffer: false })") >= 0);
   ok('petland-v95 장비 썸네일 preserveDrawingBuffer:false', noPdbTrue(SRC.v95) && SRC.v95.indexOf('preserveDrawingBuffer: false })') >= 0);
   ok('petland-world 메인 렌더러는 preserveDrawingBuffer 옵션 자체가 없음(기본 false)', /renderer = new THREE\.WebGLRenderer\(\{ canvas, antialias: !MOBILE_DEVICE, powerPreference: 'high-performance', stencil: false, depth: true \}\)/.test(SRC.world));
   ok('무접촉 파일 존재 (v106-games · v108-aqua3d · arcade · match3 · v96-games-b · arcade-park)', ['js/petland-v106-games.js', 'js/petland-v108-aqua3d.js', 'js/petland-arcade.js', 'js/petland-match3.js', 'js/petland-v96-games-b.js', 'js/petland-arcade-park.js'].every(f => fs.existsSync(P(f))));

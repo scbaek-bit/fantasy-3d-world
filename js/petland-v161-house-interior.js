@@ -606,7 +606,8 @@ function ensureRenderer() {
   var T = root.THREE; if (!T || !state.canvas) return false;
   try {
     /* v162: alpha:true — 캔버스 뒤 CSS .v161hi-sky 의 맑은 낮 하늘 그라디언트가 비친다(돌하우스가 배경에서 떠 보인다) */
-    var r = new T.WebGLRenderer({ canvas: state.canvas, antialias: true, alpha: true, powerPreference: 'default' });
+    /* v172 병렬 5 (#71271): 모바일 antialias OFF(MSAA 백버퍼 절감) */
+    var r = new T.WebGLRenderer({ canvas: state.canvas, antialias: !(D.W && D.W.isMobile), alpha: true, powerPreference: 'default' });
     r.setPixelRatio(Math.min(2, root.devicePixelRatio || 1));
     try {
       /* v162: r149 레거시 색 관리에서는 재질 hex 가 sRGB 그대로 저장된다 — sRGBEncoding + ACES 를 겹치면

@@ -58,7 +58,8 @@ function ensureRig(){
   try {
     const canvas = document.createElement('canvas');
     canvas.className = 'cd-pet3d-canvas';
-    const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
+    /* v172 병렬 5 (#71271): 모바일 antialias OFF(MSAA 백버퍼 절감) */
+    const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !(W && W.isMobile), alpha: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.setSize(PREV_SIZE, PREV_SIZE, false);
     try { renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08; } catch (e) {}
@@ -109,6 +110,7 @@ function swapPet(key){
 function loop(now){
   if (!rig) return;
   rig.raf = requestAnimationFrame(loop);
+  if (typeof document !== 'undefined' && document.hidden) return;   /* v172 병렬 5: 백그라운드 탭 렌더 0 */
   const dt = Math.min(0.05, (now - (rig.last || now)) / 1000); rig.last = now;
   if (!rig.visible || !rig.pet) return;
   if (!rig.dragging && now > rig.holdUntil) rig.rot += dt * 0.85;

@@ -481,7 +481,8 @@ function initPortraitRig(){
   if (_pr) return;
   const c = document.createElement('canvas'); c.width = 192; c.height = 192;
   /* v144: 모바일 TBDR(Adreno/Mali) 최적화를 막는 preserveDrawingBuffer 제거 — 캡처(readPixels/toDataURL)는 render 직후 같은 태스크에서 동기 수행 */
-  _pr = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: false });
+  /* v172 병렬 5 (#71271): 모바일 antialias OFF(MSAA 백버퍼 절감) · 데스크톱만 antialias 유지 */
+  _pr = new THREE.WebGLRenderer({ canvas: c, antialias: !MOBILE_DEVICE, alpha: true, preserveDrawingBuffer: false });
   _pr.setPixelRatio(1); _pr.setSize(192, 192, false);
   _pr.outputEncoding = THREE.sRGBEncoding; _pr.toneMapping = THREE.ACESFilmicToneMapping; _pr.toneMappingExposure = 1.1;
   _prScene = new THREE.Scene();
@@ -491,6 +492,12 @@ function initPortraitRig(){
   const rim = new THREE.DirectionalLight(0x9fd8ff, 0.5); rim.position.set(-3, 2, -3); _prScene.add(rim);
   _prCam = new THREE.PerspectiveCamera(26, 1, 0.05, 30);
 }
+/* v172 병렬 5 (#71271): 포트레이트 베이킹이 끝나면 보조 WebGL 컨텍스트를 즉시 해제 — 상시 살아 있는 컨텍스트 수 최소화(모바일 GPU 메모리) */
+W.releasePortraitRig = function(){
+  try { if (_pr) { _pr.dispose(); try { _pr.forceContextLoss(); } catch (e) {} } } catch (e) {}
+  _pr = null; _prScene = null; _prCam = null;
+  return true;
+};
 W.renderPortrait = function(key){
   if (W.PORTRAITS[key]) return W.PORTRAITS[key];
   initPortraitRig();
@@ -527,7 +534,9 @@ W.renderPortrait = function(key){
   return url;
 };
 W.renderAllPortraits = function(){
-  D.PET_KEYS.forEach(k => { try { W.renderPortrait(k); } catch (e) { console.warn('[CPL] portrait', k, e); } });
+  try {
+    D.PET_KEYS.forEach(k => { try { W.renderPortrait(k); } catch (e) { console.warn('[CPL] portrait', k, e); } });
+  } finally { try { W.releasePortraitRig(); } catch (e) {} }   /* v172 병렬 5 (#71271): 일괄 베이킹 후 보조 컨텍스트 해제 */
 };
 W.portrait = function(key){ return W.PORTRAITS[key] || W.renderPortrait(key) || ''; };
 
@@ -936,6 +945,7 @@ W.titleEmote = function(kind, x, y, z){ try { if (D.UI && D.UI.emoteAt) D.UI.emo
 W.titleBubble = function(text, x, y, z){ try { if (D.UI && D.UI.bubbleAt) D.UI.bubbleAt(text, x, y, z, W.title.cam, 1.9); } catch (e) {} };
 W.updateTitle = function(dt){
   if (window.CPL && window.CPL.ActiveMode && window.CPL.ActiveMode.is3DPaused && window.CPL.ActiveMode.is3DPaused()) return; /* v170 병렬 2 (#70532): 2D 미니게임 활성 중 3D 스킵 */
+  if (window.CPL && window.CPL.ActiveMode && window.CPL.ActiveMode.isMainWorldPaused && window.CPL.ActiveMode.isMainWorldPaused()) return; /* v172 병렬 5 (#71271): 2D 미니게임+아쿠아 활성 중 본게임 3D 스킵 */
   const T = W.title; if (!T.scene) return;
   T.t += dt; const t = T.t;
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(1, 1, 1), e4 = new THREE.Euler();
@@ -2047,6 +2057,8 @@ W.fairySay = function(text, force){
   if (!(D.app && D.app.mode === 'field')) return null;
   try { if (D.game && D.game.settings && D.game.settings.showBubbles === false) return null; } catch (e) {}
   if (!force && Fd._fairySaysBlocked) return null;
+  /* v172 병렬 5 (#44612·#44622): 월드 말풍선 전역 1개 — 요정 말풍선이 뜨면 펫·적·마을주민 말풍선을 내린다(최신 우선 교체) */
+  try { if (D.UI && D.UI.clearWorldBubble) D.UI.clearWorldBubble(); } catch (e) {}
   const line = String(text || W.fairyLine() || FAIRY_LINES[0]).slice(0, 20);
   const el = _fairyBubbleEl(); const tx = el.querySelector('.fs-tx'); if (tx) tx.textContent = line;
   Fd.fairySayText = line; Fd.fairySayT = 0; Fd.fairySayDur = 2.8; Fd.fairySayLast = line; Fd.fairySayCd = 8 + Math.random() * 4;
@@ -2130,8 +2142,11 @@ function _fairySayTick(dt, t){
       Fd.fairySayT += dt;
       const tt = Fd.fairySayT, dur = Fd.fairySayDur;
       const Wd = window.innerWidth, Hd = window.innerHeight;
-      const sx = Math.max(78, Math.min(Wd - 78, Fd._fairySx || Wd / 2));
-      const sy = Math.max(Hd * 0.10 + 42, Math.min(Hd * 0.80, (Fd._fairySy || Hd * 0.5) - 6));
+      /* v172 병렬 5 (#44612·#44622): 요정 말풍선도 상단 중앙 안전 구역(top 18%~52%) 클램프 — ULT·스킬 버튼/조이스틱 침범 0 */
+      let sx, sy;
+      const _fx = Fd._fairySx || Wd / 2, _fy = (Fd._fairySy || Hd * 0.5) - 6;
+      if (D.UI && typeof D.UI.worldBubbleSafe === 'function') { const _sf = D.UI.worldBubbleSafe(_fx, _fy, Wd, Hd, 150, 34); sx = _sf.x; sy = _sf.y; }
+      else { sx = Math.max(78, Math.min(Wd - 78, _fx)); sy = Math.max(Hd * 0.18 + 34, Math.min(Hd * 0.52, _fy)); }
       const inn = Math.min(1, tt / 0.16), out = tt > dur - 0.4 ? Math.max(0, (dur - tt) / 0.4) : 1;
       const pop = 1 + 0.14 * Math.sin(Math.min(1, tt / 0.24) * Math.PI);
       el.style.transform = 'translate(-50%,-100%) translate(' + Math.round(sx) + 'px,' + Math.round(sy) + 'px) scale(' + (pop * (0.86 + 0.14 * inn)).toFixed(3) + ')';
@@ -2183,6 +2198,7 @@ W.fieldBasis = function(){ const Fd = F; const y = Fd.camYaw || 0; const cy = Ma
 /* ---- 필드 업데이트 ---- */
 W.updateField = function(dt, input){
   if (window.CPL && window.CPL.ActiveMode && window.CPL.ActiveMode.is3DPaused && window.CPL.ActiveMode.is3DPaused()) return; /* v170 병렬 2 (#70532): 2D 미니게임 활성 중 3D 스킵 */
+  if (window.CPL && window.CPL.ActiveMode && window.CPL.ActiveMode.isMainWorldPaused && window.CPL.ActiveMode.isMainWorldPaused()) return; /* v172 병렬 5 (#71271): 2D 미니게임+아쿠아 활성 중 본게임 3D 스킵 */
   const Fd = F; const rawDt = dt; Fd.t += dt; let t = Fd.t;
   /* v54(#50115): 대시 잔상 페이드아웃(0.24s) — 필드 루프에서도 갱신·제거 */
   try { if (W.updateDashGhosts) W.updateDashGhosts(rawDt); } catch (e) {}

@@ -372,6 +372,8 @@ function enhancePortal(scene, portalPos, opts) {
 function tick(now) {
   loopId = 0;
   if (root.document && root.document.hidden) { loopLast = 0; return; }
+  /* v172 병렬 5 (#71271): 본게임 3D 정지 상태(2D 미니게임·아쿠아)에서는 포털 업데이트 0 */
+  try { var _am = root.CPL && root.CPL.ActiveMode; if (_am && _am.isMainWorldPaused && _am.isMainWorldPaused()) { loopLast = 0; return; } } catch (e) {}
   if (!portalCtrls.length) { loopLast = 0; return; }
   var t = (typeof now === 'number') ? now : Date.now();
   var dt = loopLast ? (t - loopLast) / 1000 : 0.016; loopLast = t;
@@ -389,11 +391,12 @@ function ensureLoop() {
   loopLast = 0; loopId = root.requestAnimationFrame(tick);
 }
 
-/* v170 병렬 2 (#70532): ACTIVE_MODE 게이트 — 2D 미니게임(스위트 팡팡!·타일 트리오!) 활성 중에는 보이지 않는 3D 포털 rAF 를 멈춘다 */
+/* v170 병렬 2 (#70532): ACTIVE_MODE 게이트 — 2D 미니게임(스위트 팡팡!·타일 트리오!) 활성 중에는 보이지 않는 3D 포털 rAF 를 멈춘다
+   v172 병렬 5 (#71271): 필드(field) 전용으로 좁힌다 — 오락실 미니게임(rush·survival·match3·tileking·aqua)·타이틀·카페·결투장·던전에서 포털 rAF 0 */
 function pausePortalLoop() { if (loopId && typeof root.cancelAnimationFrame === 'function') { try { root.cancelAnimationFrame(loopId); } catch (e) {} } loopId = 0; loopLast = 0; }
 try {
   var AM0 = D.ActiveMode || (D.W && D.W.ActiveMode);
-  if (AM0 && typeof AM0.register === 'function') AM0.register('v152-portal', { when: function (m) { return m !== 'match3' && m !== 'tileking'; }, pause: pausePortalLoop, resume: function () { ensureLoop(); } });
+  if (AM0 && typeof AM0.register === 'function') AM0.register('v152-portal', { when: function (m) { return m === 'field'; }, pause: pausePortalLoop, resume: function () { ensureLoop(); } });
 } catch (e) {}
 
 /* 자동 부착 — CPL.W.field.scene 이 준비되면 고대 던전 관문에 enhancePortal 적용 */

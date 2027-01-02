@@ -279,7 +279,10 @@ function syncDprCaps() {
 var shadowState = { lastScene: null, lastUpdateAt: 0, applied: false, updates: 0, skipped: 0 };
 function shadowIntervalMs() {
   var low = (S.tier === 'low' || S.tier === 'ultra') || S.degraded || S.lowFps;
-  return low ? SHADOW_LOW_MS : SHADOW_THROTTLE.mobileMs;
+  /* v172 병렬 5 (#71271): 오락실 미니게임(rush·survival = 본게임 W.renderer 공유) 중에는 그림자 패스 4Hz(250ms) 상한 —
+     아케이드 자체 정책(arArcadeShadow 250ms)과 일치시켜 모바일 10Hz 그림자 재렌더를 막는다 */
+  var mini = false; try { mini = !!(D.app && D.app.mode === 'arcade'); } catch (e) {}
+  return (low || mini) ? SHADOW_LOW_MS : SHADOW_THROTTLE.mobileMs;
 }
 function shadowThrottle(r, scene, now) {
   try {

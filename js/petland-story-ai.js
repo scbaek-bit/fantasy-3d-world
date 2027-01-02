@@ -43,8 +43,10 @@ const CHAINS = {
 function sayAt(text, x, y, z, dur){
   try {
     if (D.game.settings && D.game.settings.showBubbles === false) return false;
-    if ((UI._bubbles || []).length >= 3) return false;
     const Fd = W.field; if (!Fd || !Fd.cam) return false;
+    /* v172 병렬 5 (#44612·#44622): 필드 월드 말풍선은 전역 1개 — 티키타카 연속 대사도 새 말풍선이 이전 것을 교체 */
+    if (D.app && D.app.mode === 'field' && typeof UI.clearWorldBubble === 'function') UI.clearWorldBubble();
+    else if ((UI._bubbles || []).length >= 3) return false;
     UI.bubbleAt(String(text).slice(0, 22), x, y, z, Fd.cam, dur || 1.9); return true;
   } catch (e) { return false; }
 }

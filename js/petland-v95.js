@@ -289,13 +289,22 @@ W.autoEquipBest = function(){
 
 /* 장비 3D 썸네일 베이킹 (실제 makeClassHero 소품/방패 그룹 렌더) */
 let _eqRig = null;
+/* v172 병렬 5 (#71271): 베이킹이 끝나면 장비 썸네일 전용 WebGL 컨텍스트를 즉시 해제(dispose+forceContextLoss) */
+W.releaseEquipThumbRig = function(){
+  try { if (_eqRig) { _eqRig.r.dispose(); try { _eqRig.r.forceContextLoss(); } catch (e) {} } } catch (e) {}
+  _eqRig = null;
+  return true;
+};
 function bakeEquips(){
   W._thumbs = W._thumbs || {};
   try {
+    /* 이미 모든 장비 썸네일이 있으면 컨텍스트를 새로 만들지 않는다(재호출 0) */
+    if (D.HERO_ORDER && D.EQUIPS && !D.HERO_ORDER.some(cls => D.EQUIPS.some(e => e.cls === cls && !W._thumbs['eq:' + e.id]))) { try { W.releaseEquipThumbRig(); } catch (e) {} return; }
     if (!_eqRig) {
       const c = document.createElement('canvas'); c.width = c.height = 96;
       /* v144: preserveDrawingBuffer:false — c.toDataURL 은 r.render 직후 같은 태스크에서 동기 수행 */
-      const r = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: false }); r.setPixelRatio(1); r.setSize(96, 96, false); r.outputEncoding = THREE.sRGBEncoding;
+      /* v172 병렬 5 (#71271): 모바일 antialias OFF(MSAA 백버퍼 절감) — 데스크톱만 antialias */
+      const r = new THREE.WebGLRenderer({ canvas: c, antialias: !(W && W.isMobile), alpha: true, preserveDrawingBuffer: false }); r.setPixelRatio(1); r.setSize(96, 96, false); r.outputEncoding = THREE.sRGBEncoding;
       const sc = new THREE.Scene(); if (W.envTex) sc.environment = W.envTex; sc.add(new THREE.HemisphereLight(0xffffff, 0x9fb8a8, 1.0)); const dl = new THREE.DirectionalLight(0xfff2d8, 1.3); dl.position.set(2.5, 4, 3.5); sc.add(dl);
       _eqRig = { r, sc, cam: new THREE.PerspectiveCamera(30, 1, 0.05, 30), c };
     }
@@ -332,7 +341,7 @@ function bakeEquips(){
       });
       try { h.group && h.group.parent && h.group.parent.remove(h.group); } catch (e) {}
     });
-  } catch (e) {}
+  } catch (e) {} finally { try { W.releaseEquipThumbRig(); } catch (e) {} }
 }
 
 /* heroGear 래핑: 장비 보너스 합산 + 장비 룩(무기 스타일) 전달 */
@@ -570,10 +579,9 @@ UI.say = function(key, text, x, y, z, cam, dur, alive){
     if (UI.worldBubblesBlocked && UI.worldBubblesBlocked()) return false; /* v150(#44069): 모달 열림 중 말풍선 금지 */
     UI._sayLast = UI._sayLast || {}; const now = performance.now(); const _dgMode = !!(D.app && D.app.mode === 'dungeon');
     if (UI._sayLast[key] && now - UI._sayLast[key] < (_dgMode ? 4200 : 11000)) return false;
-    /* v10.5: 필드에서는 펫 말풍선 동시 1개만 (기존 3개 → 화면 밖 잘림 방지) */
-    const _fieldMode = !!(D.app && D.app.mode === 'field');
-    if (_fieldMode) { (UI._bubbles || []).forEach(b => { try { b.el.remove(); } catch (e) {} }); UI._bubbles.length = 0; }
-    else if ((UI._bubbles || []).length >= (_dgMode ? 4 : 3)) return false;
+    /* v172 병렬 5 (#44612·#44622): 월드 말풍선은 전역 동시 최대 1개 — 새 말풍선이 이전 것(요정·마을주민·다른 펫·적)을 최신 우선으로 교체 */
+    if (typeof UI.clearWorldBubble === 'function') UI.clearWorldBubble();
+    else { (UI._bubbles || []).forEach(b => { try { b.el.remove(); } catch (e) {} }); UI._bubbles.length = 0; }
     if (!cam || !UI.bubbleAt) return false;
     UI._sayLast[key] = now; UI.bubbleAt(String(text).slice(0, 22), x, y, z, cam, dur || 1.8, alive); return true;
   } catch (e) { return false; }

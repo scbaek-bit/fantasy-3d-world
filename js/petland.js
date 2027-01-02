@@ -191,6 +191,8 @@ function enterArcade(gameId, stage, opts){
   setMode('arcade');
   /* v170 병렬 2 (#70532): 미니게임 식별 모드(match3·tileking·rush·survival·aqua)로 게이트 확정 — 2D 게임이면 is3DPaused()=true → 3D 렌더 0 */
   try { const AM = window.CPL && window.CPL.ActiveMode; if (AM) AM.set(AM.MODES.indexOf(gameId) >= 0 ? gameId : 'arcade'); } catch (er) {}
+  /* v172 병렬 5 (#71271): 미니게임 진입 시 보조 WebGL 컨텍스트 정리 — 본게임 렌더러(+게임 렌더러)만 남겨 모바일 GPU 메모리·컨텍스트 경합 제거 */
+  try { ['releasePortraitRig', 'releaseThumbRig', 'releaseEquipThumbRig'].forEach(function(k){ if (typeof W[k] === 'function') W[k](); }); } catch (er) {}
   const hud = $('#hud'); if (hud) hud.classList.remove('hidden');
   if (W.arcade) W.arcade.hotMode = !!opts.hot;
   const r = W.arcadeStart(gameId, stage || 1, opts);
@@ -624,7 +626,10 @@ function frame(ts){
   if (!(rawDt > 0)) rawDt = 0.016; const dt = Math.min(rawDt, 0.05);
   if (document.hidden) return;                       /* ① 백그라운드 탭: 업데이트·렌더 0 */
   /* v170 병렬 2 (#70532): 2D 미니게임(스위트 팡팡!·타일 트리오!)이 활성인 동안에는 3D 월드/타이틀 업데이트·렌더를 통째로 건너뛴다 → 100% 자원을 2D 게임에 */
+  /* v170 병렬 2 (#70532): 2D 미니게임(스위트 팡팡!·타일 트리오!)이 활성인 동안에는 3D 월드/타이틀 업데이트·렌더를 통째로 건너뛴다 → 100% 자원을 2D 게임에 */
   if (app.mode !== 'arcade' && window.CPL && window.CPL.ActiveMode && window.CPL.ActiveMode.is3DPaused()) return;
+  /* v172 병렬 5 (#71271): isMainWorldPaused() — 2D 미니게임 + 자체 렌더러 아쿠아(aqua)까지 본게임 3D 월드 업데이트·렌더 0 */
+  if (app.mode !== 'arcade' && window.CPL && window.CPL.ActiveMode && window.CPL.ActiveMode.isMainWorldPaused && window.CPL.ActiveMode.isMainWorldPaused()) return;
   app.frames++; app.t += dt;
   if (W.qualityMode === 'auto' && W.startAutoFpsProbe) { try { W.startAutoFpsProbe(); } catch (e) {} } /* v106: 첫 2초 실측 FPS 자동 등급 */
   if (app.mode === 'title') { if(D.Front && !D.Front.live && !(D.V96 && D.V96.cut && D.V96.cut.active)) return; if(!(D.V96?.cut?.active&&D.V96.cut.timeline?.state().paused))W.updateTitle(dt); if(D.V96?.cut?.active)D.V96.updateCutscene?.(dt); W.renderer.render(W.title.scene, W.title.cam); if (UI.updateEmotes) UI.updateEmotes(dt); return; }
