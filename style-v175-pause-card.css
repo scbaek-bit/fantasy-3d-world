@@ -1,0 +1,645 @@
+/* ================================================================================
+   🐾 팡팡 펫 월드 v175 병렬 6 — 위키형 상세 정보 창(#v59InfoDrawer) → 상용 모바일 게임형 컴팩트 게임 카드
+   대상: 전 미니게임 5종 공통 (팡팡 러시! · 몬스터 웨이브! · 스위트 팡팡! · 타일 트리오! · 오션 먹방!)
+   · 하단 시트 → 화면 중앙 컴팩트 카드(width ≤ 344px · max-height 78dvh · 내부 스크롤)
+   · 원신 다크 슬레이트(rgba(16,24,38,.97)) + 얇은 골드 림(rgba(232,199,122,.44)) · backdrop-filter: none (60fps)
+   · 헤더 1줄(게임명 · STAGE N) + ? 도움말 토글 + 닫기 X
+   · 핵심 수치 1줄 3칸 · 보유 무기/강화 1:1 아이콘 · 하단 계속하기(골드 CTA) / 다시 도전 / 나가기
+   · 장문 위키 문단(스테이지 목표·스테이지 규칙·플레이 팁·바다 정보·진화 조합)은 기본 숨김 → ? 토글 시에만 표시
+   · 오션 먹방! 강화 가격 숫자 고대비 골드/아이보리(#fde68a)
+   ================================================================================ */
+
+/* ── 1) 오버레이 — 하단 정렬 → 화면 중앙 정렬 ── */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer {
+  align-items: center !important;
+  justify-content: center !important;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 0 calc(10px + env(safe-area-inset-bottom, 0px)) 0 !important;
+  box-sizing: border-box !important;
+  background: rgba(4, 8, 15, .64) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ── 2) 컴팩트 카드 본체 ── */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-sheet {
+  width: min(86vw, 344px) !important;
+  max-width: 344px !important;
+  min-width: 0 !important;
+  max-height: 78dvh !important;
+  height: auto !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  border: 0 !important;
+  border-radius: 20px !important;
+  background-color: rgba(16, 24, 38, .97) !important;
+  background-image: linear-gradient(170deg, rgba(28, 41, 64, .98) 0%, rgba(14, 22, 36, .99) 100%) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .44), inset 0 1px 0 rgba(255, 236, 180, .10), 0 18px 44px rgba(0, 0, 0, .60) !important;
+  color: #F5ECD6 !important;
+  opacity: 1 !important;
+  font-family: 'Jalnan', 'yg-jalnan', sans-serif !important;
+  word-break: keep-all !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  animation: v175pcCardIn .18s ease-out !important;
+}
+@keyframes v175pcCardIn {
+  from { transform: translateY(10px) scale(.97); opacity: .6; }
+  to { transform: none; opacity: 1; }
+}
+
+/* ── 3) 헤더 — 게임명 · STAGE N 1줄 + ? 도움말 + 닫기 X ── */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-head {
+  flex: 0 0 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 11px 10px 10px 14px !important;
+  min-height: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  border-bottom: 1px solid rgba(232, 199, 122, .22) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-ttl {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-ttl small {
+  font: 700 10.5px/1.1 'Jalnan', sans-serif !important;
+  font-style: normal !important;
+  color: #E8C77A !important;
+  letter-spacing: .2px !important;
+  text-shadow: none !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-ttl small:empty {
+  display: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-ttl h3 {
+  margin: 0 !important;
+  padding: 0 !important;
+  font: 900 15.5px/1.2 'Jalnan', 'yg-jalnan', sans-serif !important;
+  color: #F5ECD6 !important;
+  text-shadow: none !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* ? 도움말 토글 — 작은 원형 버튼(터치 44px) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-help-btn {
+  position: relative !important;
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  max-width: 36px !important;
+  max-height: 36px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, .08) !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .36) !important;
+  color: #FFE27A !important;
+  font: 900 17px/1 'Jalnan', sans-serif !important;
+  text-shadow: none !important;
+  cursor: pointer !important;
+  line-height: 0 !important;
+  -webkit-tap-highlight-color: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-help-btn::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: -4px !important;
+  display: block !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-help-btn[aria-expanded="true"] {
+  background: rgba(255, 226, 122, .20) !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 226, 122, .78) !important;
+  color: #FFF0C4 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-help-btn:active {
+  transform: scale(.94) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-help-btn[hidden] {
+  display: none !important;
+}
+
+/* 닫기 X */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-close {
+  position: relative !important;
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  max-width: 36px !important;
+  max-height: 36px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, .08) !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .36) !important;
+  color: #FFE27A !important;
+  line-height: 0 !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-close::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: -4px !important;
+  display: block !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-close svg {
+  width: 15px !important;
+  height: 15px !important;
+  display: block !important;
+  color: #FFE27A !important;
+  filter: none !important;
+  transform: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-close svg path {
+  stroke: currentColor !important;
+  stroke-width: 2.6 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-close:active {
+  background: rgba(255, 226, 122, .18) !important;
+}
+
+/* ── 4) 핵심 수치 — 딱 1줄 3칸 ── */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-stats {
+  flex: 0 0 auto !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+  margin: 9px 12px 0 12px !important;
+  padding: 0 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-stats.n2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-stat {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  padding: 6px 4px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background-color: rgba(30, 44, 68, .86) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .24) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-stat em {
+  font: 700 10.5px/1.1 'Jalnan', sans-serif !important;
+  font-style: normal !important;
+  color: #B9C5D6 !important;
+  white-space: nowrap !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-stat b {
+  font: 900 13.5px/1.15 'Jalnan', sans-serif !important;
+  color: #FFE27A !important;
+  white-space: nowrap !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* ── 5) 본문 — 내부 스크롤 + 아래 여백 확보(반쪽 잘림 0) ── */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain !important;
+  touch-action: pan-y !important;
+  -webkit-overflow-scrolling: touch !important;
+  padding: 6px 12px 24px 12px !important;
+  scroll-padding-bottom: 24px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  box-sizing: border-box !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-body > * {
+  flex: 0 0 auto !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-body > :last-child {
+  margin-bottom: 4px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-body::-webkit-scrollbar {
+  width: 4px !important;
+  height: 4px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-body::-webkit-scrollbar-thumb {
+  background: rgba(232, 199, 122, .40) !important;
+  border-radius: 999px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-body::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+/* 섹션 제목 · 그리드 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-sec {
+  margin-top: 0 !important;
+  padding: 0 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-sec-t {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin: 9px 0 5px 0 !important;
+  padding: 0 2px !important;
+  font: 900 12px/1.1 'Jalnan', sans-serif !important;
+  color: #F5ECD6 !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-sec-t em {
+  font-style: normal !important;
+  font-weight: 700 !important;
+  font-size: 10.5px !important;
+  color: #B9C5D6 !important;
+  white-space: nowrap !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+}
+
+/* 보유 무기/도구/패시브 타일 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  padding: 5px 7px 5px 5px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background-color: rgba(30, 44, 68, .86) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .24) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-item img {
+  flex: 0 0 auto !important;
+  width: 28px !important;
+  height: 28px !important;
+  object-fit: contain !important;
+  filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-item b {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  font: 800 11.5px/1.2 'Jalnan', sans-serif !important;
+  color: #F5ECD6 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-item i {
+  flex: 0 0 auto !important;
+  font-style: normal !important;
+  font: 900 10.5px/1 'Jalnan', sans-serif !important;
+  color: #FFE27A !important;
+  white-space: nowrap !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-item.evo {
+  box-shadow: inset 0 0 0 1px rgba(255, 226, 122, .64) !important;
+}
+
+/* 강화 행 · 목표 행 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  margin-top: 5px !important;
+  padding: 6px 8px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background-color: rgba(30, 44, 68, .86) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .24) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-row-lb {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-row-lb b {
+  font: 800 12px/1.2 'Jalnan', sans-serif !important;
+  color: #F5ECD6 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-row-lb em {
+  font-style: normal !important;
+  font-weight: 600 !important;
+  font-size: 10.5px !important;
+  color: #B9C5D6 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-goal-ic {
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 26px !important;
+  height: 26px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-goal-ic img {
+  width: 24px !important;
+  height: 24px !important;
+  object-fit: contain !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-mini {
+  flex: 0 0 60px !important;
+  width: 60px !important;
+  height: 6px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, .14) !important;
+  overflow: hidden !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-mini i {
+  display: block !important;
+  height: 100% !important;
+  border-radius: 999px !important;
+  background: linear-gradient(90deg, #C9A75C 0%, #E8C77A 45%, #FFF0C4 100%) !important;
+}
+
+/* 오션 먹방! 강화 가격 — 고대비 골드/아이보리 #fde68a */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-buy {
+  flex: 0 0 auto !important;
+  min-width: 54px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  max-height: 30px !important;
+  padding: 0 9px !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: rgba(12, 19, 32, .92) !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .28) !important;
+  color: #fde68a !important;
+  font: 900 13px/1 'Jalnan', sans-serif !important;
+  text-shadow: none !important;
+  white-space: nowrap !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-buy img {
+  width: 15px !important;
+  height: 15px !important;
+  object-fit: contain !important;
+  filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-buy.can {
+  background: linear-gradient(180deg, rgba(74, 58, 22, .96) 0%, rgba(42, 33, 16, .96) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(74, 58, 22, .96) 0%, rgba(42, 33, 16, .96) 100%) !important;
+  color: #fde68a !important;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 226, 122, .80), 0 0 10px rgba(255, 226, 122, .16) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-buy:disabled {
+  opacity: .62 !important;
+  color: #fde68a !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-buy:active {
+  transform: translateY(1px) !important;
+}
+
+/* 버프 태그 · 빈 상태 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-tags {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 5px !important;
+  margin-top: 6px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-tag {
+  padding: 4px 8px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: rgba(255, 226, 122, .12) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .30) !important;
+  color: #FFE27A !important;
+  font: 800 10.5px/1 'Jalnan', sans-serif !important;
+  white-space: nowrap !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59m-empty {
+  margin-top: 4px !important;
+  padding: 6px 8px !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, .05) !important;
+  color: rgba(185, 197, 214, .78) !important;
+  font: 700 11px/1.3 'Jalnan', sans-serif !important;
+  text-align: center !important;
+}
+
+/* ── 6) ? 도움말 패널 — 기본 숨김 · 눌렀을 때만 펼침 ── */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-help {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 7px !important;
+  margin-top: 10px !important;
+  padding: 9px 10px 10px 10px !important;
+  border-radius: 13px !important;
+  background: rgba(10, 17, 30, .88) !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .24) !important;
+  box-sizing: border-box !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-help[hidden] {
+  display: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-help-sec {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-help-t {
+  display: block !important;
+  font: 900 11.5px/1.15 'Jalnan', sans-serif !important;
+  color: #FFE27A !important;
+  letter-spacing: .2px !important;
+  word-break: keep-all !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-help .v59m-note {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #D6DEEA !important;
+  font: 600 11.5px/1.5 'Jalnan', sans-serif !important;
+  white-space: normal !important;
+  word-break: keep-all !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-help .v59m-note.goal {
+  color: #FFE9AE !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-help .v59m-row {
+  margin-top: 0 !important;
+  padding: 5px 7px !important;
+  background: rgba(30, 44, 68, .60) !important;
+  background-image: none !important;
+}
+
+/* ── 7) 하단 액션 — 계속하기(메인 골드) + 다시 도전 + 나가기 ── */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-foot {
+  flex: 0 0 auto !important;
+  position: relative !important;
+  z-index: 2 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 7px !important;
+  padding: 9px 12px calc(12px + env(safe-area-inset-bottom, 0px)) 12px !important;
+  background: rgba(11, 17, 29, .94) !important;
+  background-image: none !important;
+  border-top: 1px solid rgba(232, 199, 122, .22) !important;
+  box-sizing: border-box !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-resume {
+  width: 100% !important;
+  height: 46px !important;
+  min-height: 46px !important;
+  max-height: 46px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background-color: #D9A23C !important;
+  background-image: linear-gradient(180deg, #FFE58C 0%, #F3C65B 52%, #D9A23C 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 0 #A8761F, 0 8px 18px rgba(4, 8, 16, .40) !important;
+  color: #231A08 !important;
+  text-shadow: none !important;
+  font: 900 15.5px/1 'Jalnan', sans-serif !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-resume:active {
+  transform: translateY(2px) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 1px 0 #A8761F !important;
+  background-color: #D9A23C !important;
+  color: #231A08 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-subacts {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-btn {
+  height: 40px !important;
+  min-height: 40px !important;
+  max-height: 40px !important;
+  padding: 0 6px !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background-color: rgba(30, 44, 68, .86) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .30) !important;
+  color: #F5ECD6 !important;
+  text-shadow: none !important;
+  font: 800 12px/1 'Jalnan', sans-serif !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-btn.retry {
+  color: #F5ECD6 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-btn.leave {
+  color: #B9C5D6 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-btn:active {
+  transform: translateY(1px) !important;
+  background: rgba(255, 226, 122, .12) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer button:focus-visible {
+  outline: 2px solid #FFE27A !important;
+  outline-offset: 2px !important;
+}
+
+/* ── 8) 아주 낮은 가로 화면 — 카드 여백만 살짝 압축 ── */
+@media (max-height: 460px) {
+  html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-head {
+    padding: 8px 8px 7px 12px !important;
+  }
+  html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-resume {
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+  }
+  html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v175pc-btn {
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer .v59-info-sheet {
+    animation: none !important;
+  }
+}
