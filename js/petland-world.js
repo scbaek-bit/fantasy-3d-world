@@ -1259,7 +1259,9 @@ W.buildFieldScene = function(){
       const cap = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.12, 6), dockMatD); cap.position.set(lx, 1.26, lz); sc.add(cap);
       const bulb = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.2, 6), new THREE.MeshStandardMaterial({ color: 0xfff0c4, emissive: 0xffbe58, emissiveIntensity: 1.25, roughness: 0.45 })); bulb.position.set(lx, 1.1, lz); sc.add(bulb);
       const glow = W.fx3dGlow(lx, 1.1, lz, 0xffcf7a, 0.62, 0.16, { own: true, parent: sc });
-      const light = new THREE.PointLight(0xffc070, 0.95, 12, 1.8); light.position.set(lx, 1.15, lz); sc.add(light);
+      /* v179 병렬4: 모바일은 점광원 생략(반구광+주광만) — 점광원 4개(부두 2 + 화로 2)가 모든 MeshStandard 픽셀에 더하던 루프 4회 제거 */
+      let light = null;
+      if (!MOBILE_DEVICE) { light = new THREE.PointLight(0xffc070, 0.95, 12, 1.8); light.position.set(lx, 1.15, lz); sc.add(light); }
       Fd.dockLanterns.push({ glow, light, bulb });
     });
   }
@@ -1398,7 +1400,7 @@ W.buildFieldScene = function(){
       const emberBed = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.3, 0.1, 10), new THREE.MeshStandardMaterial({ color: 0xff7a2e, emissive: 0xff5a1e, emissiveIntensity: 1.1, roughness: 0.7 })); emberBed.position.set(bx, 1.42, bz); gateG.add(emberBed);
       const fl = W.fx3dFlame(bx, 1.56, bz, 0xffa63a, 1.55, 0.9, { parent: gateG }); fl.userData.base = 1.55; Fd.dungeonFlames.push(fl);
       const gl = W.fx3dGlow(bx, 1.8, bz, 0xff9a4a, 0.8, 0.16, { parent: gateG });
-      const pl = new THREE.PointLight(0xff9a4a, 1.05, 13, 1.8); pl.position.set(bx, 2.1, bz); gateG.add(pl); Fd.dungeonFlames.push(pl);
+      const pl = new THREE.PointLight(0xff9a4a, 1.05, 13, 1.8); if (!MOBILE_DEVICE) { pl.position.set(bx, 2.1, bz); gateG.add(pl); Fd.dungeonFlames.push(pl); } /* v179: 모바일은 화로 점광원 2개 생략(불꽃 메쉬·글로우는 유지) */
       for (let k = 0; k < 7; k++) { const em = new THREE.Mesh(new THREE.OctahedronGeometry(0.05, 0), new THREE.MeshBasicMaterial({ color: 0xffb44a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); em.position.set(bx + (grng() - 0.5) * 0.4, 1.6 + grng() * 0.4, bz + (grng() - 0.5) * 0.4); gateG.add(em); Fd.gateEmbers.push({ m: em, bx, bz, y: em.position.y, t: grng(), sp: 0.5 + grng() * 0.6, ox: em.position.x - bx, oz: em.position.z - bz }); }
     }
     // `고대 던전` 상단 현판
@@ -2276,7 +2278,7 @@ W.updateField = function(dt, input){
   /* v10.5: 달빛 연못 툰 워터 셰이더 · 수련 잎/연꽃 · 부두 등불 */
   if (Fd.pondUni) { Fd.pondUni.uTime.value = t; Fd.pondUni.uNight.value = na; }
   if (Fd.lilies) for (let li = 0; li < Fd.lilies.length; li++) { const L = Fd.lilies[li]; const lph = L.userData.ph; L.position.y = L.userData.baseY + Math.sin(t * 1.6 + lph) * 0.012; L.rotation.y = Math.sin(t * 0.35 + lph) * 0.08; if (L.userData.flower) L.userData.flower.rotation.y = t * 0.25 + lph; }
-  if (Fd.dockLanterns) for (let li = 0; li < Fd.dockLanterns.length; li++) { const q = Fd.dockLanterns[li]; q.glow.material.opacity = 0.62 + 0.24 * Math.sin(t * 5.2 + li * 1.7); q.light.intensity = 0.85 + 0.28 * Math.sin(t * 6.1 + li * 2.1); q.bulb.material.emissiveIntensity = 1.15 + 0.2 * Math.sin(t * 7.0 + li); }
+  if (Fd.dockLanterns) for (let li = 0; li < Fd.dockLanterns.length; li++) { const q = Fd.dockLanterns[li]; q.glow.material.opacity = 0.62 + 0.24 * Math.sin(t * 5.2 + li * 1.7); if (q.light) q.light.intensity = 0.85 + 0.28 * Math.sin(t * 6.1 + li * 2.1); q.bulb.material.emissiveIntensity = 1.15 + 0.2 * Math.sin(t * 7.0 + li); }
   /* v10.5: 고대 던전 포탈 소용돌이 · 상승 룬 별가루 · 화로 불꽃/불티 */
   if (Fd.gatePortalUni) Fd.gatePortalUni.uTime.value = t;
   if (Fd.gateRing) Fd.gateRing.rotation.z = t * 0.35;
@@ -3229,8 +3231,10 @@ W.buildCafeScene = function(){
   sun.shadow.mapSize.set(W.shadowSize, W.shadowSize); sun.shadow.camera.left = -9; sun.shadow.camera.right = 9; sun.shadow.camera.top = 9; sun.shadow.camera.bottom = -9; sun.shadow.camera.near = 1; sun.shadow.camera.far = 40; sun.shadow.bias = -0.0014; sun.shadow.normalBias = 0.03;
   sc.add(sun); Cf.sun = sun;
   const p1 = new THREE.PointLight(0xffc27a, 0.38, 12, 2); p1.position.set(-3.2, 2.9, 0.5); sc.add(p1);
-  const p2 = new THREE.PointLight(0xffd08c, 0.36, 12, 2); p2.position.set(3.2, 2.9, -1.2); sc.add(p2);
-  Cf.plights = [p1, p2];
+  /* v179: 모바일은 카페 점광원 1개(p1)만 — 2개 → 1개(픽셀당 점광원 루프 반감) */
+  let p2 = null;
+  if (!MOBILE_DEVICE) { p2 = new THREE.PointLight(0xffd08c, 0.36, 12, 2); p2.position.set(3.2, 2.9, -1.2); sc.add(p2); }
+  Cf.plights = p2 ? [p1, p2] : [p1];
   const HW = Cf.W / 2, HD = Cf.D / 2; // 7.3, 5.2
   // 바닥 (플랭크)
   const floorTex = W.tex.plank.clone(); floorTex.needsUpdate = true; floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(5, 4);
@@ -3454,7 +3458,7 @@ W.updateCafe = function(dt){
   }
   // 줄전구 반짝
   if (Cf.bulbs) for (let i = 0; i < Cf.bulbs.length; i++) Cf.bulbs[i].material.emissiveIntensity = 1.0 + 0.35 * Math.sin(t * 3 + i * 0.9);
-  if (Cf.plights) { Cf.plights[0].intensity = 0.68 + 0.08 * Math.sin(t * 5.2); Cf.plights[1].intensity = 0.64 + 0.08 * Math.sin(t * 4.3 + 1); }
+  if (Cf.plights) { Cf.plights[0].intensity = 0.68 + 0.08 * Math.sin(t * 5.2); if (Cf.plights[1]) Cf.plights[1].intensity = 0.64 + 0.08 * Math.sin(t * 4.3 + 1); }
   const charm = D.charm();
   const tipBase = 5.4 / (1 + charm / 50); // 매력도 ↑ → 팁 주기 ↓(더 자주)
   const tipVal = 2 + Math.floor(charm / 20);
@@ -3584,6 +3588,8 @@ W.buildArenaScene = function(){
   try { sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true; } catch (e) {}
   sc.add(sun); Ar.sun = sun;
   const cam = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 420); Ar.cam = cam;
+  /* v179: 모바일 near 0.1→0.5 — near/far 비율 4200→840 (원경 Z-fighting 0) */
+  if (MOBILE_DEVICE) { cam.near = 0.5; try { cam.updateProjectionMatrix(); } catch (e) {} }
 
   /* v117(#58888): 결투장 바깥을 본게임 같은 생기 있는 잔디 들판으로 — 뿌연 베이지 허공 제거 */
   const gTex = W.tex.grass.clone(); gTex.needsUpdate = true; gTex.wrapS = gTex.wrapT = THREE.RepeatWrapping; gTex.repeat.set(26, 26);

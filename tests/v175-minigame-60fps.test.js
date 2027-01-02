@@ -231,8 +231,8 @@ else {
   const RB = { v171Proj: got, weapon: 'dagger', odT: 0, _bulVisThin: 1, bullets: [{ alive: true, x: 0.4, y: 1.02, z: -4, sk: 1, kind: 'dagger', wid: 'dagger', col: 0x5fe0ff, age: 0.5 }] };
   renderFn(RB, THREE, 1.25, F, S, 96);
   let a0_i = inst('slash', 0), a1_i = inst('slash', 1);
-  ok('단검 — bullet 풀 0 · slash 풀 2(본체 호 + 칼날 잔상) · 3D 호로 비행 · 크기 1.5~1.8× (구 1.12 → ' + a0_i.sx.toFixed(2) + ')', got.pools.bullet.n === 0 && got.pools.slash.n === 2 && got.pools.slash.mesh.count === 2 && a0_i.sx >= 1.55 && a0_i.sx <= 1.95 && Math.abs(a0_i.x - 0.4) < 1e-6 && Math.abs(a0_i.z + 4) < 1e-6, a0_i);
-  ok('단검 색 — 청백 코어(인스턴스 38bdf8 → 셰이더가 흰 코어로 혼합) · 잔상은 0.55× 어둡게 뒤 +0.30m', colOf('slash', 0).join(',') === '56,189,248' && Math.abs(a1_i.z - (a0_i.z + 0.30)) < 1e-6 && Math.abs(colOf('slash', 1)[0] - Math.round(56 * 0.55)) <= 1 && a1_i.sx < a0_i.sx, { c0: colOf('slash', 0), c1: colOf('slash', 1), z1: a1_i.z });
+  ok('단검 — bullet 풀 0 · slash 풀 2(본체 호 + 칼날 잔상) · 3D 호로 비행 · 크기 2.35~2.75× (v179 병렬4 #72320: 1.70 → 2.38 = +40% 상향 — 구 1.12 → ' + a0_i.sx.toFixed(2) + ')', got.pools.bullet.n === 0 && got.pools.slash.n === 2 && got.pools.slash.mesh.count === 2 && a0_i.sx >= 2.35 && a0_i.sx <= 2.75 && Math.abs(a0_i.x - 0.4) < 1e-6 && Math.abs(a0_i.z + 4) < 1e-6, a0_i);
+  ok('단검 색 — 진한 시안 본체(38bdf8 → 셰이더가 흰 코어로 혼합) + 은백 잔상(e8f4ff × 0.88) 뒤 +0.30m (v179: 잔상 검정 0.55배 → 은백)', colOf('slash', 0).join(',') === '56,189,248' && Math.abs(a1_i.z - (a0_i.z + 0.30)) < 1e-6 && colOf('slash', 1).join(',') === '204,215,224' && a1_i.sx < a0_i.sx, { c0: colOf('slash', 0), c1: colOf('slash', 1), z1: a1_i.z });
 
   /* 발사 직후 0.08s 팽창 펄스(1.25× → 1.0×) */
   RB.bullets = [{ alive: true, x: 0, y: 1.02, z: -4, sk: 1, kind: 'dagger', wid: 'dagger', age: 0 }];
