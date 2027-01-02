@@ -50,7 +50,8 @@ section('[0] 문법 · index.html 로드 1줄 · 2D Sprite 0 · 기존 파일 �
   ok('기존 파일 규약 — index.html 1줄 외 수정 0 (신규 모듈 독립)', (() => {
     const gd = execFileSync('git', ['status', '--porcelain'], { cwd: ROOT, stdio: 'pipe' }).toString().replace(/\n+$/, '').split('\n').filter(Boolean);
     const files = gd.map((l) => l.slice(3).trim());
-    return files.every((f) => f === 'index.html' || f === 'js/petland-v174-zones-fp.js' || f === 'tests/v174-zones-fp.test.js');
+    const V181 = ['js/petland-v173-quest-tame.js', 'js/petland-v174-zones-ruins.js', 'style-v173-quest-tame.css', 'tests/v173-quest-tame.test.js', 'tests/v174-zones-ruins.test.js', 'tests/v175-zone-qa.test.js', 'tests/v173-zones.test.js', 'tests/v174-zones-fp.test.js', 'tests/v174-zones-meadow.test.js', 'tests/v175-outer-mobs.test.js', 'tests/v181-ruins-chip.test.js']; /* v181 44695: 모카 칩 접기·고대 유적 밀도/안개·지역 알약 여백 */
+    return files.every((f) => f === 'index.html' || f === 'js/petland-v174-zones-fp.js' || V181.indexOf(f) >= 0);
   })());
   ok('v173 원본 무수정 — D.Zones 를 확장(디스패처 교체)하고 snow/village 는 원본 위임', /Z\.enterZone\s*=\s*dispatchEnter/.test(SRC) && /origEnter\.apply/.test(SRC));
 }

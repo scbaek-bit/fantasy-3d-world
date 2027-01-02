@@ -50,10 +50,11 @@ section('[0] 문법 · index.html 로드 1줄 · 2D Sprite 0 · 신규 파일만
   ok('2D Sprite/SpriteMaterial 0 · InstancedMesh · FogExp2 · 외부 요청/CDN 0 · 링(RingGeometry) 0',
     !/new\s+THREE\.Sprite\s*\(/.test(CODE) && !/SpriteMaterial/.test(CODE) && /InstancedMesh/.test(CODE) && /FogExp2/.test(CODE) &&
     !/https?:\/\//.test(CODE) && !/RingGeometry/.test(CODE));
-  ok('기존 파일 규약 — index.html 1줄 외 수정 0 (신규 모듈·테스트 독립)', (() => {
+  ok('기존 파일 규약 — index.html 1줄 외 수정 0 (신규 모듈·테스트 독립 · v181 44695 는 모카 칩 접기·지역 알약 CSS 2파일만 추가 허용)', (() => {
     const gd = execFileSync('git', ['status', '--porcelain'], { cwd: ROOT, stdio: 'pipe' }).toString().replace(/\n+$/, '').split('\n').filter(Boolean);
     const files = gd.map((l) => l.slice(3).trim());
-    return files.every((f) => f === 'index.html' || f === MOD_PATH || f === 'tests/v174-zones-ruins.test.js');
+    const ALLOW = ['index.html', MOD_PATH, 'tests/v174-zones-ruins.test.js', 'js/petland-v173-quest-tame.js', 'style-v173-quest-tame.css', 'tests/v173-quest-tame.test.js', 'tests/v175-zone-qa.test.js', 'tests/v181-ruins-chip.test.js', 'tests/v173-zones.test.js', 'tests/v174-zones-fp.test.js', 'tests/v174-zones-meadow.test.js', 'tests/v175-outer-mobs.test.js'];
+    return files.every((f) => ALLOW.indexOf(f) >= 0);
   })());
   ok('공개 별칭 — D.ZonesRuins · D.V174ZonesRuins · window.V174ZonesRuins · module.exports', /D\.ZonesRuins = API/.test(SRC) && /root\.V174ZonesRuins = API/.test(SRC) && /module\.exports = API/.test(SRC));
 }
@@ -205,8 +206,8 @@ const ENV0 = makeEnv();
   const zr = Z.getZone('ruins');
   ok('ruins 승격 — status ready · playable true · r 220 · Lv.8~12 · badge/desc 신규 대형 구역',
     zr.status === 'ready' && zr.playable === true && zr.r === 220 && zr.lv.join('~') === '8~12' && zr.ko === '고대 유적' && /신규 대형 구역/.test(zr.desc), { status: zr.status, playable: zr.playable });
-  ok('고유 팔레트 — 황금 황혼 하늘(0x3a2350/0xc97a3a/0xffd9a0) · 따뜻한 모래 안개(0xe8b978 · 0.0062) · 태양 0xffc27a/1.25/exposure 1.02',
-    zr.palette && zr.palette.skyTop === 0x3a2350 && zr.palette.skyMid === 0xc97a3a && zr.palette.skyBot === 0xffd9a0 && zr.palette.fog === 0xe8b978 && zr.palette.fogDensity === 0.0062 && zr.palette.sun === 0xffc27a && zr.palette.sunInt === 1.25 && zr.palette.exposure === 1.02);
+  ok('고유 팔레트 — 황금 황혼 하늘(0x3a2350/0xc97a3a/0xffd9a0) · 따뜻한 모래 안개(0xe8b978 · v181 44695 완화 0.0024 ≤ 0.0062/2) · 태양 0xffc27a/1.25/exposure 1.02',
+    zr.palette && zr.palette.skyTop === 0x3a2350 && zr.palette.skyMid === 0xc97a3a && zr.palette.skyBot === 0xffd9a0 && zr.palette.fog === 0xe8b978 && zr.palette.fogDensity === 0.0024 && zr.palette.fogDensity <= 0.0062 / 2 && zr.palette.sun === 0xffc27a && zr.palette.sunInt === 1.25 && zr.palette.exposure === 1.02);
   ok('스폰(0,46) · 마을 귀환 포탈(0,52.5 · 4.6) · 던전 포탈(0,-58 · 4.6) · zoneRoomKey 유지 cpl-v1/zone/ruins',
     zr.spawn.x === 0 && zr.spawn.z === 46 && zr.portal.x === 0 && zr.portal.z === 52.5 && zr.portal.ctxR === 4.6 && zr.dungeon.z === -58 && zr.dungeon.ctxR === 4.6 && Z.zoneRoomKey('ruins') === 'cpl-v1/zone/ruins');
   ok('다른 대형 구역 무변경 — snow 만 원래대로 ready · meadow/forest/pond planned · dungeon instance',
@@ -218,8 +219,13 @@ const ENV0 = makeEnv();
   ok('D.Zones.heightAt — 마을(비활성)에선 v173 설원 함수 그대로 · 고대 유적 활성 중 ruinsHeightAt 반환 (아래 [3]에서 확인)', typeof Z.heightAt === 'function' && Z.heightAt(0, 0) === 0);
   const PL = R.planRuins({ low: false });
   const C = PL.counts;
-  ok('planRuins — 기둥 40(열주+필드) · 잔해 56 · 아치 10 · 석비 24 · 먼지 160 · 결정적',
-    C.pillars === 40 && C.rubble === 56 && C.arches === 10 && C.runes === 24 && C.dust === 160 && C.colonnade >= 10 && C.colonnade <= 16, C);
+  ok('planRuins — v181(44695) 밀도 강화: 기둥 108(열주 20+클러스터) · 잔해 100 · 아치 18 · 석비 36 · 드럼 64 · 오벨리스크 12 · 바위 52 · 타일 48 · 관목 54 · 룬 글로우 30 · 먼지 160 · 결정적 · 합계 690(550~700)',
+    C.pillars === 108 && C.rubble === 100 && C.arches === 18 && C.runes === 36 && C.dust === 160 && C.colonnade === 20 &&
+    C.drums === 64 && C.obelisks === 12 && C.rocks === 52 && C.tiles === 48 && C.shrubs === 54 && C.glow === 30 &&
+    (C.pillars + C.rubble + C.arches + C.runes + C.dust + C.drums + C.obelisks + C.rocks + C.tiles + C.shrubs + C.glow + 8) === 690 &&
+    PL.drums.every((t) => Number.isFinite(t.x) && Math.hypot(t.x, t.z) > 39) && PL.obelisks.every((t) => Math.hypot(t.x, t.z) > 39 && Math.hypot(t.x, t.z) < 213) &&
+    PL.tiles.every((t) => Math.abs(t.x) <= 4.4 && Math.abs(t.z) >= 40 && Math.abs(t.z) <= 54) && PL.glow.every((t) => Number.isFinite(t.y) && t.y > 0.8) &&
+    PL.arches.filter((t) => Math.hypot(t.x, t.z) < 56).length === 8, C);
   ok('배치 제약 — 기둥·아치·석비 전부 광장(r≥39) 밖 · 포탈(9.5/10.5m)·입구/던전 통로 제외 · 경계(r<212) 안',
     PL.pillars.every((t) => Math.hypot(t.x, t.z) >= 39 && Math.hypot(t.x, t.z) < 213 && Math.hypot(t.x - 0, t.z - 52.5) > 9 && Math.hypot(t.x - 0, t.z + 58) > 10 && !(Math.abs(t.x) < 6.5 && t.z > 30 && t.z < 62)) &&
     PL.arches.every((t) => Math.hypot(t.x, t.z) >= 39 && Math.hypot(t.x, t.z) < 213) &&
@@ -230,7 +236,7 @@ const ENV0 = makeEnv();
   const PL2 = R.planRuins({ low: false });
   ok('planRuins 결정성 — 같은 시드 두 번 완전 동일', JSON.stringify(PL2.counts) === JSON.stringify(C) && PL2.pillars[0].x === PL.pillars[0].x && PL2.arches[2].z === PL.arches[2].z);
   const LOW = R.planRuins({ low: true });
-  ok('저사양(low) 60% 캡 — 기둥·잔해·아치·석비·먼지 모두 감소', LOW.counts.pillars < C.pillars && LOW.counts.rubble < C.rubble && LOW.counts.arches < C.arches && LOW.counts.runes < C.runes && LOW.counts.dust === 96, LOW.counts);
+  ok('저사양(low) 60% 캡 — 전 항목 감소(기둥 65 · 잔해 60 · 아치 11 · 석비 22 · 드럼 38 · 오벨리스크 7 · 바위 31 · 타일 29 · 관목 32 · 글로우 18 · 먼지 96)', LOW.counts.pillars < C.pillars && LOW.counts.rubble < C.rubble && LOW.counts.arches < C.arches && LOW.counts.runes < C.runes && LOW.counts.drums < C.drums && LOW.counts.obelisks < C.obelisks && LOW.counts.rocks < C.rocks && LOW.counts.tiles < C.tiles && LOW.counts.shrubs < C.shrubs && LOW.counts.glow < C.glow && LOW.counts.dust === 96, LOW.counts);
   const PM = R.planMobs('ruins', {}), PMs = R.planMobs('snow', {});
   ok('몹 계획 — 유적 8마리(골렘4·해골오크2·오크2) · 설원 6마리(예티4·큰예티2) · ≤8 · 결정적',
     PM.length === 8 && PMs.length === 6 && PM.filter((m) => m.src === 'flying/goleling').length === 4 && PM.filter((m) => m.src === 'big/orc_skull').length === 2 && PM.filter((m) => m.src === 'big/orc').length === 2 &&
@@ -252,10 +258,11 @@ let ENTER = null, GROUP = null;
   ENTER = Z.enterZone('ruins');
   ok('D.Zones.enterZone("ruins") — ok · id ruins · r 220 · built true', ENTER && ENTER.ok === true && ENTER.id === 'ruins' && ENTER.r === 220 && ENTER.built === true, { ok: ENTER && ENTER.ok, id: ENTER && ENTER.id, r: ENTER && ENTER.r });
   const st = ENTER.stats || {};
-  ok('스탯 — 본 패스 드로우콜 16(≤18) · InstancedMesh 6콜(기둥·잔해·아치·석비·먼지·몹) · 직접 메시 10콜',
-    st.drawCalls <= 18 && st.drawCalls === 16 && st.meshes === 16 && st.instancedMeshes === 6 && st.instances > 290 && st.triangles > 8000 && st.triangles < 60000 && st.shadowCasters >= 3, st);
-  ok('카운트 — 기둥 40 · 잔해 56 · 아치 10 · 석비 24 · 먼지 160 · 몹 8 → 인스턴스 합계 = 298',
-    st.counts.pillars === 40 && st.counts.rubble === 56 && st.counts.arches === 10 && st.counts.runes === 24 && st.counts.dust === 160 && st.counts.mobs === 8 && st.instances === 298, st.counts);
+  ok('스탯 — v181 본 패스 드로우콜 22(≤24) · InstancedMesh 12콜(기존 6 + 드럼·오벨리스크·바위·타일·관목·글로우) · 직접 메시 10콜',
+    st.drawCalls <= 24 && st.drawCalls === 22 && st.meshes === 22 && st.instancedMeshes === 12 && st.instances === 690 && st.triangles > 8000 && st.triangles < 60000 && st.shadowCasters >= 3, st);
+  ok('카운트 — 기둥 108 · 잔해 100 · 아치 18 · 석비 36 · 먼지 160 · 몹 8 · 드럼 64 · 오벨리스크 12 · 바위 52 · 타일 48 · 관목 54 · 글로우 30 → 인스턴스 합계 = 690',
+    st.counts.pillars === 108 && st.counts.rubble === 100 && st.counts.arches === 18 && st.counts.runes === 36 && st.counts.dust === 160 && st.counts.mobs === 8 &&
+    st.counts.drums === 64 && st.counts.obelisks === 12 && st.counts.rocks === 52 && st.counts.tiles === 48 && st.counts.shrubs === 54 && st.counts.glow === 30 && st.instances === 690, st.counts);
   GROUP = scene.children.find((c) => c.name === 'v174Zone-ruins');
   ok('씬에 유적 그룹 1개 · visible true · 마을(집·하늘·야생) hidden · 태양/반구/앰비언트/히어로/동반펫 유지',
     !!GROUP && GROUP.visible === true && ENV.village.visible === false && ENV.sky.visible === false && ENV.wildGroup.visible === false &&
@@ -263,7 +270,8 @@ let ENTER = null, GROUP = null;
   const insts = []; GROUP.traverse((o) => { if (o.isInstancedMesh) insts.push(o); });
   const instSum = insts.reduce((a, m) => a + m.count, 0);
   const names = insts.map((m) => m.name).join(',');
-  ok('InstancedMesh 6개 — pillars·rubble·arches·runes·dust·mobs · 인스턴스 합계 298 = 스탯', insts.length === 6 && instSum === 298 && /pillars/.test(names) && /rubble/.test(names) && /arches/.test(names) && /runes/.test(names) && /dust/.test(names) && /mobs/.test(names), { n: insts.length, sum: instSum });
+  ok('InstancedMesh 12개 — pillars·rubble·arches·runes·dust·mobs·drums·obelisks·rocks·tiles·shrubs·glow · 인스턴스 합계 690 = 스탯', insts.length === 12 && instSum === 690 && /pillars/.test(names) && /rubble/.test(names) && /arches/.test(names) && /runes/.test(names) && /dust/.test(names) && /mobs/.test(names) &&
+    /drums/.test(names) && /obelisks/.test(names) && /rocks/.test(names) && /tiles/.test(names) && /shrubs/.test(names) && /glow/.test(names), { n: insts.length, sum: instSum });
   const dust = insts.find((m) => m.name === 'v174r_dust');
   ok('사막/황혼 먼지 입자 = InstancedMesh 1콜(160) · DynamicDrawUsage · 따뜻한 모래색', !!dust && dust.count === 160 && dust.instanceMatrix.usage === THREE.DynamicDrawUsage && dust.material.color.getHex() === 0xffe0a8);
   const mobMesh = insts.find((m) => m.name === 'v174ruins_mobs');
@@ -284,9 +292,9 @@ let ENTER = null, GROUP = null;
     !!GROUP.getObjectByName('v174r_portalDungeon') && GROUP.getObjectByName('v174r_portalDungeon').position.z === -58);
 
   /* 활성 상태 */
-  ok('active ruins · 스폰(0,46) · facing PI · fog FogExp2(0xe8b978 · 0.0062) · POND 무력화',
+  ok('active ruins · 스폰(0,46) · facing PI · fog FogExp2(0xe8b978 · v181 0.0024) · POND 무력화',
     Z.currentZone() === 'ruins' && R.state().activeRuins === true && Fd.player.x === 0 && Fd.player.z === 46 && Fd.player.facing === Math.PI &&
-    scene.fog instanceof THREE.FogExp2 && scene.fog.density === 0.0062 && scene.fog.color.getHex() === 0xe8b978 && Fd.POND.x === 99999);
+    scene.fog instanceof THREE.FogExp2 && scene.fog.density === 0.0024 && scene.fog.color.getHex() === 0xe8b978 && Fd.POND.x === 99999);
   ok('진입 즉시 톤 — 태양 0xffc27a/1.25 · 반구 0xffd9a8/0xa47a4a/0.55 · 앰비언트 0xffe4c0/0.06 · 노출 1.02',
     ENV.sun.color.getHex() === 0xffc27a && ENV.sun.intensity === 1.25 && ENV.hemi.color.getHex() === 0xffd9a8 && ENV.hemi.groundColor.getHex() === 0xa47a4a && ENV.hemi.intensity === 0.55 &&
     ENV.amb.color.getHex() === 0xffe4c0 && ENV.amb.intensity === 0.06 && W.renderer.toneMappingExposure === 1.02);
@@ -310,8 +318,8 @@ let ENTER = null, GROUP = null;
   /* updateField 래퍼 — 원본 뒤 톤 재적용·높이·먼지·숨김 강제 */
   const m0 = mobMesh.instanceMatrix.array.slice(0, 16);
   W.updateField(0.016, { x: 0, z: 0 });
-  ok('updateField 래퍼 — 원본이 덮어쓴 톤을 유적 톤으로 복원 (안개 e8b978/0.0062 · 태양 ffc27a/1.25 · 노출 1.02)',
-    scene.fog.color.getHex() === 0xe8b978 && scene.fog.density === 0.0062 && ENV.sun.color.getHex() === 0xffc27a && ENV.sun.intensity === 1.25 && W.renderer.toneMappingExposure === 1.02 && ENV.hemi.intensity === 0.55);
+  ok('updateField 래퍼 — 원본이 덮어쓴 톤을 유적 톤으로 복원 (안개 e8b978/0.0024 · 태양 ffc27a/1.25 · 노출 1.02)',
+    scene.fog.color.getHex() === 0xe8b978 && scene.fog.density === 0.0024 && ENV.sun.color.getHex() === 0xffc27a && ENV.sun.intensity === 1.25 && W.renderer.toneMappingExposure === 1.02 && ENV.hemi.intensity === 0.55);
   ok('히어로 y = p.y + ruinsHeightAt(x,z) · 동반 펫도 지형 높이', Math.abs(ENV.heroG.position.y - R.ruinsHeightAt(0, 46)) < 1e-6 && Math.abs(ENV.party[0].pet.group.position.y - (0.1 + R.ruinsHeightAt(1, 46))) < 1e-6);
   ok('원본이 visible=true 로 덮어쓴 야생 그룹 → 다시 숨김 · 마을 boothLayer DOM 숨김', ENV.wildGroup.visible === false && Fd.boothLayer.style.display === 'none');
   ok('먼지 인스턴스 행렬이 프레임마다 갱신(1콜 유지) · 몹 행렬도 갱신', !m0.every((v, i) => v === mobMesh.instanceMatrix.array[i]) && dust.count === 160);
@@ -576,11 +584,11 @@ section('[7] WorldHub · 월드 맵 카드 HTML(순수) · CSS/배너');
   ok('CSS 주입 — #v174rBanner 황혼 골드 · pointer-events none · max-height 560px 가로 대응', /v174rBanner/.test(SRC) && /pointer-events:none/.test(SRC) && /max-height:560px/.test(SRC) && /f0c46e/.test(SRC) && /rgba\(46,28,18/.test(SRC));
   ok('배너 2.6초 · DOM 없이도 enterZone 무해 · 전용 클래스 접두어 v174r- (타 모듈 무충돌)',
     /2600/.test(SRC) && typeof R2.enterRuins === 'function' && !/\b(v173z|v171|v172)[a-z]*-[a-z]+\s*\{/.test(SRC));
-  ok('저사양(low) 빌드 — W.quality=low 시 몹 5마리 · 먼지 96 · 기둥/잔재/아치/석비 60% 캡',
+  ok('저사양(low) 빌드 — W.quality=low 시 몹 5마리 · 먼지 96 · 기둥/잔재/아치/석비/드럼 등 60% 캡 · 드로우콜 ≤ 24',
     (() => {
       const E3 = makeEnv(); E3.W.quality = 'low';
       const r = E3.Z.enterZone('ruins');
-      return r.ok === true && r.stats.counts.dust === 96 && r.stats.counts.mobs === 5 && r.stats.counts.pillars < 40 && r.stats.drawCalls <= 18;
+      return r.ok === true && r.stats.counts.dust === 96 && r.stats.counts.mobs === 5 && r.stats.counts.pillars < 108 && r.stats.counts.drums < 64 && r.stats.counts.tiles < 48 && r.stats.drawCalls <= 24;
     })());
   ok('v173 내부 경로 우회 진입(fastTravel("v173snow")) — 프레임 포착으로 설원 몹 6마리 지연 생성', (() => {
     const E3 = makeEnv();

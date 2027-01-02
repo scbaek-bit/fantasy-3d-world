@@ -74,8 +74,9 @@ section('[0] 문법 · 신규 3파일 · index.html 1줄씩 · 기존 파일 무
     return mod.indexOf('index.html') >= 0 && touched.every(busterOnly) &&
       added.indexOf('js/petland-v173-quest-tame.js') >= 0 && added.indexOf('style-v173-quest-tame.css') >= 0;
   })());
-  ok('모듈은 SAVE_KEY/SAVE_VERSION/localStorage 직접 조작 0 · D.game.questTame 하위 키만',
-    !/D\.SAVE_KEY\s*=/.test(MOD) && !/D\.SAVE_VERSION\s*=/.test(MOD) && !/localStorage/.test(MOD) && !/cube-pet-land/.test(MOD));
+  ok('모듈은 SAVE_KEY/SAVE_VERSION/임의 localStorage 직접 조작 0 · D.game.questTame 하위 키만 (v181 44695: UI 접힘 환경설정 ppw_qt_collapsed_v181 1키만 root.localStorage 래퍼로 예외)',
+    !/D\.SAVE_KEY\s*=/.test(MOD) && !/D\.SAVE_VERSION\s*=/.test(MOD) && !/cube-pet-land/.test(MOD) &&
+    (MOD.match(/\blocalStorage\b/g) || []).length === (MOD.match(/root\.localStorage/g) || []).length && /ppw_qt_collapsed_v181/.test(MOD));
   ok('공개 별칭 준비 — CPL.QuestTame · window.QuestTame · CPL.V173QuestTame · window.D.QuestTame 배정 코드 존재',
     /D\.QuestTame = API/.test(MOD) && /root\.QuestTame = API/.test(MOD) && /D\.V173QuestTame = API/.test(MOD) && /root\.D\.QuestTame = API/.test(MOD));
   ok('2D 링/스프라이트 0 — RingGeometry·Sprite·canvas 2D 없음', !/RingGeometry|new\s+THREE\.Sprite|getContext\('2d'\)/.test(MOD));

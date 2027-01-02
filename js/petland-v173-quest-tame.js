@@ -43,6 +43,7 @@
        · 포획 가능 몬스터 머리 위 골드 림 배지 #qtTameBadge (카메라 투영, 2D 링/스프라이트 0 · DOM 1개 재사용).
        · 배치 placeUI() 실측(v177·44652): 좌상단 미니맵 → 채팅·펫 버튼(#chatBtn · #codexChip) 하단 +8px 고정(left max(10px, safe-left)) · 같은 가로 폭의 지역 알약·가로 #heroHud·가로 #flMini·토스트가 있으면 그 아래로 · 하단 조작 위로는 숨김 → 0px².
        · 모달·시트·드로어(모험 안내서 포함)·미니게임·FunLoop 카드·HUD 편집 중에는 CSS(:has · body.v173-qt-open) 로 트래커·배지·집 방문 카드 등 부유 카드를 숨김. 기존 JS/CSS 무접촉(런타임 래핑만) · SAVE_KEY/SAVE_VERSION 불변.
+       · v181(44695) 접기/펼치기 — 펼침 카드 우측 끝 [접기] 토글(.v173-qt-fold · CSS 보더 꺾쇠) · 접힘 #qtChip.is-collapsed = 아이콘 + 0/1 골드 숫자 배지만 남는 48×36 초슬림 칩 · 1탭으로 펼침 · 접힘 상태는 root.localStorage['ppw_qt_collapsed_v181'] 유지 · 공개 API isCollapsed() · setCollapsed(on) · toggleCollapsed().
 
    ■ 공개 API — window.QuestTame (별칭 CPL.QuestTame · CPL.V173QuestTame · window.D.QuestTame)
        version · name · STYLE_ID · CSS_HREF · QUESTS · LEVEL_UNLOCKS · TAME_RULE · TAME_SNACKS · MONSTER_SPECIES · LAYOUT
@@ -52,7 +53,7 @@
        recordVisit(zone) · recordTame(src, opt?) · recordDungeon(floor?) · pollWildKills() · pollEnvironment() · syncLevel()
        completeQuest(id) · LEVEL_UNLOCKS 조회 — levelUnlocksFor(lvl?) · nextLevelUnlock(lvl?) · applyLevelUnlocks(lvl?) · isUnlocked(key) · levelViews()
        테이밍 — speciesOf(src) · mobInfo(mob) · canTame(mob, opts?) · offerSnack(mob, snackId) · tryTame(mob, opts?) · getTamedDex() · getDexCount()
-       UI — installCss(doc?) · ensureDom() · bindEvents() · updateUI() · renderDrawer() · placeUI() · openDrawer(tab?) · closeDrawer() · toggleDrawer() · setTab(tab)
+       UI — installCss(doc?) · ensureDom() · bindEvents() · updateUI() · renderDrawer() · placeUI() · openDrawer(tab?) · closeDrawer() · toggleDrawer() · setTab(tab) · isCollapsed() · setCollapsed(on) · toggleCollapsed()
        기하 — chipRect(vw,vh,opt?) · drawerRect(vw,vh,opt?) · tameBadgeRect(vw,vh,opt?) · overlapArea(a,b) · resolveTop(o)
        런타임 — hookDataApi() · install() · boot() · tick(now?) · stop() · stats() · _setClock(fn) · _resetClock() · _resetState()
    ============================================================================ */
@@ -228,6 +229,16 @@ var ABSOLUTE_EVENTS = { level: true, pet: true };
 /* v177(44652): 원신식 좌상단 고정 — 미니맵 → 채팅·펫 2버튼 바로 아래(left max(10px, safe-left), +8px) · max-width min(215px, 56vw) */
 /* v179(44665): 세로 기본 top 200 · 최소 180 · 최대 vh*0.30(390×844=253) 하드 클램프 — #qtChip 이 43% 중앙으로 절대 내려가지 않는다 */
 var LAYOUT = { left: 10, right: 8, gap: 8, topPortrait: 200, topPortraitMin: 180, topPortraitMaxVh: 0.30, topLandscape: 112, topLandscapeMaxVh: 0.36, chipH: 30, chipMaxW: 200, chipVwCap: 0.52, badgeH: 24, drawerW: 340, drawerGap: 10 };
+
+/* v181(44695): #qtChip 접기/펼치기 — "모카 이건 접을수도 있어야지 너무 가린다"
+   접힘(is-collapsed) = 퀘스트 아이콘 + 0/1 골드 숫자 배지만 남는 48×36 초슬림 칩. 1탭 → 펼침, 펼침 본문 탭 → 드로어.
+   접힘 상태는 root.localStorage['ppw_qt_collapsed_v181'] 에 유지한다. */
+var COLLAPSE_KEY = 'ppw_qt_collapsed_v181';
+var COLLAPSE_W = 48, COLLAPSE_H = 36;
+function _lsGet(k) { try { return root.localStorage ? root.localStorage.getItem(k) : null; } catch (e) { return null; } }
+function _lsSet(k, v) { try { if (root.localStorage) root.localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+var _lsCollapsed = _lsGet(COLLAPSE_KEY);
+var collapsed = (_lsCollapsed === '1' || _lsCollapsed === 'true');
 
 /* ================================================================ 2) 상태 (D.game.questTame) */
 function defaultQuestTame() {
@@ -943,6 +954,7 @@ function ensureDom() {
     if (!chipEl) { chipEl = doc.createElement('button'); chipEl.id = 'qtChip'; chipEl.setAttribute('type', 'button'); host.appendChild(chipEl); }
     chipEl.className = 'v173-qt-chip';
     chipEl.setAttribute('aria-label', '메인 퀘스트 · 레벨 해금 · 테이밍 도감 열기');
+    applyCollapsed();
     if (chipEl.parentNode !== host) host.appendChild(chipEl);
 
     if (!drawerEl) drawerEl = doc.getElementById('qtDrawer');
@@ -982,13 +994,47 @@ function chipHTML(info) {
   if (!info) return '';
   var ic = info.icon || 'book_dex';
   var unlock = info.unlockLabel ? '<span class="v173-qt-unlock">' + _esc(info.unlockLabel) + '</span>' : '';
+  var fold = foldToggleHTML();
   if (info.allDone) {
-    return '<img class="v173-qt-ico" src="' + _chibi(ic) + '" alt="" draggable="false"><span class="v173-qt-txt">' + _esc(info.text) + '</span><span class="v173-qt-prog">' + _esc(info.progressText) + '</span>' + unlock;
+    return '<img class="v173-qt-ico" src="' + _chibi(ic) + '" alt="" draggable="false"><span class="v173-qt-txt">' + _esc(info.text) + '</span><span class="v173-qt-prog">' + _esc(info.progressText) + '</span>' + unlock + fold;
   }
   return '<img class="v173-qt-ico" src="' + _chibi(ic) + '" alt="" draggable="false">' +
     '<span class="v173-qt-txt">' + _esc(info.text) + '</span>' +
-    '<span class="v173-qt-prog">' + _esc(info.progressText) + '</span>' + unlock;
+    '<span class="v173-qt-prog">' + _esc(info.progressText) + '</span>' + unlock + fold;
 }
+
+/* v181(44695): 접기 토글 — 유니코드 삼각형/화살표 0 · CSS 보더 꺾쇠(i.v173-qt-fold-ico)만 사용 */
+function foldToggleHTML() {
+  return '<span class="v173-qt-fold" data-qt-fold="1" role="button" tabindex="0" aria-label="퀘스트 트래커 접기"><i class="v173-qt-fold-ico" aria-hidden="true"></i></span>';
+}
+
+/* v181(44695): 접힘 상태 반영 — .is-collapsed + data-qt-collapsed + aria-expanded */
+function applyCollapsed() {
+  try {
+    if (!chipEl) return !!collapsed;
+    if (chipEl.classList) chipEl.classList.toggle('is-collapsed', !!collapsed);
+    if (chipEl.setAttribute) {
+      chipEl.setAttribute('data-qt-collapsed', collapsed ? '1' : '0');
+      chipEl.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      chipEl.setAttribute('aria-label', collapsed ? '퀘스트 트래커 펼치기' : '메인 퀘스트 · 레벨 해금 · 테이밍 도감 열기');
+    }
+    if (chipEl.style && chipEl.style.setProperty) {
+      chipEl.style.setProperty('--v173-qt-fold-w', COLLAPSE_W + 'px');
+      chipEl.style.setProperty('--v173-qt-fold-h', COLLAPSE_H + 'px');
+    }
+  } catch (e) { stats.errors++; }
+  return !!collapsed;
+}
+function isCollapsed() { return !!collapsed; }
+function setCollapsed(on, opts) {
+  collapsed = !!on;
+  if (!opts || opts.persist !== false) _lsSet(COLLAPSE_KEY, collapsed ? '1' : '0');
+  applyCollapsed();
+  if (collapsed && drawerOpen) { try { closeDrawer(); } catch (e) {} }
+  _sfx(['uiClick']);
+  return collapsed;
+}
+function toggleCollapsed(force) { return setCollapsed(force != null ? !!force : !collapsed); }
 
 function drawerQuestHTML() {
   var views = questViews(); var s = ensureState(); var h = '';
@@ -1066,6 +1112,7 @@ function updateUI() {
       var html = chipHTML(info);
       if (chipEl._qtH !== html) { chipEl.innerHTML = html; chipEl._qtH = html; }
       if (chipEl.setAttribute) chipEl.setAttribute('data-qt-quest', info.questId || 'done');
+      applyCollapsed();
     }
     if (drawerTab !== 'quests' && drawerTab !== 'levels' && drawerTab !== 'tame') drawerTab = 'quests';
     if (drawerEl && drawerBodyEl) {
@@ -1113,12 +1160,29 @@ function bindEvents() {
     doc.addEventListener('click', function (ev) {
       try {
         var t = ev && ev.target; if (!t || !t.closest) return;
-        if (t.closest('#qtChip')) { toggleDrawer(); return; }
+        /* v181(44695): 접기 토글 — stopPropagation 으로 드로어 오작동 방지 */
+        var fold = t.closest('[data-qt-fold]');
+        if (fold) { if (ev.preventDefault) ev.preventDefault(); if (ev.stopPropagation) ev.stopPropagation(); toggleCollapsed(); return; }
+        var chip = t.closest('#qtChip');
+        if (chip) {
+          /* 접힘 상태: 1탭 → 펼침 (드로어는 열지 않는다) */
+          if (collapsed) { if (ev.stopPropagation) ev.stopPropagation(); toggleCollapsed(false); return; }
+          toggleDrawer(); return;
+        }
         var tab = t.closest('[data-qt-tab]'); if (tab) { setTab(tab.getAttribute('data-qt-tab')); return; }
         if (t.closest('[data-qt-close]') || t.closest('#qtDrawer .qt-x')) { closeDrawer(); return; }
       } catch (e) { stats.errors++; }
     });
-    doc.addEventListener('keydown', function (ev) { try { if (ev && (ev.key === 'Escape' || ev.keyCode === 27) && drawerOpen) closeDrawer(); } catch (e) {} });
+    doc.addEventListener('keydown', function (ev) {
+      try {
+        if (!ev) return;
+        var tg = ev.target;
+        if ((ev.key === 'Enter' || ev.key === ' ' || ev.keyCode === 13 || ev.keyCode === 32) && tg && tg.closest && tg.closest('[data-qt-fold]')) {
+          if (ev.preventDefault) ev.preventDefault(); if (ev.stopPropagation) ev.stopPropagation(); toggleCollapsed(); return;
+        }
+        if ((ev.key === 'Escape' || ev.keyCode === 27) && drawerOpen) closeDrawer();
+      } catch (e) {}
+    });
     try { if (typeof root.addEventListener === 'function') root.addEventListener('resize', function () { try { placeUI(); } catch (e) {} }); } catch (e) {}
     domBound = true; return true;
   } catch (e) { stats.errors++; return false; }
@@ -1331,7 +1395,7 @@ function state() {
     progress: s ? s.progress : {}, done: s ? s.done : {}, unlocked: s ? s.unlocked : {}, title: s ? s.title : '',
     kills: s ? s.kills : { total: 0, bySpecies: {} }, tamedTotal: s ? s.tamedTotal : 0, dexCount: getDexCount(),
     materials: s ? s.materials : {}, level: heroLevel(), nextUnlock: nextLevelUnlock(),
-    drawerOpen: drawerOpen, tab: drawerTab, place: { top: place.top, visible: place.visible, drawerTop: place.drawerTop, land: place.land }
+    drawerOpen: drawerOpen, tab: drawerTab, collapsed: !!collapsed, place: { top: place.top, visible: place.visible, drawerTop: place.drawerTop, land: place.land }
   };
 }
 function resetState() { var g = _game(); if (!g) return false; g.questTame = defaultQuestTame(); uiChanged = true; try { updateUI(); } catch (e) {} return true; }
@@ -1349,6 +1413,7 @@ var API = {
   pollWildKills: pollWildKills, pollEnvironment: pollEnvironment,
   installCss: installCss, ensureDom: ensureDom, bindEvents: bindEvents, updateUI: updateUI, placeUI: placeUI, updateTameBadge: updateTameBadge,
   openDrawer: openDrawer, closeDrawer: closeDrawer, toggleDrawer: toggleDrawer, setTab: setTab, isDrawerOpen: function () { return drawerOpen; }, getTab: function () { return drawerTab; },
+  COLLAPSE_KEY: COLLAPSE_KEY, COLLAPSE_W: COLLAPSE_W, COLLAPSE_H: COLLAPSE_H, isCollapsed: isCollapsed, setCollapsed: setCollapsed, toggleCollapsed: toggleCollapsed, applyCollapsed: applyCollapsed,
   chipRect: chipRect, drawerRect: drawerRect, tameBadgeRect: tameBadgeRect, overlapArea: overlapArea, resolveTop: resolveTop, isLandscapeWh: isLandscapeWh,
   hookDataApi: hookDataApi, install: boot, boot: boot, tick: tick, stop: stop, stats: function () { return Object.assign({}, stats); },
   _setClock: function (fn) { _nowFn = (typeof fn === 'function') ? fn : function () { return Date.now(); }; return true; },

@@ -6,16 +6,18 @@
    ■ 1) 고대 유적 (ruins, r=220m · Lv.8~12) — v173 D.Zones 확장 (기존 파일 무접촉)
         · D.Zones.getZone('ruins') 를 status:'ready' · playable:true 로 승격 (팔레트·스폰·포탈 주입)
         · 고유 팔레트: 황금 황혼 하늘(skyTop 0x3a2350 · skyMid 0xc97a3a · skyBot 0xffd9a0)
-          + 따뜻한 모래빛 안개(FogExp2 0xe8b978 · 0.0062) + 낮게 누운 황혼 태양(az 2.4 · elev 0.38)
-        · 본 패스 드로우콜 16콜(≤18):
-            스카이 돔 1 · 지형 원반 1 · 신전 광장(계단·룬 인레이 병합) 1 ·
-            부러진 거대 석조 기둥 40기(InstancedMesh 1콜 · 이끼 톤 버텍스 컬러) ·
-            기둥 잔해 56개(InstancedMesh 1콜) · 고대 아치 게이트 10기(InstancedMesh 1콜) ·
-            제단 룬 기단(병합 1콜) · 룬 석비 24기(InstancedMesh 1콜) ·
-            사막/황혼 빛 먼지 입자 160(InstancedMesh 1콜 · 플레이어 주변 랩) ·
-            마을 귀환 포탈(기단·링·문 = 3콜) · 고대 던전 진입 포탈(기단·링·문 = 3콜) ·
-            구역 몬스터 8마리(InstancedMesh 1콜 · DynamicDrawUsage)
-          → 16콜 · InstancedMesh 6콜 · 직접 메시 10콜
+          + v181(44695) 뿌연 안개 대폭 완화: FogExp2 0xe8b978 · 0.0024(구 0.0062 의 39% — 가까운~중거리 선명)
+          + 낮게 누운 황혼 태양(az 2.4 · elev 0.38)
+        · v181(44695) "휑하고 뿌옇다" 탈출 — 밀도·랜드마크 강화(저드로우콜 InstancedMesh):
+            무너진 신전 열주(광장 둘레 24 + 외곽 방사형 클러스터 6곳) · 부러진 기둥 108 · 잔해 100 ·
+            아치 18(광장 둘레 8 + 외곽 10) · 룬 석비 36 · 쓰러진 기둥 마디(드럼) 64 · 오벨리스크 12 ·
+            이끼/사암 바위 군락 52 · 계단식 돌바닥 타일 48(마을 포탈→신전 · 던전 대로) · 마른 관목 54 ·
+            빛나는 룬 포인트 30(시안/골드) · 먼지 160 · 몬스터 8
+        · 본 패스 드로우콜 22콜(≤24):
+            스카이 돔 1 · 지형 원반 1 · 신전 광장(계단·룬 인레이 병합) 1 · 제단 룬 기단 1 ·
+            마을 귀환 포탈(기단·링·문 = 3콜) · 고대 던전 진입 포탈(기단·링·문 = 3콜) → 직접 메시 10콜 ·
+            InstancedMesh 12콜: 기둥·잔해·아치·석비·먼지·몬스터 + v181 드럼·오벨리스크·바위·타일·관목·룬 글로우
+          → 22콜 · InstancedMesh 12콜 · 직접 메시 10콜 · 인스턴스 690(저사양 60% 캡)
         · 지형 높이 ruinsHeightAt(x,z) — 신전 광장(r<46m)은 평탄 0, 그 밖은 모래 언덕 ±2.2m,
           r>212m 외곽은 34m 붉은 절벽 능선. D.Zones.heightAt 은 고대 유적 활성 중 ruinsHeightAt 을 반환.
         · 경계: 반경 219m · 마을 충돌(pushOutSolid) 무시 · 구역 안에서는 W.wildUiPaused=true(마을 몹 정지)
@@ -93,11 +95,13 @@ var RUINS = {
   PORTAL: { x: 0, z: 52.5, ctxR: 4.6, ko: '마을로 귀환' },
   DUNGEON: { x: 0, z: -58, ctxR: 4.6, ko: '고대 던전 입장' },
   SEED: 0x173A0C1E,
-  NOMINAL: { pillars: 40, rubble: 56, arches: 10, runes: 24, dust: 160 }
+  /* v181(44695): 298 → 690 인스턴스 — 열주·드럼·오벨리스크·바위·타일·관목·룬 글로우로 빈 바닥 제거 */
+  NOMINAL: { pillars: 108, rubble: 100, arches: 18, runes: 36, dust: 160, drums: 64, obelisks: 12, rocks: 52, tiles: 48, shrubs: 54, glow: 30 }
 };
 var RUINS_PALETTE = {
   skyTop: 0x3a2350, skyMid: 0xc97a3a, skyBot: 0xffd9a0,
-  fog: 0xe8b978, fogDensity: 0.0062,
+  /* v181(44695): 0.0062 → 0.0024 (61% 감소) — 100m 32%→5.6% · 200m 79%→20.6% 로 근·중거리 쨍하게 */
+  fog: 0xe8b978, fogDensity: 0.0024,
   sun: 0xffc27a, sunInt: 1.25, sunAz: 2.4, sunElev: 0.38,
   hemiSky: 0xffd9a8, hemiGnd: 0xa47a4a, hemiInt: 0.55,
   amb: 0xffe4c0, ambInt: 0.06, exposure: 1.02
@@ -148,10 +152,10 @@ function planRuins(opts) {
     if (r > RUINS.R - 8) return true;                                                 /* 경계 밖 */
     return false;
   }
-  var out = { pillars: [], rubble: [], arches: [], runes: [], dust: [], colonnade: [] };
+  var out = { pillars: [], rubble: [], arches: [], runes: [], dust: [], colonnade: [], drums: [], obelisks: [], rocks: [], tiles: [], shrubs: [], glow: [] };
 
-  /* ---- 광장 열주 16기(반지름 43m) + 필드 부러진 기둥 24기 ---- */
-  var CO = low ? 10 : 16;
+  /* ---- 광장 열주 (반지름 43m) — v181: 16 → 24기로 밀도 강화 ---- */
+  var CO = low ? 16 : 24;
   for (var c = 0; c < CO; c++) {
     var ca = c / CO * TAU + 0.12;
     var cx = Math.cos(ca) * 43, cz = Math.sin(ca) * 43;
@@ -165,10 +169,34 @@ function planRuins(opts) {
       ry: +(rnd() * TAU).toFixed(3), tilt: +((rnd() - 0.5) * 0.1).toFixed(3), col: c % 4
     });
   }
+
+  /* ---- v181: 외곽 방사형 "무너진 신전 열주" 클러스터 6곳 — 두 줄 열주(안쪽 온전 2기 + 바깥 부러진 기둥) ---- */
+  var CLUSTERS = low ? 4 : 6;
+  for (var cl = 0; cl < CLUSTERS; cl++) {
+    var cla = cl / CLUSTERS * TAU + 0.62;
+    var clr = 78 + (cl % 3) * 26;
+    var ccx = Math.cos(cla) * clr, ccz = Math.sin(cla) * clr;
+    var tang = cla + Math.PI / 2, tx = Math.cos(tang), tz = Math.sin(tang);
+    var nx = Math.cos(cla), nz = Math.sin(cla);
+    for (var row = -1; row <= 1; row += 2) {
+      for (var ci = 0; ci < 4; ci++) {
+        var off = (ci - 1.5) * 6.4;
+        var px = ccx + tx * off + nx * row * 3.4, pz = ccz + tz * off + nz * row * 3.4;
+        if (blocked(px, pz, 2.2)) continue;
+        var intact = (row < 0 && ci % 2 === 0) || (row > 0 && rnd() < 0.18);
+        out.pillars.push({
+          x: +px.toFixed(2), z: +pz.toFixed(2), y: +ruinsHeightAt(px, pz).toFixed(2),
+          s: +(1.35 + rnd() * 0.35).toFixed(3), h: +(intact ? (5.2 + rnd() * 2.8) : (1.5 + rnd() * 2.4)).toFixed(3),
+          ry: +(tang + (rnd() - 0.5) * 0.14).toFixed(3), tilt: +((rnd() - 0.5) * 0.16).toFixed(3), col: out.pillars.length % 4
+        });
+      }
+    }
+  }
+
   var targetP = n(RUINS.NOMINAL.pillars);
   var guard = 0;
-  while (out.pillars.length < targetP && guard++ < 1200) {
-    var a = rnd() * TAU, r = 58 + rnd() * 148;
+  while (out.pillars.length < targetP && guard++ < 1800) {
+    var a = rnd() * TAU, r = 52 + rnd() * 154;
     var x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (blocked(x, z, 2.2)) continue;
     var broken = rnd() < 0.45;
@@ -179,10 +207,10 @@ function planRuins(opts) {
     });
   }
 
-  /* ---- 기둥 잔해(드럼·파편) 56개 — 기둥 곁 ---- */
+  /* ---- 기둥 잔해(파편) 100개 — 기둥 곁 ---- */
   var RB = n(RUINS.NOMINAL.rubble);
   var guard2 = 0;
-  while (out.rubble.length < RB && guard2++ < 1400) {
+  while (out.rubble.length < RB && guard2++ < 1800) {
     var base = out.pillars[(out.rubble.length * 7 + guard2) % out.pillars.length];
     if (!base) break;
     var ra = rnd() * TAU, rd = 1.4 + rnd() * 4.6;
@@ -195,12 +223,34 @@ function planRuins(opts) {
     });
   }
 
-  /* ---- 고대 아치 게이트 10기 ---- */
+  /* ---- v181: 쓰러진 기둥 마디(원주 토막) 64개 — 기둥 곁에 누운 드럼 ---- */
+  var DR = n(RUINS.NOMINAL.drums);
+  var guard4 = 0;
+  while (out.drums.length < DR && guard4++ < 2200) {
+    var db = out.pillars[(out.drums.length * 5 + guard4) % out.pillars.length];
+    if (!db) break;
+    var da = rnd() * TAU, dd = 1.9 + rnd() * 5.2;
+    var dx = db.x + Math.cos(da) * dd, dz = db.z + Math.sin(da) * dd;
+    if (blocked(dx, dz, 0.5)) continue;
+    out.drums.push({
+      x: +dx.toFixed(2), z: +dz.toFixed(2), y: +ruinsHeightAt(dx, dz).toFixed(2),
+      s: +(0.85 + rnd() * 0.75).toFixed(3), ry: +(rnd() * TAU).toFixed(3), rx: +((rnd() - 0.5) * 0.22).toFixed(3), rz: +((rnd() - 0.5) * 0.22).toFixed(3), col: out.drums.length % 3
+    });
+  }
+
+  /* ---- 고대 아치 게이트 18기 — v181: 광장 둘레 8기(r=52) + 외곽 방사형 10기 ---- */
   var AR = n(RUINS.NOMINAL.arches);
   for (var i = 0; i < AR; i++) {
-    var aa = i / AR * TAU + 0.38 + rnd() * 0.14;
-    var arr = 68 + (i % 4) * 30 + rnd() * 10;
-    var ax = Math.cos(aa) * arr, az = Math.sin(aa) * arr;
+    var aa, ax, az;
+    if (i < 8) {
+      aa = i / 8 * TAU + 0.38;
+      ax = Math.cos(aa) * 52; az = Math.sin(aa) * 52;
+    } else {
+      var outer = Math.max(1, AR - 8);
+      aa = (i - 8) / outer * TAU + 0.38 + rnd() * 0.14;
+      var arr = 78 + ((i - 8) % 4) * 26 + rnd() * 10;
+      ax = Math.cos(aa) * arr; az = Math.sin(aa) * arr;
+    }
     if (blocked(ax, az, 5)) continue;
     out.arches.push({
       x: +ax.toFixed(2), z: +az.toFixed(2), y: +ruinsHeightAt(ax, az).toFixed(2),
@@ -209,26 +259,103 @@ function planRuins(opts) {
     });
   }
 
-  /* ---- 룬 석비 24기 — 광장 둘레 12 + 필드 12 ---- */
-  var RING = low ? 8 : 12;
+  /* ---- v181: 오벨리스크 12기 — 신전 대로 양쪽 6기 + 외곽 8방향 랜드마크 6기 ---- */
+  var OB = n(RUINS.NOMINAL.obelisks);
+  var obSpots = [
+    { x: -8.6, z: 40.5 }, { x: 8.6, z: 40.5 }, { x: -8.6, z: 46.5 }, { x: 8.6, z: 46.5 },
+    { x: -8.6, z: -40.5 }, { x: 8.6, z: -40.5 },
+    { x: 95.4, z: 19.4 }, { x: -95.4, z: -19.4 }, { x: 19.4, z: -128.0 }, { x: -19.4, z: 128.0 },
+    { x: 128.0, z: 19.4 }, { x: -128.0, z: -19.4 }
+  ];
+  for (var ob = 0; ob < OB && ob < obSpots.length; ob++) {
+    var osx = obSpots[ob].x, osz = obSpots[ob].z;
+    if (Math.hypot(osx, osz) > RUINS.R - 12) continue;
+    out.obelisks.push({
+      x: +osx.toFixed(2), z: +osz.toFixed(2), y: +ruinsHeightAt(osx, osz).toFixed(2),
+      s: +(1.05 + rnd() * 0.3).toFixed(3), h: +(7.2 + rnd() * 2.2).toFixed(3),
+      ry: +(Math.atan2(-osx, -osz) + (rnd() - 0.5) * 0.1).toFixed(3), col: ob % 2
+    });
+  }
+
+  /* ---- 룬 석비 36기 — 광장 둘레 16 + 필드 20 ---- */
+  var RING = low ? 10 : 16;
   for (var k = 0; k < RING; k++) {
     var ka = k / RING * TAU + 0.26;
     var kx = Math.cos(ka) * 37.4, kz = Math.sin(ka) * 37.4;
     if (Math.abs(kx) < 8) continue;
     out.runes.push({ x: +kx.toFixed(2), z: +kz.toFixed(2), y: 0, s: +(0.95 + rnd() * 0.25).toFixed(3), h: +(2.4 + rnd() * 0.8).toFixed(3), ry: +(ka + Math.PI).toFixed(3), col: k % 2 });
   }
-  var fieldR = n(12);
+  var fieldR = n(20);
   var guard3 = 0;
-  while (out.runes.length < RING + fieldR && guard3++ < 600) {
+  while (out.runes.length < RING + fieldR && guard3++ < 900) {
     var fa = rnd() * TAU, fr = 56 + rnd() * 138;
     var fx = Math.cos(fa) * fr, fz = Math.sin(fa) * fr;
     if (blocked(fx, fz, 1.6)) continue;
     out.runes.push({ x: +fx.toFixed(2), z: +fz.toFixed(2), y: +ruinsHeightAt(fx, fz).toFixed(2), s: +(0.8 + rnd() * 0.4).toFixed(3), h: +(1.9 + rnd() * 1.4).toFixed(3), ry: +(rnd() * TAU).toFixed(3), col: out.runes.length % 2 });
   }
 
+  /* ---- v181: 이끼/사암 바위 군락 52개 — 광장 바깥에서 외곽까지 ---- */
+  var RK = n(RUINS.NOMINAL.rocks);
+  var guard5 = 0;
+  while (out.rocks.length < RK && guard5++ < 1800) {
+    var rka = rnd() * TAU, rkr = 46 + rnd() * 154;
+    var rkx = Math.cos(rka) * rkr, rkz = Math.sin(rka) * rkr;
+    if (blocked(rkx, rkz, 1.2)) continue;
+    out.rocks.push({
+      x: +rkx.toFixed(2), z: +rkz.toFixed(2), y: +ruinsHeightAt(rkx, rkz).toFixed(2),
+      s: +(0.9 + rnd() * 1.9).toFixed(3), ry: +(rnd() * TAU).toFixed(3), col: out.rocks.length % 3
+    });
+  }
+
+  /* ---- v181: 계단식 돌바닥 타일 48장 — 마을 포탈 → 신전 대로(21) · 던전 대로(27) ---- */
+  var TL = n(RUINS.NOMINAL.tiles);
+  var tileRow = 0, tcol;
+  for (var tz1 = 40.5; tz1 <= 49.6 && out.tiles.length < TL; tz1 += 1.5, tileRow++) {
+    for (tcol = -1; tcol <= 1 && out.tiles.length < TL; tcol++) {
+      var tgx = tcol * 4.3, tgz = tz1;
+      out.tiles.push({ x: +tgx.toFixed(2), z: +tgz.toFixed(2), y: +ruinsHeightAt(tgx, tgz).toFixed(2), s: 1, ry: +(((tileRow + tcol) % 2) * (Math.PI / 2)).toFixed(3), col: (tileRow + tcol + 3) % 3 });
+    }
+  }
+  for (var tz2 = -40.5; tz2 >= -53.1 && out.tiles.length < TL; tz2 -= 1.5, tileRow++) {
+    for (tcol = -1; tcol <= 1 && out.tiles.length < TL; tcol++) {
+      var tgx2 = tcol * 4.3, tgz2 = tz2;
+      out.tiles.push({ x: +tgx2.toFixed(2), z: +tgz2.toFixed(2), y: +ruinsHeightAt(tgx2, tgz2).toFixed(2), s: 1, ry: +(((tileRow + tcol) % 2) * (Math.PI / 2)).toFixed(3), col: (tileRow + tcol + 3) % 3 });
+    }
+  }
+
+  /* ---- v181: 마른 관목·사막 풀 54포기 ---- */
+  var SH = n(RUINS.NOMINAL.shrubs);
+  var guard6 = 0;
+  while (out.shrubs.length < SH && guard6++ < 1800) {
+    var sha = rnd() * TAU, shr = 46 + rnd() * 156;
+    var shx = Math.cos(sha) * shr, shz = Math.sin(sha) * shr;
+    if (blocked(shx, shz, 0.4)) continue;
+    out.shrubs.push({
+      x: +shx.toFixed(2), z: +shz.toFixed(2), y: +ruinsHeightAt(shx, shz).toFixed(2),
+      s: +(0.8 + rnd() * 1.25).toFixed(3), ry: +(rnd() * TAU).toFixed(3), col: out.shrubs.length % 3
+    });
+  }
+
+  /* ---- v181: 빛나는 룬 포인트(시안/골드) 30개 — 광장 룬 링 8 + 오벨리스크 꼭대기 6 + 석비 꼭대기 16 ---- */
+  var GL = n(RUINS.NOMINAL.glow);
+  for (var gi = 0; gi < 8 && out.glow.length < GL; gi++) {
+    var ga = gi / 8 * TAU + 0.39, gr = 24.2;
+    out.glow.push({ x: +(Math.cos(ga) * gr).toFixed(2), z: +(Math.sin(ga) * gr).toFixed(2), y: 1.38, s: +(0.95 + (gi % 2) * 0.25).toFixed(2), ry: +(gi * 0.7).toFixed(3), col: gi % 2 });
+  }
+  for (var go = 0; go < out.obelisks.length && out.glow.length < GL && go < 6; go++) {
+    var ob0 = out.obelisks[go];
+    out.glow.push({ x: ob0.x, z: ob0.z, y: +(ob0.y + ob0.h + 0.34).toFixed(2), s: +(1.25 + (go % 2) * 0.25).toFixed(2), ry: +(go * 1.1).toFixed(3), col: 1 });
+  }
+  for (var gr2 = out.runes.length - 1; gr2 >= 0 && out.glow.length < GL; gr2--) {
+    var rn = out.runes[gr2];
+    out.glow.push({ x: rn.x, z: rn.z, y: +(rn.y + rn.h + 0.42).toFixed(2), s: +(0.85 + (out.glow.length % 3) * 0.14).toFixed(2), ry: +(out.glow.length * 0.9).toFixed(3), col: out.glow.length % 2 });
+  }
+
   out.counts = {
     pillars: out.pillars.length, colonnade: out.colonnade.length, rubble: out.rubble.length,
-    arches: out.arches.length, runes: out.runes.length, dust: low ? 96 : RUINS.NOMINAL.dust
+    arches: out.arches.length, runes: out.runes.length, dust: low ? 96 : RUINS.NOMINAL.dust,
+    drums: out.drums.length, obelisks: out.obelisks.length, rocks: out.rocks.length,
+    tiles: out.tiles.length, shrubs: out.shrubs.length, glow: out.glow.length
   };
   return out;
 }
@@ -405,6 +532,68 @@ function buildRuneGeometry() {
     { geo: new THREE.CylinderGeometry(0.24, 0.38, 0.72, 4), y: 0.48, ry: Math.PI / 4, color: 0xd4b282 },
     { geo: new THREE.BoxGeometry(0.44, 0.1, 0.44), y: 0.5, color: 0xffdf8c },
     { geo: new THREE.ConeGeometry(0.24, 0.16, 4), y: 0.92, ry: Math.PI / 4, color: 0xf0d49a }
+  ]);
+}
+
+/* v181(44695) — 기둥 잔해 단위: 버텍스 컬러를 가진 사암 파편 2조각
+   (예전에는 원시 DodecahedronGeometry 를 stoneMat(vertexColors:true) 에 그대로 물려 color 속성이 없었다 —
+    #44601 흰 줄기 누락과 같은 유형이라 색 상실을 막기 위해 mergeGeos 로 버텍스 컬러를 채운다) */
+function buildRubbleGeometry() {
+  return mergeGeos([
+    { geo: new THREE.DodecahedronGeometry(0.72, 0), color: 0xffffff },
+    { geo: new THREE.OctahedronGeometry(0.3, 0), x: 0.5, y: 0.18, z: 0.26, color: 0xe0e0e0 }
+  ]);
+}
+
+/* v181(44695) — 쓰러진 기둥 마디(드럼) 단위: 옆으로 누운 원주 토막(축 = 로컬 X) + 이끼 홈 */
+function buildDrumGeometry() {
+  return mergeGeos([
+    { geo: new THREE.CylinderGeometry(0.5, 0.54, 1.12, 10), rz: Math.PI / 2, y: 0.5, color: 0xd9bb8c },
+    { geo: new THREE.CylinderGeometry(0.42, 0.42, 1.16, 10), rz: Math.PI / 2, y: 0.5, color: 0xe6cfa6 },
+    { geo: new THREE.BoxGeometry(0.2, 0.1, 0.34), x: 0.06, y: 0.9, color: 0x7c9652 },
+    { geo: new THREE.BoxGeometry(0.14, 0.08, 0.26), x: -0.34, y: 0.86, color: 0x6f8a4a }
+  ]);
+}
+
+/* v181(44695) — 오벨리스크 단위(높이 1 · 밑면 y=0): 기단 + 네모뿔 기둥 + 룬 밴드 + 금빛 꼭대기 */
+function buildObeliskGeometry() {
+  return mergeGeos([
+    { geo: new THREE.BoxGeometry(0.72, 0.08, 0.72), y: 0.04, color: 0xa8865a },
+    { geo: new THREE.BoxGeometry(0.56, 0.1, 0.56), y: 0.13, color: 0xbf9a66 },
+    { geo: new THREE.CylinderGeometry(0.2, 0.34, 0.68, 4), y: 0.52, ry: Math.PI / 4, color: 0xd4b282 },
+    { geo: new THREE.BoxGeometry(0.42, 0.07, 0.42), y: 0.58, color: 0xffdf8c },
+    { geo: new THREE.BoxGeometry(0.38, 0.06, 0.38), y: 0.8, color: 0x8ff2ff },
+    { geo: new THREE.ConeGeometry(0.22, 0.16, 4), y: 0.92, ry: Math.PI / 4, color: 0xf2cf82 }
+  ]);
+}
+
+/* v181(44695) — 이끼/사암 바위 군락 단위: 큰 바위 1 + 작은 바위 2 + 이끼 덮개 */
+function buildRockGeometry() {
+  return mergeGeos([
+    { geo: new THREE.DodecahedronGeometry(0.62, 0), y: 0.36, color: 0xcbb083 },
+    { geo: new THREE.DodecahedronGeometry(0.4, 0), x: 0.62, y: 0.24, z: 0.18, ry: 0.6, color: 0xb99b6f },
+    { geo: new THREE.DodecahedronGeometry(0.34, 0), x: -0.5, y: 0.2, z: -0.3, ry: 1.3, color: 0xa98a5e },
+    { geo: new THREE.BoxGeometry(0.56, 0.08, 0.46), x: -0.06, y: 0.82, ry: 0.3, color: 0x7c9652 }
+  ]);
+}
+
+/* v181(44695) — 계단식 돌바닥 타일 단위(1.35m): 아래 단 + 위 단 + 룬 인레이 */
+function buildTileGeometry() {
+  return mergeGeos([
+    { geo: new THREE.BoxGeometry(1.46, 0.1, 1.46), y: 0.05, color: 0xa9855a },
+    { geo: new THREE.BoxGeometry(1.2, 0.07, 1.2), y: 0.13, color: 0xd4ae74 },
+    { geo: new THREE.BoxGeometry(0.42, 0.03, 0.42), y: 0.175, color: 0xf0d49a }
+  ]);
+}
+
+/* v181(44695) — 마른 관목·사막 풀 단위: 마른 가지 2 + 관목 뭉치 + 모래빛 풀잎 */
+function buildShrubGeometry() {
+  return mergeGeos([
+    { geo: new THREE.ConeGeometry(0.07, 0.72, 4), x: -0.16, y: 0.36, rz: 0.32, color: 0x9a7b4c },
+    { geo: new THREE.ConeGeometry(0.06, 0.58, 4), x: 0.14, y: 0.29, rz: -0.38, color: 0x8f6f44 },
+    { geo: new THREE.IcosahedronGeometry(0.33, 0), y: 0.6, color: 0xb39a5e },
+    { geo: new THREE.ConeGeometry(0.3, 0.3, 5), y: 0.15, color: 0xb7a45f },
+    { geo: new THREE.ConeGeometry(0.2, 0.24, 4), x: 0.3, y: 0.12, z: -0.16, color: 0xa8974f }
   ]);
 }
 
@@ -717,8 +906,8 @@ function buildRuinsZone(scene, Fd) {
     name: 'v174r_pillars', cast: true, mode: 'pillar', colors: [0xfff4e2, 0xf1e0c0, 0xe6efd4, 0xffe8c8]
   });
 
-  /* ---- ⑤ 기둥 잔해 (InstancedMesh 1콜) ---- */
-  var rubble = placeInstanced(new THREE.DodecahedronGeometry(0.75, 0), stoneMat(), plan.rubble, {
+  /* ---- ⑤ 기둥 잔해 (InstancedMesh 1콜 · v181: 버텍스 컬러 사암 파편 지오메트리) ---- */
+  var rubble = placeInstanced(buildRubbleGeometry(), stoneMat(), plan.rubble, {
     name: 'v174r_rubble', mode: 'rubble', colors: [0xd9bb8c, 0xc7a878, 0x8fa060]
   });
 
@@ -738,9 +927,40 @@ function buildRuinsZone(scene, Fd) {
     name: 'v174r_runes', cast: true, mode: 'rune', colors: [0xfff2d8, 0xe8d2a6]
   });
 
+  /* ---- ⑧-b v181(44695): 쓰러진 기둥 마디(드럼) (InstancedMesh 1콜) ---- */
+  var drums = placeInstanced(buildDrumGeometry(), stoneMat(), plan.drums, {
+    name: 'v174r_drums', mode: 'rubble', colors: [0xfff0d8, 0xefdcc0, 0xe2d2b0]
+  });
+
+  /* ---- ⑧-c v181(44695): 오벨리스크 (InstancedMesh 1콜) ---- */
+  var obelisks = placeInstanced(buildObeliskGeometry(), stoneMat(), plan.obelisks, {
+    name: 'v174r_obelisks', cast: true, mode: 'rune', colors: [0xfff0d0, 0xf2dcae]
+  });
+
+  /* ---- ⑧-d v181(44695): 이끼/사암 바위 군락 (InstancedMesh 1콜) ---- */
+  var rocks = placeInstanced(buildRockGeometry(), stoneMat(), plan.rocks, {
+    name: 'v174r_rocks', mode: 'uniform', colors: [0xffffff, 0xf0e2c8, 0xe4ddc4]
+  });
+
+  /* ---- ⑧-e v181(44695): 계단식 돌바닥 타일 (InstancedMesh 1콜 · 신전 대로) ---- */
+  var tiles = placeInstanced(buildTileGeometry(), stoneMat(), plan.tiles, {
+    name: 'v174r_tiles', receive: true, mode: 'uniform', colors: [0xffffff, 0xf3e3c2, 0xe6d2ac]
+  });
+
+  /* ---- ⑧-f v181(44695): 마른 관목·사막 풀 (InstancedMesh 1콜) ---- */
+  var shrubs = placeInstanced(buildShrubGeometry(), stoneMat(), plan.shrubs, {
+    name: 'v174r_shrubs', mode: 'uniform', colors: [0xffffff, 0xe9e0c0, 0xd9d0a8]
+  });
+
+  /* ---- ⑧-g v181(44695): 빛나는 룬 포인트 — 시안/골드 (InstancedMesh 1콜 · 발광) ---- */
+  var glowMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, fog: false });
+  var glow = placeInstanced(new THREE.OctahedronGeometry(0.24, 0), glowMat, plan.glow, {
+    name: 'v174r_glow', mode: 'uniform', colors: [0x8ff2ff, 0xffe08a]
+  });
+
   /* ---- ⑨ 사막/황혼 빛 먼지 입자 (InstancedMesh 1콜 · 160 · 플레이어 주변 랩) ---- */
   var DU_N = plan.counts.dust;
-  var dustMat = new THREE.MeshBasicMaterial({ color: 0xffe0a8, transparent: true, opacity: 0.74, depthWrite: false });
+  var dustMat = new THREE.MeshBasicMaterial({ color: 0xffe0a8, transparent: true, opacity: 0.58, depthWrite: false });
   var dustMesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.075, 0), dustMat, DU_N);
   dustMesh.name = 'v174r_dust'; dustMesh.frustumCulled = false;
   try { if (THREE.DynamicDrawUsage && dustMesh.instanceMatrix && dustMesh.instanceMatrix.setUsage) dustMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); } catch (e) {}
@@ -790,6 +1010,7 @@ function buildRuinsZone(scene, Fd) {
     zone: 'ruins', group: group, palette: p, low: low, plan: plan,
     fog: new THREE.FogExp2(p.fog, p.fogDensity),
     sky: sky, terrain: terrain, plaza: plaza, pillars: pillars, rubble: rubble, arches: arches, altar: altar, runes: runes,
+    drums: drums, obelisks: obelisks, rocks: rocks, tiles: tiles, shrubs: shrubs, glow: glow,
     dust: { mesh: dustMesh, data: dustData, t: 0, windX: 1.25, windZ: -0.65 },
     portalVillage: { grp: pvGrp, ring: pvRing, disc: pvDisc, x: RUINS.PORTAL.x, z: RUINS.PORTAL.z },
     portalDungeon: { grp: pdGrp, ring: pdRing, disc: pdDisc, x: RUINS.DUNGEON.x, z: RUINS.DUNGEON.z },
@@ -798,8 +1019,10 @@ function buildRuinsZone(scene, Fd) {
       zone: 'ruins', ko: ZONE_OBJ ? ZONE_OBJ.ko : '고대 유적', radius: RUINS.R, playRadius: RUINS.PLAY_R, plazaRadius: RUINS.PLAZA_R, terrainOutRadius: RUINS.OUT_R,
       low: low, drawCalls: meshes, meshes: meshes, instancedMeshes: instN, instances: instances,
       shadowCasters: shadowCasters, triangles: tris,
-      counts: { pillars: plan.counts.pillars, rubble: plan.counts.rubble, arches: plan.counts.arches, runes: plan.counts.runes, dust: plan.counts.dust, mobs: mobPack ? mobPack.mobs.length : 0 },
-      perMesh: { pillars: plan.counts.pillars, rubble: plan.counts.rubble, arches: plan.counts.arches, runes: plan.counts.runes, dust: plan.counts.dust, mobs: mobPack ? mobPack.mobs.length : 0 }
+      counts: { pillars: plan.counts.pillars, rubble: plan.counts.rubble, arches: plan.counts.arches, runes: plan.counts.runes, dust: plan.counts.dust, mobs: mobPack ? mobPack.mobs.length : 0,
+        drums: plan.counts.drums, obelisks: plan.counts.obelisks, rocks: plan.counts.rocks, tiles: plan.counts.tiles, shrubs: plan.counts.shrubs, glow: plan.counts.glow },
+      perMesh: { pillars: plan.counts.pillars, rubble: plan.counts.rubble, arches: plan.counts.arches, runes: plan.counts.runes, dust: plan.counts.dust, mobs: mobPack ? mobPack.mobs.length : 0,
+        drums: plan.counts.drums, obelisks: plan.counts.obelisks, rocks: plan.counts.rocks, tiles: plan.counts.tiles, shrubs: plan.counts.shrubs, glow: plan.counts.glow }
     }
   };
   builtRuins = b;
