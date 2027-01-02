@@ -145,7 +145,7 @@ section('[2] 팡팡 러시! — 좌우 반응·연사·탄속·게이트 즉시�
   /* 게이트 스케일 */
   ok('게이트 숫자판 +9% — PlaneGeometry 2.86×3.22 · y 1.46 · 기둥 높이 3.22 · 캡 y 3.34',
     /const plateGeo = new THREE\.PlaneGeometry\(2\.86, 3\.22\);/.test(SARC) && /p1\.position\.set\(0, 1\.46, 0\.05\)/.test(SARC) && /p2\.position\.set\(0, 1\.46, 0\.05\)/.test(SARC) &&
-    /new THREE\.BoxGeometry\(0\.26, 3\.22, 0\.32\)/.test(SARC) && /cap\.position\.y = 3\.34;/.test(SARC));
+    /new THREE\.BoxGeometry\(0\.26, 3\.22, 0\.32\)/.test(SARC) && /y: 3\.34, z: 0, col:/.test(SARC)); /* v181 병렬2: 기둥·캡 InstancedMesh(캡 y 3.34 인스턴스)로 계약 갱신 */
   /* 프레임 드랍 보정 (메인 루프 0.05 클램프 너머 실시간 추종) */
   const c0 = SARC.indexOf('function arcadeCatchupStep(kind, dt){');
   const c1 = SARC.indexOf('W.updateArcade = function', c0);
