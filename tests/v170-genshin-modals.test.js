@@ -1,7 +1,7 @@
 /* v170 2차-3 — 44525~44529 오락실 파크 · 경품 교환소 · 공통 모달 「원신 스타일」 대통일 + 주사위/캡슐 뽑기 "짜잔!" 연출
    실행: node tests/v170-genshin-modals.test.js   (Node + jsdom · Playwright/브라우저/스크린샷 미사용)
    검증:
-   A. node --check(파크 · v96-meta) · 신규 CSS(style-v170-genshin-modals.css) 존재 · 중괄호 균형 · 외부 요청 0 · index.html 링크 1줄(최후미)
+   A. node --check(파크 · v96-meta) · 신규 CSS(style-v170-genshin-modals.css) 존재 · 중괄호 균형 · 외부 요청 0 · index.html 링크 1줄(v170 아쿠아 모달 CSS 앞)
       · 다크 슬레이트 rgba(16,24,38,.88~.94) + 얇은 골드 림 rgba(232,199,122,.48) + 크림 #F5ECD6 / 골드 #FFE27A · backdrop-filter: none
       · 모든 규칙이 `html body:not(#v170ga):not(#v170gb):not(#v170gc)` 특이도 접두사 사용
    B. 대상 모달 커버리지 — 경품 교환소(.v96-modal) · 오락실 허브 · 오락실 파크 · 상점 · 미니게임 보상 카드
@@ -53,9 +53,9 @@ console.log('\n=== [A] 문법 · style-v170-genshin-modals.css · index 링크 �
   const ob = (CSS.match(/\{/g) || []).length, cb = (CSS.match(/\}/g) || []).length;
   ok('CSS 중괄호 균형 (250쌍 이상)', ob === cb && ob >= 250, { ob, cb });
   ok('CSS 외부 요청 0 — @import 0 · http(s) url() 0', !/@import/i.test(CSS) && !/url\(\s*["']?https?:/i.test(CSS) && !/fonts\./.test(CSS));
-  ok('index.html — style-v170-genshin-modals.css?v=168 정확히 1회 · v168 링크 바로 다음 · </head> 직전(최후순위)',
+  ok('index.html — style-v170-genshin-modals.css?v=168 정확히 1회 · v168 링크 바로 다음 · v170 아쿠아 모달 CSS 바로 앞',
     (HTML.match(/style-v170-genshin-modals\.css/g) || []).length === 1 &&
-    HTML.includes('<link rel="stylesheet" href="style-v168-worldhub-44425.css?v=168">\n<link rel="stylesheet" href="style-v170-genshin-modals.css?v=168">\n</head>'));
+    HTML.includes('<link rel="stylesheet" href="style-v168-worldhub-44425.css?v=168">\n<link rel="stylesheet" href="style-v170-genshin-modals.css?v=168">\n<link rel="stylesheet" href="style-v170-aqua-modals.css?v=168">\n</head>'));
 
   /* 승인 토큰 (#70579) */
   ok('다크 슬레이트 글래스 rgba(16, 24, 38, .94)', CSS.includes('rgba(16, 24, 38, .94)'));
