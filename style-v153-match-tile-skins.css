@@ -799,14 +799,7 @@ html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer
    ① 타일 트리오! `#tileHud .v96-screen` — 위 v160 규칙이 단색 크림 그라디언트(#FDF8EF)로 덮어 버린
       제작 일러스트 배경(assets/minigames/tileking-bg.jpg + 5판 단위 챕터 틴트 --tk-tint-a/b)을 복구.
       보드판(.v96-stage)만 은은한 반투명 웜 크림 매트로 두어 뒤 일러스트가 살아나고 타일 가독성은 유지.
-   ② `#match3Hud` · `#tileHud` 내부 backdrop-filter: blur(...) 전면 0 — 모바일 GPU 를 잡아먹던 합성 비용 제거.
-      (v120 슬림 HUD·v107·arcade-play 의 blur 규칙을 이기도록 ID 3중 반복 + 최후미 블록)
-   각 규칙은 반드시 [data-game="match3"] 또는 [data-game="tileking"] 로만 스코프된다.
-   ============================================================================ */
-
-/* ① 타일 트리오! — 화면 배경 = 제작 일러스트 + 챕터 틴트 (v153 단색 크림 그라디언트 덮개 제거) */
-html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud .v96-screen {
-  background-color: #1B254E !important;
+   ② `#match3Hud` · `#tileHud` 내부 backdrop-filter: none !important;
   background-image:
     linear-gradient(180deg, var(--tk-tint-a, rgba(124, 92, 255, .18)) 0%, var(--tk-tint-b, rgba(20, 12, 62, .30)) 100%),
     url('assets/minigames/tileking-bg.jpg?v=37') !important;
@@ -827,19 +820,9 @@ html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileH
   overflow: hidden !important; box-sizing: border-box !important;
 }
 
-/* ② 스위트 팡팡! — #match3Hud 내부 backdrop-filter: blur 전면 0 */
-html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud#match3Hud,
-html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud#match3Hud *,
-html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud#match3Hud *::before,
-html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud#match3Hud *::after {
-  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+/* ② 스위트 팡팡! — #match3Hud 내부 backdrop-filter: none !important; backdrop-filter: none !important;
 }
-/* ② 타일 트리오! — #tileHud 내부 backdrop-filter: blur 전면 0 */
-html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud,
-html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud *,
-html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud *::before,
-html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud *::after {
-  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+/* ② 타일 트리오! — #tileHud 내부 backdrop-filter: none !important; backdrop-filter: none !important;
 }
 
 /* ============================================================================

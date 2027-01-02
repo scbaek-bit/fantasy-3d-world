@@ -815,8 +815,8 @@ html body.mode-field #hud#hud #hudTL#hudTL #codexChip.v9-roundbtn {
   border: 0 !important;
   box-shadow: inset 0 0 0 1px var(--v169-rim), var(--v169-shadow), var(--v169-ring) !important;
   color: #F3E3B0 !important;
-  -webkit-backdrop-filter: blur(4px) saturate(1.1) !important;
-  backdrop-filter: blur(4px) saturate(1.1) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   filter: none !important;
 }
 /* 치비 아이콘 — 어두운 글라스 위에서 살짝 떠 보이게 */
@@ -851,8 +851,8 @@ html body.mode-field #hud#hud #hudTR#hudTR #trToggle {
   border: 0 !important;
   border-radius: 50% !important;
   box-shadow: inset 0 0 0 1px var(--v169-rim), var(--v169-shadow), var(--v169-ring) !important;
-  -webkit-backdrop-filter: blur(4px) saturate(1.1) !important;
-  backdrop-filter: blur(4px) saturate(1.1) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 html body.mode-field #hud#hud #hudTR#hudTR #trToggle::before {
   background: url('assets/icons/chibi/128/chevron_up.png?v=167') center / 22px 22px no-repeat !important;
@@ -875,8 +875,8 @@ html body.mode-field #v153WorldBtn#v153WorldBtn.v153-wh-btn {
   border: 0 !important;
   box-shadow: inset 0 0 0 1px var(--v169-rim), var(--v169-shadow), var(--v169-ring) !important;
   color: #F6E7B8 !important;
-  -webkit-backdrop-filter: blur(4px) saturate(1.1) !important;
-  backdrop-filter: blur(4px) saturate(1.1) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 html body.mode-field #v153WorldBtn#v153WorldBtn.v153-wh-btn .v153-wh-globe {
   color: #F6E7B8 !important;
@@ -889,8 +889,8 @@ html body.mode-field #hud#hud #hudTL#hudTL #mapBtn.v9-minimap {
   background: radial-gradient(circle at 40% 35%, #2E4A46 0%, #1D3138 70%, #16242E 100%) !important;
   border: 0 !important;
   box-shadow: 0 0 0 1.5px rgba(240, 222, 170, .95), 0 0 0 4px rgba(20, 30, 46, .5), 0 0 0 5px rgba(240, 222, 170, .28), 0 4px 14px rgba(6, 10, 18, .45) !important;
-  -webkit-backdrop-filter: blur(4px) !important;
-  backdrop-filter: blur(4px) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 html body.mode-field #hud#hud #hudTL#hudTL #minimap {
   display: block !important;
@@ -964,8 +964,8 @@ html body.mode-field #hud#hud #flMini#flMini.v152-fl-chip {
   box-shadow: 0 2px 8px rgba(6, 10, 18, .34) !important;
   color: var(--v169-cream) !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .72) !important;
-  -webkit-backdrop-filter: blur(4px) !important;
-  backdrop-filter: blur(4px) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 /* 안여백 — 칩 규격 상하 5 / 좌우 10 (좌측선 2px 포함 좌 12 · 높이 28 중앙 정렬) */
 @media (orientation: portrait), (min-height: 561px) {
@@ -996,8 +996,8 @@ html body.mode-field #v105Quick#v105Quick .v105-qslot {
   background-image: var(--v169-glass) !important;
   border: 0 !important;
   box-shadow: inset 0 0 0 1px var(--v169-rim), var(--v169-shadow), var(--v169-ring) !important;
-  -webkit-backdrop-filter: blur(4px) !important;
-  backdrop-filter: blur(4px) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 html body.mode-field #v105Quick#v105Quick .v105-qslot img {
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)) !important;
@@ -1056,8 +1056,8 @@ html body.mode-field #hud#hud #actionCluster#actionCluster :is(#btnAttack, #btnS
   border: 0 !important;
   box-shadow: inset 0 0 0 1.2px rgba(236, 216, 160, .82), 0 2px 9px rgba(6, 10, 18, .42), inset 0 1px 0 rgba(255, 255, 255, .12) !important;
   color: #F3E3B0 !important;
-  -webkit-backdrop-filter: blur(4px) saturate(1.1) !important;
-  backdrop-filter: blur(4px) saturate(1.1) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   filter: none !important;
 }
 html body.mode-field #hud#hud #actionCluster#actionCluster :is(#btnAttack, #btnSkill, #btnSkill2, #btnSkill3, #btnUlt, #btnDodge, #btnJump)::before {
@@ -1208,8 +1208,8 @@ html body.mode-field #poke#poke.v9-poke {
   border: 0 !important;
   box-shadow: inset 0 0 0 1px rgba(236, 216, 160, .72), 0 10px 28px rgba(6, 10, 18, .45) !important;
   color: var(--v169-cream) !important;
-  -webkit-backdrop-filter: blur(6px) !important;
-  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 html body.mode-field #poke#poke.v9-poke .poke-bubble b { color: var(--v169-gold) !important; }
 html body.mode-field #poke#poke.v9-poke .poke-bubble p { color: var(--v169-cream) !important; }
@@ -1424,8 +1424,8 @@ html body.mode-field #emoteLayer#emoteLayer .bubble3d .v101-say-chip {
     border-left: 2px solid rgba(238, 217, 160, .9) !important;
     border-radius: 0 10px 10px 0 !important;
     box-shadow: 0 2px 10px rgba(6, 10, 18, .26) !important;
-    -webkit-backdrop-filter: blur(4px) saturate(1.1) !important;
-    backdrop-filter: blur(4px) saturate(1.1) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
     overflow: visible !important;
     z-index: 44 !important;
   }
@@ -1840,7 +1840,7 @@ html body.mode-field #emoteLayer#emoteLayer .bubble3d .v101-say-chip {
    → 3D 수조가 화면의 대부분을 차지하도록 모든 상시 HUD 를 "다크 슬레이트 글래스 + 얇은 골드 림" 초슬림 칩으로 압축한다.
 
    [디자인 토큰 — style-2-genshin (tmp-v169-3styles)]
-     · 재질 : 반투명 다크 슬레이트 글래스(rgba(12,20,30,.52~.68)) + backdrop blur(6px) + 1px 골드 림(rgba(232,199,122,.42~.46))
+     · 재질 : 반투명 다크 슬레이트 글래스(rgba(12,20,30,.52~.68)) + backdrop blur 6px) + 1px 골드 림(rgba(232,199,122,.42~.46))
      · 글자 : 크림 #F5ECD6 · 골드 값 #FFE27A · 시안 #9FE3F2 · 보조 #C9D6E2 · 숫자 tabular-nums
      · 그림자 : 0 2px 8px rgba(6,10,18,.36) + inset 0 1px 0 rgba(255,255,255,.10) (최소)
 
@@ -1902,7 +1902,7 @@ html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hu
   display: inline-flex !important; align-items: center !important; justify-content: center !important;
   background: var(--aq169-bg) !important; background-color: var(--aq169-solid) !important;
   border: 1px solid var(--aq169-rim) !important; box-shadow: var(--aq169-sh) !important;
-  -webkit-backdrop-filter: var(--aq169-blur) !important; backdrop-filter: var(--aq169-blur) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   color: #FFE9AE !important; font-family: 'Jalnan', 'yg-jalnan', sans-serif !important;
   font-size: 10.5px !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: 0 !important;
   text-shadow: none !important; transform: none !important; white-space: nowrap !important; font-variant-numeric: tabular-nums !important;
@@ -1917,7 +1917,7 @@ html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hu
   border-radius: 999px !important; box-sizing: border-box !important; overflow: hidden !important;
   background: var(--aq169-bg) !important; background-color: var(--aq169-solid) !important;
   border: 1px solid var(--aq169-rim) !important; box-shadow: var(--aq169-sh) !important;
-  -webkit-backdrop-filter: var(--aq169-blur) !important; backdrop-filter: var(--aq169-blur) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   white-space: nowrap !important; text-shadow: none !important;
 }
 html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hud#v59Hud#v59Hud#v59Hud#v59Hud[data-game="aqua"] .v59-center b {
@@ -1949,7 +1949,7 @@ html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hu
   border-radius: 999px !important; box-sizing: border-box !important; overflow: visible !important; white-space: nowrap !important;
   background: var(--aq169-bg) !important; background-color: var(--aq169-solid) !important;
   border: 1px solid var(--aq169-rim) !important; box-shadow: var(--aq169-sh) !important;
-  -webkit-backdrop-filter: var(--aq169-blur) !important; backdrop-filter: var(--aq169-blur) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   color: var(--aq169-tx) !important; cursor: pointer !important; touch-action: manipulation !important;
 }
 html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hud#v59Hud#v59Hud#v59Hud#v59Hud[data-game="aqua"] .v59-chip em {
@@ -1974,7 +1974,7 @@ html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hu
   display: flex !important; align-items: center !important; justify-content: center !important;
   background: var(--aq169-bg) !important; background-color: var(--aq169-solid) !important;
   border: 1px solid var(--aq169-rim) !important; box-shadow: var(--aq169-sh) !important;
-  -webkit-backdrop-filter: var(--aq169-blur) !important; backdrop-filter: var(--aq169-blur) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   color: var(--aq169-tx) !important; text-shadow: none !important; pointer-events: auto !important; cursor: pointer !important;
   touch-action: manipulation !important; transform: none !important;
 }
@@ -1992,7 +1992,7 @@ html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hu
   display: inline-flex !important; align-items: center !important; justify-content: center !important;
   background: var(--aq169-bg) !important; background-color: var(--aq169-solid) !important;
   border: 1px solid var(--aq169-rim) !important; box-shadow: var(--aq169-sh) !important;
-  -webkit-backdrop-filter: var(--aq169-blur) !important; backdrop-filter: var(--aq169-blur) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   overflow: visible !important;
 }
 html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hud#v59Hud#v59Hud#v59Hud#v59Hud[data-game="aqua"] .v59-slot.buff b {
@@ -2013,7 +2013,7 @@ html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hu
   display: inline-flex !important; align-items: center !important; justify-content: center !important;
   background: var(--aq169-bg) !important; background-color: var(--aq169-solid) !important; background-image: none !important;
   border: 1px solid var(--aq169-rim) !important; box-shadow: var(--aq169-sh) !important;
-  -webkit-backdrop-filter: var(--aq169-blur) !important; backdrop-filter: var(--aq169-blur) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   color: var(--aq169-gold) !important; text-shadow: none !important; line-height: 0 !important; overflow: visible !important;
   pointer-events: auto !important; cursor: pointer !important; touch-action: manipulation !important;
 }
@@ -2076,7 +2076,7 @@ html body #aqTraitsFx#aqTraitsFx#aqTraitsFx#aqTraitsFx#aqTraitsFx .aqfc.on {
   background: var(--aq169-bg) !important; background-color: var(--aq169-solid) !important; background-image: linear-gradient(160deg, rgba(24, 34, 52, .62) 0%, rgba(12, 20, 30, .52) 100%) !important;
   border: 1px solid rgba(232, 199, 122, .38) !important;
   box-shadow: 0 2px 8px rgba(6, 10, 18, .34), inset 0 1px 0 rgba(255, 255, 255, .08) !important;
-  -webkit-backdrop-filter: var(--aq169-blur) !important; backdrop-filter: var(--aq169-blur) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   font-family: 'Jalnan', 'yg-jalnan', sans-serif !important; font-size: 9px !important; font-weight: 800 !important; line-height: 1 !important;
   color: #EFE4C8 !important; -webkit-text-stroke: 0 !important; paint-order: normal !important; text-shadow: none !important;
   letter-spacing: 0 !important; font-variant-numeric: tabular-nums !important; text-align: center !important; white-space: nowrap !important;
@@ -2108,7 +2108,7 @@ html body #aqV168#aqV168#aqV168#aqV168#aqV168 #aqV168Chips#aqV168Chips .aqv168-c
   overflow: visible !important; cursor: pointer !important; touch-action: manipulation !important; text-align: center !important;
   background: var(--aq169-bg) !important; background-color: var(--aq169-solid) !important;
   border: 1px solid var(--aq169-rim) !important; box-shadow: var(--aq169-sh) !important;
-  -webkit-backdrop-filter: var(--aq169-blur) !important; backdrop-filter: var(--aq169-blur) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   color: var(--aq169-tx) !important; font-family: 'Jalnan', 'yg-jalnan', sans-serif !important;
   -webkit-tap-highlight-color: transparent !important;
 }
@@ -2151,7 +2151,7 @@ html body #aqRankMini#aqRankMini#aqRankMini#aqRankMini#aqRankMini {
   background: var(--aq169-bg) !important; background-color: var(--aq169-solid) !important; background-image: linear-gradient(160deg, rgba(24, 34, 52, .66) 0%, rgba(12, 20, 30, .56) 100%) !important;
   border: 1px solid rgba(232, 199, 122, .42) !important;
   box-shadow: 0 3px 10px rgba(6, 10, 18, .36), inset 0 1px 0 rgba(255, 255, 255, .08) !important;
-  -webkit-backdrop-filter: var(--aq169-blur) !important; backdrop-filter: var(--aq169-blur) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   font-family: 'Jalnan', 'yg-jalnan', sans-serif !important; color: var(--aq169-tx) !important;
   font-variant-numeric: tabular-nums !important; text-shadow: none !important;
 }
@@ -2216,7 +2216,7 @@ html body #aqTraitsFx#aqTraitsFx#aqTraitsFx#aqTraitsFx#aqTraitsFx #aqRankChip {
   align-items: center !important; border-radius: 999px !important;
   background: var(--aq169-bg) !important; background-color: var(--aq169-solid) !important; background-image: linear-gradient(160deg, rgba(24, 34, 52, .64) 0%, rgba(12, 20, 30, .54) 100%) !important;
   border: 1px solid var(--aq169-rim) !important; box-shadow: 0 2px 8px rgba(6, 10, 18, .34) !important;
-  -webkit-backdrop-filter: var(--aq169-blur) !important; backdrop-filter: var(--aq169-blur) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   color: var(--aq169-tx) !important; font-family: 'Jalnan', 'yg-jalnan', sans-serif !important;
   font-size: 9px !important; font-weight: 900 !important; line-height: 1 !important; white-space: nowrap !important;
   text-shadow: none !important; cursor: pointer !important; text-align: left !important;
@@ -2237,7 +2237,7 @@ html body #aqTraitsFx#aqTraitsFx#aqTraitsFx#aqTraitsFx#aqTraitsFx .aqsb {
   border-radius: 999px !important; background: linear-gradient(160deg, rgba(24, 34, 52, .74) 0%, rgba(12, 20, 30, .64) 100%) !important;
   border: 1px solid var(--aq169-rim-hi) !important;
   box-shadow: 0 3px 12px rgba(6, 10, 18, .42), inset 0 1px 0 rgba(255, 255, 255, .1) !important;
-  -webkit-backdrop-filter: var(--aq169-blur) !important; backdrop-filter: var(--aq169-blur) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   white-space: nowrap !important;
 }
 html body #aqTraitsFx#aqTraitsFx#aqTraitsFx#aqTraitsFx#aqTraitsFx .aqsb.s1,
@@ -2261,7 +2261,7 @@ html body #aqV168#aqV168#aqV168#aqV168#aqV168 #aqChestTimer {
   display: inline-flex !important; align-items: center !important; border-radius: 999px !important;
   background: var(--aq169-bg) !important; background-color: var(--aq169-solid) !important; background-image: linear-gradient(160deg, rgba(24, 34, 52, .64) 0%, rgba(12, 20, 30, .54) 100%) !important;
   border: 1px solid var(--aq169-rim) !important; box-shadow: var(--aq169-sh) !important;
-  -webkit-backdrop-filter: var(--aq169-blur) !important; backdrop-filter: var(--aq169-blur) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   color: #EFE4C8 !important; font-family: 'Jalnan', 'yg-jalnan', sans-serif !important;
   font-size: 9px !important; font-weight: 800 !important; line-height: 1 !important; white-space: nowrap !important;
   font-variant-numeric: tabular-nums !important; text-shadow: none !important; pointer-events: none !important;
@@ -2288,7 +2288,7 @@ html body #aqV168#aqV168#aqV168#aqV168#aqV168 #aqGoldEggBar .aqegg168-badge {
   border-radius: 999px !important;
   background: var(--aq169-bg) !important; background-color: var(--aq169-solid) !important; background-image: linear-gradient(160deg, rgba(24, 34, 52, .64) 0%, rgba(12, 20, 30, .54) 100%) !important;
   border: 1px solid var(--aq169-rim) !important; box-shadow: var(--aq169-sh) !important;
-  -webkit-backdrop-filter: var(--aq169-blur) !important; backdrop-filter: var(--aq169-blur) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
 html body #aqV168#aqV168#aqV168#aqV168#aqV168 #aqGoldEggBar .aqegg168-badge img { width: 12px !important; height: 12px !important; object-fit: contain !important; }
 html body #aqV168#aqV168#aqV168#aqV168#aqV168 #aqGoldEggBar .aqegg168-badge b {
@@ -2302,7 +2302,7 @@ html body #aqV168#aqV168#aqV168#aqV168#aqV168 #aqGoldEggBar #aqHatchBtn {
   background-color: rgba(26, 20, 10, .6) !important;
   border: 1px solid rgba(240, 222, 170, .68) !important;
   box-shadow: 0 2px 8px rgba(6, 10, 18, .35), inset 0 1px 0 rgba(255, 255, 255, .10) !important;
-  -webkit-backdrop-filter: var(--aq169-blur) !important; backdrop-filter: var(--aq169-blur) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   color: #FFE9AE !important; font-family: 'Jalnan', 'yg-jalnan', sans-serif !important;
   font-size: 9px !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: 0 !important;
   white-space: nowrap !important; text-shadow: none !important; -webkit-tap-highlight-color: transparent !important;
@@ -2320,7 +2320,7 @@ html body #aqTraitsFx#aqTraitsFx#aqTraitsFx#aqTraitsFx#aqTraitsFx #aqSlimBar {
   border-radius: 999px !important; overflow: hidden !important;
   background: var(--aq169-bg) !important; background-color: var(--aq169-solid) !important; background-image: linear-gradient(160deg, rgba(24, 34, 52, .62) 0%, rgba(12, 20, 30, .52) 100%) !important;
   border: 1px solid rgba(232, 199, 122, .36) !important; box-shadow: var(--aq169-sh) !important;
-  -webkit-backdrop-filter: var(--aq169-blur) !important; backdrop-filter: var(--aq169-blur) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   font-family: 'Jalnan', 'yg-jalnan', sans-serif !important; font-variant-numeric: tabular-nums !important; text-shadow: none !important;
 }
 html body #aqTraitsFx#aqTraitsFx#aqTraitsFx#aqTraitsFx#aqTraitsFx #aqSlimBar .aqsl-row {
@@ -2362,7 +2362,7 @@ html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game
   border-radius: 999px !important; overflow: visible !important;
   background: var(--aq169-bg) !important; background-color: var(--aq169-solid) !important; background-image: linear-gradient(160deg, rgba(24, 34, 52, .64) 0%, rgba(12, 20, 30, .54) 100%) !important;
   border: 1px solid var(--aq169-rim) !important; box-shadow: var(--aq169-sh) !important;
-  -webkit-backdrop-filter: var(--aq169-blur) !important; backdrop-filter: var(--aq169-blur) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   color: #EFE4C8 !important; font-family: 'Jalnan', 'yg-jalnan', sans-serif !important;
   font-size: 8.5px !important; font-weight: 800 !important; line-height: 1 !important; white-space: nowrap !important; text-shadow: none !important;
   cursor: pointer !important; touch-action: manipulation !important; -webkit-tap-highlight-color: transparent !important;
@@ -2387,7 +2387,7 @@ html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hu
 html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hud#v59Hud#v59Hud#v59Hud#v59Hud[data-game="aqua"] .v59-boost::before {
   content: '' !important; position: absolute !important; inset: 2.5px !important; border-radius: 50% !important;
   background: rgba(12, 20, 30, .74) !important; border: 1px solid rgba(232, 199, 122, .36) !important;
-  -webkit-backdrop-filter: var(--aq169-blur) !important; backdrop-filter: var(--aq169-blur) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
 html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hud#v59Hud#v59Hud#v59Hud#v59Hud[data-game="aqua"] .v59-boost span {
   position: relative !important; z-index: 1 !important; display: block !important;
@@ -5373,8 +5373,8 @@ html body:not(#v171ha):not(#v171hb):not(#v171hc) #worldMapModal#worldMapModal .v
     box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .46), 0 2px 8px rgba(6, 10, 18, .34) !important;
     color: var(--v171-cream) !important;
     text-shadow: none !important;
-    -webkit-backdrop-filter: blur(4px) saturate(1.1) !important;
-    backdrop-filter: blur(4px) saturate(1.1) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
   }
   html body.mode-field.chips-collapsed:not(.hud-edit):not(#v171ha):not(#v171hb):not(#v171hc) #hud#hud #hudTL#hudTL .v9-chiprow #zoneChip#zoneChip #zoneChipTx#zoneChipTx {
     color: var(--v171-cream) !important;
