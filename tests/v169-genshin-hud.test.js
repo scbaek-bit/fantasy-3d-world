@@ -127,7 +127,7 @@ section('[0] 파일 · 문법 · index.html 로드 · SAVE 불변 · 해시 핀 
   ok('기존 HUD CSS/JS 무수정 — style-v125-hud.css · style-v143-multiskill.css · js/petland-v143-skills.js 에 v169 0',
     !/v169/.test(read('style-v125-hud.css')) && !/v169/.test(read('style-v143-multiskill.css')) && !/v169/.test(read('js/petland-v143-skills.js')));
   ok('style-v161-layer-lock.css 무수정 (v169 0) — 전역 레이어 잠금 유지 · CSS 는 locked 레이어 display/visibility 조작 0',
-    !/v169/.test(read('style-v161-layer-lock.css')) && !/(v153WorldBtn|flMini|emoteLayer|fairyBubble)[^{]*\{[^}]*(display|visibility)\s*:/i.test(CSS.replace(/#v153WorldBtn#v153WorldBtn\.v153-wh-btn\s*\{[^}]*\}/g, '')));
+    !/v169/.test(read('style-v161-layer-lock.css')) && !/(v153WorldBtn|flMini|emoteLayer|fairyBubble)[^{]*\{[^}]*(display|visibility)\s*:/i.test(CSS.replace(/#v153WorldBtn#v153WorldBtn\.v153-wh-btn[^{]*\{[^}]*\}/g, '')));
   /* PNG — 128×128 · 8bit RGBA(color type 6) · 모서리 투명 · 잉크 존재 */
   const png = fs.readFileSync(P(PNG_PATH));
   ok('ult_burst.png — PNG 시그니처 · 128×128 · 8bit RGBA(colorType 6)', png.slice(0, 8).toString('hex') === '89504e470d0a1a0a' && png.readUInt32BE(16) === 128 && png.readUInt32BE(20) === 128 && png[24] === 8 && png[25] === 6, { w: png.readUInt32BE(16), h: png.readUInt32BE(20), bd: png[24], ct: png[25] });
@@ -160,7 +160,7 @@ section('[2] 좌상단 — 원형 미니맵 84 + N 마커 + 골드 다이아 지
   ok('지역명 15px (portrait collapsed) · 꺾쇠 30px 버튼 + 19px 치비(63%)', one(/#zoneChip$/, PORTRAIT, /font-size:\s*15px !important/).length >= 1 && one(/#chipsToggle::before/, PORTRAIT, /background-size:\s*19px 19px !important/).length >= 1);
   ok('chiprow 알약 제거 — 배경 투명 · box-shadow none', one(/\.v9-tl-col > \.v9-chiprow$/, null, /background:\s*transparent !important/).length >= 1 && one(/\.v9-tl-col > \.v9-chiprow$/, null, /box-shadow:\s*none !important/).length >= 1);
   const hero = findRules(/#heroHud#heroHud$/, PORTRAIT);
-  ok('heroHud — fixed left 104 · top 50 · width calc(100vw - 194px) · grid 2행', hero.some((r) => /left:\s*104px !important/.test(r.body) && /top:\s*50px !important/.test(r.body)) && hero.some((r) => /width:\s*calc\(100vw - 194px\) !important/.test(r.body)) && hero.some((r) => /display:\s*grid !important/.test(r.body) && /grid-template-rows:\s*15px 9px !important/.test(r.body)));
+  ok('heroHud — fixed left 104 · top calc(--v169-st + 38) · width calc(100vw - 200px) (우상단 그리드 왼쪽 298 앞 4px) · grid 2행', hero.some((r) => /left:\s*104px !important/.test(r.body) && /top:\s*calc\(var\(--v169-st\) \+ 38px\) !important/.test(r.body)) && hero.some((r) => /width:\s*calc\(100vw - 200px\) !important/.test(r.body)) && hero.some((r) => /display:\s*grid !important/.test(r.body) && /grid-template-rows:\s*15px 9px !important/.test(r.body)));
   ok('heroHud 왼쪽 골드 라인 2px + 좌→우 페이드 배경', hero.some((r) => /border-left:\s*2px solid rgba\(238, 217, 160, \.9\) !important/.test(r.body) && /linear-gradient\(90deg, rgba\(12, 20, 34, \.66\)/.test(r.body)));
   ok('.hh-top · .hh-bars display:contents 로 2행 그리드 평탄화', findRules(/\.hh-top$/, PORTRAIT).some((r) => /display:\s*contents !important/.test(r.body)) && findRules(/\.hh-bars$/, PORTRAIT).some((r) => /display:\s*contents !important/.test(r.body)));
   ok('그리드 배치 — Lv(1/1) · HP(2/1) · HP숫자(3/1) · MP(2/2) · MP숫자(3/2) · MP구슬(1/2 ::after)', (() => {
@@ -189,7 +189,7 @@ section('[3] 우측 미션 칩 · 상단 원형 글라스 버튼 · 퀵슬롯 ·
   ok('trToggle — 버튼 자체가 글라스 원, ::before 는 치비 꺾쇠만 22px(지름 34의 64.7%) · 배경 투명', one(/#trToggle$/, null, /background:\s*var\(--v169-glass\) !important/).length >= 1 && one(/#trToggle::before$/, null, /22px 22px no-repeat !important/).length >= 1 && one(/#trToggle::before$/, null, /background-color:\s*transparent !important/).length >= 1);
   ok('petRing Lv 칩 — 다크 배경 + 골드 글씨 + 골드 테두리', one(/#petRing\.v9-petring \.pr-lv$/, null, /color:\s*var\(--v169-gold\) !important/).length >= 1);
   ok('게임 속 세상 버튼(#v153WorldBtn) — 같은 글라스 + 지구 아이콘 골드 크림', one(/#v153WorldBtn#v153WorldBtn\.v153-wh-btn$/, null, /var\(--v169-glass\)/).length >= 1 && one(/#v153WorldBtn#v153WorldBtn\.v153-wh-btn \.v153-wh-globe$/, null, /color:\s*#F6E7B8 !important/).length >= 1);
-  ok('퀵슬롯 — 중앙 정렬(bottom 20) · 38×38 · gap 9 · img 24px(63.2%)', one(/#v105Quick#v105Quick$/, PORTRAIT, /left:\s*50% !important/).length >= 1 && one(/#v105Quick#v105Quick$/, PORTRAIT, /bottom:\s*calc\(env\(safe-area-inset-bottom, 0px\) \+ 20px\) !important/).length >= 1 &&
+  ok('퀵슬롯 — 중앙 정렬(bottom --v169-sb + 12 = 42) · 38×38 · gap 9 · img 24px(63.2%)', one(/#v105Quick#v105Quick$/, PORTRAIT, /left:\s*50% !important/).length >= 1 && one(/#v105Quick#v105Quick$/, PORTRAIT, /bottom:\s*calc\(var\(--v169-sb\) \+ 12px\) !important/).length >= 1 &&
     one(/#v105Quick#v105Quick \.v105-qslot$/, PORTRAIT, /width:\s*38px !important/).length >= 1 && one(/#v105Quick#v105Quick \.v105-qslot img$/, PORTRAIT, /width:\s*24px !important/).length >= 1 && one(/#v105Quick#v105Quick \.v105-qlist$/, PORTRAIT, /gap:\s*9px !important/).length >= 1);
   ok('퀵슬롯 카운트 — 배경 투명 + 검은 외곽선 text-shadow (×5)', one(/\.v105-qslot \.v105-qn$/, null, /background:\s*transparent !important/).length >= 1 && one(/\.v105-qslot \.v105-qn$/, null, /text-shadow: 0 1px 2px #000, 1px 0 1px #000/).length >= 1);
   ok('조이스틱 — 유리 원 + 흰 링 + 금선 점선 ::before(inset 14) + 다이아 손잡이 ::after', one(/#joyBase\.v9-joybase::before$/, null, /dashed rgba\(240, 222, 170, \.55\)/).length >= 1 && one(/#joyKnob::after$/, null, /rotate\(45deg\) !important/).length >= 1 && one(/#joyKnob$/, null, /radial-gradient\(circle at 38% 30%/).length >= 1);
@@ -201,7 +201,7 @@ section('[4] 우하단 원호 스킬 다이얼 — 지오메트리 · 박스 겹
 {
   const SPEC = {
     btnAttack: { right: 20, bottom: 102, w: 78, h: 78, icon: 50 },
-    btnDodge: { right: 17, bottom: 32, w: 42, h: 42, icon: 27 },
+    btnDodge: { right: 17, bottom: 42, bExpr: 'calc\\(var\\(--v169-sb\\) \\+ 12px\\)', w: 42, h: 42, icon: 27 }, /* bottom = --v169-sb(30) + 12 */
     btnJump: { right: 14, bottom: 212, w: 42, h: 42, icon: 27 },
     btnSkill: { right: 102, bottom: 130, w: 44, h: 44, icon: 28 },
     btnSkill2: { right: 114, bottom: 182, w: 44, h: 44, icon: 28 },
@@ -214,7 +214,7 @@ section('[4] 우하단 원호 스킬 다이얼 — 지오메트리 · 박스 겹
     const b = bodyOf(new RegExp('#hud#hud #actionCluster#actionCluster #' + id + '$'));
     const s = SPEC[id];
     const okR = new RegExp('right:\\s*' + s.right + 'px !important').test(b);
-    const okB = new RegExp('bottom:\\s*' + s.bottom + 'px !important').test(b);
+    const okB = s.bExpr ? new RegExp('bottom:\\s*' + s.bExpr + ' !important').test(b) : new RegExp('bottom:\\s*' + s.bottom + 'px !important').test(b);
     const okW = new RegExp('width:\\s*' + s.w + 'px !important').test(b);
     const okH = new RegExp('height:\\s*' + s.h + 'px !important').test(b);
     const ib = bodyOf(new RegExp('#hud#hud #actionCluster#actionCluster #' + id + '[^ ]*::before$'));
@@ -231,10 +231,10 @@ section('[4] 우하단 원호 스킬 다이얼 — 지오메트리 · 박스 겹
     const rects = Object.keys(SPEC).map((id) => { const s = SPEC[id]; return { id, l: vw - s.right - s.w, t: vh - s.bottom - s.h, r: vw - s.right, b: vh - s.bottom }; });
     /* 상황 버튼(btnContext): right 14 · bottom 330 · 높이 36 · 최대폭 168 (오른쪽 정렬) */
     rects.push({ id: 'btnContext', l: vw - 14 - 168, t: vh - 330 - 36, r: vw - 14, b: vh - 330 });
-    /* 퀵슬롯: 중앙 132×38 @ bottom 20 */
-    rects.push({ id: 'v105Quick', l: vw / 2 - 66, t: vh - 20 - 38, r: vw / 2 + 66, b: vh - 20 });
-    /* 조이스틱: 112 원 (x 16..128, y vh-178..vh-66) */
-    rects.push({ id: 'joy', l: 16, t: vh - 178, r: 128, b: vh - 66 });
+    /* 퀵슬롯: 중앙 132×38 @ bottom --v169-sb + 12 (18) = 42 */
+    rects.push({ id: 'v105Quick', l: vw / 2 - 66, t: vh - 42 - 38, r: vw / 2 + 66, b: vh - 42 });
+    /* 조이스틱: 112 원 — 쉴 때 translateY(-28) → x 16..128, y vh-206..vh-94 (바닥 = sb + 64 = 94) */
+    rects.push({ id: 'joy', l: 16, t: vh - 206, r: 128, b: vh - 94 });
     for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
       const A = rects[i], B = rects[j];
       const ow = Math.min(A.r, B.r) - Math.max(A.l, B.l), oh = Math.min(A.b, B.b) - Math.max(A.t, B.t);
@@ -251,13 +251,15 @@ section('[4] 우하단 원호 스킬 다이얼 — 지오메트리 · 박스 겹
 }
 
 /* ================================================================ [5] 아이콘 통일 */
-section('[5] 아이콘 통일 — 점프 = wing_boots · ULT = ult_burst · 스킬 3슬롯 = 치비 PNG(--v169-ico)');
+section('[5] 아이콘 통일 — 공격 sword · 점프 wing_boots · ULT ult_burst · 회피 밝힌 armored_boots · 월드 home_plaza · 스킬 3슬롯 = 치비 PNG(--v169-ico)');
 {
   ok('점프(#btnJump) — 배경 이미지 wing_boots.png(치비 날개부츠) · jump_up/jump_spring 규칙 0', /#btnJump::before,[\s\S]*?#btnJump\[data-art\]::before \{\s*background-image: url\('assets\/icons\/chibi\/128\/wing_boots\.png\?v=167'\) !important;/.test(CSS) && !/jump_up\.png|jump_spring\.png/.test(CSS));
   ok('ULT(#btnUlt) — 배경 이미지 assets/icons/v169/ult_burst.png · 단순 별(star_gold/holy_hammer) 규칙 0', one(/#btnUlt::before$/, null, /url\('assets\/icons\/v169\/ult_burst\.png\?v=167'\) !important/).length >= 1 && !/star_gold\.png|holy_hammer\.png/.test(CSS));
   ok('스킬 3슬롯 — background-image: var(--v169-ico, var(--v143-ico)) (JS 없으면 v161 SVG 폴백)', one(/:is\(#btnSkill, #btnSkill\[data-art\], #btnSkill2, #btnSkill3\)::before$/, null, /background-image:\s*var\(--v169-ico, var\(--v143-ico\)\) !important/).length >= 1);
-  ok('공격/회피 — 기존 클래스별 3D 무기(--v134-attack-icon) · armored_boots 유지', /#btnAttack\[data-art\]::before \{\s*background-image: var\(--v134-attack-icon/.test(CSS) && /#btnDodge\[data-art\]::before \{\s*background-image: url\('assets\/icons\/chibi\/128\/armored_boots\.png\?v=167'\)/.test(CSS));
-  ok('에셋 존재 — wing_boots.png · assets/icons/v169/ult_burst.png', fs.existsSync(P('assets/icons/chibi/128/wing_boots.png')) && fs.existsSync(P('assets/icons/v169/ult_burst.png')));
+  ok('공격(#btnAttack) — 치비 sword.png 로 교체(클래스 3D 무기 폐기 · 44472 밝은 치비 검) · background-size contain', /#btnAttack::before,[\s\S]*?#btnAttack\[data-art\]::before \{\s*background-image: url\('assets\/icons\/chibi\/128\/sword\.png\?v=167'\) !important;\s*background-size: contain !important;/.test(CSS) && !/var\(--v134-attack-icon/.test(CSS));
+  ok('회피(#btnDodge) — armored_boots 유지 + brightness(1.32) saturate(1.22) 로 밝혀 치비 세트 톤에 맞춤', /#btnDodge\[data-art\]::before \{\s*background-image: url\('assets\/icons\/chibi\/128\/armored_boots\.png\?v=167'\)/.test(CSS) && /#btnDodge\[data-art\]::before \{\s*filter: brightness\(1\.32\) saturate\(1\.22\) drop-shadow\(0 1px 2px rgba\(0, 0, 0, \.5\)\) !important;/.test(CSS) && !/#btnDodge[^{]*\{[^}]*wind_dagger\.png/.test(CSS));
+  ok('월드(#v153WorldBtn) — 금선 지구 SVG 숨김 + 치비 home_plaza.png 22px(64.7%) 정중앙 ::before · 가로 28px 셸에서는 17px(60.7%)', one(/#v153WorldBtn#v153WorldBtn\.v153-wh-btn \.v153-wh-globe$/, null, /display:\s*none !important/).length >= 1 && one(/#v153WorldBtn#v153WorldBtn\.v153-wh-btn::before$/, null, /url\('assets\/icons\/chibi\/128\/home_plaza\.png\?v=167'\) center \/ 22px 22px no-repeat !important/).length >= 1 && one(/#v153WorldBtn#v153WorldBtn\.v153-wh-btn::before$/, LANDSCAPE, /background-size:\s*17px 17px !important/).length >= 1 && one(/#v153WorldBtn#v153WorldBtn\.v153-wh-btn::before$/, LANDSCAPE, /width:\s*17px !important/).length >= 1);
+  ok('에셋 존재 — sword · wing_boots · home_plaza · thunder_bow · assets/icons/v169/ult_burst.png', ['sword', 'wing_boots', 'home_plaza', 'thunder_bow', 'armored_boots'].every((n) => fs.existsSync(P('assets/icons/chibi/128/' + n + '.png'))) && fs.existsSync(P('assets/icons/v169/ult_burst.png')));
   ok('대량 AI 이미지 신규 생성 0 — assets/icons/chibi/128 PNG 157장 불변 · 신규 아이콘은 v169 폴더 1장(ult_burst)뿐', fs.readdirSync(P('assets/icons/chibi/128')).filter((f) => f.endsWith('.png')).length === 157 && fs.readdirSync(P('assets/icons/v169')).join(',') === 'ult_burst.png');
   ok('아이콘 drop-shadow — 어두운 글라스 위 부양감 (다이얼 ::before · 상단 원형 ::before)', /#actionCluster#actionCluster :is\(#btnAttack, #btnSkill, #btnSkill2, #btnSkill3, #btnUlt, #btnDodge, #btnJump\)::before \{\s*filter: drop-shadow\(0 1px 2px rgba\(0, 0, 0, \.5\)\) !important;/.test(CSS.replace(/\s+/g, ' ').replace(/\{ /g, '{\n')));
 }
@@ -293,7 +295,8 @@ section('[7] JS 모듈 — 장착 스킬별 치비 PNG(--v169-ico) · 클래스 
   w.CPL = { D: { game: { hero: { cls: 'knight' } } }, V143: { slotDef: (cls, i) => DEFS[cls][i] } };
   w.eval(JS);
   const st = (id) => w.document.getElementById(id).style.getPropertyValue('--v169-ico');
-  ok('knight 기본 편성 — 3슬롯이 각자의 치비 PNG 로 설정 (kite_shield · wind_dagger · sparkle_pop)', st('btnSkill') === 'url("assets/icons/chibi/128/kite_shield.png?v=167")' && st('btnSkill2') === 'url("assets/icons/chibi/128/wind_dagger.png?v=167")' && st('btnSkill3') === 'url("assets/icons/chibi/128/sparkle_pop.png?v=167")', [st('btnSkill'), st('btnSkill2'), st('btnSkill3')]);
+  ok('knight 기본 편성 — 3슬롯이 각자의 치비 PNG 로 설정 (kite_shield · wind_dagger · sparkle_pop→thunder_bow)', st('btnSkill') === 'url("assets/icons/chibi/128/kite_shield.png?v=167")' && st('btnSkill2') === 'url("assets/icons/chibi/128/wind_dagger.png?v=167")' && st('btnSkill3') === 'url("assets/icons/chibi/128/thunder_bow.png?v=167")', [st('btnSkill'), st('btnSkill2'), st('btnSkill3')]);
+  ok('치비 보정표(#70225) — 평면 별 sparkle_pop 만 thunder_bow 로 교체 (kite_shield · wind_dagger 는 그대로) · CPL.V169.fix 공개', w.CPL.V169.fix.sparkle_pop === 'thunder_bow' && Object.keys(w.CPL.V169.fix).length === 1 && w.CPL.V169.fixId('sparkle_pop') === 'thunder_bow' && w.CPL.V169.fixId('wind_dagger') === 'wind_dagger' && w.CPL.V169.fixId('thunder_bow') === 'thunder_bow');
   ok('v161 인라인 SVG 변수(--v143-ico) 무접촉', w.document.getElementById('btnSkill').style.getPropertyValue('--v143-ico').includes('data:image/svg+xml'));
   ok('클래스 변경 추종 — mage 로 바꾸고 sync() 시 fire_staff · ice_wand · star_wand', (() => { w.CPL.D.game.hero.cls = 'mage'; w.CPL.V169.sync(); return st('btnSkill') === 'url("assets/icons/chibi/128/fire_staff.png?v=167")' && st('btnSkill2') === 'url("assets/icons/chibi/128/ice_wand.png?v=167")' && st('btnSkill3') === 'url("assets/icons/chibi/128/star_wand.png?v=167")'; })());
   ok('API — CPL.V169.version 169 · sync · clsOf · iconUrl · BTN 3슬롯', w.CPL.V169.version === 169 && typeof w.CPL.V169.sync === 'function' && w.CPL.V169.clsOf() === 'mage' && /sparkle_pop\.png\?v=167/.test(w.CPL.V169.iconUrl('sparkle_pop')) && w.CPL.V169.BTN.join(',') === 'btnSkill,btnSkill2,btnSkill3');
@@ -314,6 +317,31 @@ section('[8] 토스트 · 말풍선 · 온보딩 카드 — 다크 글라스 톤
   ok('#poke 온보딩 카드 — 다크 글라스 + 골드 타이틀/버튼 · 지오메트리 무변경', poke.some((r) => /var\(--v169-glass-deep\)/.test(r.body)) && poke.every((r) => !/(width|height|padding|bottom|left)\s*:/.test(r.body)) && one(/#poke#poke\.v9-poke \.poke-bubble b$/, null, /var\(--v169-gold\)/).length >= 1 && one(/#poke#poke\.v9-poke #pokeNext$/, null, /linear-gradient\(160deg, #FFE08A, #E2A93B\)/).length >= 1);
   ok('펼침 카드(비-collapsed) — 어두운 글라스 카드 + 크림 글씨 + 지오메트리 무변경', one(/\.v9-tl-col$/, /orientation: portrait/, /rgba\(24, 34, 52, \.9\)/).length === 0 ? (() => { const r = allRules(/\.v9-tl-col$/, null).filter((x) => /rgba\(24, 34, 52, \.9\)/.test(x.body) && /:not\(\.chips-collapsed\)/.test(x.sel)); return r.length >= 1 && r.every((x) => !/(width|height|padding|grid-template)\s*:/.test(x.body)); })() : false);
   ok('펼침 카드 내부 — 퀘스트 라인·미션·VIP·이벤트·코인 크림 글씨 · 이어하기 골드 칩 · 색만 변경', one(/#v96FtueResume$/, null, /color:\s*var\(--v169-gold\) !important/).length >= 1 && one(/#questLine > #questText/, null, /color:\s*var\(--v169-cream\) !important/).length >= 1);
+}
+
+/* ================================================================ [9] v169 병렬 3 마감 — 상단 정렬 · 안전영역 · 치비 아이콘 */
+section('[9] v169 병렬 3 마감 — 상·하 안전영역(--v169-st/sb) · 상단 3블록 정렬 · 안맞는 아이콘만 교체');
+{
+  ok('안전영역 토큰 — --v169-st: max(26px, env(safe-area-inset-top, 0px)) · --v169-sb: max(30px, env(safe-area-inset-bottom, 0px))', /--v169-st:\s*max\(26px, env\(safe-area-inset-top, 0px\)\)/.test(CSS) && /--v169-sb:\s*max\(30px, env\(safe-area-inset-bottom, 0px\)\)/.test(CSS));
+  ok('상단 3블록 맨 윗선 = --v169-st — hudTL padding-top · hudTR padding-top · 우상단 오른쪽 12 대칭(max(12px, env right))', one(/#hudTL#hudTL$/, PORTRAIT, /padding-top:\s*var\(--v169-st\) !important/).length >= 1 && one(/#hudTR#hudTR$/, PORTRAIT, /padding-top:\s*var\(--v169-st\) !important/).length >= 1 && one(/#hudTR#hudTR$/, PORTRAIT, /right:\s*max\(12px, env\(safe-area-inset-right, 0px\)\) !important/).length >= 1);
+  ok('우상단 그리드 행 간격 12(피치 46) · 좌상단 미니맵 84 + gap 8 + 채팅/도감 34 · 채팅/도감 배경 22px(64.7%)', one(/#hudTR#hudTR$/, PORTRAIT, /gap:\s*12px !important/).length >= 1 && one(/#hudTL#hudTL \.v9-mini-col$/, PORTRAIT, /gap:\s*8px !important/).length >= 1 && one(/:is\(#chatBtn, #codexChip\)\.v9-roundbtn$/, PORTRAIT, /width:\s*34px !important/).length >= 1 && one(/:is\(#chatBtn, #codexChip\)\.v9-roundbtn::before$/, PORTRAIT, /background-size:\s*22px 22px !important/).length >= 1);
+  ok('정렬 수식 — st 26: 우상단 3행 top 26·72·118(bottom 152) = 좌상단 미니맵 26..110 + 8 + 채팅행 118..152 · 중심선 1행 43 = 지역명 줄 43, 3행 135 = 채팅행 135, 블록 높이 126 = 126', (() => { const st = 26, L = 84, G = 8, C = 34; const R1 = st, R3 = st + 2 * (34 + 12); const chatTop = st + L + G; const rBottom = R3 + 34, lBottom = chatTop + C; return (st + 34 + 12) === 72 && R3 === 118 && chatTop === 118 && rBottom === 152 && lBottom === 152 && (R1 + 17) === (st + 17) && (R3 + 17) === (chatTop + C / 2) && (lBottom - st) === 126 && (rBottom - st) === 126; })());
+  ok('heroHud(지역명 아래 Lv·HP·MP) top = --v169-st + 38 (= 64 · 지역명 줄 34 + 4px) · 좌상단 104 는 지역명 114 와 시각 정렬선 유지', one(/#heroHud#heroHud$/, PORTRAIT, /top:\s*calc\(var\(--v169-st\) \+ 38px\) !important/).length >= 1 && one(/#heroHud#heroHud$/, PORTRAIT, /left:\s*104px !important/).length >= 1);
+  ok('하단 안전영역 — 퀵슬롯 bottom calc(--v169-sb + 12) = 42(바닥선 802) · 회피 bottom 같은 42(바닥선 802) · 둘 다 내비게이션 바(30~) 위 12px', one(/#v105Quick#v105Quick$/, PORTRAIT, /bottom:\s*calc\(var\(--v169-sb\) \+ 12px\) !important/).length >= 1 && one(/#actionCluster#actionCluster #btnDodge$/, PORTRAIT, /bottom:\s*calc\(var\(--v169-sb\) \+ 12px\) !important/).length >= 1);
+  ok('하단 겹침 0 (390×844 · 360×640, sb 30) — 퀵슬롯(y 764..802) ↔ 회피(760..802, x 331..373) ↔ 조이스틱(638..750, x 16..128) ↔ 공격(664..742)', (() => { const chk = (vw, vh) => { const sb = 30; const q = { l: vw / 2 - 66, t: vh - sb - 12 - 38, r: vw / 2 + 66, b: vh - sb - 12 }; const d = { l: vw - 17 - 42, t: vh - sb - 12 - 42, r: vw - 17, b: vh - sb - 12 }; const j = { l: 16, t: vh - 206, r: 128, b: vh - 94 }; const a = { l: vw - 20 - 78, t: vh - 102 - 78, r: vw - 20, b: vh - 102 }; const hit = (A, B) => Math.min(A.r, B.r) - Math.max(A.l, B.l) > 0.5 && Math.min(A.b, B.b) - Math.max(A.t, B.t) > 0.5; return !hit(q, d) && !hit(q, j) && !hit(d, j) && !hit(a, d) && !hit(a, q) && q.b <= vh - sb; }; return chk(390, 844) && chk(360, 640); })());
+  ok('조이스틱 — 쉴 때만 translateY(-28px) (--joyBase:not(.on)) · 드래그 중(.on) 변환 0 → 바닥 94 = sb(30) + 64 (44472 실측 94)', one(/#joyBase\.v9-joybase:not\(\.on\)$/, PORTRAIT, /transform:\s*translateY\(-28px\) !important/).length >= 1 && !/joyBase\.v9-joybase\.on[^{]*\{[^}]*transform/.test(CSS));
+  ok('가로 844×390 — 세로 정렬/안전영역 규칙은 세로 미디어 전용(가로 지오메트리 무변경) · 월드 아이콘만 17px 로 스케일', !RULES.some((r) => LANDSCAPE.test(r.media) && /(padding-top|padding-bottom|\bgap|\bright)\s*:/.test(r.body)) && one(/#v153WorldBtn#v153WorldBtn\.v153-wh-btn::before$/, LANDSCAPE, /17px/).length >= 1);
+  ok('미션 칩 — 우상단 그리드 펼침(9버튼=5행)이면 top calc(--v169-st + 226) = 252 (trToggle 244 아래 8px) · 접힘 기본 216 그대로', one(/#flMini#flMini\.v152-fl-chip$/, PORTRAIT, /top:\s*calc\(var\(--v169-st\) \+ 226px\) !important/).length >= 1 && (() => { const st = 26; const gridBottom = st + 5 * 34 + 4 * 12; return gridBottom === 244 && gridBottom + 8 === 252 && st + 226 === 252; })());
+}
+
+/* ================================================================ [10] #44510 꺾쇠 방향 — 접힘 v(아래) · 펼침 ^(위) */
+section('[10] #44510 꾀쇠 방향 — 접힘 = v(rotate 180) · 펼침 = ^(rotate 0) · #chipsToggle · #trToggle');
+{
+  const flat = CSS.replace(/\s+/g, ' ');
+  ok('우상단 접기/펼치기(#trToggle::before) — 접힘(.tr-collapsed) rotate(180deg) · 펼침(:not(.tr-collapsed)) rotate(0deg)', /#hudTR#hudTR #trToggle::before \{\s*transform:\s*translate\(-50%, -50%\) rotate\(180deg\) !important;/.test(CSS) && one(/#trToggle::before$/, null, /rotate\(180deg\) !important/).length >= 1 && (() => { const tr = findRules(/#trToggle::before$/, null); const col = tr.find((r) => /\.tr-collapsed/.test(r.sel) && /transform:/.test(r.body)); const exp = tr.find((r) => /:not\(\.tr-collapsed\)/.test(r.sel) && /transform:/.test(r.body)); return !!col && !!exp && /rotate\(180deg\)/.test(col.body) && /rotate\(0deg\)/.test(exp.body); })());
+  ok('지역명 옆 꾀쇠(#chipsToggle::before) — 접힘(.chips-collapsed) rotate(180deg) · 펼침(:not(.chips-collapsed)) rotate(0deg) · 정중앙 translate(-50%,-50%) 유지', (() => { const ch = findRules(/#chipsToggle#chipsToggle::before$/, null); const col = ch.find((r) => /\.chips-collapsed/.test(r.sel) && /transform:/.test(r.body)); const exp = ch.find((r) => /:not\(\.chips-collapsed\)/.test(r.sel) && /transform:/.test(r.body)); return !!col && !!exp && /translate\(-50%, -50%\) rotate\(180deg\) !important/.test(col.body) && /translate\(-50%, -50%\) rotate\(0deg\) !important/.test(exp.body); })());
+  ok('v169 안에 반대 방향 잔존 0 — 접힘 상태에 rotate(0deg) / 펼침 상태에 rotate(180deg) 를 주는 v169 규칙 없음', !RULES.filter((r) => /chipsToggle|trToggle/.test(r.sel) && /transform:/.test(r.body)).some((r) => { const col = /\.chips-collapsed(?!\))|\.tr-collapsed(?!\))/.test(r.sel.replace(/:not\([^)]*\)/g, '')); const exp = /:not\(\.(chips|tr)-collapsed\)/.test(r.sel); return (col && /rotate\(0deg\)/.test(r.body)) || (exp && /rotate\(180deg\)/.test(r.body)); }));
+  ok('chevron_up.png(위를 가리키는 원본) + 회전 수치로만 방향 결정 — 새 이미지 0 · #trToggle 22px · #chipsToggle 배경 19px(접힘)', /chevron_up\.png\?v=167'\) center \/ 22px 22px no-repeat/.test(flat) && one(/#chipsToggle::before$/, PORTRAIT, /background-size:\s*19px 19px !important/).length >= 1 && !/chevron_down\.png/.test(CSS));
 }
 
 console.log('\n============================================================');

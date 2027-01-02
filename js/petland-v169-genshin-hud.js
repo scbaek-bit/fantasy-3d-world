@@ -1,4 +1,4 @@
-/* ✨ 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=167 — v169 병렬 1
+/* ✨ 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=167 — v169 병렬 1 + 병렬 3(마감)
    원신 느낌 플로팅 HUD — 스킬 다이얼 아이콘 치비 통일 보조 모듈
    ────────────────────────────────────────────────────────────────────────────────
    · 승인 시안(tmp-v169-3styles/style-2-genshin.png)의 스킬 3슬롯 = 치비 풀컬러 PNG.
@@ -7,6 +7,9 @@
      `--v169-ico` 로 따로 내려준다 → style-v169-genshin-hud.css 가 우선 사용한다.
      · 클래스 · 스킬 편성 변경 시 자동 갱신 (350ms 폴링 · 값이 같으면 쓰기 0)
      · ULT 아이콘은 CSS 고정(assets/icons/v169/ult_burst.png — 황금 검 폭발)
+   · #70225 "안맞는 아이콘만 수정" — 치비 세트에서 평면 별(sparkle_pop)만 톤이 얕아
+     풍부한 치비 `thunder_bow`(번개 활 · 44472 MP 40 자리)로 바꿔 내려준다.
+     (kite_shield · wind_dagger 등 나머지 치비는 그대로)
    · 저장 · 상태 변경 · 게임 로직 0. UI 표시용 CSS 변수만 설정한다.
    ──────────────────────────────────────────────────────────────────────────────── */
 window.CPL = window.CPL || {};
@@ -15,6 +18,9 @@ window.CPL = window.CPL || {};
   var V = '?v=167';
   var BASE = 'assets/icons/chibi/128/';
   var BTN = ['btnSkill', 'btnSkill2', 'btnSkill3'];
+  /* 치비 세트에서 톤이 얕은 아이콘만 풍부한 치비로 교체 (#70225) */
+  var FIX = { sparkle_pop: 'thunder_bow' };
+  function fixId(id) { return (id && FIX[id]) || id; }
   function url(id) { return 'url("' + BASE + id + '.png' + V + '")'; }
   function v143() { return (D && D.V143S) || window.CPL.V143 || null; }
   function clsOf() { try { var g = (D.D && D.D.game) || (window.CPL && window.CPL.D && window.CPL.D.game) || {}; return (g.hero && g.hero.cls) || 'knight'; } catch (e) { return 'knight'; } }
@@ -29,7 +35,7 @@ window.CPL = window.CPL || {};
       for (i = 0; i < 3; i++) {
         var def = null;
         try { def = api.slotDef(cls, i); } catch (e) { def = null; }
-        ids.push(def && def.icon ? String(def.icon) : '');
+        ids.push(fixId(def && def.icon ? String(def.icon) : ''));
       }
       var key = cls + '|' + ids.join(',');
       if (!force && key === lastKey) return true;
@@ -52,5 +58,5 @@ window.CPL = window.CPL || {};
   setTimeout(function () { sync(true); }, 900);
   setTimeout(function () { sync(true); }, 2400);
 
-  window.CPL.V169 = { version: 169, sync: sync, clsOf: clsOf, iconUrl: url, BTN: BTN.slice() };
+  window.CPL.V169 = { version: 169, sync: sync, clsOf: clsOf, iconUrl: url, fix: FIX, fixId: fixId, BTN: BTN.slice() };
 })(window.CPL);
