@@ -885,17 +885,21 @@ AUI.openWorldMap = function(){
   /* v63(?v=63): 월드 맵 — 세계 일러스트(world-map-bg.jpg) + 3D 입체 핀 9곳 + 구역 카드 그리드 */
   const _WMV99 = { forest: [16, 24], dungeon: [82, 17], meadow: [60, 27], plaza: [41, 46], arcade: [63, 46], arena: [51, 67], cafe: [26, 62], pond: [17, 82], ruins: [83, 78], snowfield: [37, 12] };
   const keys = MAP_POIS.filter(p => p.key);
+  /* v171(44577): 현재 위치(지역) 구역 카드·핀 = 골드 림 강조(.is-here) — zoneInfo 실패 시 강조 0 */
+  let hereId = '';
+  try { const zi = AUI.zoneInfo && AUI.zoneInfo(); if (zi && zi.id && zi.id !== 'field') hereId = zi.id; } catch (e) { hereId = ''; }
   const pins = $('#worldMapPins');
   if (pins) {
     pins.className = 'wm-pins v63-wm-pins';
     pins.innerHTML = keys.map(p => {
       const v = _WMV99[p.id]; const left = v ? v[0] : (50 + p.x / 126 * 100), top = v ? v[1] : (50 + p.z / 126 * 100);
-      return '<button type="button" class="v63-pin' + (p.id === 'plaza' ? ' is-main' : '') + '" data-wm-go="' + p.id + '" style="left:' + left.toFixed(1) + '%;top:' + top.toFixed(1) + '%;--pin:' + (p.tint || '#FFFFFF') + '" aria-label="' + esc(p.ko) + ' 빠른 이동">' +
+      const here = p.id === hereId;
+      return '<button type="button" class="v63-pin' + (p.id === 'plaza' ? ' is-main' : '') + (here ? ' is-here' : '') + '" data-wm-go="' + p.id + '" style="left:' + left.toFixed(1) + '%;top:' + top.toFixed(1) + '%;--pin:' + (p.tint || '#FFFFFF') + '" aria-label="' + esc(p.ko) + (here ? ' · 현재 위치' : '') + ' 빠른 이동">' +
         '<img class="v63-pin-art" src="' + p.art + AV + '" alt="" draggable="false"><span class="v63-pin-lbl">' + esc(p.ko) + '</span></button>';
     }).join('');
   }
   const list = $('#worldMapList');
-  if (list) list.innerHTML = keys.map(p => '<button type="button" class="v63-wm-card" data-wm-go="' + p.id + '" style="--pin:' + (p.tint || '#CBD5DD') + '" aria-label="' + esc(p.ko) + ' 빠른 이동"><img src="' + p.art + AV + '" alt="" draggable="false"><span><b>' + esc(p.ko) + '</b><small>' + esc(p.sub || '') + '</small></span></button>').join('');
+  if (list) list.innerHTML = keys.map(p => '<button type="button" class="v63-wm-card' + (p.id === hereId ? ' is-here' : '') + '" data-wm-go="' + p.id + '" style="--pin:' + (p.tint || '#CBD5DD') + '" aria-label="' + esc(p.ko) + (p.id === hereId ? ' · 현재 위치' : '') + ' 빠른 이동"><img src="' + p.art + AV + '" alt="" draggable="false"><span><b>' + esc(p.ko) + '</b><small>' + esc(p.sub || '') + '</small></span></button>').join('');
   m.classList.add('open'); m.setAttribute('aria-hidden', 'false');
   try { Sfx().open && Sfx().open(); } catch (e) {}
 };
