@@ -293,8 +293,9 @@ D.moleStage = function(n){
   };
 };
 /* 초기 보드: 매치 0 · 가능한 수 최소 1개 보장. grid[idx] = 타입 인덱스 (평탄 8×8) */
+D.MATCH3_N = 6; /* v170(44543): 스위트 팡팡! 보드 8×8 → 6×6 (모바일 세로에서 조각 ~1.5배 큰사이즈) */
 D.match3Board = function(stage){
-  const st = D.match3Stage(stage); const rng = D._rng(st.seed); const N = 8; const C = st.colors;
+  const st = D.match3Stage(stage); const rng = D._rng(st.seed); const N = D.MATCH3_N || 8; const C = st.colors;
   const g = [];
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
     let t, guard = 0;
@@ -304,12 +305,12 @@ D.match3Board = function(stage){
   const canMove = () => { for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) for (const d of [[0, 1], [1, 0]]) { const r2 = r + d[0], c2 = c + d[1]; if (r2 >= N || c2 >= N) continue; const i = r * N + c, j = r2 * N + c2; const a = g[i], b = g[j]; g[i] = b; g[j] = a; const ok = D.m3HasMatchAt(g, i, N) || D.m3HasMatchAt(g, j, N); g[i] = a; g[j] = b; if (ok) return true; } return false; };
   let tries = 0; while (!canMove() && tries++ < 300) { const i = (rng() * N * N) | 0, j = (rng() * N * N) | 0; const t = g[i]; g[i] = g[j]; g[j] = t; }
   if (!canMove()) { // 최후 안전장치: 3연속 형태를 직접 심어 가능한 수 보장
-    g[0] = 0; g[1] = 0; g[8] = 1; g[2] = 1; g[9] = 0;
+    g[0] = 0; g[1] = 0; g[N] = 1; g[2] = 1; g[N + 1] = 0;
   }
   return { stage: stage, n: N, colors: C, grid: g };
 };
 D.m3HasMatchAt = function(grid, idx, N){
-  N = N || 8; const r = (idx / N) | 0, c = idx % N; const t = grid[idx]; if (t == null) return false;
+  N = N || D.MATCH3_N || 8; const r = (idx / N) | 0, c = idx % N; const t = grid[idx]; if (t == null) return false;
   let h = 1; for (let x = c - 1; x >= 0 && grid[r * N + x] === t; x--) h++; for (let x = c + 1; x < N && grid[r * N + x] === t; x++) h++; if (h >= 3) return true;
   let v = 1; for (let y = r - 1; y >= 0 && grid[y * N + c] === t; y--) v++; for (let y = r + 1; y < N && grid[y * N + c] === t; y++) v++; return v >= 3;
 };

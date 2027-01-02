@@ -904,6 +904,7 @@ W.buildTitleScene = function () {
 W.titleEmote = function(kind, x, y, z){ try { if (D.UI && D.UI.emoteAt) D.UI.emoteAt(kind, x, y, z, W.title.cam, 1.25); } catch (e) {} };
 W.titleBubble = function(text, x, y, z){ try { if (D.UI && D.UI.bubbleAt) D.UI.bubbleAt(text, x, y, z, W.title.cam, 1.9); } catch (e) {} };
 W.updateTitle = function(dt){
+  if (window.CPL && window.CPL.ActiveMode && window.CPL.ActiveMode.is3DPaused && window.CPL.ActiveMode.is3DPaused()) return; /* v170 병렬 2 (#70532): 2D 미니게임 활성 중 3D 스킵 */
   const T = W.title; if (!T.scene) return;
   T.t += dt; const t = T.t;
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(1, 1, 1), e4 = new THREE.Euler();
@@ -2109,6 +2110,7 @@ W.fieldBasis = function(){ const Fd = F; const y = Fd.camYaw || 0; const cy = Ma
 
 /* ---- 필드 업데이트 ---- */
 W.updateField = function(dt, input){
+  if (window.CPL && window.CPL.ActiveMode && window.CPL.ActiveMode.is3DPaused && window.CPL.ActiveMode.is3DPaused()) return; /* v170 병렬 2 (#70532): 2D 미니게임 활성 중 3D 스킵 */
   const Fd = F; const rawDt = dt; Fd.t += dt; let t = Fd.t;
   /* v54(#50115): 대시 잔상 페이드아웃(0.24s) — 필드 루프에서도 갱신·제거 */
   try { if (W.updateDashGhosts) W.updateDashGhosts(rawDt); } catch (e) {}

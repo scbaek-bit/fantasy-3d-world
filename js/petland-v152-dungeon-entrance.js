@@ -389,6 +389,13 @@ function ensureLoop() {
   loopLast = 0; loopId = root.requestAnimationFrame(tick);
 }
 
+/* v170 병렬 2 (#70532): ACTIVE_MODE 게이트 — 2D 미니게임(스위트 팡팡!·타일 트리오!) 활성 중에는 보이지 않는 3D 포털 rAF 를 멈춘다 */
+function pausePortalLoop() { if (loopId && typeof root.cancelAnimationFrame === 'function') { try { root.cancelAnimationFrame(loopId); } catch (e) {} } loopId = 0; loopLast = 0; }
+try {
+  var AM0 = D.ActiveMode || (D.W && D.W.ActiveMode);
+  if (AM0 && typeof AM0.register === 'function') AM0.register('v152-portal', { when: function (m) { return m !== 'match3' && m !== 'tileking'; }, pause: pausePortalLoop, resume: function () { ensureLoop(); } });
+} catch (e) {}
+
 /* 자동 부착 — CPL.W.field.scene 이 준비되면 고대 던전 관문에 enhancePortal 적용 */
 var autoState = { timer: 0, attached: null };
 function autoAttach() {
