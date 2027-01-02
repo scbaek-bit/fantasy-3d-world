@@ -1019,6 +1019,16 @@ window.CPL = window.CPL || {};
     return false;
   }
 
+  /* v170 병렬 2 (#70532): ACTIVE_MODE 게이트 — 2D 미니게임 활성 중에는 항상 도는 이 배경 rAF(왕관·폴링)를 멈춘다 */
+  try {
+    var _AM = D.ActiveMode;
+    if (_AM && typeof _AM.register === 'function') _AM.register('v144-aqua-traits', {
+      when: function (m) { return m !== 'match3' && m !== 'tileking'; },
+      pause: function () { if (_raf) { try { if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(_raf); } catch (e) {} } _raf = 0; },
+      resume: function () { if (!_raf && _inited && typeof requestAnimationFrame === 'function') { try { _raf = requestAnimationFrame(loop); } catch (e) {} } }
+    });
+  } catch (e) {}
+
   D.AquaTraits = {
     __v144: true, version: 'v144',
     TRAITS: TRAITS, TRAIT_KEYS: TRAIT_KEYS, SPECIES_TRAIT: SPECIES_TRAIT, STAGES: STAGES,

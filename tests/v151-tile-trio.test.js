@@ -220,9 +220,10 @@ section('C. 실기기 44093 ③ — 윗쪽 달빛 광장 여백 확대(바닥 �
    ######################################################################################### */
 section('D. 실기기 44093 ④ — 속도: 정지 재드로우 0 · 정렬 캐시 · save/restore 최소 · DPR 1.5 · reflow 제거');
 {
-  ok(/const TK_DPR_CAP = 1\.5;/.test(tkSrc) && /V96\.ctxOf\(G\.cv, G\.W, G\.H, TK_DPR_CAP\)/.test(tkSrc), 'tile canvas requests DPR cap 1.5 via V96.ctxOf 4th arg');
+  /* v170(44543) 계약 갱슱: 실기기 「타일 트리오! 화질 뿌옇게 보임」 → DPR 상한 1.5 → 2 (Math.min(dpr,2) · 840px) */
+  ok(/const TK_DPR_CAP = 2;/.test(tkSrc) && /V96\.ctxOf\(G\.cv, G\.W, G\.H, TK_DPR_CAP\)/.test(tkSrc), 'tile canvas requests DPR cap 2 via V96.ctxOf 4th arg (v170 44543)');
   ok(/V96\.ctxOf = function\(cv, W_, H_, capDpr\)\{[\s\S]{0,200}Math\.min\(capDpr \|\| 2, window\.devicePixelRatio \|\| 1\)/.test(gamesASrc), 'V96.ctxOf accepts optional capDpr (default 2) — backward compatible');
-  ok(/const TK_DPR_CAP = 1\.5;/.test(tkSrc) && 420 * 1.5 === 630, 'backing store 630px wide instead of 840 (44% fewer pixels)');
+  ok(/const TK_DPR_CAP = 2;/.test(tkSrc) && 420 * 2 === 840 && /imageSmoothingQuality = 'high'/.test(tkSrc), 'backing store 840px wide + imageSmoothing high (v170 44543 crisp tile)');
   ok(!/Math\.sin\(G\.t \* 4 \+ t\.id\)/.test(tkSrc), 'per-tile sin glow removed (static glow alpha → idle canvas is final)');
   ok(/G\._dirty|G\._wasAnim/.test(tkSrc) && /function tkAnimating\(G\)/.test(tkSrc), 'dirty/animation gating present (tkAnimating + _dirty/_wasAnim)');
   ok(/if \(_anim \|\| G\._wasAnim \|\| G\._dirty\) \{ G\._dirty = false; tileDraw\(\); \}/.test(tkSrc), 'tileStep redraws only when animating/dirty/just-finished animating');
@@ -235,7 +236,7 @@ section('D. 실기기 44093 ④ — 속도: 정지 재드로우 0 · 정렬 캐�
   T.tileDraw();
   CTX.calls = 0; SAVES = 0; T.tileDraw();
   ok(CTX.calls === 1, 'one tileDraw = one ctxOf call');
-  ok(CTX.caps[CTX.caps.length - 1] === 1.5, 'tileDraw passes capDpr 1.5 to ctxOf');
+  ok(CTX.caps[CTX.caps.length - 1] === 2, 'tileDraw passes capDpr 2 to ctxOf (v170 44543)');
   const imgs = OPS.filter(o => o.op === 'drawImage').length;
   ok(imgs <= 42 + 21, 'idle draw issues one drawImage per visible tile (<= 63 incl. speaker faces) :: ' + imgs);
   ok(SAVES <= 16, 'idle draw uses <= 16 save/restore pairs (old: 2 per free tile + 1 per tile) :: ' + SAVES);

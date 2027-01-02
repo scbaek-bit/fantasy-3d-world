@@ -130,7 +130,8 @@ function setupTK() {
   return { start, ends, toasts };
 }
 
-function patternGrid() { const g = []; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) g.push({ t: (r + c) % 6, sp: 0 }); return g; }
+/* v170(44543): 보드 8×8 → 6×6 — 하네스 패턴 그리드도 모듈 보드 크기(6)에 맞춘다 */
+function patternGrid() { const g = []; for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) g.push({ t: (r + c) % 6, sp: 0 }); return g; }
 
 (async () => {
   /* #########################################################################################
@@ -247,7 +248,7 @@ function patternGrid() { const g = []; for (let r = 0; r < 8; r++) for (let c = 
       const b = hh.W.match3State();
       await dd.resolve(new Set([19]));
       const st = hh.W.match3State();
-      ok(st.cleared - b.cleared >= 8, 'row rocket still clears full row (>=8) :: ' + (st.cleared - b.cleared));
+      ok(st.cleared - b.cleared >= 6, 'row rocket still clears full row (>=6 · 6×6) :: ' + (st.cleared - b.cleared));
       ok(st.crossWaves - b.crossWaves >= 1, 'rocket activation fires cross wave (fxCrossWave)');
       ok(st.hitstops - b.hitstops >= 1 && st.lastHitstop > 0 && st.lastHitstop <= 40, 'rocket activation hitstop within 1..40ms :: ' + st.lastHitstop);
     }
@@ -255,9 +256,9 @@ function patternGrid() { const g = []; for (let r = 0; r < 8; r++) for (let c = 
     {
       const hh = setupM3({ seed: 302 }); const dd = hh.debug; dd.setSlow(0);
       hh.W.startMatch3(1);
-      const g = patternGrid(); g[27].sp = 'bomb'; dd.setGrid(g);
+      const g = patternGrid(); g[14].sp = 'bomb'; dd.setGrid(g); /* v170: 6×6 중심(2,2) — 3×3(9)+상하좌우 +2 스파이크(4) 전부 보드 안 */
       const b = hh.W.match3State();
-      await dd.resolve(new Set([27]));
+      await dd.resolve(new Set([14]));
       const st = hh.W.match3State();
       ok(st.cleared - b.cleared >= 13, 'bomb clears 3x3 + spikes (>=13) :: ' + (st.cleared - b.cleared));
       ok(st.megaBursts - b.megaBursts >= 1, 'bomb activation fires mega burst (fxMegaBurst) — no ring');
@@ -269,11 +270,11 @@ function patternGrid() { const g = []; for (let r = 0; r < 8; r++) for (let c = 
       hh.W.startMatch3(1);
       const g = patternGrid();
       g[0] = { t: 0, sp: 0 }; g[1] = { t: 0, sp: 0 }; g[2] = { t: 2, sp: 0 }; g[3] = { t: 0, sp: 0 }; g[4] = { t: 1, sp: 0 };
-      g[2 + 8] = { t: 0, sp: 0 };
+      g[2 + 6] = { t: 0, sp: 0 }; /* v170: 6×6 — 두 번째 줄은 +6 */
       dd.setGrid(g);
       const b = hh.W.match3State();
       ok(dd.findRuns(hh.W.match3State().grid).length === 0, 'crafted 4-run board starts with zero runs');
-      const okSwap = await dd.swapPair(2, 10);
+      const okSwap = await dd.swapPair(2, 8);
       const st = hh.W.match3State();
       ok(okSwap === true && st.specialsMade === b.specialsMade + 1, '4-run swap creates 1 special');
       ok(st.grid[2] && st.grid[2].sp === 'row', 'created special is a row rocket at swipe anchor');
@@ -285,14 +286,14 @@ function patternGrid() { const g = []; for (let r = 0; r < 8; r++) for (let c = 
       const hh = setupM3({ seed: 304 }); const dd = hh.debug; dd.setSlow(0);
       hh.W.startMatch3(1);
       const g = patternGrid();
-      /* 2×2 네모(36·37·44·45) 중 3칸을 0으로, 45는 스와이프 상대 53(아래)의 0과 교환해 4번째 0을 채운다 */
-      g[36] = { t: 0, sp: 0 }; g[37] = { t: 0, sp: 0 }; g[44] = { t: 0, sp: 0 }; g[45] = { t: 2, sp: 0 }; g[53] = { t: 0, sp: 0 };
+      /* v170: 6×6 — 2×2 네모(10·11·16·17) 중 3칸을 0으로, 17은 스와이프 상대 23(아래)의 0과 교환해 4번째 0을 채운다 */
+      g[10] = { t: 0, sp: 0 }; g[11] = { t: 0, sp: 0 }; g[16] = { t: 0, sp: 0 }; g[17] = { t: 2, sp: 0 }; g[23] = { t: 0, sp: 0 };
       dd.setGrid(g);
       const b = hh.W.match3State();
       const before = dd.findRuns(hh.W.match3State().grid).length;
       /* 즉시 런이 생기지 않도록 확인 (2×2는 런이 아님) */
       ok(before === 0, '2x2 square board has zero runs before swap');
-      await dd.swapPair(45, 53);
+      await dd.swapPair(17, 23);
       const st = hh.W.match3State();
       ok(st.specialsMade - b.specialsMade >= 1, '2x2 square creates a special (propeller)');
       ok(st.grid.some(c => c && c.sp === 'prop'), 'propeller special tile exists on board after 2x2 match');

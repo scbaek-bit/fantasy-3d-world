@@ -792,3 +792,109 @@ html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59InfoDrawer
   html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] #v160TkTop .v160-tk-warn.warn2,
   html body #arcadePlay[data-game="tileking"] #v59Hud[data-game="tileking"] #v160TkTop .v160-tk-warn.on:not(.warn2) { animation-duration: .01s !important; }
 }
+
+/* ============================================================================
+   v170 병렬 2 (#70506 · #70537) — 타일 트리오! 제작 일러스트 배경 복구 · 2D 60fps(blur 0)
+   ────────────────────────────────────────────────────────────────────────────
+   ① 타일 트리오! `#tileHud .v96-screen` — 위 v160 규칙이 단색 크림 그라디언트(#FDF8EF)로 덮어 버린
+      제작 일러스트 배경(assets/minigames/tileking-bg.jpg + 5판 단위 챕터 틴트 --tk-tint-a/b)을 복구.
+      보드판(.v96-stage)만 은은한 반투명 웜 크림 매트로 두어 뒤 일러스트가 살아나고 타일 가독성은 유지.
+   ② `#match3Hud` · `#tileHud` 내부 backdrop-filter: blur(...) 전면 0 — 모바일 GPU 를 잡아먹던 합성 비용 제거.
+      (v120 슬림 HUD·v107·arcade-play 의 blur 규칙을 이기도록 ID 3중 반복 + 최후미 블록)
+   각 규칙은 반드시 [data-game="match3"] 또는 [data-game="tileking"] 로만 스코프된다.
+   ============================================================================ */
+
+/* ① 타일 트리오! — 화면 배경 = 제작 일러스트 + 챕터 틴트 (v153 단색 크림 그라디언트 덮개 제거) */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud .v96-screen {
+  background-color: #1B254E !important;
+  background-image:
+    linear-gradient(180deg, var(--tk-tint-a, rgba(124, 92, 255, .18)) 0%, var(--tk-tint-b, rgba(20, 12, 62, .30)) 100%),
+    url('assets/minigames/tileking-bg.jpg?v=37') !important;
+  background-size: cover, cover !important;
+  background-position: center center, center center !important;
+  background-repeat: no-repeat, no-repeat !important;
+  background-blend-mode: soft-light, normal !important;
+}
+/* ① 보드판 — 반투명 웜 크림 매트(0.80~0.84) + 흰 2px 테두리: 뒤 일러스트가 비치되 타일 가독성 100% */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud .v96-stage {
+  background-color: transparent !important;
+  background-image:
+    radial-gradient(92% 74% at 50% 30%, rgba(255, 250, 240, .20) 0%, rgba(255, 250, 240, 0) 70%),
+    linear-gradient(180deg, rgba(255, 245, 228, .80) 0%, rgba(255, 239, 215, .84) 58%, rgba(253, 232, 203, .84) 100%) !important;
+  border: 2px solid rgba(255, 255, 255, .92) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 8px 22px rgba(10, 12, 40, .30), inset 0 2px 0 rgba(255, 255, 255, .82), inset 0 -3px 0 rgba(170, 124, 72, .12) !important;
+  overflow: hidden !important; box-sizing: border-box !important;
+}
+
+/* ② 스위트 팡팡! — #match3Hud 내부 backdrop-filter: blur 전면 0 */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud#match3Hud,
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud#match3Hud *,
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud#match3Hud *::before,
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud#match3Hud *::after {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+/* ② 타일 트리오! — #tileHud 내부 backdrop-filter: blur 전면 0 */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud,
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud *,
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud *::before,
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud *::after {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+
+/* ============================================================================
+   v170(44543) 실기기 피드백 — 스위트 팡팡! 보드 중앙 정렬 · 6×6 조각 1.5배 확대 · 알림 줄바꿈 정리
+   ────────────────────────────────────────────────────────────────────────────
+   ① 6×6 보드 — 칸 수를 8×8 → 6×6 으로 줄여 모바일 세로에서 간식 조각을 ~1.5배 크게 (JS N=6 · board data-n/--n)
+      · 그리드 열/행을 var(--n) 으로 따라가게 하고, 체커(교차) 톤도 6열 주기(12n + 1·3·5·8·10·12)로 다시 칠한다.
+   ② 보드 세로 중앙 정렬 — 포트레이트에서 .m3-wrap margin: auto 0 (상단 HUD ↔ 하단 도구 사이 가운데)
+   ③ 알림(배너·토스트·콤보 스티커·플로팅) 줄바꿈 깨짐 방지 — 한 줄 고정 + keep-all
+   ============================================================================ */
+
+/* ① 6×6 보드 그리드 · 체커 톤(6열 주기) */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board {
+  grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(var(--n, 6), minmax(0, 1fr)) !important;
+  padding: 5px !important; gap: 3px !important;
+}
+/* 8열 시절 16n 체커 규칙을 먼저 모두 무른다 (:nth-child(n) 이 16n+k 와 같은 특이도를 가지면서 뒤에 온다) */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell.m3-cell:nth-child(n) {
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell.m3-cell:nth-child(12n + 1),
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell.m3-cell:nth-child(12n + 3),
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell.m3-cell:nth-child(12n + 5),
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell.m3-cell:nth-child(12n + 8),
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell.m3-cell:nth-child(12n + 10),
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell.m3-cell:nth-child(12n + 12) {
+  background-color: #FFF7EC !important;
+  background-image: none !important;
+}
+
+/* ② 보드 세로 중앙 정렬 — 포트레이트(v59 초슬림 HUD)에서 상단 HUD 와 하단 도구 사이 가운데 */
+@media (orientation: portrait) {
+  html body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud.on .m3-wrap.m3-wrap {
+    margin-top: auto !important; margin-bottom: auto !important; margin-left: 0 !important; margin-right: 0 !important;
+    padding: 6px !important;   /* v170: 좌우 여백 10→6px — 6×6 조각을 화면 폭에 최대한 채워 ~1.4배 확대 */
+  }
+}
+
+/* ③ 매치/콤보 알림 — 줄바꿈 깨짐 방지(한 줄 고정 · 어절 유지 · 넘치면 말줄임) */
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud .m3-banner {
+  white-space: nowrap !important; word-break: keep-all !important; overflow-wrap: normal !important;
+  max-width: calc(100% - 16px) !important; overflow: hidden !important; text-overflow: ellipsis !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud .m3-toast {
+  white-space: nowrap !important; word-break: keep-all !important; overflow-wrap: normal !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud .v153-m3-combo {
+  white-space: nowrap !important; word-break: keep-all !important; max-width: calc(100% - 12px) !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud .v153-m3-combo b,
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud .v153-m3-combo span {
+  white-space: nowrap !important; word-break: keep-all !important;
+}
+html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud .m3-fl {
+  white-space: nowrap !important; word-break: keep-all !important; overflow-wrap: normal !important;
+}
