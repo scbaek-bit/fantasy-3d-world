@@ -126,14 +126,15 @@ var WALKER_DEFS = [
   { id: 'villager-3', kind: 'villager', role: '잡화 상인',     name: '루미', model: 'mage',      tint: 0x8FD3FF, height: 1.36, fixed: { x: -5.2,  z: 9.4,  yaw: 2.44 }, pause: 2.5 },
   { id: 'villager-4', kind: 'villager', role: '빵집 상인',     name: '밀리', model: 'ranger',    tint: 0xFFC46B, height: 1.33, fixed: { x: 5.2,   z: 9.4,  yaw: -2.44 }, pause: 2.3 },
   { id: 'villager-5', kind: 'villager', role: '펫 돌보미',     name: '하늘', model: 'rogue',     tint: 0x7FE08A, height: 1.35, fixed: { x: 4.9,   z: 0.3,  yaw: -1.9 }, pause: 2.1 },
-  { id: 'villager-6', kind: 'villager', role: '순찰 기사',     name: '아엘', model: 'knight',    tint: null,     height: 1.45, route: 'plaza', speed: 1.25, pause: 1.3, loop: true },
-  { id: 'villager-7', kind: 'villager', role: '마을 주민', slot: 0, model: 'mage',      tint: 0xC8A2FF, height: 1.36, route: 'cafe',  speed: 1.05, pause: 1.4, loop: false },
-  { id: 'villager-8', kind: 'villager', role: '마을 주민', slot: 1, model: 'ranger',    tint: 0xF29A6B, height: 1.33, route: 'pond',  speed: 1.00, pause: 1.6, loop: false },
-  { id: 'villager-9', kind: 'villager', role: '마을 주민', slot: 2, model: 'barbarian', tint: 0x8FCF8A, height: 1.42, route: 'home',  speed: 1.10, pause: 1.7, loop: false },
-  { id: 'villager-10', kind: 'villager', role: '마을 주민', slot: 3, model: 'knight',   tint: 0xFFD45E, height: 1.45, route: 'arena', speed: 1.15, pause: 1.5, loop: false },
-  { id: 'pet-1', kind: 'pet', pet: 'dog',   name: '초코', route: 'plaza', speed: 1.55, pause: 0.7, loop: true },
-  { id: 'pet-2', kind: 'pet', pet: 'cat',   name: '루나', route: 'trail', speed: 1.40, pause: 0.8, loop: false },
-  { id: 'pet-3', kind: 'pet', pet: 'bunny', name: '솜이', route: 'arena', speed: 1.75, pause: 0.9, loop: false }
+  { id: 'villager-6', kind: 'villager', role: '순찰 기사',     name: '아엘', model: 'knight',    tint: null,     height: 1.45, route: 'plaza', speed: 1.30, pause: 2.6, loop: true },
+  { id: 'villager-7', kind: 'villager', role: '마을 주민', slot: 0, model: 'mage',      tint: 0xC8A2FF, height: 1.36, route: 'cafe',  speed: 1.15, pause: 2.8, loop: false },
+  { id: 'villager-8', kind: 'villager', role: '마을 주민', slot: 1, model: 'ranger',    tint: 0xF29A6B, height: 1.33, route: 'pond',  speed: 1.10, pause: 3.0, loop: false },
+  { id: 'villager-9', kind: 'villager', role: '마을 주민', slot: 2, model: 'barbarian', tint: 0x8FCF8A, height: 1.42, route: 'home',  speed: 1.20, pause: 3.2, loop: false },
+  { id: 'villager-10', kind: 'villager', role: '마을 주민', slot: 3, model: 'knight',   tint: 0xFFD45E, height: 1.45, route: 'arena', speed: 1.25, pause: 2.6, loop: false },
+  /* v171(44593): 동물의 숲처럼 차분한 산책 — 1.1~1.8 m/s · 도착하면 2~5초 쉬어 간다 */
+  { id: 'pet-1', kind: 'pet', pet: 'dog',   name: '초코', route: 'plaza', speed: 1.50, pause: 2.0, loop: true },
+  { id: 'pet-2', kind: 'pet', pet: 'cat',   name: '루나', route: 'trail', speed: 1.35, pause: 2.2, loop: false },
+  { id: 'pet-3', kind: 'pet', pet: 'bunny', name: '솜이', route: 'arena', speed: 1.65, pause: 2.0, loop: false }
 ];
 var DEFAULT_VILLAGERS = ['몽글이', '달이', '보리', '콩이'];
 var GREET_LINES = {
@@ -517,7 +518,7 @@ function createWalkers(T, A, routes) {
     var w = {
       id: def.id, def: def, kind: def.kind, role: def.role || (def.kind === 'pet' ? '동네 펫' : '마을 주민'),
       pet: def.pet || null, name: name, model: def.model || null, fixed: def.fixed ? { x: def.fixed.x, z: def.fixed.z, yaw: def.fixed.yaw } : null,
-      route: route, loop: !!def.loop, speed: def.speed || 0, pause: def.pause || 1.2,
+      route: route, loop: !!def.loop, speed: def.speed || 0, pause: def.pause || 2.5,
       x: fx, z: fz, yaw: fyaw, wp: route ? (1 % route.length) : 0, dir: 1,
       waitT: 0, greetT: 0, greetCd: (i * 1.3) % 3, greetCount: 0, lineIdx: i % 2,
       emoteT: 0, emoteCd: 3.2 + (i % 5) * 1.7,
@@ -788,6 +789,7 @@ function nextWaypoint(w) {
   w.wp = nw < 0 ? 0 : (nw >= n ? n - 1 : nw);
 }
 function updateWalkers(dt, t, player, greetBlocked) {
+  dt = +dt; if (!(dt > 0) || !isFinite(dt)) dt = 0.016; if (dt > 0.05) dt = 0.05;   /* v171: dt 상한 0.05s 가드 — 긴 프레임에도 순간이동·폭주 0 */
   var list = state.walkers;
   for (var i = 0; i < list.length; i++) {
     var w = list[i], route = w.route;
@@ -971,20 +973,28 @@ function autoAttach() {
 }
 
 /* ================================================================ 9) 런타임 훅 (기존 파일 무수정) */
+/* v171(44593): 중복 래핑 차단 — 다른 모듈이 W.updateField 위에 나중에 래퍼를 얹으면
+   `W.updateField.__v163vl` 플래그가 가려져 재래핑되면서 tick 이 프레임당 2~4회 돌아 NPC 가 폭주했다.
+   모듈 스코프 1회 플래그(_flHooks)로 이 모듈은 딱 한 번만 감싼다(래퍼 플래그는 호환용으로 유지). */
+var _flHooks = { build: false, update: false };
 function wrapBuildFieldScene() {
-  var Wr = D.W; if (!Wr || typeof Wr.buildFieldScene !== 'function' || Wr.buildFieldScene.__v163vl) return false;
+  if (_flHooks.build) return true;
+  var Wr = D.W; if (!Wr || typeof Wr.buildFieldScene !== 'function' || Wr.buildFieldScene.__v163vl) { _flHooks.build = true; return false; }
   var orig = Wr.buildFieldScene;
   var wrapped = function () { var r = orig.apply(this, arguments); try { autoAttach(); } catch (e) {} return r; };
   wrapped.__v163vl = true; wrapped.__v163vlOrig = orig;
   Wr.buildFieldScene = wrapped;
+  _flHooks.build = true;
   return true;
 }
 function wrapUpdateField() {
-  var Wr = D.W; if (!Wr || typeof Wr.updateField !== 'function' || Wr.updateField.__v163vl) return false;
+  if (_flHooks.update) return true;
+  var Wr = D.W; if (!Wr || typeof Wr.updateField !== 'function' || Wr.updateField.__v163vl) { _flHooks.update = true; return false; }
   var orig = Wr.updateField;
   var wrapped = function (dt) { var r = orig.apply(this, arguments); try { tick(dt); } catch (e) {} return r; };
   wrapped.__v163vl = true; wrapped.__v163vlOrig = orig;
   Wr.updateField = wrapped;
+  _flHooks.update = true;
   return true;
 }
 function onWorldTheme() {

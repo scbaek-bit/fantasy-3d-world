@@ -1642,7 +1642,10 @@ function autoAttach() {
     return !!(state.group && state.group.parent === f.scene);
   } catch (e) { return false; }
 }
+var _veHooked = { build: false, update: false };   /* v171(44593): 재시도 루프에서 이중 래핑 0 (다른 모듈이 위에 래퍼를 얹어도 1회만) */
 function wrapBuildFieldScene() {
+  if (_veHooked.build) return true;
+  _veHooked.build = true;
   var W = D.W; if (!W || typeof W.buildFieldScene !== 'function') return false;
   if (W.buildFieldScene.__v152ve) return true;
   var orig = W.buildFieldScene;
@@ -1652,6 +1655,8 @@ function wrapBuildFieldScene() {
   return true;
 }
 function wrapUpdateField() {
+  if (_veHooked.update) return true;
+  _veHooked.update = true;
   var W = D.W; if (!W || typeof W.updateField !== 'function') return false;
   if (W.updateField.__v152ve) return true;
   var orig = W.updateField;
