@@ -108,12 +108,12 @@ section('=== [1] 문법 · 파일 · index.html 1줄(런타임 CSS 주입) · SA
   const c = fs.readFileSync(CHEST_CSS, 'utf8'), r = fs.readFileSync(RUSH_CSS, 'utf8');
   const bal = (s) => (s.match(/\{/g) || []).length === (s.match(/\}/g) || []).length;
   ok(bal(c) && bal(r), '신규 CSS 중괄호 균형', [(c.match(/\{/g) || []).length, (c.match(/\}/g) || []).length, (r.match(/\{/g) || []).length, (r.match(/\}/g) || []).length]);
-  ok((HTML.match(/js\/petland-v163-chest-rush-themes\.js\?v=179/g) || []).length === 1 && HTML.indexOf('js/petland-v163-chest-rush-themes.js') > 0, 'index.html — v163 모듈 스크립트 1줄 로드');
+  ok((HTML.match(/js\/petland-v163-chest-rush-themes\.js\?v=180/g) || []).length === 1 && HTML.indexOf('js/petland-v163-chest-rush-themes.js') > 0, 'index.html — v163 모듈 스크립트 1줄 로드');
   ok(!/style-v163-chest-gothic\.css|style-v163-rush-themes\.css/.test(HTML), 'index.html 에 신규 CSS <link> 미추가(런타임 주입 → 기존 링크 수 테스트 불변)');
   const arcSrc = fs.readFileSync(ARC, 'utf8'), lwSrc = fs.readFileSync(LW, 'utf8'), crtSrc = fs.readFileSync(CRT, 'utf8');
   const env0 = makeEnv(100);
   ok(env0.D.SAVE_KEY === 'cube-pet-land-v24-save' && env0.D.SAVE_VERSION === 24 && !/D\.SAVE_KEY\s*=|D\.SAVE_VERSION\s*=/.test(crtSrc + lwSrc + arcSrc) && !/localStorage|sessionStorage/.test(crtSrc), 'SAVE_KEY · SAVE_VERSION 불변(cube-pet-land-v24-save · 24) · 모듈 저장소 접근 0', [env0.D.SAVE_KEY, env0.D.SAVE_VERSION]);
-  ok(/style-v163-chest-gothic\.css\?v=179/.test(crtSrc) && /style-v163-rush-themes\.css\?v=179/.test(crtSrc), '모듈이 신규 CSS 2장을 런타임 주입하도록 선언');
+  ok(/style-v163-chest-gothic\.css\?v=180/.test(crtSrc) && /style-v163-rush-themes\.css\?v=180/.test(crtSrc), '모듈이 신규 CSS 2장을 런타임 주입하도록 선언');
 }
 
 /* ================================================================ [2] 44265 보물 상자 CSS 계약 + 대비 */
@@ -172,7 +172,7 @@ const envMain = makeEnv(102);
   const { win, doc, W, DBG, LW, CRT } = envMain;
   ok(!!CRT && CRT.version === 163 && win.CPL.CHESTRUSH === CRT && CRT.name === 'ChestRushThemes', 'window.ChestRushThemes = CPL.CHESTRUSH 노출 · version 163');
   const l1 = doc.getElementById('v163ChestGothicCss'), l2 = doc.getElementById('v163RushThemesCss');
-  ok(!!l1 && !!l2 && /style-v163-chest-gothic\.css\?v=179/.test(l1.getAttribute('href') || '') && /style-v163-rush-themes\.css\?v=179/.test(l2.getAttribute('href') || ''), '런타임 CSS 2장 head 주입(link id)');
+  ok(!!l1 && !!l2 && /style-v163-chest-gothic\.css\?v=180/.test(l1.getAttribute('href') || '') && /style-v163-rush-themes\.css\?v=180/.test(l2.getAttribute('href') || ''), '런타임 CSS 2장 head 주입(link id)');
   ok(CRT.install() === true && W.updateArcade.__v163crtOuter === true, 'install 멱등 — updateArcade 가장 바깥 래퍼(__v163crtOuter)');
   const play = doc.getElementById('arcadePlay'); play.classList.add('show');
   W.arcadeStart('rush', 1, {}); clearStage(envMain); step(envMain, 1, 0.016);

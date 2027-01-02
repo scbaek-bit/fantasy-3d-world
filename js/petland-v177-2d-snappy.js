@@ -26,7 +26,7 @@ if (D.V177Snappy && D.V177Snappy.__installed) return;
 
 var VERSION = 177;
 var NAME = '2dSnappy';
-var AV = '?v=179';
+var AV = '?v=180';
 var doc = root.document || null;
 
 /* ================================================================ 타이밍 상수 (전 → 후, ms) */

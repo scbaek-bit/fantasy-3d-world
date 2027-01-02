@@ -39,12 +39,12 @@ section('[0] 문법 · index.html 로드 1줄 · 2D Sprite 0 · InstancedMesh');
     catch (e) { syn = false; err = f + ': ' + String(e.stderr || e).slice(0, 240); }
   }
   ok('node --check — 모듈 + 테스트 통과', syn, err);
-  ok('index.html — petland-v173-zones.js?v=179 정확히 1줄 · petland-v171-field-life.js 뒤 · v173 avatar/quest-tame 앞(body 끝)',
-    (HTML.match(/petland-v173-zones\.js\?v=179/g) || []).length === 1 &&
-    HTML.indexOf('js/petland-v171-field-life.js?v=179') < HTML.indexOf('js/petland-v173-zones.js?v=179') &&
-    HTML.indexOf('js/petland-v173-zones.js?v=179') < HTML.indexOf('js/petland-v173-avatar.js?v=179') &&
-    HTML.indexOf('js/petland-v173-avatar.js?v=179') < HTML.indexOf('js/petland-v173-quest-tame.js?v=179') &&
-    HTML.indexOf('js/petland-v173-quest-tame.js?v=179') < HTML.indexOf('</body>'));
+  ok('index.html — petland-v173-zones.js?v=180 정확히 1줄 · petland-v171-field-life.js 뒤 · v173 avatar/quest-tame 앞(body 끝)',
+    (HTML.match(/petland-v173-zones\.js\?v=180/g) || []).length === 1 &&
+    HTML.indexOf('js/petland-v171-field-life.js?v=180') < HTML.indexOf('js/petland-v173-zones.js?v=180') &&
+    HTML.indexOf('js/petland-v173-zones.js?v=180') < HTML.indexOf('js/petland-v173-avatar.js?v=180') &&
+    HTML.indexOf('js/petland-v173-avatar.js?v=180') < HTML.indexOf('js/petland-v173-quest-tame.js?v=180') &&
+    HTML.indexOf('js/petland-v173-quest-tame.js?v=180') < HTML.indexOf('</body>'));
   ok('2D Sprite/SpriteMaterial 0 · InstancedMesh 사용 · FogExp2 사용 · 외부 요청/CDN 0',
     !/new\s+THREE\.Sprite\s*\(/.test(CODE) && !/SpriteMaterial/.test(CODE) &&
     /InstancedMesh/.test(CODE) && /FogExp2/.test(CODE) && !/https?:\/\//.test(CODE));

@@ -680,12 +680,12 @@ function aqSpThumbHtml(spId, opt){
     const fxc = []; if (vd && vd.thumbFx) fxc.push(vd.thumbFx); if (opt.locked) fxc.push('grayscale(1) opacity(.35)');
     const stc = []; if (fxc.length) stc.push('filter:' + fxc.join(' '));
     if (vd && opt.variant !== 'common' && !opt.locked && opt.ring) stc.push('box-shadow:0 0 0 2px ' + vd.ring);
-    return '<img class="aq-cb" src="assets/icons/chibi/128/' + d.cb + '.png' + (D.CHIBI && D.CHIBI.v ? D.CHIBI.v : '?v=179') + '" alt="" draggable="false"' + (stc.length ? ' style="' + stc.join(';') + '"' : '') + '>';
+    return '<img class="aq-cb" src="assets/icons/chibi/128/' + d.cb + '.png' + (D.CHIBI && D.CHIBI.v ? D.CHIBI.v : '?v=180') + '" alt="" draggable="false"' + (stc.length ? ' style="' + stc.join(';') + '"' : '') + '>';
   }
   if (d.fb) st.push('background:radial-gradient(circle at 32% 28%, #FFFFFF 0%, #EAF7FF 52%, #CFE9F5 100%)');
   if (fx.length) st.push('filter:' + fx.join(' '));
   if (vd && opt.variant !== 'common' && !opt.locked && opt.ring) st.push('box-shadow:0 0 0 2px ' + vd.ring);
-  return '<img src="' + AQ_SPECIES_IMG_BASE + d.img + '.webp?v=179" alt="" draggable="false"' + (st.length ? ' style="' + st.join(';') + '"' : '') + '>';
+  return '<img src="' + AQ_SPECIES_IMG_BASE + d.img + '.webp?v=180" alt="" draggable="false"' + (st.length ? ' style="' + st.join(';') + '"' : '') + '>';
 }
 function aqSpeciesOwned(G){ const a = (G && G.aquaSkins) || []; const seen = {}; let n = 0; for (let i = 0; i < a.length; i++) { const k = aqCollNorm(a[i]); if (k && !seen[k]) { seen[k] = 1; n++; } } return n; }
 /* 장착 키(컬렉션 키) → 종 id / 변종 / 표시명 */
@@ -4378,7 +4378,7 @@ function aqRoomBuild(root){
   if (!root) return;
   if (!root.querySelector('#aquaRoomBar')) {
     const bar = document.createElement('div'); bar.id = 'aquaRoomBar';
-    bar.innerHTML = '<button type="button" id="aquaRoomBtn" class="aq-pill" aria-label="아쿠아 실시간 방"><img class="aqr-3d" src="assets/icons/chibi/128/users_party.png?v=179" alt="" draggable="false"><span>아쿠아 1번 · 1/8명</span></button>';
+    bar.innerHTML = '<button type="button" id="aquaRoomBtn" class="aq-pill" aria-label="아쿠아 실시간 방"><img class="aqr-3d" src="assets/icons/chibi/128/users_party.png?v=180" alt="" draggable="false"><span>아쿠아 1번 · 1/8명</span></button>';
     const md = document.createElement('div'); md.id = 'aquaRoomModal'; md.setAttribute('aria-hidden', 'true');
     md.innerHTML =
       '<div class="aqr-card" role="dialog" aria-label="3D 아쿠아 실시간 8인 방">' +
@@ -4463,10 +4463,10 @@ function aqEggBuild(root){
         '<div class="aeg-tabs" role="tablist" aria-label="알까기 메뉴">' +
           '<button type="button" class="aeg-tab on" role="tab" aria-selected="true" data-aeg-tab="hatch"><img src="' + aqEggIcon('normal') + '" alt="" draggable="false"><span>알까기</span></button>' +
           /* v116(#58275): 탭 잘림 완치 — '내 물고기' 1줄 라벨만(개수는 상단 정보 스트립에 그대로 표시) */
-          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="fish"><img src="assets/icons/chibi/128/fish_clown.png?v=179" alt="" draggable="false"><span>내 물고기</span></button>' +
+          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="fish"><img src="assets/icons/chibi/128/fish_clown.png?v=180" alt="" draggable="false"><span>내 물고기</span></button>' +
           /* v151(#66542): 중복 물고기 3→1 상위 등급 랜덤 합성 탭 */
-          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="merge"><img src="assets/icons/chibi/128/upgrade_stone.png?v=179" alt="" draggable="false"><span>합치기</span></button>' +
-          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="rank"><img src="' + 'assets/icons/chibi/128/star_gold.png?v=179" alt="" draggable="false"><span>랭킹</span></button>' +
+          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="merge"><img src="assets/icons/chibi/128/upgrade_stone.png?v=180" alt="" draggable="false"><span>합치기</span></button>' +
+          '<button type="button" class="aeg-tab" role="tab" aria-selected="false" data-aeg-tab="rank"><img src="' + 'assets/icons/chibi/128/star_gold.png?v=180" alt="" draggable="false"><span>랭킹</span></button>' +
         '</div>' +
         '</div>' +
         '<div class="aeg-pane" data-aeg-pane="hatch">' +
@@ -5270,7 +5270,7 @@ try {
         const meta = (AQ._lastEnd && (AQ._lastEnd.outcome === 'settle' || AQ._lastEnd.outcome === 'clear' || AQ._lastEnd.outcome === 'eaten')) ? AQ._lastEnd : { outcome: (res.outcome === 'settle' || res.outcome === 'clear' || res.outcome === 'eaten') ? res.outcome : (res.win ? 'clear' : 'eaten'), lv: 0, cm: 0, rank: 0, total: 0, survival: 0, goalLv: 0, eatenBy: '', goalMet: !!res.win };
         const oc = meta.outcome;
         /* v81: 엠블럼도 결과와 1:1 — 클리어=3D 트로피 · 기록 정산=3D 기록판 · 삼켜짐=3D 깃털 */
-        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=179'; }
+        { const _em = el.querySelector('.res-emblem-img'); if (_em) _em.src = 'assets/artpack/' + (oc === 'clear' ? 'milestones/grand_trophy' : oc === 'settle' ? 'milestones/quest_board' : 'boosters-a/revival_feather') + '.webp?v=180'; }
         card.classList.add('aqua');
         card.classList.toggle('win', oc === 'clear'); card.classList.toggle('lose', oc !== 'clear');
         card.classList.toggle('settle', oc === 'settle'); card.classList.toggle('eaten', oc === 'eaten');

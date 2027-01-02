@@ -37,7 +37,7 @@
         version · name · MEADOW · meadowHeightAt(x,z) · planMeadow(opt) · buildMeadowZone(scene, Fd)
         meadowStats() · meadowHubCardHTML(current) · meadowWorldMapCardHTML(current) · install() · state()
         + D.Zones.enterZone('meadow') / leaveZone() / currentZone() / isActive('meadow') / heightAt / portalInfo
-   ※ index.html 한 줄 : <script src="js/petland-v174-zones-meadow.js?v=179"></script>  (petland-v173-zones.js 뒤)
+   ※ index.html 한 줄 : <script src="js/petland-v174-zones-meadow.js?v=180"></script>  (petland-v173-zones.js 뒤)
    ════════════════════════════════════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -400,7 +400,7 @@ function meadowWorldMapCardHTML(current) {
   return '<button type="button" class="v63-wm-card v174z-wmcard' + (current ? ' is-here' : '') + '"' +
     ' ' + MEADOW_ZONE_ATTR + '="meadow" style="--pin:#8CC63F"' +
     ' aria-label="' + escHtml(z.ko + ' — r=' + z.r + 'm 대형 들판 워프') + '">' +
-    '<img src="assets/artpack/milestones/harvest_basket.webp?v=179" alt="" draggable="false">' +
+    '<img src="assets/artpack/milestones/harvest_basket.webp?v=180" alt="" draggable="false">' +
     '<span><b>' + escHtml(z.ko) + '<em class="v174z-new">NEW</em></b><small>r=' + z.r + 'm · 대형 들판 · Lv.' + z.lv[0] + '~' + z.lv[1] + '</small></span>' +
   '</button>';
 }

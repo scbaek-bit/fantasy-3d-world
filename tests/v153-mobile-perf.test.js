@@ -52,9 +52,9 @@ console.log('\n[1] 구문 · 무접촉 파일 · SAVE_KEY 불변');
   ok('SAVE_KEY 불변 = cube-pet-land-v24-save', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v24-save'/.test(data));
   ok('SAVE_VERSION 불변 = 24', /D\.SAVE_VERSION\s*=\s*24\s*;/.test(data));
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  ok('index.html 에 신규 모듈 script 1줄 주입(?v=179)',
-    (html.match(/petland-v153-mobile-perf\.js\?v=179/g) || []).length === 1 &&
-    html.indexOf('js/petland-v153-mobile-perf.js?v=179') > 0);
+  ok('index.html 에 신규 모듈 script 1줄 주입(?v=180)',
+    (html.match(/petland-v153-mobile-perf\.js\?v=180/g) || []).length === 1 &&
+    html.indexOf('js/petland-v153-mobile-perf.js?v=180') > 0);
 }
 
 /* ================================================================ [2] API 표면 */

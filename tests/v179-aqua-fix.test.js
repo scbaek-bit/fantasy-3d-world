@@ -3,7 +3,7 @@
 
    [0] 문법 — 수정 JS 2파일 node --check PASS · blur( 0건 · 번들 11개 무접촉
    [1] 실측 전→후 드로우콜 — v106+v108 을 실제 THREE 로 실행(buildScene→90프레임)해 draw call 을 센다
-       BEFORE(?v=179, 같은 하네스 실측): 평균 901.5콜 · 최대 1,390콜(그림자 패스 프레임) · castShadow 561
+       BEFORE(?v=180, 같은 하네스 실측): 평균 901.5콜 · 최대 1,390콜(그림자 패스 프레임) · castShadow 561
        AFTER (v179)                    : 평균 ≤ 60콜 · 최대 ≤ 65콜 · 그림자 패스 0회 · castShadow 14(그림자 OFF)
    [2] 모바일 그림자 패스 0회 — _aquaLowTier() 모바일 true · v175 페이싱 블록 그대로(모바일 low → enabled=false · needsUpdate 0)
    [3] DPR 선명화 — 모바일 clamp(devicePixelRatio, 1.25, 1.75) · 3D/2D 오버레이 DPR 1:1 · 3D 캔버스 CSS = 뷰포트 px(주소창 늘어짐 0)
@@ -138,7 +138,7 @@ function makeHarness(opts) {
 
 /* ================================================================ [1] 실측 전→후 드로우콜 */
 section('[1] 실측 전→후 드로우콜 — 실제 THREE 로 buildScene→90프레임 실행');
-const HARNESS_BEFORE = { avgCalls: 901.5, maxCalls: 1390, lastCalls: 829, plain: 819, instanced: 10, castShadow: 561, dpr: 1.5 }; /* ?v=179 HEAD 를 같은 하네스로 실측 */
+const HARNESS_BEFORE = { avgCalls: 901.5, maxCalls: 1390, lastCalls: 829, plain: 819, instanced: 10, castShadow: 561, dpr: 1.5 }; /* ?v=180 HEAD 를 같은 하네스로 실측 */
 let H = null, hook = null, A3 = null;
 {
   H = makeHarness({ mobile: true, dpr: 3.5 });
@@ -341,7 +341,7 @@ section('[8] v175/v177 계약 보존');
 console.log('\n============================================================');
 console.log('  v179-aqua-fix — PASS ' + PASS + ' · FAIL ' + FAIL);
 if (H && H.stats && H.stats.last) {
-  console.log('  실측: 드로우콜 평균 901.5(?v=179) → ' + (H.stats.sumTotal / H.stats.renders).toFixed(1) + ' · 최대 1390 → ' + H.stats.maxTotal + ' · 그림자 패스 ' + H.stats.shadowPasses + '회 · DPR 1.5 → ' + H.stats.last.dpr);
+  console.log('  실측: 드로우콜 평균 901.5(?v=180) → ' + (H.stats.sumTotal / H.stats.renders).toFixed(1) + ' · 최대 1390 → ' + H.stats.maxTotal + ' · 그림자 패스 ' + H.stats.shadowPasses + '회 · DPR 1.5 → ' + H.stats.last.dpr);
 }
 console.log('============================================================');
 if (FAIL > 0) { console.log('FAILED:\n - ' + FAILS.join('\n - ')); process.exit(1); }

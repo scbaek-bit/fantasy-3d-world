@@ -90,7 +90,7 @@ html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[d
 }
 /* ← 는 v125 치비 뒤로 화살표 PNG 를 그대로 쓴다(배경 none 으로 지워지지 않게 다시 지정) */
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-back {
-  background-image: url('assets/icons/chibi/128/back_arrow.png?v=179') !important;
+  background-image: url('assets/icons/chibi/128/back_arrow.png?v=180') !important;
   background-size: 20px 20px !important; background-position: center !important; background-repeat: no-repeat !important;
 }
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-back svg,
@@ -387,7 +387,7 @@ html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-back {
-  background-image: url('assets/icons/chibi/128/back_arrow.png?v=179') !important;
+  background-image: url('assets/icons/chibi/128/back_arrow.png?v=180') !important;
   background-size: 21px 21px !important; background-position: center !important; background-repeat: no-repeat !important;
 }
 html body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-back svg,
