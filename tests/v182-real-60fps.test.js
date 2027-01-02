@@ -211,8 +211,8 @@ let A, B, C;
   row('C mixer.update', BEFORE.C.avgMixer, C.avgMixer, (v) => '평균 ' + v);
   console.log('  └──────────────┴──────────────────┴──────────────────┴─────────┘');
 
-  ok('모바일 DPR 1.5 → 1.0 고정 (A·B·C 모두 ' + A.dpr + ' · 전 ' + BEFORE.B.dpr + ')', A.dpr === 1.0 && B.dpr === 1.0 && C.dpr === 1.0);
-  ok('픽셀 면적 ' + BEFORE.B.pixArea + ' → ' + B.pixArea + ' (−' + pct(B.pixArea, BEFORE.B.pixArea) + ' · ≤ 전×0.45)', B.pixArea <= BEFORE.B.pixArea * 0.45 && B.pixArea === 376980, B.pixArea);
+  ok('모바일 DPR v185 자동 상한 1.5 유지 (A·B·C 모두 ' + A.dpr + ' · 전 ' + BEFORE.B.dpr + ')', A.dpr === 1.5 && B.dpr === 1.5 && C.dpr === 1.5);
+  ok('픽셀 면적 ' + BEFORE.B.pixArea + ' → ' + B.pixArea + ' (v185: DPR 1.5 복원 · 전×1.0)', B.pixArea === 848205 && B.pixArea <= BEFORE.B.pixArea, B.pixArea);
   ok('B SkinnedMesh 가시 ' + BEFORE.B.avgSk + ' → ' + B.avgSk + ' (−' + pct(B.avgSk, BEFORE.B.avgSk) + ' · ≤ 36) · 분대 표시 28→' + B.squadDrawn + ' · 적 상한 56→' + B.enemyCap, B.avgSk <= 36 && B.avgSk <= BEFORE.B.avgSk * 0.72 && B.squadDrawn === 12 && B.enemyCap === 36, B);
   ok('B CPU 뼈대 갱신(skeleton.update) ' + BEFORE.B.avgSkelUpd + ' → ' + B.avgSkelUpd + ' (−' + pct(B.avgSkelUpd, BEFORE.B.avgSkelUpd) + ' · = 가시 SkinnedMesh 수)', B.avgSkelUpd <= 36 && B.avgSkelUpd === B.avgSk, B);
   ok('B mixer.update ' + BEFORE.B.avgMixer + ' → ' + B.avgMixer + ' (−' + pct(B.avgMixer, BEFORE.B.avgMixer) + ' · 최대 ' + B.maxMixer + ' ≤ 10)', B.avgMixer <= BEFORE.B.avgMixer * 0.5 && B.maxMixer <= 10, B);
@@ -263,8 +263,8 @@ section('[3] 모바일 DPR 1.0 고정 + perfTier 0→1→2 자동 경량화 (22m
   W.arcadeStart('rush', 1);
   const R = W.arcade.rush;
   const d0 = DBG.v182.dpr();
-  ok('시작 직후 DPR 1.0 고정 — min/max/pr 모두 1 · 하한 계약 1.0 (전 v181 1.35~1.5)', d0.pr === 1 && d0.max === 1 && d0.min === 1 && d0.floor === 1.0, d0);
-  ok('perfTier 초기 0 · status() — mobile/visCap 12/dpr 1', DBG.v182.tier() === 0 && DBG.v182.status().mobile === true && DBG.v182.status().visCap === 12 && DBG.v182.status().dpr === 1);
+  ok('시작 직후 DPR v185 자동 — pr/max 1.5 · min(강등 하한) 1.25 · floor 1.0 (altitude)', d0.pr === 1.5 && d0.max === 1.5 && d0.min === 1.25 && d0.floor === 1.0, d0);
+  ok('perfTier 초기 0 · status() — mobile/visCap 12/dpr 1.5', DBG.v182.tier() === 0 && DBG.v182.status().mobile === true && DBG.v182.status().visCap === 12 && DBG.v182.status().dpr === 1.5);
   DBG.v182.reset();
   ok('22ms 이하 쾄속 프레임 — tier 0 유지', (() => { let t = 5000; for (let i = 0; i < 30; i++) { t += 16.7; DBG.v182.tick(t); } return DBG.v182.tier() === 0; })());
   /* 83ms(=12fps) 한 프레임 → 즉시 tier 1 */
@@ -340,8 +340,8 @@ section('[4] 실시간 진단 FPS 배지 — js/petland-v182-fps-hud.js (1줄 11
   /* 모바일 공통 가드 — 2D ctxOf DPR 1.0 · 아쿠아 DPR 플래그 */
   const g = H.installMobilePerfGuards();
   win.CPL.V96.ctxOf({ width: 0, height: 0 }, 412, 915, 2);
-  ok('모바일 공통 가드 — V96.ctxOf capDpr 2 → 1 강제(2D 미니게임 픽셀 1/4) · W.__v182AquaDpr=true', g.ctxWrapped === true && g.aquaFlag === true && win.CPL.W.__v182AquaDpr === true && ctxOfCalls.length === 1 && ctxOfCalls[0] === 1, { g, ctxOfCalls });
-  ok('아쿠아 v179 계약 보존 — __v182AquaDpr 플래그 없으면 기존 1.25~1.75 (플래그 게이트)', /if \(mob && W && W\.__v182AquaDpr\) return 1;/.test(read('js/petland-v108-aqua3d.js')) && /if \(_aq2dIsMob\(\) && W && W\.__v182AquaDpr\) return 1;/.test(read('js/petland-v106-games.js')));
+  ok('모바일 공통 가드 v185 — 저프레임(12fps) 자동 강등 1.25(Dpr capDpr 2→1.25) · __v182AquaDpr=false(1.0 고정 폐지)', g.ctxWrapped === true && g.aquaFlag === true && win.CPL.W.__v182AquaDpr === false && ctxOfCalls.length === 1 && ctxOfCalls[0] === 1.25, { g, ctxOfCalls });
+  ok('아쿠아 v185 계약 — 1.0 고정 제거 · _aqGfxProfile 등급별 DPR(절약 1.0 · 자동 1.5 · 높음 2.0)', /function _aqGfxProfile\(\)/.test(read('js/petland-v108-aqua3d.js')) && /_cap185 = _p185 === 'high' \? 2\.0 : 1\.5/.test(read('js/petland-v108-aqua3d.js')) && !/W\.__v182AquaDpr\) return 1/.test(read('js/petland-v108-aqua3d.js')) && /_p === 'high'\) return Math\.max\(1\.5, Math\.min\(2\.0, dv\)\)/.test(read('js/petland-v106-games.js')));
 }
 
 /* ================================================================ [5] <10fps 실기기 범인 제거 */
@@ -364,10 +364,10 @@ section('[5] <10fps 실기기 범인 제거 — CSS drop-shadow/infinite · getE
   const updArc = SARC.slice(SARC.indexOf('W.updateArcade = function(dt, input){'), SARC.indexOf('W.arcadeHud = function(){'));
   ok('아케이드 프레임당 renderer.render — 러시·서바이벌 각 1회(rush 1 + survival 1, else-if) · 중복 렌더 0', (updArc.match(/W\.renderer\.render\(/g) || []).length === 2 && /if \(AR\.active === 'rush' && AR\.rush\.scene\) \{[\s\S]*?W\.renderer\.render\(AR\.rush\.scene, AR\.rush\.cam\); \}\n  else if \(AR\.active === 'survival'/.test(updArc));
   /* 모바일 shadowMap OFF + 모바일 DPR 1.0 가드 */
-  ok('updateArcade — 모바일이면 shadowMap.enabled=false 유지 · DPR>1 이면 1.0 으로 하향 · arcadeMin/MaxDpr 1.0 고정', /if \(W\.quality !== 'low' && W\.quality !== 'ultra' && !W\.isMobile && rr\.shadowMap\)/.test(updArc) && /else if \(rr\.shadowMap && rr\.shadowMap\.enabled\) \{ rr\.shadowMap\.enabled = false;/.test(updArc) && /_rr\.getPixelRatio\(\) > RUSH_V182_MOBILE_DPR/.test(updArc) && /W\.arcadeMaxDpr = RUSH_V182_MOBILE_DPR/.test(updArc));
+  ok('updateArcade v185 — _v185ShOn(low/ultra OFF · 모바일 높음만 ON) · rush185DprTick 등급별 DPR(1.0 고정 폐지)', /const _v185ShOn = \(W\.quality !== 'low' && W\.quality !== 'ultra'\) && \(!W\.isMobile \|\| rush185GfxProfile\(\) === 'high'\);/.test(updArc) && /if \(_v185ShOn && rr\.shadowMap\)/.test(updArc) && /else if \(rr\.shadowMap && rr\.shadowMap\.enabled\) \{ rr\.shadowMap\.enabled = false;/.test(updArc) && /rush185DprTick\(\);/.test(updArc) && !/RUSH_V182_MOBILE_DPR/.test(updArc));
   /* 성장형 게이트 캔버스/텍스처 스로틀 */
   ok('성장형(grow) 게이트 숫자판 CanvasTexture — 모바일 perfTier≥1 에서 재그리기 250ms 로 추가 스로틀(뒤집힘 즉시 · v181 0.07s 계약 유지)', /_lastGrowT182/.test(SARC) && /kind === 'grow' && !opt\.flipped && rush182Mobile\(\) && rush182Tier\(\) >= 1/.test(SARC) && /_n - this\._lastGrowT182\) < 250\) return;/.test(SARC));
-  ok('모바일 적 상한 — 스폰·근접 미니웨이브·게이트 뒤 떼·보스 호위 전부 R.enemyCap/R.escortCap 경유', /R\.enemyCap = rush182Mobile\(\) \? RUSH_V182_MOBILE_ENEMY_CAP : RUSH_V173_ENEMY_CAP;/.test(SARC) && /R\.escortCap = rush182Mobile\(\) \? RUSH_V182_MOBILE_ESCORT_CAP : RUSH_V173_ESCORT_CAP;/.test(SARC) && /\(R\.escortCap \|\| RUSH_V173_ESCORT_CAP\)/.test(SARC));
+  ok('모바일 적 상한 — 스폰·근접 미니웨이브·게이트 뒤 떼·보스 호위 전부 R.enemyCap/R.escortCap 경유(v185 등급별 rush185EnemyCap/EscortCap)', /R\.enemyCap = rush185EnemyCap\(\);/.test(SARC) && /R\.escortCap = rush185EscortCap\(\);/.test(SARC) && /\(R\.escortCap \|\| RUSH_V173_ESCORT_CAP\)/.test(SARC));
 }
 
 /* ================================================================ [6] rAF/dt 안전망 */

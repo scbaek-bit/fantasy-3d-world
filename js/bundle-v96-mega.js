@@ -4826,6 +4826,14 @@ function tkBakeTileCv(ty, gold, dim){
     V96.rr(x, ox, oy, 46, 46, 12); x.lineWidth = 1.4; x.strokeStyle = 'rgba(30,91,82,.22)'; x.stroke();
     V96.rr(x, ox + 4, oy + 4, 38, 14, 8); x.fillStyle = 'rgba(255,255,255,.80)'; x.fill();
     x.save(); x.lineWidth = 1; x.strokeStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.moveTo(ox + 12, oy + 2.2); x.lineTo(ox + 34, oy + 2.2); x.stroke(); x.restore();
+    /* v185: 탱글한 타일 질감 — 1회 베이크(런타임 비용 0) 대각선 광택 + 하단 베벨 음영 + 채도 대비 */
+    try {
+      const _gg = x.createLinearGradient(ox + 2, oy + 2, ox + 44, oy + 44); _gg.addColorStop(0, 'rgba(255,255,255,.42)'); _gg.addColorStop(0.40, 'rgba(255,255,255,0)'); _gg.addColorStop(1, 'rgba(40,60,72,.16)');
+      V96.rr(x, ox + 1, oy + 1, 44, 44, 11); x.fillStyle = _gg; x.fill();
+      x.save(); x.lineWidth = 1.4; x.strokeStyle = 'rgba(255,255,255,.75)'; x.beginPath(); x.moveTo(ox + 9, oy + 44.2); x.lineTo(ox + 37, oy + 44.2); x.stroke(); x.restore();
+      x.save(); V96.rr(x, ox + 3, oy + 3, 40, 40, 10); x.clip && x.clip(); /* 클리핑 가능한 ctx 만 — 광택이 테두리 밖으로 안 나가게 */
+      const _gg2 = x.createLinearGradient(ox + 8, oy + 8, ox + 30, oy + 30); _gg2.addColorStop(0, 'rgba(255,255,255,.16)'); _gg2.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = _gg2; x.fillRect(ox + 3, oy + 3, 40, 40); x.restore();
+    } catch (e) {}
     tkFace(x, ox + 23, oy + 24.5, 18.5, ty);
     if (gold) {
       x.save(); x.lineWidth = 2.2; x.strokeStyle = '#F4B63F'; V96.rr(x, ox + 1.2, oy + 1.2, 43.6, 43.6, 11); x.stroke();

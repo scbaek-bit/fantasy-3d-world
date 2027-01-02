@@ -195,7 +195,7 @@ section('[2] 모바일 그림자 패스 0회 — _aquaLowTier 모바일 true · 
   const hD = makeHarness({ mobile: false, dpr: 2 });
   ok('데스크톱 _aquaLowTier() — 기본 false (데스크톱 그림자 유지)', hD.D.V108.aquaDebug.v179._aquaLowTier() === false);
   ok('buildScene — v175 계약 유지(autoUpdate=!_isMob · 저사양 enabled=false · 첫 needsUpdate) · v179 모바일 항상 저사양 경유', /_sms0\.autoUpdate = !_isMob;/.test(S108) && /if \(_isMob && _aquaLowTier\(\)\) _sms0\.enabled = false;/.test(S108) && /if \(_isMob\) _sms0\.needsUpdate = true;/.test(S108));
-  ok('_aquaLowTier — 모바일 우선 + 기존 low/ultra·lowFps·LOWSPEC.tier 판정 보존', /function _aquaLowTier\(\)\{[\s\S]{0,400}if \(_aquaIsMobile\(\)\) return true;[\s\S]{0,200}W\.quality === 'low' \|\| W\.quality === 'ultra' \|\| W\.lowFps === true[\s\S]{0,300}st\.tier === 'low' \|\| st\.tier === 'ultra'/.test(S108));
+  ok('_aquaLowTier — v185 모바일 등급 기준(높음 제외) + 기존 low/ultra·lowFps·LOWSPEC.tier 판정 보존', /function _aquaLowTier\(\)\{[\s\S]{0,600}if \(_aquaIsMobile\(\) && _aqGfxProfile\(\) !== 'high'\) return true;[\s\S]{0,300}W\.quality === 'low' \|\| W\.quality === 'ultra' \|\| W\.lowFps === true[\s\S]{0,300}st\.tier === 'low' \|\| st\.tier === 'ultra'/.test(S108));
   /* v175 페이싱 블록 그대로 — 모바일 _lt=true 면 enabled=false · needsUpdate 0 (그림자 패스 0회) */
   const a0 = S108.indexOf('/* v175 병렬5: 아쿠아3D 그림자 — 모바일 autoUpdate=false 고정');
   const a1 = S108.indexOf('/* --- 렌더 --- */', a0);
@@ -212,14 +212,14 @@ section('[2] 모바일 그림자 패스 0회 — _aquaLowTier 모바일 true · 
 section('[3] DPR 선명화 — 모바일 clamp(devicePixelRatio,1.25,1.75) · 2D 오버레이 1:1 · 3D 캔버스 CSS=뷰포트');
 {
   const F = hook._aquaDprV179;
-  ok('clamp(devicePixelRatio, 1.25, 1.75) — DPR 3.5 → 1.75 · 2.25 → 1.75 · 1.5 → 1.5 · 1.0 → 1.25', F(true, 1.5, 1) === 1.75 && F(true, 1.5, 1) === 1.75 && near(F(true, 1.5, 1), 1.75) && (function () { H.sandbox.devicePixelRatio = 2.25; const a = F(true, 1.5, 1); H.sandbox.devicePixelRatio = 1.5; const b = F(true, 1.5, 1); H.sandbox.devicePixelRatio = 1.0; const c = F(true, 1.5, 1); H.sandbox.devicePixelRatio = 3.5; return a === 1.75 && b === 1.5 && c === 1.25; })());
-  ok('적응형 dprMul — 느려져도 하한 1.25 (0.9 DPR 계단현상 0) · 상한 1.75', F(true, 1.5, 0.5) === 1.25 && F(true, 1.5, 0.78) === 1.365 && F(true, 1.5, 1) === 1.75, [F(true, 1.5, 0.5), F(true, 1.5, 0.78)]);
-  ok('실측 3D DPR — devicePixelRatio 3.5 기기에서 1.75 (BEFORE 1.5 · 적응 하강 시 0.9)', A3._dpr === 1.75 && H.stats.last.dpr === 1.75, A3._dpr);
-  ok('2D 오버레이 DPR = 3D DPR 1:1 — aqOverlayDprV179() === A3._dpr', H.D.V106.aquaDebug.v179.apex().overlayDprV179() === A3._dpr && A3._dpr === 1.75, H.D.V106.aquaDebug.v179.apex().overlayDprV179());
-  ok('aqDraw 가 aqCtxV179(1:1) 사용 · 레거시 aqCtx/aqOverlayDpr(1.25 고정) 계약 보존(v175)', S106.indexOf('function aqDraw(G){\n  const cv = G.cv; if (!cv) return;\n  const x = aqCtxV179(cv); if (!x) return;') >= 0 && S106.indexOf('function aqOverlayDprV179()') >= 0 && /if \(_aq2dIsMob\(\)\) \{ const dv = \+window\.devicePixelRatio \|\| 1; return Math\.max\(1\.25, Math\.min\(1\.75, dv\)\); \}/.test(S106));
+  ok('v185 자동 등급 DPR — min(dpr, 1.5) · 하한 1.25: 3.5→1.5 · 2.25→1.5 · 1.5→1.5 · 1.0→1.25', F(true, 1.5, 1) === 1.5 && near(F(true, 1.5, 1), 1.5) && (function () { H.sandbox.devicePixelRatio = 2.25; const a = F(true, 1.5, 1); H.sandbox.devicePixelRatio = 1.5; const b = F(true, 1.5, 1); H.sandbox.devicePixelRatio = 1.0; const c = F(true, 1.5, 1); H.sandbox.devicePixelRatio = 3.5; return a === 1.5 && b === 1.5 && c === 1.25; })(), { d: F(true, 1.5, 1) });
+  ok('적응형 dprMul — 느려져도 하한 1.25 (0.9 DPR 계단현상 0) · 상한 1.5', F(true, 1.5, 0.5) === 1.25 && F(true, 1.5, 0.78) === 1.25 && F(true, 1.5, 1) === 1.5, [F(true, 1.5, 0.5), F(true, 1.5, 0.78)]);
+  ok('실측 3D DPR — devicePixelRatio 3.5 기기에서 v185 자동 1.5 (v183 1.0 고정 폐지)', A3._dpr === 1.5 && H.stats.last.dpr === 1.5, A3._dpr);
+  ok('2D 오버레이 DPR = 3D DPR 1:1 — aqOverlayDprV179() === A3._dpr (1.5)', H.D.V106.aquaDebug.v179.apex().overlayDprV179() === A3._dpr && A3._dpr === 1.5, H.D.V106.aquaDebug.v179.apex().overlayDprV179());
+  ok('aqDraw 가 aqCtxV179(1:1) 사용 · 레거시 aqCtx/aqOverlayDpr(1.25 고정) 계약 보존(v175)', S106.indexOf('function aqDraw(G){\n  const cv = G.cv; if (!cv) return;\n  const x = aqCtxV179(cv); if (!x) return;') >= 0 && S106.indexOf('function aqOverlayDprV179()') >= 0 && S106.indexOf("if (_p === 'high') return Math.max(1.5, Math.min(2.0, dv));") >= 0 && S106.indexOf('function aqCtx(cv){') >= 0);
   ok('3D 캔버스 CSS = 뷰포트 px(390×844) — 100vh 주소창 늘어짐(세로 11% 왜곡·라벨 어긋남) 제거', A3.canvas && A3.canvas.style._p.width === '390px' && A3.canvas.style._p.height === '844px', A3.canvas && A3.canvas.style._p);
   ok('buildScene·frame 리사이즈 모두 _aqSyncCanvasCss 호출 · _aqVpH(visualViewport 우선)', /_aqSyncCanvasCss\(cv, Wp, Hp\)/.test(S108) && /_aqSyncCanvasCss\(A3\.canvas, Wp, Hp\)/.test(S108) && /function _aqVpH\(\)\{ try \{ const vv = window\.visualViewport; if \(vv && vv\.height > 1\) return vv\.height; \} catch \(e\) \{\} return Math\.max\(1, window\.innerHeight \|\| 844\); \}/.test(S108));
-  ok('_aqDprQualityCap 의 기존 1.5 상한 식 보존(v175 계약)', S108.indexOf('return Math.min(Math.max(b, dev), 1.5);') >= 0);
+  ok('_aqDprQualityCap v185 — 절약 1.0 · 자동/보통 1.5 · 높음 2.0 상한', S108.indexOf('if (_p185 === \'low\') return Math.min(b, 1.0);') >= 0 && S108.indexOf('return Math.min(b, 1.5);') >= 0 && S108.indexOf('Math.min(dev, 2.0)), 2.0)') >= 0);
 }
 
 /* ================================================================ [4] Z-fighting — near/far */

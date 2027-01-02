@@ -732,7 +732,7 @@ function applyHighAnisotropy() {
     if (S.anisoApplied) return 0;                         /* 1회 가드 */
     var maxA = getMaxAnisotropy(W && W.renderer);
     if (maxA <= 0) return 0;                              /* 능력 미확인 → 기존 anisotropy 유지 */
-    var target = Math.min(8, maxA);
+    var target = Math.min(4, maxA);   /* v185: 모바일 GPU 부담을 줄이며 선명도 확보 — anisotropy 최대 4(아케이드 arAnisoCap 과 동일) */
     var seen = (typeof Set !== 'undefined') ? new Set() : null;
     var stack = [];
     if (W && W.tex) stack.push(W.tex);

@@ -680,7 +680,7 @@ function updateCritBatches(t, dt, cx, cy, hx, hy){
   const B = A3.critBatches; if (!B) return;
   const S = A3._cbScr || (A3._cbScr = { m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), p: new THREE.Vector3(), s: new THREE.Vector3() });
   let draws = 0, inst = 0;
-  const _capC = _aqMob183() ? AQ183_MOBILE_CRIT_CAP : 0;   /* v183: 모바일 종별 크리처 상한 */
+  const _capC = _aqCritCap183();   /* v185: 모바일 종별 크리처 상한(절약 2 · 자동 3 · 높음 0) */
   for (const name in B) {
     const b = B[name], im = b.im; if (!im) continue;
     const list = b.list; let k = 0;
@@ -846,7 +846,7 @@ function updateSchoolV179(t, dt, cx, cy, hx, hy){
   const S = A3._schScr || (A3._schScr = { m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), p: new THREE.Vector3(), s: new THREE.Vector3() });
   for (const key in B) {
     const b = B[key], im = b.im; if (!im) continue;
-    const _capS183 = _aqMob183() ? AQ183_MOBILE_SCHOOL_MAX : 0;   /* v183: 모바일 군집 상한 */
+    const _capS183 = _aqSchoolCap183();   /* v185: 모바일 군집 상한(절약 4 · 자동 8 · 높음 0) */
     let k = 0;
     for (let i = 0; i < b.list.length; i++) {
       const r = b.list[i]; if (!r._vis) continue;
@@ -1496,8 +1496,26 @@ const AQ183_MOBILE_REEF_CAP = { reef_arch: 1, reef_rock: 1, wreck_chest: 1, colu
 const AQ183_MOBILE_FOOD_MAX = 12;   /* 모바일 화면 안 일반 먹이(InstancedMesh) 총 상한 — 종별 1마리 */
 const AQ183_MOBILE_SCHOOL_MAX = 4;  /* 모바일 군집 물고기 인스턴스 총 상한 */
 const AQ183_MOBILE_CRIT_CAP = 2;    /* 모바일 원경 크리처 종별 인스턴스 상한 */
-function _aqMob183(){ try { return !!(_aquaIsMobile() && W && (W.__v183AquaShadowOff === true || W.__v183AquaMobile === true)); } catch (e) { return false; } }
-function _aqReefCap183(name){ const c = AQ183_MOBILE_REEF_CAP[name]; return c != null ? c : 2; }
+/* v185: 화질 등급별 모바일 상한 — 절약(low)=v183 초경량 · 자동/보통=중간 복원 · 높음(high)=상한 0(전체 밀도)
+   #73365 "그래픽 높음인데 왜 낮음으로 보이지" — 사용자가 고른 높음을 모바일 강제 상한이 무시하지 않게 분리 */
+function _aqGfxProfile(){
+  try {
+    var m = W && W.qualityMode;
+    if (m === 'high') return 'high';
+    if (m === 'low' || m === 'ultra') return 'low';
+    if (m === 'auto' || m === 'mid') return 'std';
+    if (W && (W.quality === 'low' || W.quality === 'ultra')) return 'low';
+  } catch (e) {}
+  return 'std';
+}
+function _aqMobLevel(){ try { if (!_aquaIsMobile()) return 0; var p = _aqGfxProfile(); return p === 'high' ? 0 : (p === 'low' ? 1 : 2); } catch (e) { return 0; } }
+function _aqMob183(){ return _aqMobLevel() >= 1; }
+function _aqLow183(){ return _aqMobLevel() === 1; }
+function _aqReefCap183(name){ const lvl = _aqMobLevel(); if (lvl === 0) return 0; const c = AQ183_MOBILE_REEF_CAP[name]; const base = c != null ? c : 2; return lvl === 1 ? base : base * 2; }
+function _aqCritCap183(){ const lvl = _aqMobLevel(); return lvl === 0 ? 0 : (lvl === 1 ? AQ183_MOBILE_CRIT_CAP : 3); }
+function _aqSchoolCap183(){ const lvl = _aqMobLevel(); return lvl === 0 ? 0 : (lvl === 1 ? AQ183_MOBILE_SCHOOL_MAX : 8); }
+function _aqFoodPer183(){ const lvl = _aqMobLevel(); return lvl === 0 ? 0 : (lvl === 1 ? 1 : 2); }
+function _aqFoodMax183(){ const lvl = _aqMobLevel(); return lvl === 1 ? AQ183_MOBILE_FOOD_MAX : 24; }
 /* v170(#44553·#44555): 사용자 화질 설정이 '고화질(high)'이면 아쿠아도 최대 Math.min(devicePixelRatio || 1, 2) 까지 선명하게 그린다.
    PERF_FIXES 의 모바일 DPR 1.75 캡이 '최고화질' 선택보다 우선해 픽셀 계단이 생기던 문제. 그 외 등급(mid·low·ultra·auto)은 기존 캡 유지 */
 function _aquaHighQuality(){
@@ -1516,9 +1534,10 @@ function _aquaDprQualityCap(baseDpr){
   try {
     var b = +baseDpr || 1; var mode = (W && W.qualityMode) || null; var tier = null;
     try { var ls = window.CPL_LOWSPEC; if (ls && typeof ls.status === 'function') { var st = ls.status(); tier = st && st.tier; if (!mode) mode = st && st.mode; } } catch (e0) {}
-    if (mode === 'low' || tier === 'low') return Math.min(b, 1.0);
-    if (mode === 'mid' || tier === 'mid') return Math.min(b, 1.25);
-    if (_aquaHighQuality()) { var dev = Math.min((+window.devicePixelRatio || 1), 2); return Math.min(Math.max(b, dev), 1.5); }
+    /* v185: 절약 1.0 · 자동/보통 1.5 · 높음 min(devicePixelRatio, 2.0) */
+    var _p185 = _aqGfxProfile();
+    if (_p185 === 'low') return Math.min(b, 1.0);
+    if (_p185 === 'high') { var dev = Math.min((+window.devicePixelRatio || 1), 2); return Math.min(Math.max(b, Math.min(dev, 2.0)), 2.0); }
     return Math.min(b, 1.5);
   } catch (e) { return Math.min(+baseDpr || 1, 1.5); }
 }
@@ -1527,9 +1546,9 @@ function _aquaDprQualityCap(baseDpr){
    v179: 모바일은 항상 true — 아쿠아는 모바일 그림자 패스 0회(밝은 수조 톤 대비로 가독성 유지, 그림자 맵 렌더·샘플링 제거) */
 function _aquaLowTier(){
   try {
-    if (_aquaIsMobile()) return true;
-    /* v183 병렬 1: FpsHud 가 모바일에서 세팅하는 그림자 OFF 플래그(명시) · v182 계약은 그대로 */
-    if (W && W.__v183AquaShadowOff === true) return true;
+    /* v185: 높음 등급은 모바일에서도 8Hz 스로틀 실시간 그림자 허용 · 자동/절약은 OFF 유지 */
+    if (_aquaIsMobile() && _aqGfxProfile() !== 'high') return true;
+    if (W && W.__v183AquaShadowOff === true && _aqGfxProfile() !== 'high') return true;
     if (W && (W.quality === 'low' || W.quality === 'ultra' || W.lowFps === true)) return true;
     var ls = window.CPL_LOWSPEC; if (ls && typeof ls.status === 'function') { var st = ls.status(); if (st && (st.tier === 'low' || st.tier === 'ultra')) return true; }
   } catch (e) {}
@@ -1543,11 +1562,17 @@ function _aqVpH(){ try { const vv = window.visualViewport; if (vv && vv.height >
 function _aqSyncCanvasCss(cv, Wp, Hp){ try { cv.style.setProperty('width', Wp + 'px', 'important'); cv.style.setProperty('height', Hp + 'px', 'important'); cv.style.setProperty('max-width', 'none', 'important'); cv.style.setProperty('max-height', 'none', 'important'); cv.style.aspectRatio = 'auto'; } catch (e) {} }
 /* v179 DPR: 모바일 = clamp(devicePixelRatio, 1.25, 1.75) · 적응형 dprMul(0.5~1)을 곱하되 하한 1.25 유지(0.9 DPR 계단현상 방지) */
 function _aquaDprV179(mob, baseDpr, dprMul){
-  /* v182(병렬3): 실기기 <10fps — 모바일은 DPR 1.0 고정(W.__v182AquaDpr 는 v182 FPS HUD 모듈이 모바일에서만 세팅) */
-  try { if (mob && W && W.__v182AquaDpr) return 1; } catch (e) {}
+  /* v185: 1.0 고정 폐지 — 등급별 DPR(절약 1.0 · 자동/보통 min(dpr,1.5)→저프레임 1.25 · 높음 min(dpr,2.0)→저프레임 1.5) */
   const dev = Math.max(1, +window.devicePixelRatio || 1);
   const m = dprMul == null ? 1 : Math.max(0.5, Math.min(1, +dprMul || 1));
-  if (mob) { const hi = Math.max(1.25, Math.min(1.75, dev)); return Math.max(1.25, Math.min(1.75, hi * m)); }
+  if (mob) {
+    const _p185 = _aqGfxProfile();
+    if (_p185 === 'low') return 1.0;
+    const _cap185 = _p185 === 'high' ? 2.0 : 1.5;
+    const _floor185 = _p185 === 'high' ? 1.5 : 1.25;
+    const hi = Math.max(_floor185, Math.min(_cap185, dev));
+    return Math.max(_floor185, Math.min(_cap185, hi * m));
+  }
   const b = +baseDpr || 1; const d0 = Math.max(Math.min(0.9, b), b * m);
   try { if (_aquaHighQuality()) return Math.max(b * 0.62, d0); } catch (e) {}
   return d0;
@@ -1586,7 +1611,7 @@ function buildIslandGeo(variant){
   cPart(acc, new THREE.ConeGeometry(0.34, 0.6, 5, 1), [-0.62, -0.52, 0.12], [Math.PI, 0.2, 0.1], [1, 1, 1], ROCKD);
   cBox(acc, 0.42, 0.4, 0.5, 0.78, -0.18, -0.08, 0, 0.5, 0.2, ROCK);
   /* v183 병렬 1: 모바일은 섬 101개 × 313tri(31.6k) 를 104tri(~10.5k) 로 — 본체 + 산호 1개만 남긴다(개수·배치는 그대로) */
-  if (_aqMob183()) { cCyl(acc, 0.1, 0.15, 0.46, 6, 0.34 - v * 0.16, 0.68, -0.02, 0, 0, -0.12, CORAL2); return accToMeshGeo(acc); }
+  if (_aqLow183()) { cCyl(acc, 0.1, 0.15, 0.46, 6, 0.34 - v * 0.16, 0.68, -0.02, 0, 0, -0.12, CORAL2); return accToMeshGeo(acc); } /* v185: 단순 섬은 절약 등급 전용 — 자동/높음은 산호 가득한 원본 지오 */
   /* 산호·해초·불가사리 포인트 (variant 별 배치) */
   cCyl(acc, 0.09, 0.13, 0.52, 6, -0.55 + v * 0.2, 0.72, 0.1, 0.1, 0, 0.15, CORAL1);
   cCyl(acc, 0.07, 0.11, 0.4, 6, -0.32 + v * 0.2, 0.66, 0.06, -0.1, 0, -0.2, CORAL1);
@@ -2659,8 +2684,8 @@ function frame(dt){
         if (vis) {
           const _fb = foodBatchOf(file, tpl);
           /* v183: 모바일은 일반 먹이 배치를 종별 1마리·총 12마리로 제한(삼각형 상한) — 남는 먹이는 그리지 않고 건넌다(스킨드 폴백 생성 금지) */
-          const _mobF = _aqMob183(); const _fbCap = _mobF ? 1 : (_fb ? _fb.cap : 0);
-          if (_fb && _fb.n < _fbCap && (!_mobF || (A3._fbN183 || 0) < AQ183_MOBILE_FOOD_MAX)) {
+          const _mobF = _aqMob183(); const _fbCap = _mobF ? _aqFoodPer183() : (_fb ? _fb.cap : 0);
+          if (_fb && _fb.n < _fbCap && (!_mobF || (A3._fbN183 || 0) < _aqFoodMax183())) {
             const _rec = f._bf;
             swimTilt(_rec, f.vx || 0, f.vy || 0, dt, { t: t + (f.phase || 0) * 0.3, k: 0.95, sizeK: 0.9, moveTh: 4 });
             const _fsc = fishLenOf(f.r * (f._bK || 1) * seaKNow());
@@ -3015,6 +3040,7 @@ if (V106) { V106.aqua3D = V108.aqua3D; }
 /* 테스트 편의: 표정 강제 + 프로브 */
 V108.aquaDebug = {
   /* v183 병렬 1: 아쿠아 perfTier(tier183)·모바일 상한·그림자 상태 검증 훅 */
+  v185: { profile: _aqGfxProfile, mobLevel: _aqMobLevel, reefCap: _aqReefCap183, critCap: _aqCritCap183, schoolCap: _aqSchoolCap183, foodPer: _aqFoodPer183, foodMax: _aqFoodMax183, dprQualityCap: _aquaDprQualityCap, dprV179: _aquaDprV179, lowTier: _aquaLowTier, islandTris: function(v){ try { const g = buildIslandGeo(v); return g.index ? g.index.count / 3 : ((g.attributes && g.attributes.position) ? g.attributes.position.count / 3 : 0); } catch (e) { return 0; } } },
   v183: { islandTris: function(v){ try { const g = buildIslandGeo(v); return g.index ? g.index.count / 3 : ((g.attributes && g.attributes.position) ? g.attributes.position.count / 3 : 0); } catch (e) { return 0; } }, reefCap: _aqReefCap183, mob183: _aqMob183, tier: function(){ return A3.tier183 | 0; }, shadowState: function(){ const r = A3.renderer; return r && r.shadowMap ? { enabled: !!r.shadowMap.enabled, autoUpdate: !!r.shadowMap.autoUpdate, _shQ: A3._shQ } : null; }, setTier: function(t){ if (!A3._t183) A3._t183 = { tier: 0, slowAcc: 0, fastAcc: 0 }; A3._t183.tier = t | 0; A3.tier183 = t | 0; return A3.tier183; } },
   /* v179 병렬3: 드로우콜·그림자·DPR·Z-fighting 단위 검증용 내부 훅 */
   v179: { A3: A3, mergeFishTemplate: mergeFishTemplate, fishAtlasMat: fishAtlasMat, fishAtlasTex: fishAtlasTex, _fClamp01: _fClamp01, _fishToonMesh: _fishToonMesh, _mergePrimList: _mergePrimList, _aquaDprV179: _aquaDprV179, _aquaDprQualityCap: _aquaDprQualityCap, _aquaLowTier: _aquaLowTier, _aqVpH: _aqVpH, _aqVpW: _aqVpW, _aquaIsMobile: _aquaIsMobile, _aqSyncCanvasCss: _aqSyncCanvasCss, reefBatchAdd: reefBatchAdd, reefBatchSync: reefBatchSync, updateReefBatches: updateReefBatches, spawnCritterBatch: spawnCritterBatch, updateCritBatches: updateCritBatches, fishBatchGeo: fishBatchGeo, schoolBatchAdd: schoolBatchAdd, updateSchoolV179: updateSchoolV179, updateSparklesV179: updateSparklesV179, updateWavesV179: updateWavesV179, updateCausticsV179: updateCausticsV179, applyVariantMats: applyVariantMats, popCandy: popCandy, prepareFishTemplate: prepFishTemplate, prepareReefTemplate: prepReefTemplate, spawnCritter: spawnCritter, reefSpawn: reefSpawn, buildScene: buildScene, ensureSkinHalo: ensureSkinHalo, finalizePelletsV179: finalizePelletsV179 },

@@ -257,7 +257,7 @@ section('[5] 몬스터 웨이브! 모바일 최적화 — 전→후 실동작 + 
     ok('데스크톱(mid·기본 DPR 1.5) — 하강 시 실제 값이 바뀔 때만(pr 1.29 < 1.5) setPixelRatio 호출',
       a.rec.pr.length >= 1 && a.rec.pr[0] < 1.5 && a.rec.pr[0] >= 1.15, a.rec.pr);
   }
-  ok('기존 계약 보존 — pr 하한식·하향 간격식 그대로', /const pr = Math\.max\(Math\.min\(S\._basePr, SV_SAFE_MIN_DPR\), S\._basePr \* mul\);/.test(SARC) && /const canDown = !\(S\._qDownAt > 0\) \|\| \(now - S\._qDownAt\) >= RUSH_V179_SV_DOWN_GAP_MS;/.test(SARC));
+  ok('기존 계약 보존 — pr 하한식(v185: 등급별 _floorPr)·하향 간격식 그대로', /const pr = Math\.max\(Math\.min\(S\._basePr, _floorPr\), S\._basePr \* mul\);/.test(SARC) && /const canDown = !\(S\._qDownAt > 0\) \|\| \(now - S\._qDownAt\) >= RUSH_V179_SV_DOWN_GAP_MS;/.test(SARC));
 
   /* (b) sv183MobMixerStep · sv183MobileCap 실동작 */
   const mm0 = SARC.indexOf('function sv183MobMixerStep(S, _lowM){');
@@ -314,7 +314,7 @@ section('[5] 몬스터 웨이브! 모바일 최적화 — 전→후 실동작 + 
   /* (e) 44742 나머지 — 데미지 숫자 DOM·Sakuga 예산 · 시작 시 perfTier 리셋 */
   ok('svDamageEnemy 모바일 예산 — 치명타 프레임당 1개 · 일반 140ms · Sakuga 130ms (전 3/90/65)', /const _mob183 = rush182Mobile\(\);/.test(SARC) && /_domOk = \(S\._dmgDomN \|\| 0\) < \(_mob183 \? 1 : 3\)/.test(SARC) && />= \(_mob183 \? 140 : 90\)/.test(SARC) && />= \(_mob183 \? 130 : 65\)/.test(SARC));
   ok('svUpdateAuraVisual — 별가루 color setHex 캐시(불변 시 setHex 0)', /if \(sp\._v183c !== _ch\) \{ sp\._v183c = _ch; sp\.material\.color\.setHex\(_ch\); \}/.test(SARC));
-  ok('startSurvival — 새 판 perfTier t0 리셋(rush182ResetPerf) + 모바일 DPR 1.0 하한/상한 계약', /try \{ rush182ResetPerf\(\); S\._qPr = 0; S\._v183ShockT = 0; if \(rush182Mobile\(\)\) \{ W\.arcadeMinDpr = RUSH_V182_MOBILE_DPR; W\.arcadeMaxDpr = RUSH_V182_MOBILE_DPR; \} \} catch \(e\) \{\}/.test(SARC));
+  ok('startSurvival — 새 판 perfTier t0 리셋(rush182ResetPerf) + v185 모바일 등급별 DPR 상한 계약', /try \{ rush182ResetPerf\(\); S\._qPr = 0; S\._v183ShockT = 0; if \(rush182Mobile\(\)\) \{ _RUSH185_DPR\.slow = false; _RUSH185_DPR\.fast = 0;/.test(SARC));
   ok('v182-real-60fps 계약 보존 — updateSurvival dt 0.05 클램프 2곳 · S._hitSeq · _lowM 줄 그대로',
     /if \(!\(dt > 0\)\) dt = 0; else if \(dt > 0\.05\) dt = 0\.05;\n  const rdt = dt;/.test(SARC) && /S\._hitSeq = \(S\._hitSeq \|\| 0\) \+ 1; e\._hitSeq = S\._hitSeq;/.test(SARC) && /const _lowM = svLowSpec\(S\);/.test(SARC));
 }

@@ -47,7 +47,7 @@ section('[1] 아쿠아3D 그림자 — 모바일 autoUpdate=false + 8프레임(�
   ok('buildScene — 저사양(_isMob && _aquaLowTier()) shadowMap.enabled = false', /if \(_isMob && _aquaLowTier\(\)\) _sms0\.enabled = false;/.test(S108));
   ok('buildScene — 첫 프레임 갱신 예약(_isMob → needsUpdate=true) + 상태 초기화', /if \(_isMob\) _sms0\.needsUpdate = true;/.test(S108) && /A3\._shMob = _isMob; A3\._shF = 0; A3\._shQ = undefined;/.test(S108));
   ok('저사양 판정 — quality low/ultra · lowFps · LOWSPEC.status tier', /function _aquaLowTier\(\)\{[\s\S]{0,400}W\.quality === 'low' \|\| W\.quality === 'ultra' \|\| W\.lowFps === true[\s\S]{0,300}st\.tier === 'low' \|\| st\.tier === 'ultra'/.test(S108));
-  ok('보존 — preserveDrawingBuffer:false · antialias:!_isMob · 모바일 PCFShadowMap · DPR 상한 1.5', /preserveDrawingBuffer: false/.test(S108) && /antialias: !isMobile/.test(B153) && /aquaShadowType/.test(S108) && /return Math\.min\(Math\.max\(b, dev\), 1\.5\);/.test(S108));
+  ok('보존 — preserveDrawingBuffer:false · antialias:!_isMob · 모바일 PCFShadowMap · v185 등급별 DPR 상한(자동 1.5 · 높음 2.0)', /preserveDrawingBuffer: false/.test(S108) && /antialias: !isMobile/.test(B153) && /aquaShadowType/.test(S108) && /return Math\.min\(b, 1\.5\);/.test(S108) && /_cap185 = _p185 === 'high' \? 2\.0 : 1\.5/.test(S108));
 
   /* 프레임 페이싱 실측 — frame() 안의 v175 그림자 블록을 그대로 떼어 가짜 렌더러로 60프레임 돌린다 */
   const a0 = S108.indexOf('/* v175 병렬5: 아쿠아3D 그림자 — 모바일 autoUpdate=false 고정');
@@ -107,9 +107,10 @@ section('[3] 팡팡 러시!/몬스터 웨이브! 그림자 — 모바일 4Hz 스
 {
   ok('arcade: shadowMap.autoUpdate = true 문자열 0곳', SARC.indexOf('shadowMap.autoUpdate = true') < 0);
   const uaLines = SARC.split('\n').filter((l) => l.indexOf('arArcadeShadow(rr, W.quality)') >= 0);
-  ok('arArcadeShadow(rr, W.quality) 2곳(rush·survival) — low/ultra 게이트 + OFF 분기', uaLines.length === 2 &&
-    uaLines[0].indexOf("AR.active === 'rush'") >= 0 && uaLines[0].indexOf("W.quality !== 'low' && W.quality !== 'ultra'") >= 0 && uaLines[0].indexOf('rr.shadowMap.enabled = false') >= 0 &&
-    uaLines[1].indexOf("AR.active === 'survival'") >= 0 && uaLines[1].indexOf("W.quality !== 'low' && W.quality !== 'ultra'") >= 0 && uaLines[1].indexOf('rr.shadowMap.enabled = false') >= 0);
+  ok('arArcadeShadow(rr, W.quality) 2곳(rush·survival) — v185 _v185ShOn(low/ultra OFF · 모바일 높음만 ON) + OFF 분기', uaLines.length === 2 &&
+    /const _v185ShOn = \(W\.quality !== 'low' && W\.quality !== 'ultra'\) && \(!W\.isMobile \|\| rush185GfxProfile\(\) === 'high'\);/.test(SARC) &&
+    uaLines[0].indexOf("AR.active === 'rush'") >= 0 && uaLines[0].indexOf('if (_v185ShOn && rr.shadowMap)') >= 0 && uaLines[0].indexOf('rr.shadowMap.enabled = false') >= 0 &&
+    uaLines[1].indexOf("AR.active === 'survival'") >= 0 && uaLines[1].indexOf('if (_v185ShOn && rr.shadowMap)') >= 0 && uaLines[1].indexOf('rr.shadowMap.enabled = false') >= 0);
   ok('arArcadeShadow — PERF_FIXES.applyArcadeShadow 위임(모바일 판정 W.isMobile 전달)', /pf\.applyArcadeShadow\(rr, quality, \{ mobile: !!\(W && W\.isMobile\) \}\)/.test(SARC));
 
   /* PERF_FIXES 모듈을 번들에서 그대로 떼어 런타임 실측 */

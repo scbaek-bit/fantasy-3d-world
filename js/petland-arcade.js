@@ -2830,7 +2830,114 @@ const RUSH_V182_MOBILE_ENEMY_CAP = 36;       /* 모바일 동시 적 상한 — 
 const RUSH_V182_MOBILE_ESCORT_CAP = 30;      /* 모바일 보스 호위 상한 — 48→30 */
 const RUSH_V182_ENEMY_ANIM_STEP = 0.1;       /* 모바일 적·보스 mixer 갱신 10Hz */
 const RUSH_V182_FAR_Z = -28;                 /* 이보다 먼 적(스폰 대기열)은 정지 자세 — mixer·바운스 0 */
-const RUSH_V182_MOBILE_DPR = 1.0;            /* 모바일 DPR 1.0 고정 (테스트 하한 1.0 계약) */
+const RUSH_V182_MOBILE_DPR = 1.0;            /* 모바일 DPR 1.0 고정 (v185: 절약(low) 등급 전용 하한) */
+/* ================================================================ v185 병렬 1 — 그래픽 선명도·질감 복원 (60fps 유지)
+   승철님 "미니게임 이제 부드러워졌는데 그래픽이 구려졌어" · #73365 "그래픽 높음인데 왜 낮음으로 보이지"
+   v182~v184 가 모바일(isMobile)만으로 DPR 1.0 고정 · 그림자 OFF · 분대 12명 캡을 강제해
+   사용자가 고른 '높음' 설정까지 무시하던 것을 화질 등급(W.qualityMode) 기준으로 분리한다.
+     · low  = 절약      → DPR 1.0 · 기존 v182/v183 초경량 상한 그대로 (60fps 우선)
+     · auto·mid = 자동/보통 → DPR 상한 1.5 · 35fps 미만 지속 저프레임에서만 1.25 로 한 단계 강등(1.0 바닥 추락 0)
+     · high = 높음      → 모바일 강제 하향 우회 · DPR min(devicePixelRatio, 2.0) · 저프레임 시 1.5 · 분대/적 상한 상향
+   금기 유지: has() 0건 · backdrop-filter blur 0 · text-stroke 0 · 무거운 drop-shadow 남발 0 */
+const RUSH_V185_DPR_STD_CAP = 1.5;           /* 자동·보통 DPR 상한 */
+const RUSH_V185_DPR_STD_SLOW = 1.25;         /* 자동 저프레임(<35fps) 강등 상한 — 1.0 바닥 추락 금지 */
+const RUSH_V185_DPR_HIGH_CAP = 2.0;          /* 높음 DPR 상한 (min(devicePixelRatio, 2.0)) */
+const RUSH_V185_DPR_HIGH_FLOOR = 1.75;       /* 높음 최소 선명선(기기 DPR 이 더 낮으면 기기값) */
+const RUSH_V185_DPR_HIGH_SLOW = 1.5;         /* 높음 저프레임 강등 상한 */
+const RUSH_V185_DPR_LOW = 1.0;               /* 절약 DPR 1.0 */
+const RUSH_V185_SLOW_FPS = 35;               /* 저프레임 판정(35fps 미만) */
+const RUSH_V185_HIGH_SQUAD_VIS_CAP = 24;     /* 높음: 분대 표시 상한 12→24 (R.squadN·화력은 그대로) */
+const RUSH_V185_HIGH_ENEMY_CAP = 44;         /* 높음: 동시 적 상한 36→44 */
+const RUSH_V185_HIGH_ESCORT_CAP = 36;        /* 높음: 보스 호위 상한 30→36 */
+const RUSH_V185_HIGH_SV_ENEMY_CAP = 48;      /* 높음: 몬스터 웨이브 모바일 적 상한 32→48 */
+const RUSH_V185_CONTACT_MAX = 96;            /* 접지 그림자 InstancedMesh 1콜 상한 */
+var _RUSH185_DPR = { slow: false, fast: 0 };
+function rush185GfxProfile(){
+  try {
+    var m = W && W.qualityMode;
+    if (m === 'high') return 'high';
+    if (m === 'low' || m === 'ultra') return 'low';
+    if (m === 'auto' || m === 'mid') return 'std';
+    if (W && (W.quality === 'low' || W.quality === 'ultra')) return 'low';
+    return 'std';
+  } catch (e) { return 'std'; }
+}
+function rush185RawDpr(){ try { var d = +window.devicePixelRatio || 0; return d > 0 ? d : 1; } catch (e) { return 1; } }
+function rush185DprCap(){
+  const p = rush185GfxProfile(); const raw = rush185RawDpr(); const slow = !!_RUSH185_DPR.slow;
+  if (p === 'low') return RUSH_V185_DPR_LOW;
+  if (p === 'high') return Math.max(1.0, Math.min(raw, slow ? RUSH_V185_DPR_HIGH_SLOW : RUSH_V185_DPR_HIGH_CAP));
+  return Math.max(1.0, Math.min(raw, slow ? RUSH_V185_DPR_STD_SLOW : RUSH_V185_DPR_STD_CAP));
+}
+function rush185DprFloor(cap){
+  const p = rush185GfxProfile(); const c = +cap || 1;
+  if (p === 'low') return RUSH_V185_DPR_LOW;
+  if (p === 'high') return Math.min(c, RUSH_V185_DPR_HIGH_FLOOR, Math.max(RUSH_V185_DPR_HIGH_SLOW, c));
+  return Math.min(c, RUSH_V185_DPR_STD_SLOW);
+}
+function rush185DprObserve(){
+  try {
+    const P = _RUSH182_PERF; if (!P || !(P.frames >= 10)) return;
+    const ms = P.ms || 16.7;
+    if (ms >= 1000 / RUSH_V185_SLOW_FPS) { _RUSH185_DPR.slow = true; _RUSH185_DPR.fast = 0; }
+    else if (ms <= 20) { _RUSH185_DPR.fast++; if (_RUSH185_DPR.fast >= 45) _RUSH185_DPR.slow = false; }
+    else _RUSH185_DPR.fast = 0;
+  } catch (e) {}
+}
+/* 모바일 미니게임(러시·서바이벌) DPR — v185: 등급별 상한 + 35fps 미만에서만 한 단계 강등 */
+function rush185DprTick(){
+  try {
+    rush185DprObserve();
+    if (!rush182Mobile()) return 0;
+    const cap = rush185DprCap();
+    W.arcadeMaxDpr = cap; W.arcadeMinDpr = rush185DprFloor(cap);
+    const rr = W.renderer;
+    if (rr && typeof rr.setPixelRatio === 'function' && typeof rr.getPixelRatio === 'function') {
+      const cur = +rr.getPixelRatio() || 0;
+      if (Math.abs(cur - cap) > 0.02) rr.setPixelRatio(cap);
+    }
+    return cap;
+  } catch (e) { return 0; }
+}
+function rush185StartDpr(R){
+  try {
+    const p = rush185GfxProfile(); const cap = Math.min(rush185RawDpr(), p === 'high' ? RUSH_V185_DPR_HIGH_CAP : (p === 'low' ? RUSH_V185_DPR_LOW : RUSH_V185_DPR_STD_CAP));
+    _RUSH185_DPR.slow = false; _RUSH185_DPR.fast = 0;
+    W.arcadeMaxDpr = cap; W.arcadeMinDpr = rush185DprFloor(cap);
+    const rr = W.renderer;
+    if (rr && typeof rr.setPixelRatio === 'function' && (!rr.getPixelRatio || Math.abs((+rr.getPixelRatio() || 0) - cap) > 0.001)) rr.setPixelRatio(cap);
+    if (R) R._dprLow = (p === 'low');
+    return cap;
+  } catch (e) { return RUSH_V185_DPR_STD_CAP; }
+}
+function rush185EnemyCap(){ return rush182Mobile() ? (rush185GfxProfile() === 'high' ? RUSH_V185_HIGH_ENEMY_CAP : RUSH_V182_MOBILE_ENEMY_CAP) : RUSH_V173_ENEMY_CAP; }
+function rush185EscortCap(){ return rush182Mobile() ? (rush185GfxProfile() === 'high' ? RUSH_V185_HIGH_ESCORT_CAP : RUSH_V182_MOBILE_ESCORT_CAP) : RUSH_V173_ESCORT_CAP; }
+/* v185: 접지 그림자 — 저비용 원형 그라데이션 InstancedMesh 1콜(그림자 OFF 모바일에서도 유닛이 둥둥 뜨지 않게) */
+function v185ContactTex(){
+  try {
+    if (W.tex && W.tex.v185Contact) return W.tex.v185Contact;
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    const g = x.createRadialGradient(32, 32, 2, 32, 32, 31);
+    g.addColorStop(0, 'rgba(10,7,4,0.72)'); g.addColorStop(0.55, 'rgba(10,7,4,0.36)'); g.addColorStop(1, 'rgba(10,7,4,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c); t.needsUpdate = true;
+    if (W.tex) W.tex.v185Contact = t; return t;
+  } catch (e) { return null; }
+}
+function v185ContactBuild(scene, name, max){
+  try {
+    const geo = new THREE.CircleGeometry(0.5, 14); geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ map: v185ContactTex(), color: 0xffffff, transparent: true, opacity: 0.62, depthWrite: false, toneMapped: false });
+    const im = new THREE.InstancedMesh(geo, mat, Math.max(1, max | 0));
+    im.name = name; im.frustumCulled = false; im.renderOrder = 2; im.count = 0; im.visible = false;
+    scene.add(im); return im;
+  } catch (e) { return null; }
+}
+var _V185_SCR = null;
+function v185Scr(){ if (!_V185_SCR) _V185_SCR = { m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(1, 1, 1), e: new THREE.Euler() }; return _V185_SCR; }
+function v185ContactAdd(scr, im, idx, x, z, size, y){
+  scr.e.set(0, 0, 0); scr.q.setFromEuler(scr.e); scr.p.set(x, y == null ? 0.03 : y, z); scr.s.set(size, 1, size); scr.m.compose(scr.p, scr.q, scr.s); im.setMatrixAt(idx, scr.m);
+}
 const RUSH_V182_SLOW_MS = 22;                /* 프레임 시간 22ms 초과 = 경량화 단계 상승 트리거 */
 const RUSH_V182_TIER_SLOW_ACC = 33;          /* 느린 프레임 누적(ms) — 83ms 한 프레임이면 즉시 tier 1 */
 const RUSH_V182_TIER_RECOVER_MS = 2500;      /* 2.5초 연속 쾌속(≤22ms) → 단계 한 칸 하강 */
@@ -2846,9 +2953,9 @@ const SV_V183_MOBILE_ENEMY_CAP = 32;     /* 모바일 동시 적(SkinnedMesh) �
 const SV_V183_MOBILE_MIXER_STEP = 0.1;   /* 모바일 적·보스 mixer 10Hz (RUSH_V182_ENEMY_ANIM_STEP 과 동일) */
 const SV_V183_MOBILE_FAR2 = 625;         /* 25m 밖 적 스킨 갱신 정지(모바일) */
 const SV_V183_SHOCK_GAP_MS = 130;        /* 모바일 V.shockwave 생성 최소 간격(신규 지오·재질 → dispose churn 절감) */
-function sv183MobileCap(S){ try { return rush182Mobile() ? Math.min(S.enemyCap || 58, SV_V183_MOBILE_ENEMY_CAP) : (S.enemyCap || 58); } catch (e) { return 58; } }
+function sv183MobileCap(S){ try { if (!rush182Mobile()) return (S.enemyCap || 58); let hi = false; try { hi = (typeof rush185GfxProfile === 'function' && rush185GfxProfile() === 'high'); } catch (e2) {} return Math.min(S.enemyCap || 58, hi ? RUSH_V185_HIGH_SV_ENEMY_CAP : SV_V183_MOBILE_ENEMY_CAP); } catch (e) { return (S && S.enemyCap) || 58; } }
 function rush182Mobile(){ try { return !!(W && W.isMobile); } catch (e) { return false; } }
-function rush182SquadVisCap(){ return rush182Mobile() ? RUSH_V182_MOBILE_SQUAD_VIS_CAP : RUSH_SQUAD_VIS_CAP; }
+function rush182SquadVisCap(){ return rush182Mobile() ? (rush185GfxProfile() === 'high' ? RUSH_V185_HIGH_SQUAD_VIS_CAP : RUSH_V182_MOBILE_SQUAD_VIS_CAP) : RUSH_SQUAD_VIS_CAP; }
 function rush182Tier(){ return _RUSH182_PERF.tier; }
 function rush182ParticleK(){ return RUSH_V182_PARTICLE_K[_RUSH182_PERF.tier] || 1; }
 function rush182ResetPerf(){ _RUSH182_PERF.tier = 0; _RUSH182_PERF.last = 0; _RUSH182_PERF.slowAcc = 0; _RUSH182_PERF.fastAcc = 0; _RUSH182_PERF.ms = 16.7; _RUSH182_PERF.fps = 60; _RUSH182_PERF.ups = 0; _RUSH182_PERF.downs = 0; _RUSH182_PERF.frames = 0; }
@@ -2870,7 +2977,7 @@ function rush182PerfTick(nowMs){
 }
 function rush182PerfStatus(){
   const P = _RUSH182_PERF;
-  return { tier: P.tier, ms: +P.ms.toFixed(1), fps: Math.round(P.fps), ups: P.ups, downs: P.downs, frames: P.frames, mobile: rush182Mobile(), visCap: rush182SquadVisCap(), dpr: RUSH_V182_MOBILE_DPR };
+  return { tier: P.tier, ms: +P.ms.toFixed(1), fps: Math.round(P.fps), ups: P.ups, downs: P.downs, frames: P.frames, mobile: rush182Mobile(), visCap: rush182SquadVisCap(), dpr: rush185DprCap(), gfx: rush185GfxProfile() };
 }
 function startRush(stage){
   buildRushScene();
@@ -2887,8 +2994,7 @@ function startRush(stage){
   R._dprGuardFixes = 0; rush182ResetPerf();
   try {
     if (rush182Mobile()) {
-      R._dprLow = true; W.arcadeMinDpr = RUSH_V182_MOBILE_DPR; W.arcadeMaxDpr = RUSH_V182_MOBILE_DPR;
-      const _rr0 = W.renderer; if (_rr0 && _rr0.setPixelRatio && (!_rr0.getPixelRatio || _rr0.getPixelRatio() !== RUSH_V182_MOBILE_DPR)) _rr0.setPixelRatio(RUSH_V182_MOBILE_DPR);
+      rush185StartDpr(R);   /* v185: 등급별 DPR — 절약 1.0 · 자동 1.5(저프레임 1.25) · 높음 min(dpr,2.0) */
     } else {
       W.arcadeMinDpr = (W.quality === 'low' || W.quality === 'ultra') ? RUSH_V179_DPR_FLOOR : RUSH_V173_MIN_DPR;
       R._dprLow = rush3dLow(); W.arcadeMaxDpr = R._dprLow ? RUSH_V171_DPR_CAP_LOW : RUSH_V171_DPR_CAP;
@@ -3067,6 +3173,9 @@ function buildRushScene(){
   try { dir.castShadow = true; const _shRes = W.isMobile ? 512 : 1024; dir.shadow.mapSize.set(_shRes, _shRes); const sc1 = 14; dir.shadow.camera.left = -sc1; dir.shadow.camera.right = sc1; dir.shadow.camera.top = 34; dir.shadow.camera.bottom = -34; dir.shadow.camera.near = 1; dir.shadow.camera.far = 80; dir.shadow.bias = -0.0008; dir.shadow.normalBias = 0.03; dir.position.set(-9, 22, 6); dir.target.position.set(0, 0, -16); } catch (e) {} /* v84(#54521): 선명한 실시간 그림자 — 도로 34m 구간 전체 커버 · v179: 모바일 그림자 맵 1024→512 */
   sc.add(dir); sc.add(dir.target); R.dirLight = dir;
   const rfill = new THREE.DirectionalLight(0xa8d4ff, 0.10); rfill.position.set(8, 10, -6); sc.add(rfill); /* v100(#55693): 차가운 보조광 0.30→0.10 — 하얀 들뜸 제거 */
+  /* v185: 저비용 키/림 균형 — 점광원 0 유지하며 반구광·역방향 쿨림으로 유닛 입체감 복원 */
+  const rrim = new THREE.DirectionalLight(0xbfe0ff, rush185GfxProfile() === 'high' ? 0.34 : 0.24); rrim.position.set(7, 9, -14); sc.add(rrim); R.rimLight = rrim; R.fillLight = rfill;
+  R.contactSh = v185ContactBuild(sc, 'rushContactSh', RUSH_V185_CONTACT_MAX); /* v185: 원형 그라데이션 접지 그림자 InstancedMesh 1콜 */
   const cam = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 240); R.cam = cam;
   /* v179: 모바일 near 0.1→0.5 — near/far 비율 2400→480 (원경 타일 Z-fighting 깜빡임 0) */
   if (W.isMobile) { cam.near = RUSH_V179_CAM_NEAR; try { cam.updateProjectionMatrix(); } catch (e) {} }
@@ -3761,8 +3870,12 @@ function rushApplyBiome(){
     if (R.treeObjs) R.treeObjs.forEach(o => { o.visible = bm.tree !== false; });
     if (R.archMesh) R.archMesh.material.color.setHex(bm.tower);
     /* v84(#54521): 낮은 앰비언트 + 강한 방향광 → 진한 명암 대비 PBR */
-    if (R.hemi) { R.hemi.color.setHex(bm.hemiSky != null ? bm.hemiSky : 0xfff4e2); R.hemi.groundColor.setHex(bm.hemiG != null ? bm.hemiG : 0x86b86a); R.hemi.intensity = bm.hemi != null ? bm.hemi : 0.22; }
-    if (R.dirLight) { R.dirLight.color.setHex(bm.dirCol != null ? bm.dirCol : 0xfff0cc); R.dirLight.intensity = bm.dirI != null ? bm.dirI : 1.38; }
+    /* v185: 하늘광 +35% · 주광 +8% · 보조/림 보강 — 밋밋해진 바닥·캐릭터에 따뜻한 대비와 입체감 복원(점광원 추가 0) */
+    const _lk185 = (rush185GfxProfile() === 'low') ? 1.0 : 1.0;
+    if (R.hemi) { R.hemi.color.setHex(bm.hemiSky != null ? bm.hemiSky : 0xfff4e2); R.hemi.groundColor.setHex(bm.hemiG != null ? bm.hemiG : 0x86b86a); R.hemi.intensity = (bm.hemi != null ? bm.hemi : 0.22) * 1.35 * _lk185; }
+    if (R.dirLight) { R.dirLight.color.setHex(bm.dirCol != null ? bm.dirCol : 0xfff0cc); R.dirLight.intensity = (bm.dirI != null ? bm.dirI : 1.38) * 1.08; }
+    if (R.fillLight) R.fillLight.intensity = (rush185GfxProfile() === 'low') ? 0.10 : 0.18;
+    if (R.rimLight) R.rimLight.intensity = (rush185GfxProfile() === 'low') ? 0.16 : (rush185GfxProfile() === 'high' ? 0.34 : 0.24);
     try { rushApplyScenery(bm); } catch (e) {}
     if (R.speedLines) R.speedLines.forEach(d => { d.col = (d.baseCol != null ? d.baseCol : bm.edge); });
     if (R.speedBoostLines) R.speedBoostLines.forEach(d => { d.col = (d.baseCol != null ? d.baseCol : bm.edge); });
@@ -4056,6 +4169,20 @@ function updateRushInstances(dt){
     if (p.flashT > 0) { p.flashT -= dt; if (p.flashT <= 0) for (const mm of p.mats) if (mm.emissive) { if (e.elite) { mm.emissive.setHex(0xffa000); mm.emissiveIntensity = 0.8; } else { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 0; } } }
     if (e.hitT > 0) { e.hitT -= dt; if (e.hitT <= 0 && !p.dying) svPlay(p, 'run', isB ? 0.95 : 1.15); }
   }
+  /* v185: 접지 그림자 — 분대·리더·적을 InstancedMesh 1콜로(그림자 OFF 모바일에서도 둥둥 뜨는 느낌 0) */
+  if (R.contactSh) {
+    try {
+      const _cs = v185Scr(); let ci = 0; const _capC = RUSH_V185_CONTACT_MAX;
+      for (let k = 0; k < nDraw && k < R.squadPool.length && ci < _capC; k++) { const q = R.squadPool[k]; if (!q || !q.pet || !q.pet.group || !q.pet.group.visible) continue; const gp = q.pet.group.position; const sx = q.pet.group.scale.x || 0.5; v185ContactAdd(_cs, R.contactSh, ci++, gp.x, gp.z, Math.max(0.55, sx * 1.45), 0.028); }
+      if (R.leader && R.leader.group && R.leader.group.visible && ci < _capC) { const lp = R.leader.group.position; const lx = R.leader.group.scale.x || 1; v185ContactAdd(_cs, R.contactSh, ci++, lp.x, lp.z, Math.max(1.0, lx * 1.05), 0.032); }
+      for (const p of R.epool) { if (ci >= _capC) break; if (!p.active || p.dying || !p.group.visible) continue; const gp = p.group.position; v185ContactAdd(_cs, R.contactSh, ci++, gp.x, gp.z, (p.role === 'brute' ? 2.6 : 1.35) * (p.group.scale.x || 1), 0.026); }
+      if (R.boss && R.bossGroup && R.bossGroup.visible && ci < _capC) { const bp = R.bossGroup.position; v185ContactAdd(_cs, R.contactSh, ci++, bp.x, bp.z, 3.8, 0.03); }
+      if (R.contactSh.count !== ci) R.contactSh.count = ci;
+      if (R.contactSh.visible !== (ci > 0)) R.contactSh.visible = ci > 0;
+      if (ci > 0) R.contactSh.instanceMatrix.needsUpdate = true;
+      R._contactN = ci;
+    } catch (e) {}
+  }
   /* v170(44476): 캡슐 트레이서 렌더 — 단일 InstancedMesh(1드로우콜) · 흰 코어 + 무기색 셰이프 · 0 GC */
   /* v175 병렬5: 스크래치 재사용(매 프레임 new THREE.* 0) */
   const _PS = rushV175ProjScr(), m4 = _PS.m4, q4 = _PS.q4, p4 = _PS.p4, s4 = _PS.s4, col4 = _PS.col4, e4 = _PS.e4;
@@ -4309,8 +4436,8 @@ function rushDinoLite(gltf, rawH, targetH, tintHex, tintK){
 function rushBuildEnemyPool(sc){
   const R = AR.rush;
   /* v104: 56 → 80 · v173(#71511): 80 → 56 — 동시 적 56마리 상한(보스 호위 48) · v182: 모바일 36/30 (SkinnedMesh CPU 뼈대 업데이트 절감) */
-  R.enemyCap = rush182Mobile() ? RUSH_V182_MOBILE_ENEMY_CAP : RUSH_V173_ENEMY_CAP;
-  R.escortCap = rush182Mobile() ? RUSH_V182_MOBILE_ESCORT_CAP : RUSH_V173_ESCORT_CAP;
+  R.enemyCap = rush185EnemyCap();      /* v185: 높음 44 · 자동 36 · 비모바일 56 */
+  R.escortCap = rush185EscortCap();    /* v185: 높음 36 · 자동 30 · 비모바일 48 */
   R.epool = [];
   /* v121: 팡팡 러시! 적 전면 교체 — Quaternius Ultimate Monsters (CC0 1.0) lite Lambert 풀 (그림자 OFF · 달리는 자세 1프레임 고정)
      졸개 blob 1.4m · 정찰 blob 1.25m · 원거리 flying 1.5m · 중형 big 2.75m (기존 랩터 떼 +35~45% 확대 비율 유지) */
@@ -5902,10 +6029,10 @@ function startSurvival(stage, mode, opts){
   S.killCombo = 0; S.evoFxT = 0; S.atkAnimT = 0; S.weaponAlt = false; S._lastBoomT = 0; S._v96rage = false; S._projHad = true;
   /* v88: FEVER 게이지/지속 · 연속 처치 콤보 · 보스 직전 경고 */
   S.fever = 0; S.feverT = 0; S.feverCount = 0; S.feverCombo = 0; S.feverComboT = 0; S.preBossWarned = false; S._feverFxT = 0;
-  S._dmgNumT = 0; S._qMul = 1; S._qAcc = 0; S._qN = 0; S._qLast = 0; S._qDownAt = 0; S._qFastAcc = 0; try { const _dprRaw = window.devicePixelRatio || 1; const _uaA = (typeof navigator !== 'undefined' && navigator.userAgent) || ''; const _andMob = /Android/i.test(_uaA) || rush182Mobile(); const _capS = _andMob ? RUSH_V182_MOBILE_DPR : (W.quality === 'low' ? 1 : (W.dprCap || 2.25)); W.renderer.setPixelRatio(Math.min(_dprRaw, _capS)); S._basePr = W.renderer.getPixelRatio(); } catch (e) {} /* v90: 모바일 1.5 · 데스크톱 2.0 DPR 캡 · v151: ultra DPR 1 강제 제거(low 만 1 · 기본 2.25) · v182: 모바일 DPR 1.0 고정(픽셀 채움률 폭주 차단) */
+  S._dmgNumT = 0; S._qMul = 1; S._qAcc = 0; S._qN = 0; S._qLast = 0; S._qDownAt = 0; S._qFastAcc = 0; try { const _dprRaw = window.devicePixelRatio || 1; const _uaA = (typeof navigator !== 'undefined' && navigator.userAgent) || ''; const _andMob = /Android/i.test(_uaA) || rush182Mobile(); const _pS185 = _andMob ? rush185GfxProfile() : null; const _capS = _andMob ? Math.min(rush185RawDpr(), _pS185 === 'high' ? RUSH_V185_DPR_HIGH_CAP : (_pS185 === 'low' ? RUSH_V185_DPR_LOW : RUSH_V185_DPR_STD_CAP)) : (W.quality === 'low' ? 1 : (W.dprCap || 2.25)); W.renderer.setPixelRatio(Math.min(_dprRaw, _capS)); S._basePr = W.renderer.getPixelRatio(); } catch (e) {} /* v90: 모바일 1.5 · 데스크톱 2.0 DPR 캡 · v151: ultra DPR 1 강제 제거(low 만 1 · 기본 2.25) · v182: 모바일 DPR 1.0 고정(픽셀 채움률 폭주 차단) */
   S.waveT = 13; S.waveN = 0; S.breaks = 0; /* v114(#57883): 첫 웨이브 11→13초 (초반 여유) */
   /* v183 병렬 4: 새 판은 perfTier t0 리셋(44742 배지 t0 고정 원인) · 서바이벌 모바일 DPR 하한/상한 1.0 계약 고정 */
-  try { rush182ResetPerf(); S._qPr = 0; S._v183ShockT = 0; if (rush182Mobile()) { W.arcadeMinDpr = RUSH_V182_MOBILE_DPR; W.arcadeMaxDpr = RUSH_V182_MOBILE_DPR; } } catch (e) {}
+  try { rush182ResetPerf(); S._qPr = 0; S._v183ShockT = 0; if (rush182Mobile()) { _RUSH185_DPR.slow = false; _RUSH185_DPR.fast = 0; const _c185s = Math.min(rush185RawDpr(), _pS185 === 'high' ? RUSH_V185_DPR_HIGH_CAP : (_pS185 === 'low' ? RUSH_V185_DPR_LOW : RUSH_V185_DPR_STD_CAP)); W.arcadeMaxDpr = _c185s; W.arcadeMinDpr = rush185DprFloor(_c185s); } } catch (e) {}
   /* v108(#56344): 돌발 보너스 몹 타이머 · 30초 웨이브 클라이맥스 · 진화 히트스톱 */
   S.hitstopT = 0; S.bonusMobT = rnd(22, 30); S.bonusMob = null; S.bonusMobsKilled = 0; S.bonusFlip = 0; S.bonusLog = null;
   S.climaxN = 0; S.climaxWarnFor = 0; S.climax = null; S.climaxCleared = 0; S.climaxLast = null;
@@ -6927,10 +7054,11 @@ function svApplyTheme(key){
   const L = S.themeLights;
   const _lm = th.lightMul != null ? th.lightMul : 1;
   const _tv = { bg: new THREE.Color(th.bg), fog: new THREE.Color(th.fog), fogNear: th.fogNear || 30, fogFar: th.fogFar || 112,
-    hemiC: new THREE.Color(th.hemi[0]), hemiG: new THREE.Color(th.hemi[1]), hemi: +(th.hemi[2] * 0.80 * _lm).toFixed(3),
-    dirC: new THREE.Color(th.dir), dir: +(th.dirI * 1.45 * _lm).toFixed(3),
-    fillC: new THREE.Color(th.fill), fill: +(th.fillI * 1.05 * _lm).toFixed(3),
-    ambC: new THREE.Color(th.amb), amb: +(th.ambI * 0.55 * _lm).toFixed(3),
+    /* v185: 하늘광 0.80→0.95 · 주광 1.45→1.58 · 보조 1.05→1.15 · 앰비언트 0.55→0.70 — 거칠고 밋밋해진 조명·색감 복원 */
+    hemiC: new THREE.Color(th.hemi[0]), hemiG: new THREE.Color(th.hemi[1]), hemi: +(th.hemi[2] * 0.95 * _lm).toFixed(3),
+    dirC: new THREE.Color(th.dir), dir: +(th.dirI * 1.58 * _lm).toFixed(3),
+    fillC: new THREE.Color(th.fill), fill: +(th.fillI * 1.15 * _lm).toFixed(3),
+    ambC: new THREE.Color(th.amb), amb: +(th.ambI * 0.70 * _lm).toFixed(3),
     floorEnv: th.floorEnv != null ? th.floorEnv : 0.08, floorRough: th.floorRough != null ? th.floorRough : 0.9 };
   try {
     if (!(sc.background && sc.background.isColor)) sc.background = new THREE.Color(th.bg);
@@ -6989,7 +7117,10 @@ function buildSurvivalScene(){
   sc.add(dir); sc.add(dir.target);
   const svFill = new THREE.DirectionalLight(0x6f8cff, 0.18); svFill.position.set(12, 10, -10); sc.add(svFill);
   const svAmb = new THREE.AmbientLight(0x223355, 0.07); sc.add(svAmb);
-  S.themeLights = { hemi: svHemi, dir: dir, fill: svFill, amb: svAmb };
+  /* v185: 저비용 쿨림 추가(점광원 0 유지) — 뱀서식 달빛 대비 + 유닛 림 */
+  const svRim = new THREE.DirectionalLight(0x9fd2ff, 0.22); svRim.position.set(10, 9, -12); sc.add(svRim);
+  S.themeLights = { hemi: svHemi, dir: dir, fill: svFill, amb: svAmb, rim: svRim };
+  S.contactSh = v185ContactBuild(sc, 'svContactSh', RUSH_V185_CONTACT_MAX); /* v185: 접지 그림자 1콜 */
   const cam = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 280); S.cam = cam;
   /* v179: 모바일 near 0.1→0.5 — near/far 비율 2800→560 (원경 Z-fighting 0) */
   if (W.isMobile) { cam.near = RUSH_V179_CAM_NEAR; try { cam.updateProjectionMatrix(); } catch (e) {} }
@@ -7087,7 +7218,7 @@ function buildSurvivalScene(){
     let _lgi = 0;
     for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2 + 0.15 + er() * 0.2; const r = 12 + er() * 184; const x = Math.cos(a) * r, z = Math.sin(a) * r; S.cols.push({ x: x, z: z, r: 0.30, kind: 'lantern' }); const pp = new THREE.Mesh(postGeo, postMat); pp.position.set(x, 1.05, z); sc.add(pp);
       _lp.set(x, 2.25, z); _lq.identity(); _ls.setScalar(1.45); _lm4.compose(_lp, _lq, _ls); lanternGlowInst.setMatrixAt(_lgi++, _lm4);
-      if (i % 8 === 0 && !W.isMobile) { const pl = new THREE.PointLight(0xffb45e, 1.35, 9, 1.8); pl.position.set(x, 2.2, z); sc.add(pl); } /* v179: 모바일 PointLight 3개 → 0개(반구광+주광만) — 모든 MeshStandard 픽셀에서 점광원 3개 루프 제거 */
+      if (i % 8 === 0 && (!W.isMobile || rush185GfxProfile() === 'high')) { const pl = new THREE.PointLight(0xffb45e, 1.35, 9, 1.8); pl.position.set(x, 2.2, z); sc.add(pl); } /* v179: 모바일 PointLight 3개 → 0개 · v185: 높음 등급은 점광원 허용(자동/절약은 0 유지) */
     }
     lanternGlowInst.count = _lgi; lanternGlowInst.instanceMatrix.needsUpdate = true;
     /* 반딧불이 — 2D 스프라이트 56장 → InstancedMesh 1콜 3D 발광 오브 */
@@ -7786,7 +7917,10 @@ function svAdaptQuality(dt, S){
         S._qMul = mul;
         /* v179: 절대 하한 = min(기본 해상도, 1.15) — low 등급(기본 DPR 1.0)을 1.15 로 억지 상향해 lowspec 가드와 매 프레임 충돌하던 것을 바로잡는다.
            mid/high(기본 1.5~1.75)는 그대로 1.15 하한 유지 → 해상도 추락 0. */
-        const pr = Math.max(Math.min(S._basePr, SV_SAFE_MIN_DPR), S._basePr * mul);
+        /* v185: 모바일은 등급별 하한(절약 1.0 · 자동/보통 1.25 · 높음 1.5) — 1.15 바닥 추락 대신 한 단계 강등만 */
+        let _floorPr = SV_SAFE_MIN_DPR;
+        try { if (typeof rush182Mobile === 'function' && rush182Mobile()) { const _p185 = (typeof rush185GfxProfile === 'function') ? rush185GfxProfile() : 'std'; _floorPr = _p185 === 'high' ? 1.5 : (_p185 === 'low' ? 1.0 : 1.25); } } catch (eF) {}
+        const pr = Math.max(Math.min(S._basePr, _floorPr), S._basePr * mul);
         /* v183: 같은 값이면 setPixelRatio 호출 생략 — three r149 setPixelRatio→setSize 가 캔버스 버퍼를 재할당(모바일 GPU 스톨)
            · 모바일 DPR 은 _basePr 1.0 고정이라 mul 이 내려가도 pr 은 1.0 불변 → 호출 0 */
         { let _curPr = 0; try { _curPr = (W.renderer && typeof W.renderer.getPixelRatio === 'function') ? (+W.renderer.getPixelRatio() || 0) : 0; } catch (e2) {}
@@ -8399,6 +8533,19 @@ function svUpdateModels(dt){
     { const _mi = sv183MobMixerStep(S, _lowM); if (_mi > 0) { p._mdAcc = (p._mdAcc || 0) + dt; if (p._mdAcc >= _mi) { p.mixer.update(p._mdAcc); p._mdAcc = 0; } } else { p.mixer.update(dt); } }
     if (p.flashT > 0) { p.flashT -= dt; if (p.flashT <= 0) { if (e.golden) { for (const mm of p.mats) if (mm.emissive) { mm.emissive.setHex(0xaa6a00); mm.emissiveIntensity = 1.1; } } else for (const mm of p.mats) if (mm.emissive) { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 1; } } }
   }
+  /* v185: 접지 그림자 — 몬스터 웨이브 히어로·펫·적을 InstancedMesh 1콜로 */
+  if (S.contactSh) {
+    try {
+      const _cs = v185Scr(); let ci = 0; const _capC = RUSH_V185_CONTACT_MAX;
+      for (const p of S.pool) { if (ci >= _capC) break; if (!p.active || p.dying || !p.group.visible) continue; const gp = p.group.position; const e = p.enemyRef; const sz = (e && e.role === 'boss') ? 4.2 : ((e && e.elite) ? 1.65 : ((e && e.role === 'brute') ? 1.95 : 1.3)) * (p.group.scale.x || 1); v185ContactAdd(_cs, S.contactSh, ci++, gp.x, gp.z, sz, 0.028); }
+      if (S.hero && S.hero.group && ci < _capC) { const hp = S.hero.group.position; v185ContactAdd(_cs, S.contactSh, ci++, hp.x, hp.z, 1.55, 0.03); }
+      if (S.pet && S.pet.group && ci < _capC) { const pp = S.pet.group.position; v185ContactAdd(_cs, S.contactSh, ci++, pp.x, pp.z, 0.95, 0.03); }
+      if (S.contactSh.count !== ci) S.contactSh.count = ci;
+      if (S.contactSh.visible !== (ci > 0)) S.contactSh.visible = ci > 0;
+      if (ci > 0) S.contactSh.instanceMatrix.needsUpdate = true;
+      S._contactN = ci;
+    } catch (e) {}
+  }
   // 직선 투사체(단검·화살) 비주얼
   if (S.projMesh) {
     const _sc = svScratch(); const m4 = _sc.m4, q4 = _sc.q4, p4 = _sc.p4, s4 = _sc.s4, e4 = _sc.e4, col = _sc.col; let pi = 0;
@@ -8641,8 +8788,8 @@ W.updateArcade = function(dt, input){
   if (!AR.active || AR.paused) { AR._v177CatchT = 0; return; }
   /* v182: rAF 프레임 시간 실측 → 22ms 초과 누적 시 perfTier 0→1→2 자동 경량화(+쾄속 2.5s 지속 시 한 칸 회복) */
   { const _t0 = rush182Tier(); rush182PerfTick(); if (rush182Tier() !== _t0) { try { if (AR.rush) AR.rush._v173CullT = -9; } catch (e) {} } }
-  /* v182: 모바일 미니게임(러시·서바이벌) DPR 1.0 고정 — lowspec·자동해상도가 올려도 매 프레임 하향(값 다를 때만) */
-  if (rush182Mobile()) { try { const _rr = W.renderer; if (_rr && _rr.getPixelRatio && _rr.getPixelRatio() > RUSH_V182_MOBILE_DPR) { _rr.setPixelRatio(RUSH_V182_MOBILE_DPR); } if (AR.active === 'rush' || AR.active === 'survival') { W.arcadeMaxDpr = RUSH_V182_MOBILE_DPR; if (W.arcadeMinDpr !== RUSH_V182_MOBILE_DPR) W.arcadeMinDpr = RUSH_V182_MOBILE_DPR; } } catch (e) {} }
+  /* v185: 모바일 미니게임 DPR — 등급별 상한(절약 1.0 · 자동 1.5 · 높음 2.0) + 35fps 미만에서만 한 단계 강등 */
+  rush185DprTick();
   if (AR.active === 'rush') { const _in = input || { x: 0, z: 0 }; const _ex = arcadeCatchupStep('rush', dt); if (_ex > 0) updateRush(_ex, _in); updateRush(dt, _in); }
   else if (AR.active === 'petdoku') updatePetdoku(dt);
   else if (AR.active === 'survival') { const _in = input || { x: 0, z: 0 }; const _ex = arcadeCatchupStep('survival', dt); if (_ex > 0) updateSurvival(_ex, _in); updateSurvival(dt, _in); }
@@ -8650,8 +8797,9 @@ W.updateArcade = function(dt, input){
   else if (AR.active === 'suika') { AR.t += dt; if (W.updateSuika) W.updateSuika(dt); }
   else if (AR.active === 'mole') { AR.t += dt; if (W.updateMole) W.updateMole(dt); }
   AR.floats.forEach(f => f.t += dt); for (let i = AR.floats.length - 1; i >= 0; i--) if (AR.floats[i].t > 1.8) AR.floats.splice(i, 1);
-  if (AR.active === 'rush' && AR.rush.scene) { try { const rr = W.renderer; rr.outputEncoding = THREE.sRGBEncoding; rr.toneMapping = THREE.ACESFilmicToneMapping; rr.toneMappingExposure = (AR.rush.biome && AR.rush.biome.expo) || 1.06; /* v84: 바이옴별 노출 */ if (W.quality !== 'low' && W.quality !== 'ultra' && !W.isMobile && rr.shadowMap) { if (!rr.shadowMap.enabled) rr.shadowMap.enabled = true; arArcadeShadow(rr, W.quality); /* v153 병렬6: 매 프레임 autoUpdate=true 제거 → 모바일·low/ultra autoUpdate=false + 4Hz 1회성 갱신 */ } else if (rr.shadowMap && rr.shadowMap.enabled) { rr.shadowMap.enabled = false; /* v175 병렬5: 저사양(low/ultra) 그림자 OFF */ } } catch (e) {} W.renderer.render(AR.rush.scene, AR.rush.cam); }
-  else if (AR.active === 'survival' && AR.sv.scene) { try { const rr = W.renderer; rr.outputEncoding = THREE.sRGBEncoding; rr.toneMapping = THREE.ACESFilmicToneMapping; rr.toneMappingExposure = 1.02; if (W.quality !== 'low' && W.quality !== 'ultra' && !W.isMobile && rr.shadowMap) { if (!rr.shadowMap.enabled) rr.shadowMap.enabled = true; arArcadeShadow(rr, W.quality); /* v153 병렬6: 매 프레임 autoUpdate=true 제거 → 모바일·low/ultra autoUpdate=false + 4Hz 1회성 갱신 */ } else if (rr.shadowMap && rr.shadowMap.enabled) { rr.shadowMap.enabled = false; /* v175 병렬5: 저사양(low/ultra) 그림자 OFF */ } } catch (e) {} W.renderer.render(AR.sv.scene, AR.sv.cam); }
+  const _v185ShOn = (W.quality !== 'low' && W.quality !== 'ultra') && (!W.isMobile || rush185GfxProfile() === 'high');   /* v185: 높음은 모바일 실시간 그림자 허용(4Hz 경량) · 자동/절약은 접지 그림자로 대체 */
+  if (AR.active === 'rush' && AR.rush.scene) { try { const rr = W.renderer; rr.outputEncoding = THREE.sRGBEncoding; rr.toneMapping = THREE.ACESFilmicToneMapping; rr.toneMappingExposure = (AR.rush.biome && AR.rush.biome.expo) || 1.06; /* v84: 바이옴별 노출 */ if (_v185ShOn && rr.shadowMap) { if (!rr.shadowMap.enabled) rr.shadowMap.enabled = true; arArcadeShadow(rr, W.quality); /* v153 병렬6: 매 프레임 autoUpdate=true 제거 → 모바일·low/ultra autoUpdate=false + 4Hz 1회성 갱신 */ } else if (rr.shadowMap && rr.shadowMap.enabled) { rr.shadowMap.enabled = false; /* v175 병렬5: 저사양(low/ultra) 그림자 OFF */ } } catch (e) {} W.renderer.render(AR.rush.scene, AR.rush.cam); }
+  else if (AR.active === 'survival' && AR.sv.scene) { try { const rr = W.renderer; rr.outputEncoding = THREE.sRGBEncoding; rr.toneMapping = THREE.ACESFilmicToneMapping; rr.toneMappingExposure = 1.02; if (_v185ShOn && rr.shadowMap) { if (!rr.shadowMap.enabled) rr.shadowMap.enabled = true; arArcadeShadow(rr, W.quality); /* v153 병렬6: 매 프레임 autoUpdate=true 제거 → 모바일·low/ultra autoUpdate=false + 4Hz 1회성 갱신 */ } else if (rr.shadowMap && rr.shadowMap.enabled) { rr.shadowMap.enabled = false; /* v175 병렬5: 저사양(low/ultra) 그림자 OFF */ } } catch (e) {} W.renderer.render(AR.sv.scene, AR.sv.cam); }
 };
 W.arcadeHud = function(){
   const out = { active: AR.active, floats: AR.floats.map(f => ({ id: f.id || 0, text: f.text, color: f.color, big: f.big, t: +f.t.toFixed(2) })) };
@@ -8929,6 +9077,16 @@ W.arcadeDebug = {
     tick(nowMs){ return rush182PerfTick(nowMs); }, reset(){ rush182ResetPerf(); return _RUSH182_PERF.tier; }, status(){ return rush182PerfStatus(); },
     dpr(){ const rr = W.renderer; return { min: +W.arcadeMinDpr || 0, max: +W.arcadeMaxDpr || 0, pr: rr && rr.getPixelRatio ? +rr.getPixelRatio() || 0 : 0, floor: RUSH_V182_MOBILE_DPR }; },
     caps(){ const R = AR.rush; return R ? { enemyCap: R.enemyCap, escortCap: R.escortCap || 0, squadDrawn: R._squadDrawn || 0, visCap: rush182SquadVisCap(), squadN: R.squadN || 0 } : null; }
+  },
+  /* v185 — 그래픽 복원 검증 훅: 등급별 DPR(절약 1.0 · 자동 1.5 · 높음 2.0) · 접지 그림자 · 조명 · 캡 */
+  v185: {
+    stdCap: RUSH_V185_DPR_STD_CAP, stdSlow: RUSH_V185_DPR_STD_SLOW, highCap: RUSH_V185_DPR_HIGH_CAP, highFloor: RUSH_V185_DPR_HIGH_FLOOR, highSlow: RUSH_V185_DPR_HIGH_SLOW, lowDpr: RUSH_V185_DPR_LOW, slowFps: RUSH_V185_SLOW_FPS,
+    highSquadVisCap: RUSH_V185_HIGH_SQUAD_VIS_CAP, highEnemyCap: RUSH_V185_HIGH_ENEMY_CAP, highEscortCap: RUSH_V185_HIGH_ESCORT_CAP, highSvEnemyCap: RUSH_V185_HIGH_SV_ENEMY_CAP, contactMax: RUSH_V185_CONTACT_MAX,
+    profile: rush185GfxProfile, dprCap: rush185DprCap, dprFloor: rush185DprFloor, enemyCap: rush185EnemyCap, escortCap: rush185EscortCap,
+    setSlow: function(v){ _RUSH185_DPR.slow = !!v; _RUSH185_DPR.fast = 0; return _RUSH185_DPR.slow; },
+    tick: function(){ return rush185DprTick(); },
+    state: function(){ const R = AR.rush, S = AR.sv; const rr = W.renderer; return { profile: rush185GfxProfile(), cap: rush185DprCap(), min: +W.arcadeMinDpr || 0, max: +W.arcadeMaxDpr || 0, pr: rr && rr.getPixelRatio ? +rr.getPixelRatio() || 0 : 0, slow: !!_RUSH185_DPR.slow, visCap: rush182SquadVisCap(), enemyCap: R ? R.enemyCap : 0, contactRush: R && R.contactSh ? { count: R.contactSh.count, visible: !!R.contactSh.visible, max: R.contactSh.instanceMatrix ? R.contactSh.instanceMatrix.count : 0 } : null, contactSv: S && S.contactSh ? { count: S.contactSh.count, visible: !!S.contactSh.visible, max: S.contactSh.instanceMatrix ? S.contactSh.instanceMatrix.count : 0 } : null, lights: { hemi: R && R.hemi ? R.hemi.intensity : 0, dir: R && R.dirLight ? R.dirLight.intensity : 0, fill: R && R.fillLight ? R.fillLight.intensity : 0, rim: R && R.rimLight ? R.rimLight.intensity : 0, svHemi: S && S.themeLights && S.themeLights.hemi ? S.themeLights.hemi.intensity : 0, svDir: S && S.themeLights && S.themeLights.dir ? S.themeLights.dir.intensity : 0, svRim: S && S.themeLights && S.themeLights.rim ? S.themeLights.rim.intensity : 0 } }; },
+    contactBuild: v185ContactBuild, contactTex: v185ContactTex
   },
   /* v148 — 몬스터 웨이브! 자석 반경 · 젬 병합 · 저사양 예산 검증 훅 */
   v148: {

@@ -129,9 +129,10 @@ section('[1] 저사양 DPR 하한 — 0.85/0.90 → 1.0 고정 · 모바일 그�
 section('[2] 광원·그림자·near/far — 모바일 아케이드 그림자 OFF · 그림자 맵 512 · near 0.5 · PointLight 컷');
 {
   const uaLines = SARC.split('\n').filter((l) => l.indexOf('arArcadeShadow(rr, W.quality)') >= 0);
-  ok('아케이드 그림자 게이트 — rush·survival 모두 low/ultra + !W.isMobile 일 때만 ON (모바일 mid 도 OFF)',
-    uaLines.length === 2 && uaLines[0].indexOf("W.quality !== 'low' && W.quality !== 'ultra' && !W.isMobile") >= 0 &&
-    uaLines[1].indexOf("W.quality !== 'low' && W.quality !== 'ultra' && !W.isMobile") >= 0 &&
+  /* v185: 모바일 강제 OFF → 등급 기준(_v185ShOn) — 절약/자동은 OFF(접지 그림자), 높음(high)만 4Hz 경량 실시간 그림자 */
+  ok('아케이드 그림자 게이트 — rush·survival 모두 _v185ShOn(low/ultra OFF · 모바일은 높음만 ON)',
+    uaLines.length === 2 && /const _v185ShOn = \(W\.quality !== 'low' && W\.quality !== 'ultra'\) && \(!W\.isMobile \|\| rush185GfxProfile\(\) === 'high'\);/.test(SARC) &&
+    uaLines[0].indexOf('if (_v185ShOn && rr.shadowMap)') >= 0 && uaLines[1].indexOf('if (_v185ShOn && rr.shadowMap)') >= 0 &&
     uaLines[0].indexOf('rr.shadowMap.enabled = false') >= 0 && uaLines[1].indexOf('rr.shadowMap.enabled = false') >= 0);
   ok('arcade 에 shadowMap.autoUpdate = true 문자열 0곳 유지', SARC.indexOf('shadowMap.autoUpdate = true') < 0);
   ok('아케이드 퇴장 시 그림자 복원 — 등급 프리셋 shadow !== false 면 enabled=true (low/ultra 는 계속 OFF)',
@@ -139,7 +140,7 @@ section('[2] 광원·그림자·near/far — 모바일 아케이드 그림자 OF
   ok('러시·웨이브 그림자 맵 — 모바일 512 / 데스크톱 1024 (기존 하드코딩 1024)', /const _shRes = W\.isMobile \? 512 : 1024; dir\.shadow\.mapSize\.set\(_shRes, _shRes\);/.test(SARC) && /const _shRes2 = W\.isMobile \? 512 : 1024; dir\.shadow\.mapSize\.set\(_shRes2, _shRes2\);/.test(SARC) && !/shadow\.mapSize\.set\(1024, 1024\)/.test(SARC));
   ok('러시·웨이브 카메라 near — 모바일 0.5 (near/far 2400→480 · 2800→560)', /const cam = new THREE\.PerspectiveCamera\(52, window\.innerWidth \/ window\.innerHeight, 0\.1, 240\); R\.cam = cam;\n  \/\* v179: 모바일 near 0\.1→0\.5[^\n]*\n  if \(W\.isMobile\) \{ cam\.near = RUSH_V179_CAM_NEAR;/.test(SARC) &&
     /const cam = new THREE\.PerspectiveCamera\(48, window\.innerWidth \/ window\.innerHeight, 0\.1, 280\); S\.cam = cam;\n  \/\* v179: 모바일 near 0\.1→0\.5[^\n]*\n  if \(W\.isMobile\) \{ cam\.near = RUSH_V179_CAM_NEAR;/.test(SARC));
-  ok('몬스터 웨이브! PointLight — 모바일 0개(반구광+주광+보조광만) / 데스크톱 3개 유지', /if \(i % 8 === 0 && !W\.isMobile\) \{ const pl = new THREE\.PointLight\(0xffb45e, 1\.35, 9, 1\.8\)/.test(SARC));
+  ok('몬스터 웨이브! PointLight — 모바일 자동/절약 0개 · 높음(high) 3개 / 데스크톱 3개 유지', /if \(i % 8 === 0 && \(!W\.isMobile \|\| rush185GfxProfile\(\) === 'high'\)\) \{ const pl = new THREE\.PointLight\(0xffb45e, 1\.35, 9, 1\.8\)/.test(SARC));
   ok('본게임 필드 PointLight — 부두 등불 2개 모바일 생략 · null 안전 갱신', /let light = null;\n      if \(!MOBILE_DEVICE\) \{ light = new THREE\.PointLight\(0xffc070, 0\.95, 12, 1\.8\);/.test(SWD) && /if \(q\.light\) q\.light\.intensity = 0\.85 \+ 0\.28 \* Math\.sin/.test(SWD));
   ok('본게임 필드 PointLight — 던전 화로 2개 모바일 생략', /const pl = new THREE\.PointLight\(0xff9a4a, 1\.05, 13, 1\.8\); if \(!MOBILE_DEVICE\) \{ pl\.position\.set\(bx, 2\.1, bz\); gateG\.add\(pl\); Fd\.dungeonFlames\.push\(pl\); \}/.test(SWD));
   ok('카페 PointLight — 모바일 1개(p1) / 데스크톱 2개 · plights[1] null 안전', /let p2 = null;\n  if \(!MOBILE_DEVICE\) \{ p2 = new THREE\.PointLight\(0xffd08c, 0\.36, 12, 2\);/.test(SWD) && /Cf\.plights = p2 \? \[p1, p2\] : \[p1\];/.test(SWD) && /if \(Cf\.plights\[1\]\) Cf\.plights\[1\]\.intensity/.test(SWD));
@@ -222,8 +223,8 @@ section('[3] 프레임 끊김 — arcadeCatchupStep 스파이럴 가드 · 서�
   const q0 = SARC.indexOf('function svAdaptQuality(dt, S){');
   const q1 = SARC.indexOf('/* v59(?v=59): 달리며 자동 공격 무끊김', q0);
   ok('svAdaptQuality 추출', q0 > 0 && q1 > q0);
-  ok('하한식 — max(min(기본, 1.15), 기본×mul): low(기본 1.0) 는 1.0 고정(lowspec 가드와 충돌 0) · mid/high 는 1.15 하한',
-    /const pr = Math\.max\(Math\.min\(S\._basePr, SV_SAFE_MIN_DPR\), S\._basePr \* mul\);/.test(SARC) && !/const pr = Math\.max\(SV_SAFE_MIN_DPR, S\._basePr \* mul\);/.test(SARC));
+  ok('하한식 — v185: max(min(기본, 등급별 _floorPr), 기본×mul) · 기본 1.15(SV_SAFE_MIN_DPR) 유지 · 모바일 등급별 1.0/1.25/1.5',
+    /const pr = Math\.max\(Math\.min\(S\._basePr, _floorPr\), S\._basePr \* mul\);/.test(SARC) && /let _floorPr = SV_SAFE_MIN_DPR;/.test(SARC) && !/const pr = Math\.max\(SV_SAFE_MIN_DPR, S\._basePr \* mul\);/.test(SARC));
   ok('하향 간격 — canDown(RUSH_V179_SV_DOWN_GAP_MS 700ms) 하향 조건에 포함', /const canDown = !\(S\._qDownAt > 0\) \|\| \(now - S\._qDownAt\) >= RUSH_V179_SV_DOWN_GAP_MS;/.test(SARC) && /if \(\(avg > slowMs \|\| alive > aliveHi\) && mul > floor && canDown\) \{/.test(SARC));
 
   function mkAdapt() {

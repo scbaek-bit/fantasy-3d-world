@@ -81,21 +81,21 @@ section('[1] FpsHud v183 — 활성 렌더러·씬 정확히 · perfTier(CPL.W.a
   win.CPL.W.arcade = { active: 'match3' }; H.installMobilePerfGuards(); win.CPL.V96.ctxOf({}, 412, 915, 2);
   const tM3 = H.refresh();
   /* v183 통합 릴리스 정규화: 병렬 4 형식(dc0 · tri0 · sm0 + fps·ms·dpr·t) 으로 병합 */
-  ok('스위트 팡팡!(2D) 배지 — dc0·tri0·sm0 + fps·ms·dpr·t: "' + tM3 + '" (3D 수치 0 · 2D DPR 1.0)', /^12fps · 83ms · dc0 · tri0 · sm0 · dpr1\.0 · t2$/.test(tM3), tM3);
+  ok('스위트 팡팡!(2D) 배지 — dc0·tri0·sm0 + fps·ms·dpr·t: "' + tM3 + '" (3D 수치 0 · v185 저프레임 자동 강등 DPR 1.25→1.3)', /^12fps · 83ms · dc0 · tri0 · sm0 · dpr1\.3 · t2$/.test(tM3), tM3);
   win.CPL.W.arcade = { active: null }; win.CPL.V96.rt = { active: 'tileking' };
   const tTk = H.refresh();
-  ok('타일 트리오!(V96 루프·2D) 배지 — "' + tTk + '"', /^12fps · 83ms · dc0 · tri0 · sm0 · dpr1\.0 · t2$/.test(tTk) && H.activeGame() === 'tileking', tTk);
+  ok('타일 트리오!(V96 루프·2D) 배지 — "' + tTk + '"', /^12fps · 83ms · dc0 · tri0 · sm0 · dpr1\.3 · t2$/.test(tTk) && H.activeGame() === 'tileking', tTk);
   /* 모바일 공통 가드 플래그 */
-  ok('모바일 가드 — W.__v182AquaDpr · __v183AquaShadowOff · __v183AquaMobile · V96.__ctxDpr 1.0', win.CPL.W.__v182AquaDpr === true && win.CPL.W.__v183AquaShadowOff === true && win.CPL.W.__v183AquaMobile === true && win.CPL.V96.__ctxDpr === 1);
-  ok('상수 V183_DPR_CAP = [1.5, 1.25, 1.0] · 인라인 검증', /var V183_DPR_CAP = \[1\.5, 1\.25, 1\.0\];/.test(HUD) && H.mobileDprCap() === 1.0);
+  ok('모바일 가드 v185 — __v182AquaDpr=false(1.0 고정 폐지) · __v183AquaShadowOff=false(자동) · __v183AquaMobile=true · V96.__ctxDpr 1.25(저프레임 강등)', win.CPL.W.__v182AquaDpr === false && win.CPL.W.__v183AquaShadowOff === false && win.CPL.W.__v183AquaMobile === true && win.CPL.V96.__ctxDpr === 1.25, { f: [win.CPL.W.__v182AquaDpr, win.CPL.W.__v183AquaShadowOff, win.CPL.W.__v183AquaMobile], d: win.CPL.V96.__ctxDpr });
+  ok('상수 v185 — V185_DPR_STD [1.5,1.25] · V185_DPR_HIGH [2.0,1.5] · V185_DPR_LOW 1.0 · 저프레임 자동 캡 1.25', /var V185_DPR_STD = \[1\.5, 1\.25\];/.test(HUD) && /var V185_DPR_HIGH = \[2\.0, 1\.5\];/.test(HUD) && /var V185_DPR_LOW = 1\.0;/.test(HUD) && H.mobileDprCap() === 1.25);
   /* 모바일 본게임 DPR 캡 — 들판(활성 미니게임 없음) */
   win.CPL.W.arcade = { active: null }; delete win.CPL.V96.rt; tierV = 0; mainR._pr = 2.25;
   const cap0 = H.enforceMobileDprCap();
-  ok('들판 DPR 캡 t0 — 2.25 → 1.5 (캡 반환 ' + cap0 + ' · 픽셀 면적 ×0.44)', cap0 === 1.5 && mainR._pr === 1.5);
+  ok('들판 DPR 캡 v185(저프레임 자동) — 2.25 → 1.25 (캡 반환 ' + cap0 + ')', cap0 === 1.25 && mainR._pr === 1.25);
   tierV = 1; mainR._pr = 2.25; H.enforceMobileDprCap();
-  ok('들판 DPR 캡 t1 — 2.25 → 1.25', mainR._pr === 1.25);
+  ok('들판 DPR 캡 v185 — perfTier 와 무관하게 저프레임 자동 1.25 유지(1.0 바닥 추락 0)', mainR._pr === 1.25);
   tierV = 2; mainR._pr = 2.25; H.enforceMobileDprCap();
-  ok('들판 DPR 캡 t2 — 2.25 → 1.0', mainR._pr === 1.0);
+  ok('들판 DPR 캡 v185 — t2 에서도 1.25 (v183 1.0 바닥 폐지)', mainR._pr === 1.25);
   tierV = 0; mainR._pr = 1.0; const keep = H.enforceMobileDprCap();
   ok('캡 이하(1.0)는 올리지 않는다 — 반환 0 · 1.0 유지', keep === 0 && mainR._pr === 1.0);
   mainR._pr = 2.25; win.CPL.W.arcade = { active: 'rush' }; const skip = H.enforceMobileDprCap();
@@ -206,6 +206,7 @@ function bootAqua(opts){
   const A3 = v108.v179.A3;
   if (opts.flags) { H.D.W.__v183AquaShadowOff = true; H.D.W.__v183AquaMobile = true; }
   if (opts.v182dpr) { H.D.W.__v182AquaDpr = true; }
+  if (opts.mode) H.D.W.qualityMode = opts.mode;   /* v185: low · auto · high 등급별 검증 */
   for (const k of REEF_FILES) {
     const geo = new H.THREE.BufferGeometry();
     geo.setAttribute('position', new H.THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
@@ -262,27 +263,24 @@ function snapAqua(B){
 /* ================================================================ [2] 오션 먹방! 모바일 부하 상한 */
 section('[2] 오션 먹방! 모바일 부하 상한 — 산호 인스턴스·먹이·섬 지오 · 실측 GLB 기준 삼각형 추정');
 {
-  const Boff = bootAqua({ mobile: true, flags: false }); stepAqua(Boff, 90);
-  const off = snapAqua(Boff);
-  const Bon = bootAqua({ mobile: true, flags: true }); stepAqua(Bon, 90);
-  const on = snapAqua(Bon);
-  console.log('  ┌──────────────────────────┬──────────────────┬──────────────────┐');
-  console.log('  │ 모바일 오션 먹방! (90f)   │ 전(v182)         │ 후(v183)         │');
-  const row = (l, a, b) => console.log('  │ ' + l.padEnd(24) + ' │ ' + String(a).padEnd(16) + ' │ ' + String(b).padEnd(16) + ' │');
-  row('산호·해초 인스턴스', off.reefInst, on.reefInst);
-  row('일반 먹이 인스턴스', off.foodInst, on.foodInst);
-  row('섬 지오 삼각형/개', Boff.v108.v183.islandTris(0), Bon.v108.v183.islandTris(0));
-  row('그려지는 삼각형 추정', off.estTri, on.estTri);
-  row('드로우콜(renderInfo)', off.renderInfo && off.renderInfo.calls, on.renderInfo && on.renderInfo.calls);
-  console.log('  └──────────────────────────┴──────────────────┴──────────────────┘');
-  ok('전(v182) 모바일 기준선 — 산호 인스턴스 ' + off.reefInst + ' · 먹이 ' + off.foodInst + ' · 섬 313tri · 추정 tri ' + off.estTri, off.reefInst === 70 && off.foodInst === 52 && Boff.v108.v183.islandTris(0) === 313, off);
-  ok('후(v183) 모바일 — 산호·해초 인스턴스 70 → ' + on.reefInst + ' (−' + Math.round((1 - on.reefInst / off.reefInst) * 100) + '%) · 종별 상한(reef_arch 1 · seagrass/kelp 2)',
-    on.reefInst === 17 && on.reefDraws === 15 && Boff.v108.v183.reefCap('reef_arch') === 1 && Bon.v108.v183.reefCap('seagrass') === 2 && Bon.v108.v183.reefCap('kelp') === 2);
-  ok('후(v183) 모바일 — 일반 먹이 인스턴스 52 → ' + on.foodInst + ' (종별 1마리 · 총 12 상한) · 스킨드 폴백 0', on.foodInst === 12 && on.foodDraws === 12 && (Bon.A3.foodEnts.size === 0));
-  ok('후(v183) 모바일 — 바위섬 지오 313 → ' + Bon.v108.v183.islandTris(0) + 'tri (개수·배치 101 그대로: ' + on.diorama.islands + ')', Bon.v108.v183.islandTris(0) === 125 && on.diorama.islands === 101 && on.diorama.subs === 7 && on.diorama.ships === 8 && on.diorama.kelps === 84);
-  ok('그려지는 삼각형 추정 ' + off.estTri + ' → ' + on.estTri + ' (−' + Math.round((1 - on.estTri / off.estTri) * 100) + '%) · 목표 ≤ 100k', on.estTri <= 100000 && on.estTri <= off.estTri * 0.55, { off: off.estTri, on: on.estTri });
-  ok('모바일 드로우콜 추정 ' + (off.renderInfo && off.renderInfo.calls) + ' → ' + (on.renderInfo && on.renderInfo.calls) + ' · 목표 ≤ 120', on.renderInfo && on.renderInfo.calls <= 120);
-  ok('데스크톱·비플래그 회귀 0 — 같은 90프레임 70/52/313 유지(v179 계약)', off.reefInst === 70 && off.foodInst === 52 && Boff.v108.v183.mob183() === false);
+  const Blow = bootAqua({ mobile: true, mode: 'low' }); stepAqua(Blow, 90); const low = snapAqua(Blow);
+  const Bstd = bootAqua({ mobile: true, mode: 'auto' }); stepAqua(Bstd, 90); const std = snapAqua(Bstd);
+  const Bhigh = bootAqua({ mobile: true, mode: 'high' }); stepAqua(Bhigh, 90); const high = snapAqua(Bhigh);
+  const Bdesk = bootAqua({ mobile: false }); stepAqua(Bdesk, 90); const desk = snapAqua(Bdesk);
+  console.log('  ┌──────────────────────────┬──────────────┬──────────────┬──────────────┬──────────────┐');
+  console.log('  │ 모바일 오션 먹방! (90f)   │ 절약(low)     │ 자동(auto)    │ 높음(high)    │ 데스크톱      │');
+  const row = (l, a, b, c, d) => console.log('  │ ' + l.padEnd(24) + ' │ ' + String(a).padEnd(12) + ' │ ' + String(b).padEnd(12) + ' │ ' + String(c).padEnd(12) + ' │ ' + String(d).padEnd(12) + ' │');
+  row('산호·해초 인스턴스', low.reefInst, std.reefInst, high.reefInst, desk.reefInst);
+  row('일반 먹이 인스턴스', low.foodInst, std.foodInst, high.foodInst, desk.foodInst);
+  row('섬 지오 삼각형/개', Blow.v108.v183.islandTris(0), Bstd.v108.v183.islandTris(0), Bhigh.v108.v183.islandTris(0), Bdesk.v108.v183.islandTris(0));
+  row('그려지는 삼각형 추정', low.estTri, std.estTri, high.estTri, desk.estTri);
+  row('드로우콜(renderInfo)', low.renderInfo && low.renderInfo.calls, std.renderInfo && std.renderInfo.calls, high.renderInfo && high.renderInfo.calls, desk.renderInfo && desk.renderInfo.calls);
+  console.log('  └──────────────────────────┴──────────────┴──────────────┴──────────────┴──────────────┘');
+  ok('절약(low) 모바일 — v183 초경량 유지: 산호 ' + low.reefInst + ' · 먹이 ' + low.foodInst + ' · 섬 ' + Blow.v108.v183.islandTris(0) + 'tri · 추정 tri ≤ 100k', low.reefInst === 17 && low.reefDraws === 15 && low.foodInst === 12 && low.foodDraws === 12 && Blow.v108.v183.islandTris(0) === 125 && low.estTri <= 100000, low);
+  ok('자동(auto) 모바일 v185 — 상한 2배 복원: 산호 ' + std.reefInst + ' · 먹이 ' + std.foodInst + ' · 섬 ' + Bstd.v108.v183.islandTris(0) + 'tri (원본 지오)', std.reefInst === 30 && std.reefDraws === 15 && std.foodInst === 24 && std.foodDraws === 20 && Bstd.v108.v183.islandTris(0) === 313 && std.estTri === 153162 && std.estTri > low.estTri && std.estTri < high.estTri, std);
+  ok('자동(auto) 상한 헬퍼 — reef_arch 2 · seagrass/kelp 4 · crit 3 · school 8 · food 종별 2/총 24', Bstd.v108.v185.reefCap('reef_arch') === 2 && Bstd.v108.v185.reefCap('seagrass') === 4 && Bstd.v108.v185.reefCap('kelp') === 4 && Bstd.v108.v185.critCap() === 3 && Bstd.v108.v185.schoolCap() === 8 && Bstd.v108.v185.foodPer() === 2 && Bstd.v108.v185.foodMax() === 24);
+  ok('높음(high) 모바일 — 상한 0(전체 밀도): 산호 ' + high.reefInst + ' · 먹이 ' + high.foodInst + ' · 섬 ' + Bhigh.v108.v183.islandTris(0) + 'tri · 추정 tri ' + high.estTri, high.reefInst === 70 && high.foodInst === 52 && Bhigh.v108.v183.islandTris(0) === 313 && high.estTri === 245682 && Bhigh.v108.v185.mobLevel() === 0 && Bhigh.v108.v183.mob183() === false, high);
+  ok('데스크톱 회귀 0 — 같은 90프레임 70/52/313 유지(v179 계약)', desk.reefInst === 70 && desk.foodInst === 52 && Bdesk.v108.v183.islandTris(0) === 313 && Bdesk.v108.v183.mob183() === false, desk);
 }
 
 /* ================================================================ [3] 아쿠아 perfTier 0→1→2 · 그림자 OFF */
@@ -308,7 +306,7 @@ section('[3] 아쿠아 perfTier(tier183) 0→1→2 · tier≥1 그림자 OFF(데
   ok('2.5초 쾌속(16.7ms ×160) 후 tier 2 → 1 이하 회복(실측 ' + Bd.v108.v183.tier() + ')', Bd.v108.v183.tier() <= 1);
   Bd.v108.v183.setTier(0); stepAqua(Bd, 2, 16.7);
   ok('tier 0 복귀 — 데스크톱 그림자 다시 enabled(true) · autoUpdate 유지', Bd.v108.v183.shadowState().enabled === true && Bd.v108.v183.shadowState().autoUpdate === true);
-  ok('소스 계약 — _aquaLowTier 가 __v183AquaShadowOff 를 모바일 다음에 읽고 v179 정규식 순서 보존', /if \(_aquaIsMobile\(\)\) return true;\n    \/\* v183[^\n]*\*\/\n    if \(W && W\.__v183AquaShadowOff === true\) return true;\n    if \(W && \(W\.quality === 'low' \|\| W\.quality === 'ultra' \|\| W\.lowFps === true\)\) return true;/.test(S108));
+  ok('소스 계약 — _aquaLowTier v185: 모바일 등급 기준(높음 제외) · 절약 플래그 · v179 판정 순서 보존', /if \(_aquaIsMobile\(\) && _aqGfxProfile\(\) !== 'high'\) return true;\n    if \(W && W\.__v183AquaShadowOff === true && _aqGfxProfile\(\) !== 'high'\) return true;\n    if \(W && \(W\.quality === 'low' \|\| W\.quality === 'ultra' \|\| W\.lowFps === true\)\) return true;/.test(S108));
   ok('소스 계약 — 그림자 페이싱이 tier183 ≥ 1 이면 끈다(_shT183 · A3._shQ183 · 데스크톱 복귀 유지)', /const _shT183 = \(A3\.tier183 \| 0\) >= 1;/.test(S108) && /if \(_smk && \(A3\._shMob \|\| _shT183 \|\| A3\._shQ183\)\) \{/.test(S108) && /const _lt = _aquaLowTier\(\) \|\| _shT183;/.test(S108));
 }
 
@@ -351,9 +349,9 @@ section('[4] 2D 오버레이 — measureText 캐시 · save/restore 1쌍 · getB
 /* ================================================================ [5] 본게임 들판 모바일 */
 section('[5] 본게임 들판 모바일 — 야생 펫 26m 컷(스킨드 절감) · DPR 캡 가드');
 {
-  ok('petland-world.js — 모바일 들판 야생 펫 26m 컷(플래그 __v183AquaMobile · 포획 중 예외)', /const _mw183 = \(W\.isMobile && W\.__v183AquaMobile === true\) \? 676 : 0;/.test(WORLD) && /const vis = \(w\.night \? Fd\.night : true\) && \(!_mw183 \|\| \(cap && cap\.key === w\.key\) \|\| \(_dxw183 \* _dxw183 \+ _dzw183 \* _dzw183\) <= _mw183\);/.test(WORLD));
-  ok('비모바일·비플래그면 _mw183 = 0 → 기존과 100% 동일 동작', /_mw183 = \(W\.isMobile && W\.__v183AquaMobile === true\) \? 676 : 0/.test(WORLD) && WORLD.includes('(!_mw183 || (cap && cap.key === w.key)'));
-  ok('HUD — DPR 캡 [1.5,1.25,1.0] · enforceMobileDprCap · sample() 호출 · 3D 아케이드 제외', /V183_DPR_CAP = \[1\.5, 1\.25, 1\.0\]/.test(HUD) && /function enforceMobileDprCap\(\)/.test(HUD) && /if \(is3DGame\(g\)\) \{ dprGuard\.cap = 0; return 0; \}/.test(HUD));
+  ok('petland-world.js — v185 모바일 들판 야생 펫 26m 컷은 높음(high) 등급에서 해제(자동/절약만 컷 · 포획 중 예외)', /const _wHigh185 = _qm185 === 'high'/.test(WORLD) && /const _mw183 = \(W\.isMobile && W\.__v183AquaMobile === true && !_wHigh185\) \? 676 : 0;/.test(WORLD) && /const vis = \(w\.night \? Fd\.night : true\) && \(!_mw183 \|\| \(cap && cap\.key === w\.key\) \|\| \(_dxw183 \* _dxw183 \+ _dzw183 \* _dzw183\) <= _mw183\);/.test(WORLD));
+  ok('비모바일이면 _mw183 = 0 → 기존과 100% 동일 동작', /_mw183 = \(W\.isMobile && W\.__v183AquaMobile === true && !_wHigh185\) \? 676 : 0/.test(WORLD) && WORLD.includes('(!_mw183 || (cap && cap.key === w.key)'));
+  ok('HUD v185 — DPR 캡 등급별(STD 1.5/1.25 · HIGH 2.0/1.5 · LOW 1.0) · enforceMobileDprCap · sample() 호출 · 3D 아케이드 제외', /V185_DPR_STD = \[1\.5, 1\.25\]/.test(HUD) && /V185_DPR_HIGH = \[2\.0, 1\.5\]/.test(HUD) && /function enforceMobileDprCap\(\)/.test(HUD) && /if \(is3DGame\(g\)\) \{ dprGuard\.cap = 0; return 0; \}/.test(HUD));
   ok('HUD — perfTier 가 CPL.W.arcadeDebug 를 읽는다(실기기 t0 원인 수정)', /var w = W\(\); var ad = \(w && w\.arcadeDebug\) \|\| C\.arcadeDebug;/.test(HUD));
 }
 
@@ -362,7 +360,7 @@ section('[6] 회귀 — v179-aqua-fix PASS 66 · FAIL 0');
 {
   const run = (file) => { try { return { out: execFileSync(process.execPath, [P('tests/' + file)], { encoding: 'utf8', timeout: 240000, maxBuffer: 64 * 1024 * 1024 }), code: 0 }; } catch (e) { return { out: String((e && e.stdout) || '') + String((e && e.stderr) || ''), code: e && e.status || 1 }; } };
   const r179 = run('v179-aqua-fix.test.js');
-  ok('v179-aqua-fix — PASS 66 · FAIL 0 (모바일 그림자 0 · DPR 1.75 하네스 계약 · 드로우콜 ≤60 · tri>45k 그대로)', r179.code === 0 && /v179-aqua-fix — PASS 66 · FAIL 0/.test(r179.out), r179.out.slice(-300));
+  ok('v179-aqua-fix — PASS 66 · FAIL 0 (v185 자동 DPR 1.5 하네스 계약 · 모바일 자동 그림자 0 · 드로우콜 ≤60 · tri>45k)', r179.code === 0 && /v179-aqua-fix — PASS 66 · FAIL 0/.test(r179.out), r179.out.slice(-300));
 }
 
 /* ================================================================ 결과 */
