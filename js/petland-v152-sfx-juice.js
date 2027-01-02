@@ -4,6 +4,7 @@
    · 뮤트/효과음 볼륨 슬라이더 100% 존중 · 스로틀(중복 폭주 방지) · 제스처 잠금(suspended) 안전.
    · 펜타토닉 콤보 피치 상승(C5→D5→E5→G5→A5→C6→D6→E6 · 1.8초 쉬면 0 리셋 · 상한 클램프)
    · 전투(hit/crit/bossHorn/bossKill/ultBoom) · 생활/미니게임(eggCrack/eggHatch/mergeOk/cafeServe/cafeFail/cafeBell/fishChomp/fishSplash/uiClick/uiTab/upgrade)
+   · v172(#71383) 원신 판타지 톤 리뉴얼 — 히트/베기 = 따뜻한 금속 공명(밴드패스)+짧은 저음 타격 · 콤보/획득 = 크리스탈/하프/글로켄슈필 펜타토닉 상행 · square 0 · sawtooth는 저역 컷오프만
    · attach(): GameAudio.playSfx/sfx·CPL.V96.sfx/W.sfx 안전 래핑(기존 함수 유지 · 재귀 0 · try/catch) + 전역 이벤트(v152:sfx · cpl:combo · cpl:boss) 브릿지
 */
 (function(){
@@ -243,21 +244,48 @@ function noise(o){
   stats.noise++;
   return true;
 }
-/* 저음 펀치(사인 서브) + 중역 어택(밴드패스 노이즈) — 얇은 비프 대신 3층 바디 */
+/* 저음 펀치(사인 서브) + 중역 어택(밴드패스 노이즈) — 얇은 비프 대신 3층 바디 (v172: 컷오프·Q 따뜻하게) */
 function punch(freq, to, vol, dur, mid){
-  tone({ freq: freq, to: to, type: 'sine', cutoff: 900, dur: dur, vol: vol, attack: 0.002 });
-  if (mid) noise({ type: 'bandpass', f0: mid, f1: 380, q: 1.1, dur: Math.min(0.07, dur + 0.005), vol: vol * 0.55, attack: 0.002, delay: 0.002 });
+  tone({ freq: freq, to: to, type: 'sine', cutoff: 560, dur: dur, vol: vol, attack: 0.002 });
+  if (mid) noise({ type: 'bandpass', f0: mid, f1: 320, q: 0.9, dur: Math.min(0.07, dur + 0.005), vol: vol * 0.42, attack: 0.002, delay: 0.002 });
 }
-/* 크리티컬 금속 스파크 오버톤 (비조화 배음 + 고역 노이즈) */
+/* ================================================================ v172(#71383) 원신 판타지 톤 — 크리스탈/하프/글로켄슈필 + 따뜻한 금속 공명
+   · 히트/베기 = 묵직하고 깔끔한 금속 공명(밴드패스) + 짧은 타격 저음(따뜻한 lowpass 컷오프)
+   · 콤보/획득 = 영롱한 크리스탈/하프/글로켄슈필 펜타토닉 상행(배음·디케이 부드럽게)
+   · 고주파 띡띡(square 0 · sawtooth 는 저역 컷오프만) 절제 · 스로틀 GAP 유지 */
+var V172_TONE = { ver: 172, tone: 'genshin-fantasy', crystalMaxCut: 6400, metalBand: [1480, 720], metalCut: 2500, squareCount: 0 };
+function crystal(freq, o){
+  o = o || {};
+  var f = Math.max(60, +freq || 523.25);
+  var dur = o.dur || 0.38, vol = o.vol == null ? 0.075 : o.vol, dl = o.delay || 0;
+  var cut = Math.min(V172_TONE.crystalMaxCut, 1500 + f * 2.0);   /* 따뜻한 상한 — 찌르는 고역 억제 */
+  /* 하프/글로켄슈필 기본음 — 부드러운 어택 + 완만한 지수 디케이 */
+  tone({ freq: f, to: f, type: 'triangle', cutoff: cut, dur: dur, vol: vol, attack: 0.006, delay: dl });
+  /* 크리스탈 배음 — 옥타브(부드러운 사인) + 12도(아주 약하게) */
+  if (o.oct !== false) tone({ freq: f * 2, to: f * 2, type: 'sine', cutoff: Math.min(7000, cut * 1.15), dur: dur * 0.64, vol: vol * 0.34, attack: 0.004, delay: dl + 0.008 });
+  if (!o.light) tone({ freq: f * 3, to: f * 3, type: 'sine', cutoff: Math.min(7400, cut * 1.2), dur: dur * 0.36, vol: vol * 0.12, attack: 0.004, delay: dl + 0.014 });
+  /* 글로켄슈필 반짝임 — 고역 하이패스 대신 낮은 밴드패스 노이즈 한 점 */
+  if (o.sparkle !== false) noise({ type: 'bandpass', f0: Math.min(3600, f * 2.4), f1: Math.min(4400, f * 2.8), q: 1.6, dur: Math.min(0.16, 0.05 + dur * 0.28), vol: vol * 0.17, attack: 0.01, delay: dl + 0.006 });
+}
+function metalReso(p, vol, opt){
+  p = p || 1; vol = vol == null ? 1 : vol; opt = opt || {};
+  var dl = opt.delay || 0;
+  /* 묵직하고 깔끔한 금속 공명 — 따뜻한 밴드패스 "팅" + 낮은 사인 부분음 2개 */
+  noise({ type: 'bandpass', f0: 1480 * p, f1: 720 * p, q: 2.2, dur: opt.dur || 0.075, vol: 0.085 * vol, attack: 0.0025, delay: dl });
+  tone({ freq: 587.33 * p, to: 587.33 * p, type: 'sine', cutoff: V172_TONE.metalCut, dur: 0.13, vol: 0.036 * vol, attack: 0.003, delay: dl + 0.004 });
+  tone({ freq: 880 * p, to: 880 * p, type: 'sine', cutoff: V172_TONE.metalCut + 400, dur: 0.095, vol: 0.023 * vol, attack: 0.003, delay: dl + 0.006 });
+}
+/* 크리티컬 금속-크리스탈 공명 (v172: 비조화 배음 중 고역은 아주 약한 사인으로 절제) */
 function critLayers(p){
   p = p || 1;
-  var parts = [1568, 2349.3, 3520, 4698.6];
+  var parts = [1174.66, 1760, 2637, 4698.6];
   for (var i = 0; i < parts.length; i++) {
-    tone({ freq: parts[i] * p, to: parts[i] * p * 0.94, type: i % 2 ? 'triangle' : 'sine', cutoff: 11000,
-      dur: 0.14 - i * 0.02, vol: 0.05 - i * 0.008, attack: 0.001, delay: 0.004 + i * 0.006 });
+    tone({ freq: parts[i] * p, to: parts[i] * p * 0.985, type: i < 2 ? 'triangle' : 'sine', cutoff: 5200,
+      dur: 0.27 - i * 0.05, vol: 0.055 - i * 0.011, attack: 0.002, delay: 0.004 + i * 0.006 });
   }
-  noise({ type: 'highpass', f0: 5200 * p, f1: 10400 * p, q: 0.7, dur: 0.13, vol: 0.085, attack: 0.002, delay: 0.004 });
-  tone({ freq: 880 * p, to: 2200 * p, type: 'triangle', cutoff: 6000, dur: 0.09, vol: 0.05, attack: 0.002, delay: 0.002 });
+  /* 절제된 공기 반짝임 — 하이패스 5200 유지하되 음량·길이 대폭 축소(쨍 히스 제거) */
+  noise({ type: 'highpass', f0: 5200 * p, f1: 7800 * p, q: 0.7, dur: 0.085, vol: 0.032, attack: 0.004, delay: 0.004 });
+  tone({ freq: 880 * p, to: 1318.51 * p, type: 'sine', cutoff: 4000, dur: 0.13, vol: 0.04, attack: 0.003, delay: 0.002 });
 }
 
 /* ---------------------------------------------------------------- 게이트 (스로틀 · 뮤트 · 볼륨 · 잠금) */
@@ -326,13 +354,13 @@ function combo(n){
     }
     _combo.at = now;
     var f = PENTA[idx];
-    punch(170 + idx * 9, 70 + idx * 2, 0.3, 0.075, 1000 + idx * 60);
-    tone({ freq: f, to: f * 1.5, type: 'triangle', cutoff: 5200, dur: 0.2, vol: 0.085, attack: 0.003 });
-    tone({ freq: f * 1.5, to: f * 2, type: 'sine', cutoff: 6800, dur: 0.13, vol: 0.04, attack: 0.002, delay: 0.026 });
-    noise({ type: 'highpass', f0: 6000, f1: 9800, q: 0.8, dur: 0.05 + Math.min(0.07, idx * 0.009), vol: 0.042, attack: 0.002 });
-    if (idx >= 4) tone({ freq: PENTA[Math.min(7, idx)] * 2, to: 0, type: 'sine', cutoff: 7600, dur: 0.16, vol: 0.03, attack: 0.002, delay: 0.05 });
+    /* v172: 영롱한 크리스탈/하프/글로켄슈필 펜타토닉 상행 — 따뜻한 저음 펀치 + 부드러운 배음·디케이 */
+    punch(170 + idx * 9, 70 + idx * 2, 0.24, 0.075, 880 + idx * 40);
+    crystal(f, { dur: 0.38 + Math.min(0.18, idx * 0.02), vol: 0.085, light: idx < 3, sparkle: true });
+    if (idx >= 3) crystal(f * 2, { dur: 0.24, vol: 0.02, delay: 0.05, light: true, sparkle: false });
+    if (idx >= 5) crystal(f * 1.5, { dur: 0.28, vol: 0.022, delay: 0.07, light: true, sparkle: false });
     emit('cpl:combo', { source: 'combo', n: idx + 1, step: idx, pitch: f });
-    return { idx: idx, pitch: f };
+    return { idx: idx, pitch: f, tone: 'genshin-fantasy' };
   });
 }
 function match(chain){
@@ -352,13 +380,13 @@ function match(chain){
     _match.at = now;
     var f = PENTA[idx];
     var f2 = PENTA[Math.min(7, idx + 1)];
-    punch(180 + idx * 10, 82, 0.3, 0.07, 1250);
-    tone({ freq: f, to: f * 1.5, type: 'triangle', cutoff: 5400, dur: 0.2, vol: 0.085, attack: 0.003 });
-    tone({ freq: f2, to: f2 * 1.25, type: 'sine', cutoff: 6800, dur: 0.16, vol: 0.05, attack: 0.002, delay: 0.042 });
-    if (idx >= 2) tone({ freq: PENTA[Math.min(7, idx + 2)], to: 0, type: 'sine', cutoff: 7400, dur: 0.18, vol: 0.04, attack: 0.002, delay: 0.084 });
-    noise({ type: 'highpass', f0: 6200, f1: 9800, q: 0.8, dur: 0.07 + Math.min(0.07, idx * 0.01), vol: 0.045, attack: 0.002 });
+    /* v172: 크리스탈 아르페지오 상행 — 하프/글로켄슈필 배음 */
+    punch(180 + idx * 10, 82, 0.24, 0.07, 1050);
+    crystal(f, { dur: 0.40, vol: 0.08, light: idx < 4 });
+    crystal(f2, { dur: 0.30, vol: 0.042, delay: 0.042, light: true, sparkle: false });
+    if (idx >= 2) crystal(PENTA[Math.min(7, idx + 2)], { dur: 0.30, vol: 0.034, delay: 0.084, light: true, sparkle: false });
     emit('cpl:combo', { source: 'match', n: idx + 1, chain: idx + 1, step: idx, pitch: f });
-    return { idx: idx, pitch: f, chain: idx + 1 };
+    return { idx: idx, pitch: f, chain: idx + 1, tone: 'genshin-fantasy' };
   });
 }
 function coinStreak(n){
@@ -377,12 +405,12 @@ function coinStreak(n){
     }
     _coin.at = now;
     var f = PENTA[idx], f2 = PENTA[Math.min(7, idx + 1)];
-    tone({ freq: f, to: f, type: 'triangle', cutoff: 6000, dur: 0.07, vol: 0.075, attack: 0.002 });
-    tone({ freq: f2, to: f2 * 1.06, type: 'triangle', cutoff: 7200, dur: 0.16, vol: 0.08, attack: 0.002, delay: 0.055 });
-    tone({ freq: f2 * 2, to: 0, type: 'sine', cutoff: 9000, dur: 0.12, vol: 0.025, attack: 0.002, delay: 0.06 });
-    noise({ type: 'highpass', f0: 6800, f1: 10400, q: 0.7, dur: 0.07, vol: 0.035, attack: 0.002, delay: 0.05 });
+    /* v172: 금빛 크리스탈 차임 2음 + 글로켄슈필 윤슬 — 고역 하이패스 히스 폐지 */
+    crystal(f, { dur: 0.30, vol: 0.072, light: true, sparkle: false });
+    crystal(f2, { dur: 0.44, vol: 0.07, delay: 0.055, light: true });
+    crystal(f2 * 2, { dur: 0.30, vol: 0.018, delay: 0.062, light: true, sparkle: false });
     emit('cpl:combo', { source: 'coinStreak', n: idx + 1, streak: idx + 1, step: idx, pitch: f });
-    return { idx: idx, pitch: f, streak: idx + 1 };
+    return { idx: idx, pitch: f, streak: idx + 1, tone: 'genshin-fantasy' };
   });
 }
 
@@ -391,35 +419,39 @@ function hit(opt){
   return play('hit', GAP.hit, function(){
     var p = 1 + (Math.random() * 2 - 1) * 0.06;   /* ±6% 미세 랜덤 피치 — 기계음 0 */
     stats.lastHitPitch = p;
-    tone({ freq: 150 * p, to: 52 * p, type: 'sine', cutoff: 700, dur: 0.085, vol: 0.34, attack: 0.002 });
-    tone({ freq: 340 * p, to: 150 * p, type: 'triangle', cutoff: 2400, dur: 0.055, vol: 0.09, attack: 0.002, delay: 0.003 });
-    noise({ type: 'bandpass', f0: 900 * p, f1: 300 * p, q: 0.9, dur: 0.06, vol: 0.18, attack: 0.001 });
-    noise({ type: 'highpass', f0: 3600 * p, f1: 5200 * p, q: 0.8, dur: 0.025, vol: 0.05, attack: 0.001, delay: 0.002 });
+    /* v172(#71383): 묵직하고 깔끔한 금속 공명 + 짧은 타격 저음(따뜻한 lowpass/bandpass 컷오프) — 고역 하이패스 히스 폐지 */
+    tone({ freq: 150 * p, to: 52 * p, type: 'sine', cutoff: 480, dur: 0.085, vol: 0.35, attack: 0.002 });
+    noise({ type: 'bandpass', f0: 900 * p, f1: 300 * p, q: 0.8, dur: 0.062, vol: 0.17, attack: 0.0015 });
+    metalReso(p, 1.0);
+    tone({ freq: 300 * p, to: 150 * p, type: 'triangle', cutoff: 1500, dur: 0.06, vol: 0.075, attack: 0.002, delay: 0.004 });
     var isCrit = !!(opt && (opt.crit || opt.critical));
     if (isCrit) critLayers(p);
-    return { pitch: Math.round(p * 10000) / 10000, crit: isCrit };
+    return { pitch: Math.round(p * 10000) / 10000, crit: isCrit, tone: 'genshin-fantasy' };
   });
 }
 function crit(){
   return play('crit', GAP.crit, function(){
     var p = 1 + (Math.random() * 2 - 1) * 0.04;
     stats.lastHitPitch = p;
-    tone({ freq: 210 * p, to: 60 * p, type: 'sine', cutoff: 800, dur: 0.11, vol: 0.38, attack: 0.002 });
-    tone({ freq: 420 * p, to: 180 * p, type: 'triangle', cutoff: 2600, dur: 0.06, vol: 0.1, attack: 0.002 });
-    noise({ type: 'bandpass', f0: 1100 * p, f1: 340, q: 1.0, dur: 0.07, vol: 0.2, attack: 0.001 });
+    /* v172: 크리티컬 = 더 묵직한 저음 타격 + 금속 공명 + 영롱한 크리스탈 공명(배음 절제) */
+    tone({ freq: 210 * p, to: 60 * p, type: 'sine', cutoff: 460, dur: 0.12, vol: 0.36, attack: 0.002 });
+    tone({ freq: 420 * p, to: 180 * p, type: 'triangle', cutoff: 1500, dur: 0.07, vol: 0.085, attack: 0.002 });
+    noise({ type: 'bandpass', f0: 950 * p, f1: 320, q: 1.1, dur: 0.075, vol: 0.17, attack: 0.0015 });
+    metalReso(p * 1.18, 1.25, { dur: 0.095 });
     critLayers(p);
-    return { pitch: Math.round(p * 10000) / 10000 };
+    return { pitch: Math.round(p * 10000) / 10000, tone: 'genshin-fantasy' };
   });
 }
 function bossHorn(){
   return play('bossHorn', GAP.bossHorn, function(){
-    tone({ freq: 110, to: 55, type: 'sawtooth', cutoff: 480, dur: 0.9, vol: 0.22, attack: 0.04 });
-    tone({ freq: 82.4, to: 41.2, type: 'square', cutoff: 320, dur: 0.85, vol: 0.12, attack: 0.03, delay: 0.02 });
-    tone({ freq: 55, to: 32, type: 'sine', cutoff: 260, dur: 1.0, vol: 0.32, attack: 0.02 });
-    tone({ freq: 110, to: 73.4, type: 'sawtooth', cutoff: 420, dur: 0.7, vol: 0.13, attack: 0.05, delay: 0.3 });
-    noise({ type: 'lowpass', f0: 420, f1: 80, q: 0.8, dur: 0.7, vol: 0.16, attack: 0.05 });
+    /* v172: 다크 판타지 뿔나팔 — 낮은 톱니는 컷오프 420의 따뜻한 브라스로만(사각파 폐지) */
+    tone({ freq: 110, to: 55, type: 'sawtooth', cutoff: 420, dur: 0.9, vol: 0.2, attack: 0.045 });
+    tone({ freq: 82.4, to: 41.2, type: 'triangle', cutoff: 300, dur: 0.86, vol: 0.16, attack: 0.035, delay: 0.02 });
+    tone({ freq: 55, to: 32, type: 'sine', cutoff: 240, dur: 1.02, vol: 0.32, attack: 0.02 });
+    tone({ freq: 164.81, to: 110, type: 'triangle', cutoff: 520, dur: 0.72, vol: 0.09, attack: 0.06, delay: 0.28 });
+    noise({ type: 'lowpass', f0: 380, f1: 80, q: 0.8, dur: 0.72, vol: 0.15, attack: 0.05 });
     emit('cpl:boss', { phase: 'appear' });
-    return { phase: 'appear' };
+    return { phase: 'appear', tone: 'genshin-fantasy' };
   });
 }
 function bossKill(){
@@ -429,59 +461,60 @@ function bossKill(){
       { d: 0.16, notes: [698.46, 880.00, 1046.50] },
       { d: 0.34, notes: [1046.50, 1318.51, 1567.98, 2093.00] }
     ];
+    /* v172: 영롱한 하프/글로켄슈필 3단 상승 화음 + 묵직한 서브 붐(고역 하이패스 폐지) */
     for (var s = 0; s < stages.length; s++) {
       var st = stages[s];
       for (var i = 0; i < st.notes.length; i++) {
-        tone({ freq: st.notes[i], to: 0, type: (s === 2 ? 'sine' : 'triangle'), cutoff: 6500,
-          dur: (s === 2 ? 0.5 : 0.24), vol: (s === 2 ? 0.075 : 0.065), attack: 0.004, delay: st.d + i * 0.012 });
+        crystal(st.notes[i], { dur: s === 2 ? 0.62 : 0.34, vol: s === 2 ? 0.055 : 0.05, delay: st.d + i * 0.014, light: true, sparkle: s === 2 });
       }
-      tone({ freq: st.notes[0] / 2, to: 0, type: 'sine', cutoff: 1200, dur: 0.22, vol: 0.05, attack: 0.004, delay: st.d });
+      tone({ freq: st.notes[0] / 2, to: st.notes[0] / 2, type: 'sine', cutoff: 1000, dur: 0.26, vol: 0.05, attack: 0.006, delay: st.d });
     }
-    tone({ freq: 120, to: 36, type: 'sine', cutoff: 700, dur: 0.42, vol: 0.36, attack: 0.003, delay: 0.34 });
-    noise({ type: 'lowpass', f0: 1100, f1: 80, dur: 0.4, vol: 0.22, attack: 0.003, delay: 0.34 });
-    noise({ type: 'highpass', f0: 5200, f1: 10400, q: 0.7, dur: 0.36, vol: 0.08, attack: 0.004, delay: 0.36 });
+    tone({ freq: 120, to: 36, type: 'sine', cutoff: 520, dur: 0.44, vol: 0.34, attack: 0.003, delay: 0.34 });
+    noise({ type: 'lowpass', f0: 900, f1: 80, dur: 0.42, vol: 0.2, attack: 0.003, delay: 0.34 });
+    noise({ type: 'bandpass', f0: 2200, f1: 3200, q: 1.2, dur: 0.34, vol: 0.045, attack: 0.03, delay: 0.36 });
     emit('cpl:boss', { phase: 'kill' });
-    return { phase: 'kill', stages: 3 };
+    return { phase: 'kill', stages: 3, tone: 'genshin-fantasy' };
   });
 }
 function ultBoom(){
   return play('ultBoom', GAP.ultBoom, function(){
-    /* 충전 우웅↑ (140→680Hz 상승 스윕) */
-    tone({ freq: 140, to: 680, type: 'sawtooth', cutoff: 2400, dur: 0.28, vol: 0.12, attack: 0.03 });
-    tone({ freq: 140, to: 680, type: 'triangle', cutoff: 3000, dur: 0.28, vol: 0.08, attack: 0.03 });
-    noise({ type: 'bandpass', f0: 400, f1: 3200, q: 0.9, dur: 0.28, vol: 0.06, attack: 0.03 });
-    /* 착탄 서브 붐 + 반짝임 */
+    /* v172: 충전은 따뜻한 상승 스웰(톱니는 컷오프 520 저역만) → 착탄 서브 붐 + 크리스탈 윤슬 */
+    tone({ freq: 140, to: 680, type: 'sawtooth', cutoff: 520, dur: 0.28, vol: 0.08, attack: 0.035 });
+    tone({ freq: 140, to: 680, type: 'triangle', cutoff: 2400, dur: 0.28, vol: 0.10, attack: 0.03 });
+    noise({ type: 'bandpass', f0: 380, f1: 2600, q: 0.9, dur: 0.28, vol: 0.055, attack: 0.035 });
+    /* 착탄 서브 붐 + 배열 */
     var d = 0.28;
-    tone({ freq: 130, to: 32, type: 'sine', cutoff: 700, dur: 0.4, vol: 0.44, attack: 0.002, delay: d });
-    tone({ freq: 260, to: 70, type: 'triangle', cutoff: 1800, dur: 0.16, vol: 0.1, attack: 0.002, delay: d + 0.004 });
-    noise({ type: 'lowpass', f0: 1200, f1: 80, q: 0.8, dur: 0.44, vol: 0.3, attack: 0.003, delay: d });
-    noise({ type: 'bandpass', f0: 1900, f1: 500, q: 0.9, dur: 0.16, vol: 0.18, attack: 0.002, delay: d + 0.01 });
-    noise({ type: 'highpass', f0: 4800, f1: 10000, q: 0.7, dur: 0.26, vol: 0.08, attack: 0.004, delay: d + 0.06 });
+    tone({ freq: 130, to: 32, type: 'sine', cutoff: 460, dur: 0.42, vol: 0.42, attack: 0.002, delay: d });
+    tone({ freq: 260, to: 70, type: 'triangle', cutoff: 1400, dur: 0.16, vol: 0.09, attack: 0.002, delay: d + 0.004 });
+    noise({ type: 'lowpass', f0: 1000, f1: 80, q: 0.8, dur: 0.46, vol: 0.28, attack: 0.003, delay: d });
+    noise({ type: 'bandpass', f0: 1500, f1: 480, q: 0.9, dur: 0.16, vol: 0.15, attack: 0.002, delay: d + 0.01 });
+    noise({ type: 'bandpass', f0: 2800, f1: 3600, q: 1.3, dur: 0.24, vol: 0.05, attack: 0.02, delay: d + 0.06 });
     var sh = [1568, 2093, 2637];
-    for (var i = 0; i < sh.length; i++) tone({ freq: sh[i], to: 0, type: 'sine', cutoff: 9000, dur: 0.24, vol: 0.045, attack: 0.003, delay: d + 0.06 + i * 0.035 });
-    return { charge: 0.28, stages: 2 };
+    for (var i = 0; i < sh.length; i++) crystal(sh[i], { dur: 0.34, vol: 0.034, delay: d + 0.06 + i * 0.035, light: true, sparkle: false });
+    return { charge: 0.28, stages: 2, tone: 'genshin-fantasy' };
   });
 }
 
 /* ================================================================ 3) 생활·미니게임 전용 효과음 */
 function eggCrack(){
   return play('eggCrack', GAP.eggCrack, function(){
-    noise({ type: 'highpass', f0: 2800, f1: 4200, q: 0.9, dur: 0.028, vol: 0.13, attack: 0.001 });
-    noise({ type: 'bandpass', f0: 1900, f1: 900, q: 1.1, dur: 0.045, vol: 0.15, attack: 0.001, delay: 0.032 });
-    tone({ freq: 720, to: 380, type: 'triangle', cutoff: 2600, dur: 0.045, vol: 0.06, attack: 0.001, delay: 0.032 });
-    tone({ freq: 120, to: 70, type: 'sine', cutoff: 500, dur: 0.05, vol: 0.08, attack: 0.001, delay: 0.032 });
-    return { cracks: 2 };
+    /* v172: 고역 하이패스 대신 따뜻한 밴드패스 크랙 — 껍질 "짜각"이 둥글게 */
+    noise({ type: 'bandpass', f0: 2100, f1: 1500, q: 1.6, dur: 0.03, vol: 0.11, attack: 0.0015 });
+    noise({ type: 'bandpass', f0: 1500, f1: 760, q: 1.3, dur: 0.05, vol: 0.14, attack: 0.0015, delay: 0.032 });
+    tone({ freq: 660, to: 420, type: 'triangle', cutoff: 1800, dur: 0.05, vol: 0.055, attack: 0.002, delay: 0.032 });
+    tone({ freq: 120, to: 70, type: 'sine', cutoff: 420, dur: 0.055, vol: 0.075, attack: 0.002, delay: 0.032 });
+    return { cracks: 2, tone: 'genshin-fantasy' };
   });
 }
 function eggHatch(){
   return play('eggHatch', GAP.eggHatch, function(){
-    tone({ freq: 220, to: 70, type: 'sine', cutoff: 600, dur: 0.13, vol: 0.32, attack: 0.002 });
-    noise({ type: 'bandpass', f0: 1500, f1: 400, q: 0.9, dur: 0.15, vol: 0.17, attack: 0.001 });
+    /* v172: 펑! + 크리스탈/하프 펜타토닉 상승 아르페지오 + 글로켄슈필 윤슬 */
+    tone({ freq: 220, to: 70, type: 'sine', cutoff: 520, dur: 0.14, vol: 0.3, attack: 0.002 });
+    noise({ type: 'bandpass', f0: 1400, f1: 420, q: 0.9, dur: 0.15, vol: 0.15, attack: 0.0015 });
     var arp = [523.25, 659.25, 783.99, 1046.50];
-    for (var i = 0; i < arp.length; i++) tone({ freq: arp[i], to: 0, type: 'triangle', cutoff: 6000, dur: 0.22, vol: 0.075, attack: 0.003, delay: 0.07 + i * 0.05 });
-    tone({ freq: 1318.51, to: 0, type: 'sine', cutoff: 9000, dur: 0.3, vol: 0.045, attack: 0.003, delay: 0.27 });
-    noise({ type: 'highpass', f0: 5600, f1: 10000, q: 0.7, dur: 0.26, vol: 0.06, attack: 0.004, delay: 0.22 });
-    return { notes: arp.length };
+    for (var i = 0; i < arp.length; i++) crystal(arp[i], { dur: 0.4, vol: 0.062, delay: 0.07 + i * 0.055, oct: false, light: true, sparkle: i === arp.length - 1 });
+    crystal(1318.51, { dur: 0.52, vol: 0.04, delay: 0.30, light: true, sparkle: false });
+    return { notes: arp.length, tone: 'genshin-fantasy' };
   });
 }
 function mergeOk(tier){
@@ -489,91 +522,90 @@ function mergeOk(tier){
     var t = Number(tier); if (!isFinite(t)) t = 1;
     var k = Math.max(0, Math.min(7, Math.floor(t) - 1));
     var f = PENTA[k];
-    punch(170 + k * 6, 80, 0.24, 0.06, 1000);
-    tone({ freq: f, to: f * 1.5, type: 'triangle', cutoff: 6000, dur: 0.2, vol: 0.08, attack: 0.003 });
-    tone({ freq: PENTA[Math.min(7, k + 1)], to: 0, type: 'sine', cutoff: 7600, dur: 0.24, vol: 0.05, attack: 0.003, delay: 0.05 });
-    if (k >= 2) tone({ freq: PENTA[Math.min(7, k + 2)], to: 0, type: 'sine', cutoff: 8600, dur: 0.28, vol: 0.04, attack: 0.003, delay: 0.1 });
-    tone({ freq: f * 2, to: 0, type: 'sine', cutoff: 9000, dur: 0.22, vol: 0.032, attack: 0.002, delay: 0.055 });
-    noise({ type: 'highpass', f0: 5600, f1: 9800, q: 0.8, dur: 0.08, vol: 0.04, attack: 0.002, delay: 0.02 });
-    return { tier: k + 1, pitch: f, idx: k };
+    /* v172: 크리스탈 화음 상승 — 등급이 높을수록 배음·화음이 풍성해진다 */
+    punch(170 + k * 6, 80, 0.22, 0.06, 900);
+    crystal(f, { dur: 0.46, vol: 0.08, light: k < 2 });
+    crystal(PENTA[Math.min(7, k + 1)], { dur: 0.4, vol: 0.046, delay: 0.05, light: true, sparkle: false });
+    if (k >= 2) crystal(PENTA[Math.min(7, k + 2)], { dur: 0.42, vol: 0.036, delay: 0.1, light: true, sparkle: false });
+    if (k >= 3) crystal(f * 2, { dur: 0.34, vol: 0.024, delay: 0.07, light: true, sparkle: false });
+    return { tier: k + 1, pitch: f, idx: k, tone: 'genshin-fantasy' };
   });
 }
 function cafeServe(){
   return play('cafeServe', GAP.cafeServe, function(){
-    tone({ freq: 420, to: 180, type: 'sine', cutoff: 1400, dur: 0.07, vol: 0.11, attack: 0.002 });
-    var bell = [[1318.51, 0.5, 0.085], [1760, 0.42, 0.06], [2637.02, 0.3, 0.035]];
-    for (var i = 0; i < bell.length; i++) tone({ freq: bell[i][0], to: 0, type: 'sine', cutoff: 10000, dur: bell[i][1], vol: bell[i][2], attack: 0.003, delay: 0.02 });
-    noise({ type: 'highpass', f0: 6200, f1: 10400, q: 0.8, dur: 0.11, vol: 0.035, attack: 0.003, delay: 0.02 });
-    return { bell: true };
+    /* v172: 성공 = 따뜻한 팝 + 크리스탈/글로켄슈필 3음 벨(배음 부드럽게) */
+    tone({ freq: 420, to: 180, type: 'sine', cutoff: 1100, dur: 0.07, vol: 0.1, attack: 0.002 });
+    crystal(1318.51, { dur: 0.52, vol: 0.062, delay: 0.02, light: true, sparkle: false });
+    crystal(1760, { dur: 0.46, vol: 0.045, delay: 0.02, light: true, sparkle: true });
+    crystal(2637.02, { dur: 0.34, vol: 0.024, delay: 0.026, light: true, sparkle: false });
+    return { bell: true, tone: 'genshin-fantasy' };
   });
 }
 function cafeFail(){
   return play('cafeFail', GAP.cafeFail, function(){
-    tone({ freq: 220, to: 180, type: 'square', cutoff: 1300, dur: 0.11, vol: 0.085, attack: 0.003 });
-    tone({ freq: 180, to: 120, type: 'square', cutoff: 1000, dur: 0.16, vol: 0.085, attack: 0.003, delay: 0.105 });
-    noise({ type: 'lowpass', f0: 700, f1: 300, dur: 0.12, vol: 0.05, attack: 0.003, delay: 0.105 });
-    return { fail: true };
+    /* v172: 사각 버즈 폐지 — 따뜻한 저음 하강 2단(트라이앵글·낮은 컷오프)으로 은근하게 */
+    tone({ freq: 220, to: 180, type: 'triangle', cutoff: 760, dur: 0.12, vol: 0.085, attack: 0.006 });
+    tone({ freq: 180, to: 120, type: 'triangle', cutoff: 640, dur: 0.17, vol: 0.085, attack: 0.006, delay: 0.105 });
+    noise({ type: 'lowpass', f0: 600, f1: 260, dur: 0.13, vol: 0.045, attack: 0.004, delay: 0.105 });
+    return { fail: true, tone: 'genshin-fantasy' };
   });
 }
 function cafeBell(){
   return play('cafeBell', GAP.cafeBell, function(){
-    var notes = [[1318.51, 0.0, 0.55, 0.09], [1046.50, 0.28, 0.8, 0.1]];
-    for (var i = 0; i < notes.length; i++) {
-      var n = notes[i];
-      tone({ freq: n[0], to: 0, type: 'sine', cutoff: 10000, dur: n[2], vol: n[3], attack: 0.003, delay: n[1] });
-      tone({ freq: n[0] * 1.5, to: 0, type: 'sine', cutoff: 11000, dur: n[2] * 0.7, vol: n[3] * 0.4, attack: 0.003, delay: n[1] + 0.004 });
-    }
-    noise({ type: 'highpass', f0: 6800, f1: 10400, q: 0.7, dur: 0.14, vol: 0.03, attack: 0.004, delay: 0.02 });
-    return { notes: 2, ding: 1318.51, dong: 1046.5 };
+    /* v172: VIP 딩동 벨 — 크리스탈/하프 긴 여운, 고역 하이패스 폐지 */
+    crystal(1318.51, { dur: 0.56, vol: 0.062, delay: 0, light: true, sparkle: false });
+    crystal(1046.50, { dur: 0.82, vol: 0.07, delay: 0.28, light: true, sparkle: true });
+    return { notes: 2, ding: 1318.51, dong: 1046.5, tone: 'genshin-fantasy' };
   });
 }
 function fishChomp(){
   return play('fishChomp', GAP.fishChomp, function(){
-    tone({ freq: 180, to: 60, type: 'sine', cutoff: 650, dur: 0.1, vol: 0.3, attack: 0.002 });
-    noise({ type: 'bandpass', f0: 1800, f1: 350, q: 1.2, dur: 0.09, vol: 0.19, attack: 0.001 });
-    noise({ type: 'highpass', f0: 4200, f1: 6000, q: 0.8, dur: 0.03, vol: 0.075, attack: 0.001, delay: 0.01 });
-    noise({ type: 'lowpass', f0: 900, f1: 200, dur: 0.07, vol: 0.13, attack: 0.002, delay: 0.052 });
-    return { chomp: true };
+    tone({ freq: 180, to: 60, type: 'sine', cutoff: 520, dur: 0.1, vol: 0.3, attack: 0.002 });
+    noise({ type: 'bandpass', f0: 1800, f1: 350, q: 1.1, dur: 0.09, vol: 0.17, attack: 0.0015 });
+    noise({ type: 'bandpass', f0: 3000, f1: 2100, q: 1.4, dur: 0.035, vol: 0.05, attack: 0.002, delay: 0.012 }); /* v172: 고역 스냅 → 따뜻한 밴드패스 */
+    noise({ type: 'lowpass', f0: 820, f1: 200, dur: 0.075, vol: 0.12, attack: 0.002, delay: 0.052 });
+    return { chomp: true, tone: 'genshin-fantasy' };
   });
 }
 function fishSplash(){
   return play('fishSplash', GAP.fishSplash, function(){
     noise({ type: 'bandpass', f0: 1400, f1: 380, q: 0.8, dur: 0.32, vol: 0.16, attack: 0.01 });
-    noise({ type: 'highpass', f0: 3000, f1: 6000, q: 0.7, dur: 0.18, vol: 0.06, attack: 0.006, delay: 0.02 });
-    tone({ freq: 380, to: 720, type: 'sine', cutoff: 3000, dur: 0.08, vol: 0.06, attack: 0.004, delay: 0.08 });
-    tone({ freq: 520, to: 980, type: 'sine', cutoff: 3600, dur: 0.07, vol: 0.05, attack: 0.004, delay: 0.16 });
-    tone({ freq: 640, to: 1100, type: 'sine', cutoff: 4200, dur: 0.06, vol: 0.04, attack: 0.004, delay: 0.23 });
-    return { splash: true, bubbles: 3 };
+    noise({ type: 'bandpass', f0: 2400, f1: 3600, q: 1.1, dur: 0.16, vol: 0.042, attack: 0.008, delay: 0.02 }); /* v172: 하이패스 → 밴드패스 */
+    tone({ freq: 380, to: 720, type: 'sine', cutoff: 2600, dur: 0.08, vol: 0.06, attack: 0.004, delay: 0.08 });
+    tone({ freq: 520, to: 980, type: 'sine', cutoff: 3000, dur: 0.07, vol: 0.05, attack: 0.004, delay: 0.16 });
+    tone({ freq: 640, to: 1100, type: 'sine', cutoff: 3400, dur: 0.06, vol: 0.04, attack: 0.004, delay: 0.23 });
+    return { splash: true, bubbles: 3, tone: 'genshin-fantasy' };
   });
 }
 function uiClick(){
   return play('uiClick', GAP.uiClick, function(){
-    tone({ freq: 520, to: 380, type: 'triangle', cutoff: 1800, dur: 0.05, vol: 0.1, attack: 0.002 });
-    tone({ freq: 240, to: 160, type: 'sine', cutoff: 900, dur: 0.05, vol: 0.07, attack: 0.002 });
-    noise({ type: 'lowpass', f0: 1200, f1: 600, dur: 0.02, vol: 0.04, attack: 0.001 });
-    return { click: true };
+    /* v172: 원신 다크 슬레이트+골드 UI — 따뜻한 목금 팝 + 은은한 크리스탈 글린트 */
+    tone({ freq: 520, to: 380, type: 'triangle', cutoff: 1400, dur: 0.05, vol: 0.095, attack: 0.003 });
+    tone({ freq: 240, to: 160, type: 'sine', cutoff: 700, dur: 0.055, vol: 0.065, attack: 0.003 });
+    noise({ type: 'lowpass', f0: 900, f1: 420, dur: 0.022, vol: 0.032, attack: 0.0015 });
+    crystal(783.99, { dur: 0.14, vol: 0.016, delay: 0.006, light: true, sparkle: false });
+    return { click: true, tone: 'genshin-fantasy' };
   });
 }
 function uiTab(){
   return play('uiTab', GAP.uiTab, function(){
-    tone({ freq: 620, to: 660, type: 'triangle', cutoff: 2400, dur: 0.045, vol: 0.06, attack: 0.002 });
-    tone({ freq: 780, to: 880, type: 'triangle', cutoff: 3000, dur: 0.06, vol: 0.06, attack: 0.002, delay: 0.04 });
-    noise({ type: 'highpass', f0: 3000, f1: 4600, dur: 0.015, vol: 0.03, attack: 0.001 });
-    return { tab: true };
+    /* v172: 탭 전환 — 글라스/골드 두 단 톡 + 부드러운 윤슬(하이패스 틱 폐지) */
+    tone({ freq: 620, to: 660, type: 'triangle', cutoff: 1600, dur: 0.05, vol: 0.06, attack: 0.003 });
+    tone({ freq: 780, to: 880, type: 'triangle', cutoff: 2000, dur: 0.065, vol: 0.06, attack: 0.003, delay: 0.04 });
+    noise({ type: 'bandpass', f0: 1900, f1: 2600, q: 1.4, dur: 0.04, vol: 0.026, attack: 0.004, delay: 0.004 });
+    return { tab: true, tone: 'genshin-fantasy' };
   });
 }
 function upgrade(){
   return play('upgrade', GAP.upgrade, function(){
-    /* 철컥 */
-    tone({ freq: 150, to: 70, type: 'square', cutoff: 500, dur: 0.08, vol: 0.12, attack: 0.002 });
-    tone({ freq: 120, to: 50, type: 'sine', cutoff: 600, dur: 0.09, vol: 0.22, attack: 0.002 });
-    noise({ type: 'bandpass', f0: 1200, f1: 500, q: 1.0, dur: 0.05, vol: 0.1, attack: 0.001 });
-    /* 띠링! */
+    /* v172: 철컥(사각파 폐지 → 따뜻한 트라이앵글·낮은 컷오프) → 크리스탈/하프 상승 차임 */
+    tone({ freq: 150, to: 70, type: 'triangle', cutoff: 620, dur: 0.085, vol: 0.12, attack: 0.003 });
+    tone({ freq: 120, to: 50, type: 'sine', cutoff: 480, dur: 0.095, vol: 0.21, attack: 0.002 });
+    noise({ type: 'bandpass', f0: 1100, f1: 480, q: 1.1, dur: 0.055, vol: 0.09, attack: 0.0015 });
     var notes = [1318.51, 1567.98, 2093.00];
-    for (var i = 0; i < notes.length; i++) tone({ freq: notes[i], to: 0, type: (i === 2 ? 'sine' : 'triangle'), cutoff: 8000, dur: 0.34, vol: 0.065 - i * 0.008, attack: 0.003, delay: 0.1 + i * 0.045 });
-    tone({ freq: 2637.02, to: 0, type: 'sine', cutoff: 10000, dur: 0.3, vol: 0.03, attack: 0.003, delay: 0.19 });
-    noise({ type: 'highpass', f0: 6200, f1: 10400, q: 0.8, dur: 0.3, vol: 0.06, attack: 0.004, delay: 0.12 });
-    return { clunk: true, ring: 3 };
+    for (var i = 0; i < notes.length; i++) crystal(notes[i], { dur: 0.46, vol: 0.056 - i * 0.006, delay: 0.1 + i * 0.045, light: i === 2, sparkle: i === 2 });
+    crystal(2637.02, { dur: 0.42, vol: 0.026, delay: 0.19, light: true, sparkle: false });
+    return { clunk: true, ring: 3, tone: 'genshin-fantasy' };
   });
 }
 
@@ -822,6 +854,11 @@ _api = {
     resetSec: COMBO_RESET_SEC,
     gaps: (function(){ var o = {}; for (var k in GAP) if (Object.prototype.hasOwnProperty.call(GAP, k)) o[k] = GAP[k]; return o; })(),
     names: SFX_NAMES.slice()
+  },
+  /* v172(#71383): 원신 판타지 톤 리뉴얼 — 크리스탈/하프/글로켄슈필 + 따뜻한 금속 공명 */
+  v172: {
+    tone: V172_TONE.tone, crystalMaxCut: V172_TONE.crystalMaxCut, metalBand: V172_TONE.metalBand.slice(), metalCut: V172_TONE.metalCut,
+    crystal: crystal, metalReso: metalReso
   }
 };
 

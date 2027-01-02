@@ -2134,13 +2134,28 @@ W.updateDungeon = function(dt, input){
   }
   // 플레이어 모험가 비주얼 (진짜 공격 애니메이션 유지)
   if (G2.hero) {
-    const hop = p.speed > 0.5 ? Math.abs(Math.sin(t * 11)) * 0.1 : 0;
+    /* v172(71383): 던전 보행도 필드와 같은 gait — 속도 비례 재생속도(0.7~1.45) · 걷기↔달리기 히스테리시스 · 정지 감쇠 · 보폭 동기 바운스 */
+    const _GVd = W.V161CharAnims && W.V161CharAnims.v172;
+    const _ggd = G2._v172Gait || (G2._v172Gait = (_GVd ? _GVd.newGait() : { mode: 'idle', clip: 'walk', k: 0, rate: 1, stride: 0.85, cadence: 0, bob: 0, speed: 0 }));
+    if (_GVd) { try { _GVd.step(_ggd, p.speed, dt); } catch (e) {} }
+    else {
+      const _md = p.speed > 0.25 ? ((_ggd.mode === 'run' ? p.speed >= 2.55 : p.speed >= 3.0) ? 'run' : 'walk') : 'idle';
+      _ggd.mode = _md; if (_md !== 'idle') { _ggd.clip = _md; _ggd.k = Math.min(1, _ggd.k + dt / 0.10); _ggd.rate = clamp(p.speed / (_md === 'walk' ? 2.6 : 7.4), 0.7, 1.45); } else { _ggd.k = Math.max(0, _ggd.k - dt / 0.20); _ggd.rate = 0.7 + (_ggd.rate - 0.7) * _ggd.k; }
+      _ggd.stride += dt * 6.2831853 * (_ggd.clip === 'run' ? 1.62 : 1.05) * _ggd.rate;
+      _ggd.bob = (_ggd.clip === 'run' ? 0.052 : 0.030) * Math.abs(Math.sin(_ggd.stride)) * _ggd.k;
+    }
+    const hop = _ggd.k > 0.02 ? Math.abs(Math.sin(_ggd.stride)) * (_ggd.clip === 'run' ? 0.1 : 0.06) * _ggd.k : 0;
     const sq = G2.heroSquash || 0; const bounce = G2.heroReactT > 0 ? Math.abs(Math.sin(G2.heroReactT * 16)) * 0.14 : 0;
     G2.hero.group.position.set(p.x, hop + bounce + (p.jumpY || 0), p.z); G2.hero.group.rotation.y = p.facing;
     if(G2.hero.nativeRig)G2.hero.group.scale.setScalar(1);else G2.hero.group.scale.set(1 + sq * 0.2, 1 - sq * 0.16, 1 + sq * 0.2);
     /* v116(감사 1 #1): 필드(petland-world.js)와 동일 기준 — GLB 3연타 클립명이 Attack2/3 이어도 공격 중 Idle 로 덮어쓰지 않는다 */
     const oneShot = (G2.hero._atkT || 0) > 0 && G2.hero.cur !== 'Idle' && G2.hero.cur !== 'Running_A' && G2.hero.cur !== 'Walking_A';
-    if (!oneShot) G2.hero.play(p.speed > 0.5 ? 'Running_A' : 'Idle', p.speed > 0.5 ? clamp(p.speed / 7.2, 0.65, 1.35) : 1);
+    if (!oneShot) {
+      if (_ggd.mode === 'run') G2.hero.play('Running_A', _ggd.rate);
+      else if (_ggd.mode === 'walk') G2.hero.play('Walking_A', _ggd.rate);
+      else if (_ggd.k > 0.02) G2.hero.play(_ggd.clip === 'run' ? 'Running_A' : 'Walking_A', _ggd.rate);
+      else G2.hero.play('Idle', 1);
+    }
     G2.hero.update(dt);
   }
   // 플레이어 조명 · 카메라 (거대한 공간이 한눈에 들어오는 넓은 시야)

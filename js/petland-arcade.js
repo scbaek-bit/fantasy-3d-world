@@ -3133,30 +3133,32 @@ function buildRushScene(){
     sc.add(sm); R.hitMesh = sm;
   } catch (e) { R.hitMesh = null; R.hitParts = []; }
   /* v51(#49231): 원거리 저격수 마력탄 풀 */
-  /* v56(#49534·43266 · 기준표 §14-2): 연보라 점 → 진홍/마젠타 코어 + 백색 열점 + 길쭉한 혜성 꼬리 + 노면 그림자 타원 */
+  /* v172(44626): 형광 분홍 느낌표(!) 마력탄 → 날렵한 판타지 마력 결정 파편(보랏빛 슬림 다트 + 금빛 심 + 가는 꼬리)
+     · 원인: 진홍 구체 코어 + 백색 열점 구체 + 굵은 분홍 원뿔 꼬리가 화면에서 분홍 '!' 글자처럼 보였다
+     · 수정: 둥근 구체 2개 폐지 → 가늘고 긴 8면체 결정(shard) + 금빛 심(ember) + 얇은 보랏빛 꼬리 + 작은 보랏빛 글로우 */
   R.shotPool = [];
   try {
-    const shCoreMat = new THREE.MeshBasicMaterial({ color: 0x7A0620, toneMapped: false });
-    const shHotMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, toneMapped: false });
-    const shHaloMat = new THREE.MeshBasicMaterial({ color: 0xFF2D6F, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-    const shTailMat = new THREE.MeshBasicMaterial({ color: 0xE0124C, transparent: true, opacity: 0.82, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-    const shTailHotMat = new THREE.MeshBasicMaterial({ color: 0xFFE9F0, transparent: true, opacity: 0.72, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
-    const shCoreGeo = new THREE.SphereGeometry(0.34, 12, 10);
-    const shHotGeo = new THREE.SphereGeometry(0.12, 10, 8);
-    const shHaloGeo = new THREE.SphereGeometry(0.46, 12, 10);
-    const shTailGeo = (function(){ const g = new THREE.ConeGeometry(0.30, 3.4, 12, 1, true); g.rotateX(Math.PI / 2); g.translate(0, 0, -1.4); return g; })();
-    const shTailHotGeo = (function(){ const g = new THREE.ConeGeometry(0.085, 1.35, 10, 1, true); g.rotateX(Math.PI / 2); g.translate(0, 0, -0.52); return g; })();
-    const shShadowGeo = new THREE.CircleGeometry(0.64, 20);
-    const shShadowMat = new THREE.MeshBasicMaterial({ color: 0x1a0610, transparent: true, opacity: 0.38, depthWrite: false });
+    const shCoreMat = new THREE.MeshBasicMaterial({ color: 0x8b5cf6, toneMapped: false });
+    const shRimMat = new THREE.MeshBasicMaterial({ color: 0xc4a1ff, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    const shEmberMat = new THREE.MeshBasicMaterial({ color: 0xffc46b, toneMapped: false });
+    const shHaloMat = new THREE.MeshBasicMaterial({ color: 0x9d6bff, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    const shTailMat = new THREE.MeshBasicMaterial({ color: 0x6d4aff, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
+    const shCoreGeo = (function(){ const g = new THREE.OctahedronGeometry(0.26, 0); g.scale(0.72, 0.72, 2.9); g.translate(0, 0, 0.30); return g; })();
+    const shRimGeo = (function(){ const g = new THREE.OctahedronGeometry(0.36, 0); g.scale(0.62, 0.62, 2.7); g.translate(0, 0, 0.30); return g; })();
+    const shEmberGeo = (function(){ const g = new THREE.OctahedronGeometry(0.12, 0); g.scale(0.60, 0.60, 2.2); g.translate(0, 0, 0.36); return g; })();
+    const shHaloGeo = new THREE.SphereGeometry(0.30, 10, 8);
+    const shTailGeo = (function(){ const g = new THREE.ConeGeometry(0.085, 2.4, 8, 1, true); g.rotateX(Math.PI / 2); g.translate(0, 0, -1.16); return g; })();
+    const shShadowGeo = new THREE.CircleGeometry(0.42, 16);
+    const shShadowMat = new THREE.MeshBasicMaterial({ color: 0x120a24, transparent: true, opacity: 0.34, depthWrite: false });
     /* v165: 마력탄 발광 빌보드 → 3D 다면체 발광(공유 지오/재질) — shSprMat 폐지 */
     for (let i = 0; i < 14; i++) {
       const grp = new THREE.Group();
       const tail = new THREE.Mesh(shTailGeo, shTailMat); tail.renderOrder = 2; grp.add(tail);
-      const tailHot = new THREE.Mesh(shTailHotGeo, shTailHotMat); tailHot.renderOrder = 3; grp.add(tailHot);
-      const halo = new THREE.Mesh(shHaloGeo, shHaloMat); halo.renderOrder = 4; grp.add(halo);
+      const halo = new THREE.Mesh(shHaloGeo, shHaloMat); halo.renderOrder = 3; grp.add(halo);
+      const rim = new THREE.Mesh(shRimGeo, shRimMat); rim.renderOrder = 4; grp.add(rim);
       const core = new THREE.Mesh(shCoreGeo, shCoreMat); core.renderOrder = 5; grp.add(core);
-      const hot = new THREE.Mesh(shHotGeo, shHotMat); hot.renderOrder = 6; grp.add(hot);
-      rush3dGlow(0xFF2D6F, 0.16, 0.6, { parent: grp });
+      const ember = new THREE.Mesh(shEmberGeo, shEmberMat); ember.renderOrder = 6; grp.add(ember);
+      rush3dGlow(0x9d6bff, 0.11, 0.42, { parent: grp });
       grp.visible = false; sc.add(grp);
       const shadow = new THREE.Mesh(shShadowGeo, shShadowMat); shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, -40, 0); shadow.visible = false; sc.add(shadow);
       R.shotPool.push({ grp: grp, shadow: shadow });
@@ -3569,6 +3571,20 @@ function updateRushInstances(dt){
       const _jit = (((i * 53 + 11) % 97) / 96) - 0.5;
       if (fam === 'slash') {
         const gs = 0.92 + 0.20 * Math.min(1.7, sk);
+        const tw = (b.kind === 'twin' || b.wid === 'twin');
+        if (tw && pool.n + 1 < RUSH_V171_PROJ_CAP) {
+          /* v172(44626): Lv.2 쌍검 = 가느다란 막대기 폐지 → 날렵한 듀얼 초승달 시안-골드 검기 2연발
+             1번째 = 시안 초승달(왼쪽·약간 앞) · 2번째 = 골드 초승달(오른쪽·살짝 뒤) — 좌우 대칭 미러(Y축 π) */
+          const tq = 0.80 * (gs / 1.05);
+          p4.set(b.x - 0.23, (b.y != null ? b.y : 1.02) + 0.06, b.z);
+          s4.set(tq, tq, 0.70); e4.set(0, 0, _jit * 0.26 + 0.36); q4.setFromEuler(e4); m4.compose(p4, q4, s4);
+          pool.mesh.setMatrixAt(n, m4); col4.setHex(0x63e2ff); pool.mesh.setColorAt(n, col4);
+          p4.set(b.x + 0.23, (b.y != null ? b.y : 1.02) - 0.05, b.z + 0.26);
+          s4.set(tq, tq, 0.70); e4.set(0, Math.PI, _jit * 0.26 + 0.36); q4.setFromEuler(e4); m4.compose(p4, q4, s4);
+          pool.mesh.setMatrixAt(n + 1, m4); col4.setHex(0xffd27a); pool.mesh.setColorAt(n + 1, col4);
+          pool.n = n + 2;
+          continue;
+        }
         s4.set(gs, gs, 1); e4.set(0, 0, _jit * 0.5 + 0.12);
       } else if (fam === 'arrow') {
         const gp = 0.88 + 0.16 * Math.min(1.7, sk);
@@ -4482,7 +4498,7 @@ function updateRush(dt, input){
         let sh = (R.shots || (R.shots = [])).find(q => !q.alive);
         if (!sh) { sh = { alive: false, x: 0, z: 0, tx: 0, tz: 0, t: 0, steal: e.steal || 2, col: 0xb06cff }; R.shots.push(sh); }
         sh.alive = true; sh.t = 0; sh.x = e.x; sh.z = e.z; sh.tx = clamp(R.squadX + rnd(-1.0, 1.0), -4.4, 4.4); sh.tz = 0.3; sh.steal = e.steal || 2; sh.hitR = 0.7; sh.from = e;
-        if (R.fx) { rush144Shock(R, e.x, e.z, { color: 0xFF2D5A, r0: 0.25, r1: 1.9, life: 0.3, opacity: 0.95 }); R.fx.burst(e.x, 1.15, e.z, { color: 0xFF2D6F, count: 6, speed: 1.6, up: 1.2, size: 0.22, life: 0.22, tex: 'star_01' }); }
+        if (R.fx) { rush144Shock(R, e.x, e.z, { color: 0x9d6bff, r0: 0.25, r1: 1.9, life: 0.3, opacity: 0.95 }); R.fx.burst(e.x, 1.15, e.z, { color: 0xc4a1ff, count: 6, speed: 1.6, up: 1.2, size: 0.22, life: 0.22, tex: 'star_01' }); } /* v172: 분홍 → 보랏빛 마력 결정 파편 */
         if (e.ep) svPlay(e.ep, 'cast', 1.5, true);
       }
     } else {
@@ -4514,19 +4530,19 @@ function updateRush(dt, input){
         /* v79(#54052·43451): 피격 판정 반경 hitR 0.7× 타이트화 — 착탄 지점과 '현재 분대 중심' 거리가 0.7 이내일 때만 피격(피하면 빗나감) */
         const _hitR = sh.hitR != null ? sh.hitR : 0.7;
         if (Math.abs((R.squadX || 0) - sh.tx) <= _hitR) {
-          if (R.fx) { rush144Shock(R, sh.tx, 0.3, { color: 0xFF2D6F, r0: 0.3, r1: 2.1, life: 0.32, opacity: 0.95 }); R.fx.burst(sh.tx, 1.0, 0.3, { color: 0xFF3B6E, count: 16, speed: 3.4, up: 2.6, size: 0.3, life: 0.42, tex: 'star_01' }); R.fx.burst(sh.tx, 1.0, 0.3, { color: 0xFFFFFF, count: 6, speed: 2.0, up: 1.8, size: 0.22, life: 0.26, tex: 'glow' }); }
+          if (R.fx) { rush144Shock(R, sh.tx, 0.3, { color: 0x9d6bff, r0: 0.3, r1: 2.1, life: 0.32, opacity: 0.95 }); R.fx.burst(sh.tx, 1.0, 0.3, { color: 0xffc46b, count: 14, speed: 3.2, up: 2.6, size: 0.28, life: 0.4, tex: 'star_01' }); R.fx.burst(sh.tx, 1.0, 0.3, { color: 0xc4a1ff, count: 8, speed: 2.2, up: 2.0, size: 0.22, life: 0.3, tex: 'glow' }); }
           rushHurtPlayer(sh.steal || 2, '마력탄 피격!', { shake: 0.45 });
           if (R.squadN <= 0) return;
         } else {
-          if (R.fx) { rush144Shock(R, sh.tx, 0.25, { color: 0xFF7BA8, r0: 0.12, r1: 0.95, life: 0.22, opacity: 0.7 }); R.fx.burst(sh.tx, 0.95, 0.3, { color: 0xFF9EC4, count: 6, speed: 1.8, up: 1.4, size: 0.2, life: 0.26, tex: 'star_01' }); }
+          if (R.fx) { rush144Shock(R, sh.tx, 0.25, { color: 0xb794ff, r0: 0.12, r1: 0.95, life: 0.22, opacity: 0.7 }); R.fx.burst(sh.tx, 0.95, 0.3, { color: 0xc4a1ff, count: 5, speed: 1.8, up: 1.4, size: 0.2, life: 0.26, tex: 'star_01' }); }
           arcadeFloat('빗나감!', '#BFE9FF', false);
         }
         continue;
       }
       sh.x += ux * spd * dt; sh.z += uz * spd * dt;
-      if (R.fx && Math.random() < 0.6) R.fx.burst(sh.x - ux * 0.35, 1.05, sh.z - uz * 0.35, { color: Math.random() < 0.3 ? 0xFFFFFF : 0xFF2D6F, count: 1, speed: 0.2, up: 0.12, size: 0.24, life: 0.2, tex: 'star_01' });
+      if (R.fx && Math.random() < 0.6) R.fx.burst(sh.x - ux * 0.35, 1.05, sh.z - uz * 0.35, { color: Math.random() < 0.3 ? 0xffc46b : 0x9d6bff, count: 1, speed: 0.2, up: 0.12, size: 0.22, life: 0.2, tex: 'star_01' }); /* v172: 분홍 잔상 → 보랏빛·금빛 파편 */
     }
-    // 마력탄 메시 풀 (진홍/마젠타 코어 + 백색 열점 + 혜성 꼬리 + 노면 그림자)
+    // 마력탄 메시 풀 (v172: 보랏빛 마력 결정 파편 + 금빛 심 + 가는 꼬리 + 노면 그림자)
     if (R.shotPool) {
       let si = 0;
       for (const sh of R.shots) {
@@ -4534,8 +4550,8 @@ function updateRush(dt, input){
         const ux = sh.dirX || 0, uz = sh.dirZ != null ? sh.dirZ : -1;
         q.grp.visible = true; q.grp.position.set(sh.x, 1.14 + Math.sin(sh.t * 16) * 0.06, sh.z);
         q.grp.rotation.y = Math.atan2(ux, uz);
-        /* v79(#54052·43451): 진홍/마젠타 혜성 시각 0.55× 슬림화(그림자 동반) — 캐릭터 머리보다 거대하던 외형 축소 */
-        const sc = 0.55 * (1 + 0.12 * Math.sin(sh.t * 22)); q.grp.scale.set(sc, sc, sc);
+        /* v79(#54052·43451): 슬림화 0.55× (그림자 동반) · v172(44626): 분홍 느낌표 폐지 → 보랏빛 결정 파편 다트 */
+        const sc = 0.55 * (1 + 0.08 * Math.sin(sh.t * 22)); q.grp.scale.set(sc, sc, sc);
         if (q.shadow) { q.shadow.visible = true; q.shadow.position.set(sh.x, 0.075, sh.z); const near = clamp(1 - Math.max(0, sh.z) / 40, 0.55, 1) * 0.55; q.shadow.scale.set(near, near * 1.35, 1); }
       }
       for (let k = si; k < R.shotPool.length; k++) { const q = R.shotPool[k]; if (q.grp.visible) q.grp.visible = false; if (q.shadow && q.shadow.visible) q.shadow.visible = false; }

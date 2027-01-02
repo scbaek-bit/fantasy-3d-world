@@ -27,6 +27,8 @@
          pose(state,t,o) · styleFor(cls) · profileFor(cls) · weaponFor(cls)
          attach(hero) · attachPet(pet) · play(hero,name) · wave(hero) · cheer(hero) · hit(hero)
          tick(hero,dt) · tickPet(pet,dt) · detach(hero) · ensureDefaultWeapon(hero) · state(hero) · scan()
+         v172(#71383) — 보행 자연화 게이트: WALK 상수 · newGait() · step(g,speed,dt) · modeOf · rateOf · run(t,speed,style,gait)
+           속도 비례 재생속도(speed/refSpeed, 클램프 0.7~1.45) · 걷기↔달리기 히스테리시스 · 정지→블렌드/감쇠 · 보폭 위상 동기 바운스·다리 스윙
    ※ 2D 원형 연출 없음. THREE 미로드(순수 함수 테스트)에서도 안전하게 동작한다.
    ────────────────────────────────────────────────────────────────────────────────────────────────── */
 (function (root) {
@@ -98,19 +100,76 @@
     });
   }
 
-  /* 달리기 — 속도 비례로 전방 기울기 · 보폭 바운스 · 교차 롤 */
-  function run(t, speed, styleKey) {
+  /* 달리기 — 속도 비례로 전방 기울기 · 보폭 바운스 · 교차 롤
+     v172(#71383): gait(보폭 위상)를 넘기면 상하 바운스·롤·요·스쿼시가 전역 시계 t 가 아니라
+     실제 보폭 위상(stride)에 동기된다 → 발이 미끄러지지 않고 몸이 스텝에 맞춰 튄다. */
+  function run(t, speed, styleKey, gait) {
     var S = STYLES[styleKey] || STYLES.swing;
     var k = clamp01((+speed || 6) / 7.5);
-    var f = TAU * (1.85 + 1.35 * k), s = Math.sin(t * f), c = Math.cos(t * f);
+    var f = TAU * (1.85 + 1.35 * k), s, c;
+    var hasG = !!(gait && isFinite(+gait.stride));
+    if (hasG) { s = Math.sin(+gait.stride); c = Math.cos(+gait.stride); }
+    else { s = Math.sin(t * f); c = Math.cos(t * f); }
+    var gk = (gait && gait.k != null) ? clamp01(gait.k) : 1;
+    var walkK = (gait && gait.clip === 'walk' && gait.mode === 'walk') ? 0.62 : 1; /* 걷기는 달리기보다 덜 기울어진다 */
     return normPose({
-      y: 0.020 * (0.6 + 0.6 * k) * Math.abs(s),
-      pitch: (0.085 + 0.085 * k) * S.lean,
-      roll: 0.055 * s * (0.8 + 0.3 * S.twist),
-      yaw: 0.060 * c,
-      sx: 1 - 0.022 * Math.abs(c), sy: 1 + 0.032 * Math.abs(s), sz: 1 - 0.022 * Math.abs(c)
+      y: (gait && gait.bob != null) ? +gait.bob : 0.020 * (0.6 + 0.6 * k) * Math.abs(s),
+      pitch: (0.085 + 0.085 * k) * S.lean * walkK,
+      roll: 0.055 * s * (0.8 + 0.3 * S.twist) * gk,
+      yaw: 0.060 * c * gk,
+      sx: 1 - 0.022 * Math.abs(c) * gk, sy: 1 + 0.032 * Math.abs(s) * gk, sz: 1 - 0.022 * Math.abs(c) * gk
     });
   }
+
+  /* ================================================================ 1.5) v172(#71383) 보행 자연화 게이트 (순수 함수 · THREE 비의존)
+     속도 비례 재생속도(speed / refSpeed, 클램프 0.7~1.45) · 걷기↔달리기 히스테리시스 ·
+     정지 → 부드러운 블렌드 · 정지 전환 시 감쇠 · 보폭 위상 동기 상하 바운스(bob) */
+  var V172_WALK = {
+    walkMax: 3.0, walkMaxExit: 2.55,   /* 걷기↔달리기 경계(달리기→걷기로 내려올 때는 −0.45 히스테리시스) */
+    refWalk: 2.6, refRun: 7.4,         /* 클립 기준 속도(m/s) — 재생속도 = speed / ref */
+    tsMin: 0.7, tsMax: 1.45,           /* 저속·과속 클램프 */
+    movingMin: 0.25,                   /* 이 이하 = 정지 */
+    blendIn: 0.10, stopDecay: 0.20,    /* 정지→이동 블렌드(초) · 정지 전환 감쇠(초) */
+    cadenceRun: 1.62, cadenceWalk: 1.05, /* 보폭 주기(Hz, 1주기 = 좌우 2보) */
+    bobRun: 0.052, bobWalk: 0.030      /* 보폭 동기 상하 바운스 진폭(m) */
+  };
+  function gaitNew() { return { mode: 'idle', clip: 'walk', k: 0, rate: 1, stride: 0.85, cadence: 0, bob: 0, speed: 0 }; }
+  function walkModeOf(speed, prev) {
+    speed = +speed || 0;
+    if (!(speed > V172_WALK.movingMin)) return 'idle';
+    if (prev === 'run') return speed < V172_WALK.walkMaxExit ? 'walk' : 'run';
+    return speed >= V172_WALK.walkMax ? 'run' : 'walk';
+  }
+  function walkRateOf(speed, mode) {
+    speed = +speed || 0;
+    var ref = mode === 'walk' ? V172_WALK.refWalk : V172_WALK.refRun;
+    var r = speed / ref;
+    return r < V172_WALK.tsMin ? V172_WALK.tsMin : (r > V172_WALK.tsMax ? V172_WALK.tsMax : r);
+  }
+  function gaitStep(g, speed, dt) {
+    if (!g) g = gaitNew();
+    dt = +dt || 0; if (dt < 0) dt = 0; if (dt > 0.06) dt = 0.06;
+    speed = Math.max(0, +speed || 0);
+    var mode = walkModeOf(speed, g.mode);
+    if (mode === 'idle') {
+      g.k = Math.max(0, g.k - dt / V172_WALK.stopDecay);              /* 정지 전환: 감쇠 */
+      g.rate = V172_WALK.tsMin + (g.rate - V172_WALK.tsMin) * g.k;    /* 재생속도도 함께 가라앉는다 */
+    } else {
+      g.k = Math.min(1, g.k + dt / V172_WALK.blendIn);                /* 정지 → 부드러운 블렌드 */
+      var target = walkRateOf(speed, mode);
+      g.rate = g.rate + (target - g.rate) * Math.min(1, dt * 14);     /* 속도 변화에 부드럽게 추종 */
+      g.clip = mode;                                                  /* 감쇠 중 이어 달릴 마지막 클립 */
+    }
+    var cad = (g.clip === 'run' ? V172_WALK.cadenceRun : V172_WALK.cadenceWalk) * g.rate;
+    g.cadence = cad;
+    g.stride += dt * TAU * cad;
+    if (g.stride >= TAU * 4) g.stride -= TAU * 4;
+    var amp = (g.clip === 'run' ? V172_WALK.bobRun : V172_WALK.bobWalk);
+    g.bob = amp * Math.abs(Math.sin(g.stride)) * g.k;
+    g.mode = mode; g.speed = speed;
+    return g;
+  }
+  var V172_API = { WALK: V172_WALK, newGait: gaitNew, step: gaitStep, modeOf: walkModeOf, rateOf: walkRateOf, run: run }; 
 
   /* 점프 상승 — 세로 스트레치, 살짝 앞으로 */
   function jump(u) {
@@ -392,7 +451,8 @@
       put('lowerR', 1, 0, 0, -0.20 * env);
       put('head', 1, 0, 0, 0.14 * Math.sin(clamp01(u * 2.2) * Math.PI));
     } else if (state === 'run') {
-      var step = Math.sin(st.t * TAU * 2.4);
+      /* v172(71383): 팔·다리 스윙을 전역 시계가 아닌 보폭 위상(gait.stride)에 동기 — 속도 변화·정지 감쇠에도 발과 몸이 따로 놀지 않는다 */
+      var step = Math.sin(st.gait ? st.gait.stride : st.t * TAU * 2.4) * (st.gait ? (0.55 + 0.45 * st.gait.k) * (0.72 + 0.28 * clamp01((st.gait.speed || 0) / 7.4)) : 1);
       /* v170(44476): 보행 모션 100% 보장 — GLTF Running_A 클립 위에 또렷한 팔·다리 스윙을 절차적으로 얹는다(클립 누락·정지 시에도 다리가 움직인다) */
       put('upperR', 1, 0, 0, 0.22 * step);
       put('upperL', 1, 0, 0, -0.22 * step);
@@ -427,6 +487,7 @@
       state: 'idle', land: 0, hurt: 0, victory: 0, greet: 0,
       prevJump: false, prevHp: null, prevSwingHurt: false, bootGreeted: false,
       applied: { on: false }, boneRecs: null, bonesReady: false,
+      gait: gaitNew(),   /* v172(71383): 보행 게이트 상태(속도 비례 재생속도 · 블렌드/감쇠 · 보폭 위상) */
       counts: { idle: 0, run: 0, jump: 0, land: 0, hurt: 0, victory: 0, greet: 0, attack: 0 },
       lastPose: zeroPose(), lastU: 0
     };
@@ -525,6 +586,9 @@
     var moving = false, speed = 0;
     if (p) { speed = +p.speed || 0; moving = speed > 0.25; }
     else { moving = /^(Running|Walking)/.test(cur); speed = moving ? 6 : 0; }
+    /* v172(71383): 보행 게이트 스텝 — 속도 비례 재생속도 · 블렌드/감쇠 · 보폭 위상(달리기 포즈·다리 스윙·바운스가 공유) */
+    if (!st.gait) st.gait = gaitNew();
+    gaitStep(st.gait, moving ? speed : 0, dt);
 
     var state = 'idle';
     if (st.hurt > 0) state = 'hurt';
@@ -558,7 +622,7 @@
       pose = land(u); st.counts.land++;
     } else if (state === 'run') {
       u = 0;
-      pose = run(st.t, speed || 6, styleKey); st.counts.run++;
+      pose = run(st.t, speed || 6, styleKey, st.gait); st.counts.run++;
     } else {
       u = 0;
       pose = idle(st.t, { phase: st.phase }); st.counts.idle++;
@@ -588,7 +652,8 @@
       version: VERSION, cls: st.cls, state: st.state, t: round4(st.t),
       land: round4(st.land), hurt: round4(st.hurt), victory: round4(st.victory), greet: round4(st.greet),
       weaponStyle: styleFor(st.cls), counts: Object.assign({}, st.counts),
-      lastPose: st.lastPose, lastU: round4(st.lastU), bones: st.boneRecs ? Object.keys(st.boneRecs).length : 0
+      lastPose: st.lastPose, lastU: round4(st.lastU), bones: st.boneRecs ? Object.keys(st.boneRecs).length : 0,
+      gait: st.gait ? { mode: st.gait.mode, clip: st.gait.clip, k: round4(st.gait.k), rate: round4(st.gait.rate), stride: round4(st.gait.stride), bob: round4(st.gait.bob) } : null
     };
   }
 
@@ -783,6 +848,7 @@
   var API = {
     version: VERSION, name: 'CharAnims', CLASSES: CLASSES.slice(), CLASS_STYLE: CLASS_STYLE, STYLES: STYLES, DEFAULT_WEAPON: DEFAULT_WEAPON,
     MOTION_KEYS: MOTION_KEYS.slice(), STATE_DURATION: STATE_DURATION,
+    v172: V172_API,   /* v172(71383): 보행 자연화 게이트 · 보폭 동기 바운스 */
     idle: idle, run: run, jump: jump, land: land, hurt: hurt, victory: victory, greet: greet, attack: attack,
     pose: poseFor, styleFor: styleFor, profileFor: profileFor, weaponFor: weaponFor,
     attach: attachHero, attachPet: attachPet, play: play, wave: function (h) { return play(h, 'greet'); }, cheer: function (h) { return play(h, 'victory'); }, hit: function (h) { return play(h, 'hurt'); },

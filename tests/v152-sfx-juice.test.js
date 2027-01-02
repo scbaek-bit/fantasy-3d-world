@@ -513,8 +513,8 @@ section('=== [E] 생활·미니게임 11종 — 전부 발음 · 개별 손맛 �
   // cafeFail: 실패 삐익
   fresh(env); env.advance(1);
   const cf = snap(env, () => SJ.cafeFail());
-  const sq = cf.tones.filter(t => t.type === 'square');
-  ok('cafeFail: 하강 사각 버즈 2단(220→180Hz · +0.105s 180→120Hz · 저역 컷)', cf.ret === true && sq.length === 2 && sq[0].to < sq[0].freq && sq[1].to < sq[1].freq && Math.abs(sq[1].start - 0.105) < 0.005 && cf.filters.some(f => f.type === 'lowpass'));
+  const sq = cf.tones.filter(t => t.type === 'triangle');
+  ok('cafeFail(v172: 사각 버즈 폐지): 따뜻한 하강 트라이앵글 2단(220→180Hz · +0.105s 180→120Hz · 저역 컷) · square 0', cf.ret === true && cf.tones.filter(t => t.type === 'square').length === 0 && sq.length === 2 && sq[0].to < sq[0].freq && sq[1].to < sq[1].freq && Math.abs(sq[1].start - 0.105) < 0.005 && cf.filters.some(f => f.type === 'lowpass'));
   ok('cafeFail 스로틀: 직후 false · 0.11초 후 true', SJ.cafeFail() === false && (env.advance(0.11), SJ.cafeFail() === true));
 
   // cafeBell: VIP 딩동
@@ -557,10 +557,10 @@ section('=== [E] 생활·미니게임 11종 — 전부 발음 · 개별 손맛 �
   fresh(env); env.advance(1);
   const up = snap(env, () => SJ.upgrade());
   const clunkLow = up.tones.find(t => Math.abs(t.freq - 120) < 0.01 && Math.abs(t.to - 50) < 0.01 && t.start < 0.02);
-  const clunkSq = up.tones.find(t => Math.abs(t.freq - 150) < 0.01 && t.type === 'square');
+  const clunkSq = up.tones.find(t => Math.abs(t.freq - 150) < 0.01 && t.type === 'triangle');
   const ringNotes = [1318.51, 1567.98, 2093.00].map(f => up.tones.find(t => Math.abs(t.freq - f) < 0.01 && t.start >= 0.09));
   const ringOrdered = ringNotes.every(Boolean) && ringNotes[0].start < ringNotes[1].start && ringNotes[1].start < ringNotes[2].start;
-  ok('upgrade: 철컥(150→70Hz 사각 컷 + 120→50Hz 서브 펀치 + 밴드패스 노이즈) → 띠링!(E6·G6·C7 상승 차임 0.1s~ + 스파클)', up.ret === true && !!clunkLow && !!clunkSq && ringOrdered && up.tones.some(t => Math.abs(t.freq - 2637.02) < 0.01) && up.srcs.length >= 2, { osc: up.oscs.length });
+  ok('upgrade(v172: 사각파 폐지): 철컥(150→70Hz 트라이앵글 컷 + 120→50Hz 서브 펀치 + 밴드패스 노이즈) → 띠링!(E6·G6·C7 크리스탈 상승 차임 0.1s~ + 윤슬) · square 0', up.ret === true && !!clunkLow && !!clunkSq && up.tones.filter(t => t.type === 'square').length === 0 && ringOrdered && up.tones.some(t => Math.abs(t.freq - 2637.02) < 0.01) && up.srcs.length >= 2, { osc: up.oscs.length });
   ok('upgrade 스로틀: 직후 false · 0.21초 후 true', SJ.upgrade() === false && (env.advance(0.21), SJ.upgrade() === true));
 
   // 11종 전부 스로틀 표 확인

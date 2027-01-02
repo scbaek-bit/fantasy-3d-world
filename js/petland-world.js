@@ -2345,22 +2345,41 @@ W.updateField = function(dt, input){
     Fd.hero.group.scale.set(Fd.hero.nativeRig?1:sx2, Fd.hero.nativeRig?1:sy2, Fd.hero.nativeRig?1:sx2); Fd.hero.group.rotation.x = tiltX; Fd.hero.group.position.y = p.y + bounce - (inPond ? 0.16 + Math.sin(t * 9) * 0.03 : 0);
     const _oneShot = (Fd.hero._atkT || 0) > 0 && Fd.hero.cur !== 'Idle' && Fd.hero.cur !== 'Running_A' && Fd.hero.cur !== 'Walking_A';
     /* v58(#50902): heroRollT 가 undefined 이면 `undefined <= 0` 이 false 라 달리기 전환이 영영 막혔다(다리 정지 원인) → 명시 초기화 + 안전 조건 */
+    /* v172(71383): 보행 자연화 — 속도 비례 재생속도(0.7~1.45) · 걷기↔달리기 히스테리시스 · 정지 감쇠 · 보폭 동기 상하 바운스 */
+    const _GV = W.V161CharAnims && W.V161CharAnims.v172;
+    const _gg = Fd._v172Gait || (Fd._v172Gait = (_GV ? _GV.newGait() : { mode: 'idle', clip: 'walk', k: 0, rate: 1, stride: 0.85, cadence: 0, bob: 0, speed: 0 }));
+    if (_GV) { try { _GV.step(_gg, p.speed, dt); } catch (e) {} }
+    else {
+      const _m = p.speed > 0.25 ? ((_gg.mode === 'run' ? p.speed >= 2.55 : p.speed >= 3.0) ? 'run' : 'walk') : 'idle';
+      _gg.mode = _m; if (_m !== 'idle') { _gg.clip = _m; _gg.k = Math.min(1, _gg.k + dt / 0.10); _gg.rate = clamp(p.speed / (_m === 'walk' ? 2.6 : 7.4), 0.7, 1.45); } else { _gg.k = Math.max(0, _gg.k - dt / 0.20); _gg.rate = 0.7 + (_gg.rate - 0.7) * _gg.k; }
+      _gg.stride += dt * 6.2831853 * (_gg.clip === 'run' ? 1.62 : 1.05) * _gg.rate;
+      _gg.bob = (_gg.clip === 'run' ? 0.052 : 0.030) * Math.abs(Math.sin(_gg.stride)) * _gg.k;
+    }
     if (!p.jumping && !(Fd.heroRollT > 0) && !_oneShot) {
-      /* v170(44476): '서서 미끄러짐' 완치 — 속도 3단계(정지/걷기/달리기) + 속도 비례 재생속도 + 클립 정지 워치독 */
-      if (p.speed > 0.8) {
-        const _ts = clamp(p.speed / 6.4, 0.55, 1.35); Fd.hero.play('Running_A', _ts);
+      /* v170(44476): '서서 미끄러짐' 완치 — 속도 3단계(정지/걷기/달리기) + 속도 비례 재생속도 + 클립 정지 워치독
+         v172(71383): 모드·재생속도를 gait(_gg)가 정한다 — 걷기↔달리기 경계 떨림 0 · 정지 시 감쇠 후 Idle */
+      if (_gg.mode === 'run') {
+        const _ts = _gg.rate; Fd.hero.play('Running_A', _ts);
         const _ra = Fd.hero.acts && (Fd.hero.acts.Running_A || Fd.hero.acts.Run);
         if (Fd.hero.cur === 'Running_A' || Fd.hero.cur === 'Run') {
           if (_ra) { try { _ra.enabled = true; if (!_ra.isRunning()) _ra.play(); _ra.setEffectiveTimeScale(_ts); } catch (e) {} }
           /* 워치독: 클립이 멈춰 있으면(가중치 0/정지) 강제 재시작 — idle 포즈로 굳어 미끄러지는 상태 차단 */
           if (_ra && (!_ra.isRunning() || _ra.getEffectiveWeight() < 0.05 || _ra.paused)) { try { Fd.hero.cur = '__re'; Fd.hero.play('Running_A', _ts); } catch (e) {} }
         }
-        Fd.hero.group.rotation.z = Math.sin(t * 11) * 0.045;
-      } else if (p.speed > 0.25) {
-        const _wts = clamp(p.speed / 2.6, 0.6, 1.4); Fd.hero.play('Walking_A', _wts);
+        Fd.hero.group.rotation.z = Math.sin(_gg.stride) * 0.040 * Math.max(0.35, _gg.k);
+      } else if (_gg.mode === 'walk') {
+        const _wts = _gg.rate; Fd.hero.play('Walking_A', _wts);
         const _wa = Fd.hero.acts && (Fd.hero.acts.Walking_A || Fd.hero.acts.Walk);
         if (_wa) { try { _wa.enabled = true; if (!_wa.isRunning()) _wa.play(); _wa.setEffectiveTimeScale(_wts); } catch (e) {} }
-        Fd.hero.group.rotation.z = Math.sin(t * 8) * 0.03;
+        Fd.hero.group.rotation.z = Math.sin(_gg.stride) * 0.030 * Math.max(0.35, _gg.k);
+      } else if (_gg.k > 0.02) {
+        /* 정지 전환 감쇠: 즉시 Idle 로 끊지 않고 마지막 보행 클립을 계속 감속하며 이어 달린다(0.2초) */
+        const _fRun = _gg.clip === 'run';
+        const _ftn = _fRun ? 'Running_A' : 'Walking_A';
+        Fd.hero.play(_ftn, _gg.rate);
+        const _fa = Fd.hero.acts && (_fRun ? (Fd.hero.acts.Running_A || Fd.hero.acts.Run) : (Fd.hero.acts.Walking_A || Fd.hero.acts.Walk));
+        if (_fa) { try { _fa.enabled = true; if (!_fa.isRunning()) _fa.play(); _fa.setEffectiveTimeScale(_gg.rate); } catch (e) {} }
+        Fd.hero.group.rotation.z = Math.sin(_gg.stride) * 0.030 * _gg.k;
       } else { Fd.hero.play('Idle', 1); Fd.hero.group.rotation.z = Math.sin(t * 1.8) * 0.015; }
     }
     Fd.hero.update(dt);
