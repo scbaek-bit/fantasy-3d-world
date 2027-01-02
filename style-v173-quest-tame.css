@@ -1,0 +1,303 @@
+/* ============================================================================
+   📜 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=173 — v173 병렬 3
+   메인 퀘스트 트래커 · 모험 안내서 드로어 · 몬스터 테이밍 배지 (style-v173-quest-tame.css)
+   ────────────────────────────────────────────────────────────────────────────
+   · js/petland-v173-quest-tame.js 와 1:1 (index.html 최후미 <link> 1줄 + <script> 1줄).
+   · 원신 다크 슬레이트 + 골드 림 1톤 — 크림 표면 0 · backdrop-filter: none (60fps) · 평면 원/링 0 · 인라인 SVG 0.
+   · 좌상단 HUD 아래 초슬림 퀘스트 트래커 #qtChip.v173-qt-chip
+       — 실측 배치(--v173-qt-top, JS placeUI) · 기본 컴팩트 · 아이콘 + 목표 + 진행도 2/3 + Lv.N 해금 뱃지
+       — padding 6px 12px · line-height 1.3 (게이트 칩 규격 5/10 · 1.25 이상)
+   · 탭 → #qtDrawer.v173-qt-drawer (퀘스트 | 레벨 해금 | 테이밍 3탭) — 중앙 · 상단 HUD 아래(--v173-qt-drawer-top) · 세로 스크롤
+   · 포획 가능 몬스터 머리 위 골드 림 배지 #qtTameBadge.v173-qt-tame-badge (DOM 1개 재사용 · pointer-events none)
+   · 레이어 잠금 — 모달·시트·미니게임·FunLoop 카드·HUD 편집·대화 카드 중에는 표시 규칙보다 뒤의 숨김 규칙이 100% 이긴다.
+   ============================================================================ */
+
+/* ================================================================ 0) 토큰 */
+html body {
+  --v173-qt-top: 280px;
+  --v173-qt-drawer-top: 280px;
+  --v173-qt-drawer-maxh: 60vh;
+  --v173-qt-slate: rgba(16, 24, 38, .95);
+  --v173-qt-slate-hi: rgba(26, 38, 60, .95);
+  --v173-qt-slate-lo: rgba(11, 17, 29, .97);
+  --v173-qt-rim: rgba(232, 199, 122, .62);
+  --v173-qt-rim-hi: rgba(255, 226, 122, .92);
+  --v173-qt-rim-soft: rgba(232, 199, 122, .24);
+  --v173-qt-cream: #F5ECD6;
+  --v173-qt-cream-dim: rgba(245, 236, 214, .72);
+  --v173-qt-gold: #FFE27A;
+  --v173-qt-gold-deep: #E9B95C;
+  --v173-qt-gold-ink: #2A1D04;
+  --v173-qt-gold-btn: linear-gradient(180deg, #FFE58C 0%, #F3C65B 52%, #D9A23C 100%);
+  --v173-qt-shadow: 0 10px 28px rgba(4, 8, 16, .55);
+  --v173-qt-font: 'YGJalnan', '여기어때 잘난체', 'Jalnan', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+}
+
+/* ================================================================ 1) 퀘스트 트래커 (좌상단 초슬림 1줄) */
+html body #hud #qtChip.v173-qt-chip {
+  display: none !important;
+  position: fixed !important;
+  left: 8px !important; right: auto !important; top: var(--v173-qt-top) !important;
+  align-items: center !important; justify-content: flex-start !important; flex-wrap: wrap !important;
+  column-gap: 6px !important; row-gap: 3px !important;
+  box-sizing: border-box !important;
+  width: auto !important; min-width: 0 !important; max-width: min(344px, calc(100vw - 16px)) !important;
+  height: auto !important; min-height: 0 !important; max-height: none !important;
+  margin: 0 !important; padding: 6px 12px !important;
+  border: 0 !important; border-radius: 999px !important;
+  background-color: rgba(16, 24, 38, .94) !important;
+  background-image: linear-gradient(160deg, rgba(26, 38, 60, .94) 0%, rgba(16, 24, 38, .95) 56%, rgba(11, 17, 29, .96) 100%) !important;
+  color: var(--v173-qt-cream) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: inset 0 0 0 1px var(--v173-qt-rim), inset 0 1px 0 rgba(255, 240, 200, .12), 0 6px 16px rgba(4, 8, 16, .42) !important;
+  font-family: var(--v173-qt-font) !important;
+  font-size: 12px !important; font-weight: 800 !important; line-height: 1.3 !important;
+  letter-spacing: -.01em !important; word-break: keep-all !important;
+  white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+  text-align: left !important; text-shadow: none !important; filter: none !important; opacity: 1 !important;
+  pointer-events: auto !important; cursor: pointer !important; touch-action: manipulation !important;
+  z-index: 31 !important; transform: none !important;
+  -webkit-appearance: none !important; appearance: none !important;
+}
+html body #hud #qtChip.v173-qt-chip .v173-qt-ico {
+  width: 16px !important; height: 16px !important; min-width: 16px !important; max-width: 16px !important;
+  object-fit: contain !important; display: block !important; flex: none !important; pointer-events: none !important;
+  filter: none !important; opacity: 1 !important; border-radius: 0 !important;
+}
+html body #hud #qtChip.v173-qt-chip .v173-qt-txt {
+  display: block !important; color: var(--v173-qt-cream) !important;
+  font-family: inherit !important; font-size: inherit !important; font-weight: 800 !important;
+  line-height: inherit !important; letter-spacing: inherit !important; white-space: normal !important; word-break: keep-all !important;
+  max-width: 190px !important;
+}
+html body #hud #qtChip.v173-qt-chip .v173-qt-prog {
+  display: block !important; flex: none !important; color: var(--v173-qt-gold) !important;
+  font-family: inherit !important; font-size: 12px !important; font-weight: 900 !important;
+  line-height: inherit !important; white-space: nowrap !important;
+}
+html body #hud #qtChip.v173-qt-chip .v173-qt-unlock {
+  display: block !important; flex: none !important;
+  padding: 2px 7px !important; border-radius: 999px !important;
+  background-color: rgba(255, 226, 122, .16) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .5) !important;
+  color: var(--v173-qt-gold) !important;
+  font-family: inherit !important; font-size: 10.5px !important; font-weight: 900 !important;
+  line-height: 1.3 !important; white-space: nowrap !important; letter-spacing: 0 !important;
+}
+
+/* 표시 — 필드(본게임) + #hud 표시 중 + 끄기 플래그 없음 */
+html body.mode-field #hud:not(.hidden) #qtChip.v173-qt-chip:not(.v173-qt-off) { display: inline-flex !important; }
+html body #hud #qtChip.v173-qt-chip.v173-qt-off { display: none !important; }
+
+/* ================================================================ 2) 모험 안내서 드로어 (원신 다크 슬레이트 + 골드 림) */
+html body #hud #qtDrawer.v173-qt-drawer {
+  display: none !important;
+  position: fixed !important;
+  left: 50% !important; right: auto !important; top: var(--v173-qt-drawer-top) !important;
+  transform: translateX(-50%) !important;
+  width: min(340px, calc(100vw - 24px)) !important;
+  max-width: calc(100vw - 24px) !important;
+  max-height: var(--v173-qt-drawer-maxh) !important;
+  box-sizing: border-box !important;
+  margin: 0 !important; padding: 12px 14px 14px !important;
+  overflow-x: hidden !important; overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important;
+  border: 0 !important; border-radius: 18px !important;
+  background-color: rgba(16, 24, 38, .96) !important;
+  background-image:
+    radial-gradient(92% 34% at 50% 0%, rgba(232, 199, 122, .16) 0%, rgba(232, 199, 122, 0) 72%),
+    linear-gradient(168deg, rgba(26, 38, 60, .96) 0%, rgba(16, 24, 38, .97) 54%, rgba(11, 17, 29, .98) 100%) !important;
+  color: var(--v173-qt-cream) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: inset 0 0 0 1px var(--v173-qt-rim), inset 0 1px 0 rgba(255, 240, 200, .14), var(--v173-qt-shadow) !important;
+  font-family: var(--v173-qt-font) !important;
+  font-size: 12px !important; line-height: 1.4 !important;
+  text-align: left !important; text-shadow: none !important; filter: none !important; opacity: 1 !important;
+  pointer-events: auto !important; z-index: 96 !important;
+}
+html body #hud #qtDrawer.v173-qt-drawer.open { display: block !important; }
+html body #hud #qtDrawer.v173-qt-drawer * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-sizing: border-box !important; }
+
+html body.v173-qt-open #hud#hud { z-index: 95 !important; }
+html body.v173-qt-open #hud #qtChip.v173-qt-chip { display: none !important; }
+
+/* 드로어 헤더 · 탭 */
+html body #hud #qtDrawer .qt-dr-head {
+  display: flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 6px !important;
+  padding-bottom: 10px !important; margin-bottom: 8px !important;
+  border-bottom: 1px solid rgba(232, 199, 122, .22) !important;
+}
+html body #hud #qtDrawer .qt-dr-title {
+  color: var(--v173-qt-gold) !important; font-size: 14px !important; font-weight: 900 !important; line-height: 1.3 !important;
+  margin-right: auto !important; white-space: nowrap !important;
+}
+html body #hud #qtDrawer .qt-tabs { display: inline-flex !important; flex-wrap: wrap !important; gap: 4px !important; }
+html body #hud #qtDrawer .qt-tab,
+html body #hud #qtDrawer .qt-x {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  min-height: 38px !important; margin: 0 !important; padding: 9px 14px !important;
+  border: 0 !important; border-radius: 12px !important;
+  background-color: rgba(24, 34, 52, .92) !important; background-image: none !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .34) !important;
+  color: var(--v173-qt-cream) !important;
+  font-family: var(--v173-qt-font) !important; font-size: 12px !important; font-weight: 800 !important; line-height: 1.3 !important;
+  white-space: nowrap !important; word-break: keep-all !important; text-shadow: none !important;
+  cursor: pointer !important; pointer-events: auto !important; touch-action: manipulation !important;
+  -webkit-appearance: none !important; appearance: none !important;
+}
+html body #hud #qtDrawer .qt-tab.on {
+  background-color: #F3C65B !important;
+  background-image: var(--v173-qt-gold-btn) !important;
+  box-shadow: inset 0 0 0 1px var(--v173-qt-gold), 0 3px 10px rgba(4, 8, 16, .4) !important;
+  color: var(--v173-qt-gold-ink) !important;
+}
+html body #hud #qtDrawer .qt-x { padding: 9px 12px !important; color: var(--v173-qt-cream-dim) !important; }
+
+/* 드로어 본문 */
+html body #hud #qtDrawer .qt-dr-body { display: block !important; }
+html body #hud #qtDrawer .qt-dr-lead {
+  display: flex !important; align-items: center !important; gap: 6px !important;
+  margin: 2px 0 8px !important; color: var(--v173-qt-gold) !important;
+  font-size: 11.5px !important; font-weight: 800 !important; line-height: 1.4 !important; word-break: keep-all !important;
+}
+html body #hud #qtDrawer .qt-lead-ico { width: 16px !important; height: 16px !important; object-fit: contain !important; flex: none !important; }
+html body #hud #qtDrawer .qt-rw-ico { width: 14px !important; height: 14px !important; object-fit: contain !important; flex: none !important; }
+
+/* 퀘스트 목록 */
+html body #hud #qtDrawer .qt-qrow {
+  display: block !important; margin: 0 0 8px !important; padding: 10px 12px !important;
+  border-radius: 14px !important; background-color: rgba(20, 30, 48, .9) !important; background-image: none !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .22) !important;
+}
+html body #hud #qtDrawer .qt-qrow.active { box-shadow: inset 0 0 0 1.5px var(--v173-qt-rim-hi), 0 4px 12px rgba(4, 8, 16, .34) !important; }
+html body #hud #qtDrawer .qt-qrow.done { opacity: .84 !important; }
+html body #hud #qtDrawer .qt-qrow.locked { opacity: .5 !important; }
+html body #hud #qtDrawer .qt-q-head { display: flex !important; align-items: center !important; gap: 8px !important; }
+html body #hud #qtDrawer .qt-q-ico { width: 28px !important; height: 28px !important; object-fit: contain !important; flex: none !important; }
+html body #hud #qtDrawer .qt-q-meta { flex: 1 1 auto !important; min-width: 0 !important; display: block !important; }
+html body #hud #qtDrawer .qt-q-title { display: block !important; color: var(--v173-qt-cream) !important; font-size: 12.5px !important; font-weight: 900 !important; line-height: 1.35 !important; word-break: keep-all !important; }
+html body #hud #qtDrawer .qt-q-npc { display: block !important; color: var(--v173-qt-cream-dim) !important; font-size: 10.5px !important; font-weight: 700 !important; line-height: 1.4 !important; }
+html body #hud #qtDrawer .qt-q-state {
+  flex: none !important; padding: 3px 8px !important; border-radius: 999px !important;
+  background-color: rgba(255, 226, 122, .14) !important; color: var(--v173-qt-gold) !important;
+  font-size: 10.5px !important; font-weight: 900 !important; line-height: 1.3 !important; white-space: nowrap !important;
+}
+html body #hud #qtDrawer .qt-qrow.done .qt-q-state { background-color: rgba(127, 224, 138, .16) !important; color: #A8E8B0 !important; }
+html body #hud #qtDrawer .qt-qrow.locked .qt-q-state { background-color: rgba(245, 236, 214, .1) !important; color: var(--v173-qt-cream-dim) !important; }
+html body #hud #qtDrawer .qt-step {
+  display: flex !important; align-items: center !important; gap: 6px !important;
+  padding: 4px 0 0 !important; font-size: 11.5px !important; font-weight: 700 !important; line-height: 1.4 !important; color: var(--v173-qt-cream) !important;
+}
+html body #hud #qtDrawer .qt-step-ico { width: 14px !important; height: 14px !important; object-fit: contain !important; flex: none !important; }
+html body #hud #qtDrawer .qt-step-tx { flex: 1 1 auto !important; min-width: 0 !important; word-break: keep-all !important; }
+html body #hud #qtDrawer .qt-step-pg { flex: none !important; color: var(--v173-qt-gold) !important; font-weight: 900 !important; white-space: nowrap !important; }
+html body #hud #qtDrawer .qt-step.done .qt-step-tx { color: var(--v173-qt-cream-dim) !important; }
+html body #hud #qtDrawer .qt-q-rw,
+html body #hud #qtDrawer .qt-q-unlock {
+  display: flex !important; align-items: center !important; gap: 6px !important;
+  margin-top: 6px !important; font-size: 11px !important; font-weight: 700 !important; line-height: 1.4 !important;
+  color: #FFE9AE !important; word-break: keep-all !important;
+}
+html body #hud #qtDrawer .qt-q-unlock { color: var(--v173-qt-gold) !important; }
+
+/* 레벨 해금 로드맵 */
+html body #hud #qtDrawer .qt-lvrow {
+  display: flex !important; align-items: center !important; gap: 8px !important;
+  margin: 0 0 6px !important; padding: 9px 10px !important; border-radius: 12px !important;
+  background-color: rgba(20, 30, 48, .86) !important; background-image: none !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .18) !important;
+}
+html body #hud #qtDrawer .qt-lvrow.on { box-shadow: inset 0 0 0 1.5px var(--v173-qt-rim-hi) !important; }
+html body #hud #qtDrawer .qt-lvrow:not(.on) { opacity: .66 !important; }
+html body #hud #qtDrawer .qt-lv-num { flex: none !important; min-width: 38px !important; color: var(--v173-qt-gold) !important; font-size: 12px !important; font-weight: 900 !important; line-height: 1.3 !important; white-space: nowrap !important; }
+html body #hud #qtDrawer .qt-lv-ico { width: 22px !important; height: 22px !important; object-fit: contain !important; flex: none !important; }
+html body #hud #qtDrawer .qt-lv-meta { flex: 1 1 auto !important; min-width: 0 !important; display: block !important; }
+html body #hud #qtDrawer .qt-lv-title { display: block !important; color: var(--v173-qt-cream) !important; font-size: 12px !important; font-weight: 900 !important; line-height: 1.35 !important; word-break: keep-all !important; }
+html body #hud #qtDrawer .qt-lv-desc { display: block !important; color: var(--v173-qt-cream-dim) !important; font-size: 10.5px !important; font-weight: 700 !important; line-height: 1.4 !important; word-break: keep-all !important; }
+html body #hud #qtDrawer .qt-lv-state { flex: none !important; color: var(--v173-qt-gold) !important; font-size: 10.5px !important; font-weight: 900 !important; white-space: nowrap !important; }
+html body #hud #qtDrawer .qt-lvrow:not(.on) .qt-lv-state { color: var(--v173-qt-cream-dim) !important; }
+
+/* 테이밍 도감 */
+html body #hud #qtDrawer .qt-tame-rule {
+  display: block !important; margin: 0 0 8px !important; padding: 8px 10px !important; border-radius: 12px !important;
+  background-color: rgba(20, 30, 48, .86) !important; box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .18) !important;
+}
+html body #hud #qtDrawer .qt-rule-line { display: flex !important; align-items: center !important; gap: 6px !important; padding: 2px 0 !important; font-size: 11.5px !important; font-weight: 700 !important; line-height: 1.4 !important; color: var(--v173-qt-cream) !important; word-break: keep-all !important; }
+html body #hud #qtDrawer .qt-tame-empty { display: flex !important; align-items: center !important; gap: 8px !important; padding: 10px 10px !important; margin-bottom: 8px !important; border-radius: 12px !important; background-color: rgba(20, 30, 48, .72) !important; font-size: 11.5px !important; line-height: 1.45 !important; color: var(--v173-qt-cream-dim) !important; word-break: keep-all !important; }
+html body #hud #qtDrawer .qt-empty-ico { width: 22px !important; height: 22px !important; object-fit: contain !important; flex: none !important; }
+html body #hud #qtDrawer .qt-dexrow {
+  display: flex !important; align-items: center !important; gap: 8px !important;
+  margin: 0 0 6px !important; padding: 8px 10px !important; border-radius: 12px !important;
+  background-color: rgba(20, 30, 48, .86) !important; box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .22) !important;
+}
+html body #hud #qtDrawer .qt-dex-ico { width: 20px !important; height: 20px !important; object-fit: contain !important; flex: none !important; }
+html body #hud #qtDrawer .qt-dex-meta { flex: 1 1 auto !important; min-width: 0 !important; display: block !important; }
+html body #hud #qtDrawer .qt-dex-ko { display: block !important; color: var(--v173-qt-cream) !important; font-size: 12px !important; font-weight: 900 !important; line-height: 1.35 !important; }
+html body #hud #qtDrawer .qt-dex-sub { display: block !important; color: var(--v173-qt-cream-dim) !important; font-size: 10.5px !important; font-weight: 700 !important; line-height: 1.4 !important; }
+html body #hud #qtDrawer .qt-dex-cnt { flex: none !important; color: var(--v173-qt-gold) !important; font-size: 12px !important; font-weight: 900 !important; white-space: nowrap !important; }
+html body #hud #qtDrawer .qt-snack-title { margin: 10px 0 6px !important; color: var(--v173-qt-gold) !important; font-size: 11.5px !important; font-weight: 900 !important; line-height: 1.4 !important; }
+html body #hud #qtDrawer .qt-snack-grid { display: flex !important; flex-wrap: wrap !important; gap: 6px !important; }
+html body #hud #qtDrawer .qt-snackrow {
+  display: inline-flex !important; align-items: center !important; gap: 4px !important;
+  padding: 4px 8px !important; border-radius: 999px !important;
+  background-color: rgba(20, 30, 48, .86) !important; box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .22) !important;
+  color: var(--v173-qt-cream) !important; font-size: 10.5px !important; font-weight: 800 !important; line-height: 1.3 !important; white-space: nowrap !important;
+}
+html body #hud #qtDrawer .qt-snack-ico { width: 14px !important; height: 14px !important; object-fit: contain !important; flex: none !important; }
+
+/* ================================================================ 3) 포획 가능 배지 (골드 림 상태 배지 · DOM 1개) */
+html body #hud #qtTameBadge.v173-qt-tame-badge {
+  display: none !important;
+  position: fixed !important;
+  left: 0 !important; top: 0 !important;
+  align-items: center !important; justify-content: center !important; gap: 4px !important;
+  box-sizing: border-box !important;
+  width: auto !important; min-width: 0 !important; max-width: none !important;
+  height: auto !important; min-height: 0 !important; max-height: none !important;
+  margin: 0 !important; padding: 6px 12px !important;
+  border: 0 !important; border-radius: 999px !important;
+  background-color: rgba(16, 24, 38, .94) !important;
+  background-image: linear-gradient(160deg, rgba(30, 42, 64, .94) 0%, rgba(16, 24, 38, .95) 100%) !important;
+  color: var(--v173-qt-gold) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: inset 0 0 0 1.5px var(--v173-qt-rim-hi), 0 0 0 3px rgba(255, 226, 122, .16), 0 6px 14px rgba(4, 8, 16, .45) !important;
+  font-family: var(--v173-qt-font) !important;
+  font-size: 11px !important; font-weight: 900 !important; line-height: 1.3 !important;
+  letter-spacing: -.01em !important; word-break: keep-all !important; white-space: nowrap !important;
+  text-shadow: none !important; filter: none !important; opacity: 1 !important;
+  pointer-events: none !important; z-index: 32 !important; transform: none !important;
+}
+html body #hud #qtTameBadge.v173-qt-tame-badge.on { display: inline-flex !important; }
+html body #hud #qtTameBadge.v173-qt-tame-badge .qt-tb-ico { width: 14px !important; height: 14px !important; object-fit: contain !important; flex: none !important; display: block !important; }
+html body #hud #qtTameBadge.v173-qt-tame-badge .qt-tb-txt { display: block !important; color: inherit !important; font-family: inherit !important; font-size: inherit !important; font-weight: inherit !important; line-height: inherit !important; white-space: nowrap !important; }
+
+/* ================================================================ 4) 숨김 — 모달 · 시트 · 미니게임 · 메뉴 · 대화 · HUD 편집 중 (표시 규칙 뒤) */
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #hud#hud #qtChip#qtChip.v173-qt-chip,
+html body.v152-fl-open #hud#hud #qtChip#qtChip.v173-qt-chip,
+html body.hud-edit #hud#hud #qtChip#qtChip.v173-qt-chip,
+html body.mode-field:has(#poke.on) #hud#hud #qtChip#qtChip.v173-qt-chip,
+html body.v173-qt-open #hud#hud #qtChip#qtChip.v173-qt-chip {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay, #poke.on) #hud#hud #qtTameBadge#qtTameBadge.v173-qt-tame-badge,
+html body.hud-edit #hud#hud #qtTameBadge#qtTameBadge.v173-qt-tame-badge {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+}
+
+/* ================================================================ 5) 가로모드 · 짧은 화면 컴팩트 */
+@media (orientation: landscape) {
+  html body #hud #qtChip.v173-qt-chip { font-size: 11.5px !important; padding: 6px 11px !important; }
+  html body #hud #qtChip.v173-qt-chip .v173-qt-txt { max-width: 200px !important; }
+  html body #hud #qtDrawer.v173-qt-drawer { padding: 10px 12px 12px !important; border-radius: 16px !important; }
+  html body #hud #qtDrawer .qt-qrow { padding: 8px 10px !important; margin-bottom: 6px !important; }
+  html body #hud #qtDrawer .qt-lvrow { padding: 7px 9px !important; }
+}
+@media (orientation: portrait) and (max-height: 660px) {
+  html body #hud #qtChip.v173-qt-chip { font-size: 11.5px !important; padding: 6px 11px !important; }
+  html body #hud #qtChip.v173-qt-chip .v173-qt-txt { max-width: 160px !important; }
+}
