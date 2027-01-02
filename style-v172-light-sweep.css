@@ -213,7 +213,7 @@ html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-row-tit
   color: var(--v172ls-cream) !important;
 }
 html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-row.is-locked .v143st-row-title {
-  color: rgba(245, 236, 214, .46) !important;
+  color: rgba(245, 236, 214, .68) !important;
 }
 html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-row-state {
   background: var(--v172ls-deep) !important;
@@ -1430,8 +1430,8 @@ html body:not(.mode-field):not(#v172la):not(#v172lb):not(#v172lc) #emoteLayer .b
 }
 html body.mode-cafe:not(#v172la):not(#v172lb):not(#v172lc) #emoteLayer .float3d {
   color: var(--v172ls-gold) !important;
-  -webkit-text-stroke: 3px rgba(12, 19, 32, .92) !important;
-  text-shadow: 0 2px 0 rgba(0, 0, 0, .35) !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: 0 2px 6px rgba(0,0,0,.55) !important;
 }
 
 /* ================================================================ 17-2) 게임 속 세상 #v153WorldModal — 44614 실기기 제보

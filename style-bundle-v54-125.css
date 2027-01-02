@@ -130,14 +130,14 @@ html body #emoteLayer .float3d, html body .float3d{
   font-weight:400 !important;
   letter-spacing:0 !important;
   color:#FFE033;
-  -webkit-text-stroke:4px #241407 !important;
-  paint-order:stroke fill;
-  text-shadow:0 3px 0 #241407, 0 2px 6px rgba(10,16,8,.45) !important;
+  -webkit-text-stroke: 0 !important;
+  paint-order: normal;
+  text-shadow: 0 2px 6px rgba(0,0,0,.55) !important;
 }
 html body #emoteLayer .float3d.big, html body .float3d.big{
   font-size:30px !important;
-  -webkit-text-stroke:5.5px #241407 !important;
-  text-shadow:0 4px 0 #241407, 0 2px 8px rgba(10,16,8,.45) !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: 0 2px 6px rgba(0,0,0,.55) !important;
 }
 html body #comboHud{
   font-family:'Jalnan','yg-jalnan','Jua',sans-serif !important;
@@ -546,12 +546,12 @@ body:has(#arcadePlay.show) #v105MiniFeed { display: none !important; }
 }
 .v105-lootpop b{
   display: inline-block; font-size: 20px; letter-spacing: 0; color: var(--lc, #FFD43B);
-  -webkit-text-stroke: 5px #FFFFFF; paint-order: stroke fill;
-  text-shadow: 0 2px 0 rgba(24,24,27,.9), 0 0 10px rgba(0,0,0,.35);
+  -webkit-text-stroke: 0; paint-order: normal;
+  text-shadow: 0 2px 6px rgba(0,0,0,.55);
   transition: transform .07s ease-out;
 }
 .v105-lootpop.bump b{ transform: scale(1.22); }
-.v105-lootpop small{ display: block; font-size: 12px; color: #fff; -webkit-text-stroke: 3px #18181b; paint-order: stroke fill; margin-top: 1px; }
+.v105-lootpop small{ display: block; font-size: 12px; color: #fff; -webkit-text-stroke: 0; paint-order: normal; margin-top: 1px; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
 
 /* ================================================================ ⑤ 액티브 스킬 교체 시트 */
 #v105SkillSheet{ position: fixed; inset: 0; z-index: 120; display: none; align-items: flex-end; justify-content: center; background: rgba(8,22,20,.42); -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -605,9 +605,9 @@ html body .v96-cut .cut-progress i { background: #FAF8F4 !important; }
    ================================================================ */
 html body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-center b {
   color: #FFFFFF !important;
-  text-shadow: 0 1.5px 0 rgba(8, 12, 30, .92), 0 0 2px rgba(8, 12, 30, .95), 0 2px 8px rgba(0, 0, 0, .62) !important;
-  -webkit-text-stroke: .5px rgba(10, 14, 34, .55) !important;
-  paint-order: stroke fill;
+  text-shadow: 0 1px 2px rgba(0,0,0,.45) !important;
+  -webkit-text-stroke: 0 !important;
+  paint-order: normal;
 }
 html body #arcadePlay.v59 #v59Hud[data-game="tileking"] .v59-center b.low {
   color: #FF8A7A !important;

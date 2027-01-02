@@ -9,7 +9,7 @@
   --font-display:'Jalnan','Lilita One','Jua',sans-serif; --font-num:'Lilita One','Jalnan','Jua',sans-serif; --font-body:'Pretendard','Jua',sans-serif;
 }
 body, button, input, select, textarea { font-family: var(--font-body); }
-* { paint-order: stroke fill; }
+* { paint-order: normal; }
 h1,h2,h3,.sheet-title b,.res-title,.v9-btn,.cp-btn,.arc-play-btn,.v96-buy,.v96-hbtn,.v96-banner,.v96-fever-banner b,.v96-gcard b,.cut-caption p { font-family: var(--font-display); }
 .v9-toast, .res-kicker, .v96-tag, .v96-goal, .v96-score, .vt-chip, .v96-drop b { font-family: var(--font-num); }
 
@@ -159,7 +159,7 @@ body.mode-arcade #arcadePlay { background:#1F4FA8; }
 .v96-tkbtn.shuffle { background:linear-gradient(180deg,#FFE06A,#FFC83D); }
 .v96-tkbtn.off { filter:grayscale(1); opacity:.5; }
 /* 공용 배너 · 피버 · 색종이 */
-.v96-banner { position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); font-family:var(--font-display); font-size:34px; color:#FFC83D; -webkit-text-stroke:9px #1A1C20; text-shadow:0 5px 0 #1A1C20; white-space:nowrap; pointer-events:none; animation:v96Pop .9s cubic-bezier(.2,1.6,.4,1) forwards; z-index:30; }
+.v96-banner { position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); font-family:var(--font-display); font-size:34px; color:#FFC83D; -webkit-text-stroke: 0; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55); white-space:nowrap; pointer-events:none; animation:v96Pop .9s cubic-bezier(.2,1.6,.4,1) forwards; z-index:30; }
 .v96-banner.fever { color:#FF3D9C; font-size:38px; text-shadow:0 0 18px #FFC83D, 0 5px 0 #1A1C20; }
 @keyframes v96Pop { 0%{transform:translate(-50%,-50%) scale(.3) rotate(-8deg); opacity:0} 18%{transform:translate(-50%,-50%) scale(1.18) rotate(2deg); opacity:1} 70%{opacity:1} 100%{transform:translate(-50%,-90%) scale(1); opacity:0} }
 .v96-confetti { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:40; }
@@ -170,7 +170,7 @@ body.mode-arcade #arcadePlay { background:#1F4FA8; }
 @keyframes v96FeverGlow { from{box-shadow:inset 0 0 0 5px #FFC83D, inset 0 0 30px rgba(255,200,61,.55)} to{box-shadow:inset 0 0 0 5px #FF3D9C, inset 0 0 52px rgba(255,61,156,.8)} }
 .v96-fever-banner { position:absolute; left:50%; top:24%; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; opacity:0; pointer-events:none; z-index:35; }
 .v96-fever-banner.show { animation:v96FeverIn 1.6s ease forwards; }
-.v96-fever-banner b { font-family:var(--font-display); font-size:58px; color:#FFC83D; -webkit-text-stroke:12px #1A1C20; text-shadow:0 6px 0 #1A1C20, 0 0 26px #FFC83D; letter-spacing:.02em; }
+.v96-fever-banner b { font-family:var(--font-display); font-size:58px; color:#FFC83D; -webkit-text-stroke: 0; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55); letter-spacing:.02em; }
 .v96-fever-banner span { font-size:13px; font-weight:800; background:#1A1C20; color:#fff; padding:4px 12px; border-radius:999px; border:2px solid #FFC83D; }
 @keyframes v96FeverIn { 0%{opacity:0; transform:translate(-50%,-50%) scale(.4) rotate(-10deg)} 15%{opacity:1; transform:translate(-50%,-50%) scale(1.12) rotate(2deg)} 25%{transform:translate(-50%,-50%) scale(1) rotate(0)} 80%{opacity:1} 100%{opacity:0; transform:translate(-50%,-70%) scale(.95)} }
 /* 미니게임별 하늘 테마 */
@@ -400,13 +400,13 @@ body.mode-arcade #arcadePlay { background:#1F4FA8; }
 @keyframes v96Bob { from{transform:translateX(-50%) translateY(0)} to{transform:translateX(-50%) translateY(-10px)} }
 .v96-cut .cb-king { position:absolute; left:50%; top:16%; transform:translate(-50%,-50%) rotate(-4deg); display:flex; flex-direction:column; align-items:center; animation:v96KingBounce .25s ease-in-out infinite alternate; }
 .v96-cut .cb-king i { font-style:normal; font-size:clamp(40px,12vw,72px); filter:drop-shadow(0 0 14px #8A3DFF); }
-.v96-cut .cb-king b { font-family:var(--font-display); font-size:clamp(26px,8vw,48px); color:#E0B8FF; -webkit-text-stroke:10px #1A1C20; text-shadow:0 0 22px #8A3DFF, 0 5px 0 #1A1C20; }
-.v96-cut .cb-boom { position:absolute; left:26%; top:46%; transform:translate(-50%,-50%) rotate(-10deg); font-family:var(--font-num); font-size:clamp(40px,13vw,86px); color:#FFC83D; -webkit-text-stroke:12px #1A1C20; text-shadow:0 6px 0 #1A1C20, 0 0 26px #FF8000; animation:v96BoomPop .7s cubic-bezier(.2,1.8,.4,1) both; }
+.v96-cut .cb-king b { font-family:var(--font-display); font-size:clamp(26px,8vw,48px); color:#E0B8FF; -webkit-text-stroke: 0; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55); }
+.v96-cut .cb-boom { position:absolute; left:26%; top:46%; transform:translate(-50%,-50%) rotate(-10deg); font-family:var(--font-num); font-size:clamp(40px,13vw,86px); color:#FFC83D; -webkit-text-stroke: 0; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55); animation:v96BoomPop .7s cubic-bezier(.2,1.8,.4,1) both; }
 @keyframes v96BoomPop { 0%{transform:translate(-50%,-50%) rotate(-10deg) scale(.2)} 70%{transform:translate(-50%,-50%) rotate(-6deg) scale(1.2)} 100%{transform:translate(-50%,-50%) rotate(-8deg) scale(1)} }
 .v96-cut .cb-steal { position:absolute; left:62%; top:52%; transform:translateX(-50%) rotate(4deg); background:#FF3D9C; color:#fff; border:4px solid var(--cp-ink); box-shadow:0 5px 0 var(--cp-ink); border-radius:16px; padding:6px 14px; font-family:var(--font-display); font-size:clamp(14px,4.4vw,22px); white-space:nowrap; }
 @keyframes v96KingBounce { from{transform:translate(-50%,-50%) rotate(-4deg) scale(1)} to{transform:translate(-50%,-50%) rotate(3deg) scale(1.08)} }
 .v96-cut .cb-react { position:absolute; left:22%; top:30%; display:flex; align-items:center; gap:2px; }
-.v96-cut .cb-react i { font-style:normal; font-family:var(--font-num); font-size:clamp(34px,10vw,60px); color:#FFE14A; -webkit-text-stroke:9px #1A1C20; animation:v96BoomPop .5s cubic-bezier(.2,1.8,.4,1) both; }
+.v96-cut .cb-react i { font-style:normal; font-family:var(--font-num); font-size:clamp(34px,10vw,60px); color:#FFE14A; -webkit-text-stroke: 0; animation:v96BoomPop .5s cubic-bezier(.2,1.8,.4,1) both; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55); }
 .v96-cut .cb-react b { font-size:clamp(38px,11vw,68px); animation:v96Jaw .5s ease-in-out infinite alternate; }
 @keyframes v96Jaw { from{transform:scale(1) rotate(-4deg)} to{transform:scale(1.16) rotate(4deg)} }
 .v96-cut .cb-heroic { position:absolute; left:50%; top:22%; transform:translateX(-50%) rotate(-2deg); display:flex; align-items:center; gap:8px; background:linear-gradient(180deg,#FFE06A,#FFC83D); border:4px solid var(--cp-ink); box-shadow:0 6px 0 var(--cp-ink), 0 0 0 5px #FF3D9C; border-radius:20px; padding:8px 18px; animation:v96Heroic 1s cubic-bezier(.2,1.6,.4,1) both; white-space:nowrap; }
@@ -480,7 +480,7 @@ body.mode-arcade #arcadePlay { background:#1F4FA8; }
 .v96-cxprogress span { font-size:12px; font-weight:700; opacity:.85; }
 
 /* ================================================================ 펫 러시 콤보 전용 배지 · 팝 텍스트 외곽선 크리스프 */
-#arcadeFloatLayer span, .afx-float, .m3-fl, .cpl-fl, .m3-banner, .v96-banner, .v96-fever-banner b, .res-title, .cut-caption p { paint-order: stroke fill; -webkit-text-stroke-color: #181c28; text-rendering: geometricPrecision; }
+#arcadeFloatLayer span, .afx-float, .m3-fl, .cpl-fl, .m3-banner, .v96-banner, .v96-fever-banner b, .res-title, .cut-caption p { paint-order: normal; text-rendering: geometricPrecision; }
 #arcadeFloatLayer span { font-family: 'Jalnan','Lilita One','Fredoka',sans-serif !important; font-weight: 400 !important; }
 .v96-rushcombo { position:absolute; right:12px; top:calc(max(10px, env(safe-area-inset-top,0px)) + 120px); z-index:97; display:none; flex-direction:column; align-items:center; background:linear-gradient(180deg,#FFE06A,#FFC83D 60%,#F29B00); border:4px solid var(--cp-ink); box-shadow:0 5px 0 var(--cp-ink), 0 0 0 4px var(--cp-pink); border-radius:18px; padding:4px 12px; pointer-events:none; animation:v96ComboBounce .28s ease-in-out infinite alternate; }
 .v96-rushcombo.on { display:flex; }
@@ -491,14 +491,14 @@ body.mode-arcade #arcadePlay { background:#1F4FA8; }
 /* ================================================================ 적 · 보스 HP 바 오버레이 */
 .v96-hpbars { position:fixed; inset:0; pointer-events:none; z-index:95; display:none; }
 .v96-hpbar { position:absolute; left:0; top:0; display:flex; flex-direction:column; align-items:center; gap:1px; will-change:transform; }
-.v96-hpbar .hb-name { font-family:'Jalnan','Jua',sans-serif; font-size:12px; color:#FFF3B0; -webkit-text-stroke:1.8px #1A1C20; paint-order:stroke fill; white-space:nowrap; line-height:1; letter-spacing:.04em; }
+.v96-hpbar .hb-name { font-family:'Jalnan','Jua',sans-serif; font-size:12px; color:#FFF3B0; -webkit-text-stroke: 0; paint-order: normal; white-space:nowrap; line-height:1; letter-spacing:.04em; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
 .v96-hpbar .hb-track { position:relative; width:38px; height:7px; background:#1A1C20; border:2px solid #1A1C20; border-radius:999px; overflow:hidden; box-shadow:0 1px 0 rgba(0,0,0,.4); }
 .v96-hpbar .hb-track i { display:block; height:100%; background:linear-gradient(90deg,#3DAD4A,#8FF0A0 60%,#FFC83D); border-radius:999px; transition:width .12s linear; }
 .v96-hpbar.elite .hb-track { width:52px; height:9px; }
 .v96-hpbar.elite .hb-track i { background:linear-gradient(90deg,#FF8000,#FFC83D); }
 .v96-hpbar.boss .hb-track { width:96px; height:12px; border-width:3px; box-shadow:0 0 10px rgba(255,61,156,.8), 0 2px 0 #1A1C20; }
 .v96-hpbar.boss .hb-track i { background:linear-gradient(90deg,#E8232E,#FF8000 55%,#FFC83D); }
-.v96-hpbar.boss .hb-name { font-size:14px; color:#fff; -webkit-text-stroke:2.2px #1A1C20; }
+.v96-hpbar.boss .hb-name { font-size:14px; color:#fff; -webkit-text-stroke: 0; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
 .v96-hpbar.boss .hb-track em { position:absolute; left:50%; top:-1px; bottom:-1px; width:2px; background:#fff; opacity:.85; }
 .v96-hpbar.low .hb-track { animation:v96HpPulse .45s ease-in-out infinite alternate; }
 @keyframes v96HpPulse { from{box-shadow:0 0 0 rgba(232,35,46,0)} to{box-shadow:0 0 12px 2px rgba(232,35,46,.95)} }

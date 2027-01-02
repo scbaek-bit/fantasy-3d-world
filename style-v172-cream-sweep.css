@@ -208,7 +208,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) .lw-board-wrap .lw-eff {
 html body:not(#v170ga):not(#v170gb):not(#v170gc) .lw-board-wrap .lw-buy {
   background: rgba(46, 58, 80, .90) !important;
   background-image: none !important;
-  color: rgba(245, 236, 214, .52) !important;
+  color: rgba(245, 236, 214, .68) !important;
   border: 0 !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .18) !important;
   text-shadow: none !important;
@@ -226,7 +226,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) .lw-board-wrap .lw-buy:disabled
   cursor: default !important;
   background: rgba(46, 58, 80, .90) !important;
   background-image: none !important;
-  color: rgba(245, 236, 214, .52) !important;
+  color: rgba(245, 236, 214, .68) !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .18) !important;
 }
 
@@ -436,7 +436,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #arenaUI #arenaLadder#arenaLadd
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #arenaUI #arenaLadder#arenaLadder .cup-go[disabled] {
   background: rgba(46, 58, 80, .90) !important;
   background-image: none !important;
-  color: rgba(245, 236, 214, .46) !important;
+  color: rgba(245, 236, 214, .68) !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .16) !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #arenaUI #arenaLadder#arenaLadder .arena-tip {

@@ -517,8 +517,8 @@ body.mode-arena #joyBase, body.mode-arena #joyZone{ z-index:82; }
 #arenaSpeedlines{ position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .12s; background: repeating-conic-gradient(from 0deg at 50% 52%, rgba(255,255,255,.0) 0deg 6deg, rgba(255,255,255,.28) 6.6deg 7.4deg, rgba(255,255,255,0) 8deg 14deg); mask-image: radial-gradient(circle at 50% 52%, transparent 34%, #000 72%); -webkit-mask-image: radial-gradient(circle at 50% 52%, transparent 34%, #000 72%); z-index:4; }
 #arenaFlash{ position:absolute; inset:0; pointer-events:none; background:rgba(255,240,160,.9); opacity:0; z-index:5; mix-blend-mode:screen; }
 #arenaFxLayer{ position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:6; }
-.afx-float{ position:absolute; left:0; top:0; font-family:'Luckiest Guy','Jua',sans-serif; font-weight:800; color:#fff; -webkit-text-stroke:1.6px #181c28; text-shadow:2px 2px 0 #181c28; white-space:nowrap; will-change:transform; }
-.afx-float.big{ -webkit-text-stroke:2px #181c28; letter-spacing:.5px; }
+.afx-float{ position:absolute; left:0; top:0; font-family:'Luckiest Guy','Jua',sans-serif; font-weight:800; color:#fff; -webkit-text-stroke: 0; text-shadow: 0 2px 6px rgba(0,0,0,.55); white-space:nowrap; will-change:transform; }
+.afx-float.big{ -webkit-text-stroke: 0; letter-spacing:.5px; text-shadow: 0 2px 6px rgba(0,0,0,.55); }
 .afx-tele{ position:absolute; left:0; top:0; width:34px; height:34px; border-radius:50%; background:#ff4a3a; color:#fff; border:2.5px solid #181c28; box-shadow:0 3px 0 #181c28; display:grid; place-items:center; font-family:'Luckiest Guy',sans-serif; font-size:22px; font-weight:800; }
 .arena-combo{ position:absolute; left:50%; top:calc(env(safe-area-inset-top,0px) + 92px); transform:translateX(-50%); display:none; align-items:center; gap:4px; background:#ffe033; color:#181c28; border:2.5px solid #181c28; box-shadow:0 3px 0 #181c28; border-radius:999px; padding:4px 14px; font-family:'Luckiest Guy','Jua',sans-serif; font-size:18px; z-index:7; pointer-events:none; }
 .arena-combo.on{ display:inline-flex; }
@@ -649,7 +649,7 @@ body.mode-arena #joyBase, body.mode-arena #joyZone{ z-index:82; }
 .arc-hud.on{ display:block; }
 .arc-hud button{ pointer-events:auto; }
 #arcadeFloatLayer{ position:absolute; left:50%; top:22%; transform:translateX(-50%); z-index:96; display:flex; flex-direction:column; align-items:center; gap:4px; pointer-events:none; }
-#arcadeFloatLayer span{ font-family:'Luckiest Guy','Jua',sans-serif; font-weight:800; -webkit-text-stroke:1.5px #181c28; text-shadow:2px 2px 0 #181c28; white-space:nowrap; }
+#arcadeFloatLayer span{ font-family:'Luckiest Guy','Jua',sans-serif; font-weight:800; -webkit-text-stroke: 0; text-shadow: 0 2px 6px rgba(0,0,0,.55); white-space:nowrap; }
 #arcadeFloatLayer .af-big{ font-size:26px; } #arcadeFloatLayer .af-sm{ font-size:17px; }
 .rush-top{ position:absolute; left:12px; right:12px; top:max(56px, calc(env(safe-area-inset-top,0px) + 54px)); display:flex; align-items:center; gap:8px; padding:7px 10px; border-radius:14px; z-index:90; }
 .rush-stage{ font-family:'Luckiest Guy','Jua',sans-serif; font-size:14px; color:#ffe033; white-space:nowrap; }
@@ -705,7 +705,7 @@ body.mode-arena #joyBase, body.mode-arena #joyZone{ z-index:82; }
 .sv-damage{ position:absolute; inset:0; background:#ff3a2a; opacity:0; pointer-events:none; z-index:84; }
 .sv-draft{ position:absolute; inset:0; background:rgba(10,16,28,.62); display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px; z-index:95; padding:14px; box-sizing:border-box; }
 .sv-draft.on{ display:flex; }
-.svd-head{ text-align:center; color:#fff; font-family:'Jua',sans-serif; } .svd-head b{ font-family:'Luckiest Guy',sans-serif; font-size:28px; color:#ffe033; -webkit-text-stroke:1.5px #181c28; text-shadow:2px 2px 0 #181c28; display:block; } .svd-head span{ font-size:12px; opacity:.9; }
+.svd-head{ text-align:center; color:#fff; font-family:'Jua',sans-serif; } .svd-head b{ font-family:'Luckiest Guy',sans-serif; font-size:28px; color:#ffe033; -webkit-text-stroke: 0; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55); display:block; } .svd-head span{ font-size:12px; opacity:.9; }
 .sv-draft-cards{ display:flex; gap:8px; justify-content:center; width:100%; max-width:520px; }
 .sv-card{ flex:1; max-width:160px; min-width:0; background:#fff7e6; color:#181c28; border:3px solid #181c28; border-radius:18px; box-shadow:0 5px 0 #181c28; padding:12px 8px; display:flex; flex-direction:column; align-items:center; gap:5px; text-align:center; font-family:'Jua',sans-serif; }
 .sv-card:active{ transform:translateY(4px); box-shadow:0 1px 0 #181c28; }
@@ -715,7 +715,7 @@ body.mode-arena #joyBase, body.mode-arena #joyZone{ z-index:82; }
 .sv-card.k-evo{ background:#ffe033; }
 .sv-chest{ position:absolute; inset:0; background:rgba(10,16,28,.66); display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px; z-index:96; }
 .sv-chest.on{ display:flex; }
-.svc-title{ font-family:'Luckiest Guy','Jua',sans-serif; font-size:26px; color:#ffe033; -webkit-text-stroke:1.5px #181c28; text-shadow:2px 2px 0 #181c28; }
+.svc-title{ font-family:'Luckiest Guy','Jua',sans-serif; font-size:26px; color:#ffe033; -webkit-text-stroke: 0; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55); }
 .sv-reels{ display:flex; gap:8px; background:#181c28; border:3px solid #ffe033; border-radius:16px; padding:10px; }
 .reel{ min-width:82px; text-align:center; background:#fff7e6; color:#181c28; border-radius:10px; padding:12px 8px; font-family:'Jua',sans-serif; font-size:13px; font-weight:700; }
 .sv-reels.rolling .reel{ filter:none; }
@@ -1244,21 +1244,21 @@ body.mode-arena #arenaExit{ z-index:41; }
 /* 승리 / 패배 연출 */
 .arena-vfx{ position:absolute; inset:0; pointer-events:none; display:none; z-index:9; overflow:hidden; }
 .arena-vfx.on{ display:block; }
-.arena-vfx.win .avf-emblem{ position:absolute; left:50%; top:27%; transform:translate(-50%,-50%) rotate(-4deg) scale(.4); font-family:'Luckiest Guy','Jua',sans-serif; font-size:56px; color:#ffe033; -webkit-text-stroke:4px var(--ink); text-shadow:5px 6px 0 var(--ink); opacity:0; }
+.arena-vfx.win .avf-emblem{ position:absolute; left:50%; top:27%; transform:translate(-50%,-50%) rotate(-4deg) scale(.4); font-family:'Luckiest Guy','Jua',sans-serif; font-size:56px; color:#ffe033; -webkit-text-stroke: 0; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55); opacity:0; }
 .arena-vfx.win.on .avf-emblem{ animation: winRise 2.6s cubic-bezier(.2,1.4,.4,1) forwards; }
 @keyframes winRise{ 0%{ opacity:0; transform:translate(-50%,-30%) rotate(-10deg) scale(.3); } 18%{ opacity:1; transform:translate(-50%,-50%) rotate(-4deg) scale(1.18); } 30%{ transform:translate(-50%,-50%) rotate(-4deg) scale(1); } 80%{ opacity:1; transform:translate(-50%,-62%) rotate(-2deg) scale(1); } 100%{ opacity:0; transform:translate(-50%,-84%) rotate(0) scale(1.1); } }
-.arena-vfx.win .avf-sub{ position:absolute; left:50%; top:37%; transform:translateX(-50%); font-family:'Luckiest Guy',sans-serif; font-size:14px; letter-spacing:4px; color:#fff; -webkit-text-stroke:1.5px var(--ink); opacity:0; }
+.arena-vfx.win .avf-sub{ position:absolute; left:50%; top:37%; transform:translateX(-50%); font-family:'Luckiest Guy',sans-serif; font-size:14px; letter-spacing:4px; color:#fff; -webkit-text-stroke: 0; opacity:0; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
 .arena-vfx.win.on .avf-sub{ animation: winRise 2.6s ease-out .12s forwards; }
 /* v167 F1: 승리 배너가 상단 ROUND 칩·HP 카드를 덮던 문제 — 배너 표시 중(.on) 상단 전투 HUD(트레이너·ROUND·HP 카드)를 페이드아웃하고
    배너는 그 아래 안전 밴드(top 27%/37%)에 반응형 크기로 배치한다. 결과 모달이 뜨면 #arenaUI.result 가 배너·전투 HUD 를 함께 숨긴다. */
 html body #arenaUI .arena-top{ transition:opacity .16s ease; }
 html body #arenaUI:has(#arenaVictoryFx.on) .arena-top{ opacity:0 !important; transition:none !important; pointer-events:none !important; }
 @media (orientation:landscape) and (max-height:500px){
-  .arena-vfx.win .avf-emblem{ top:25%; font-size:40px; -webkit-text-stroke-width:3px; text-shadow:3px 4px 0 var(--ink); }
+  .arena-vfx.win .avf-emblem{ top:25%; font-size:40px; -webkit-text-stroke-width: 0; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55); }
   .arena-vfx.win .avf-sub{ top:34%; font-size:12px; letter-spacing:3px; }
 }
 @media (orientation:portrait) and (max-height:700px){
-  .arena-vfx.win .avf-emblem{ top:26%; font-size:50px; -webkit-text-stroke-width:3.5px; }
+  .arena-vfx.win .avf-emblem{ top:26%; font-size:50px; -webkit-text-stroke-width: 0; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55); }
   .arena-vfx.win .avf-sub{ top:36%; font-size:13px; }
 }
 .avf-confetti{ position:absolute; inset:0; }
@@ -1267,10 +1267,10 @@ html body #arenaUI:has(#arenaVictoryFx.on) .arena-top{ opacity:0 !important; tra
 .arena-vfx.lose .avf-vignette{ position:absolute; inset:0; background:radial-gradient(circle at 50% 45%, rgba(60,30,40,.05) 30%, rgba(90,28,40,.72) 100%); opacity:0; }
 .arena-vfx.lose.on .avf-vignette{ animation: loseVeil 2.2s ease-out forwards; }
 @keyframes loseVeil{ 0%{ opacity:0; } 12%{ opacity:1; } 70%{ opacity:.85; } 100%{ opacity:0; } }
-.arena-vfx.lose .avf-stamp{ position:absolute; left:50%; top:24%; transform:translate(-50%,-50%) rotate(-8deg) scale(1.8); font-family:'Luckiest Guy','Jua',sans-serif; font-size:58px; color:#ff5e6a; -webkit-text-stroke:4px var(--ink); text-shadow:4px 5px 0 var(--ink); opacity:0; }
+.arena-vfx.lose .avf-stamp{ position:absolute; left:50%; top:24%; transform:translate(-50%,-50%) rotate(-8deg) scale(1.8); font-family:'Luckiest Guy','Jua',sans-serif; font-size:58px; color:#ff5e6a; -webkit-text-stroke: 0; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55); opacity:0; }
 .arena-vfx.lose.on .avf-stamp{ animation: loseStamp 2.2s ease-out forwards; }
 @keyframes loseStamp{ 0%{ opacity:0; transform:translate(-50%,-70%) rotate(-14deg) scale(2); } 12%{ opacity:1; transform:translate(-50%,-50%) rotate(-8deg) scale(.94); } 18%{ transform:translate(-50%,-50%) rotate(-8deg) scale(1); } 22%{ transform:translate(-48%,-50%) rotate(-6deg) scale(1); } 26%{ transform:translate(-52%,-50%) rotate(-10deg) scale(1); } 30%{ transform:translate(-50%,-50%) rotate(-8deg) scale(1); } 78%{ opacity:1; } 100%{ opacity:0; transform:translate(-50%,-58%) rotate(-8deg) scale(1.04); } }
-.arena-vfx.lose .avf-sub{ position:absolute; left:50%; top:33%; transform:translateX(-50%); font-family:'Luckiest Guy',sans-serif; font-size:14px; letter-spacing:4px; color:#ffb8be; -webkit-text-stroke:1.5px var(--ink); opacity:0; }
+.arena-vfx.lose .avf-sub{ position:absolute; left:50%; top:33%; transform:translateX(-50%); font-family:'Luckiest Guy',sans-serif; font-size:14px; letter-spacing:4px; color:#ffb8be; -webkit-text-stroke: 0; opacity:0; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
 .arena-vfx.lose.on .avf-sub{ animation: loseVeil 2.2s ease-out forwards; }
 
 /* 기권 확인 모달 */
@@ -1289,7 +1289,7 @@ html body #arenaUI:has(#arenaVictoryFx.on) .arena-top{ opacity:0 !important; tra
 }
 
 /* ================================================================ 12) 월드 플로팅 텍스트/말풍선 · 라벨 */
-.float3d{ position:absolute; left:0; top:0; font-family:'Luckiest Guy','Jua',sans-serif; font-weight:800; font-size:17px; -webkit-text-stroke:1.6px var(--ink); text-shadow:2px 2px 0 var(--ink); white-space:nowrap; pointer-events:none; will-change:transform,opacity; }
+.float3d{ position:absolute; left:0; top:0; font-family:'Luckiest Guy','Jua',sans-serif; font-weight:800; font-size:17px; -webkit-text-stroke: 0; text-shadow: 0 2px 6px rgba(0,0,0,.55); white-space:nowrap; pointer-events:none; will-change:transform,opacity; }
 .float3d.big{ font-size:22px; }
 .bubble3d{ position:absolute; left:0; top:0; background:#fff; color:var(--ink); border:2.5px solid var(--ink); border-radius:12px; padding:2px 8px; font-family:'Jua','Fredoka',sans-serif; font-size:12px; white-space:nowrap; box-shadow:0 2px 0 var(--ink); pointer-events:none; will-change:transform,opacity; }
 .bubble3d::after{ content:''; position:absolute; left:50%; bottom:-7px; transform:translateX(-50%); border:6px solid transparent; border-top-color:var(--ink); border-bottom:0; }
@@ -1317,7 +1317,7 @@ body.mode-dungeon #joyZone{ z-index:35 !important; }
 /* 🐾 큐브 펫 랜드 (CUBE PET LAND) v9.3 — 닉네임 · 매치-3 · 서바이벌 HUD/상점/출전선택 · 펫도쿠 파스텔 · 러시 · 폴리시 */
 
 /* ================================================================ 2) HUD 히어로 이름 + 설정 프로필 */
-.hh-name{ color:#ffe033; -webkit-text-stroke:.4px var(--ink); font-size:12px; }
+.hh-name{ color:#ffe033; -webkit-text-stroke: 0; font-size:12px; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
 .opt-profile{ display:flex; align-items:center; gap:10px; padding:10px; border-radius:14px; background:rgba(255,248,236,.08); border:1px solid rgba(255,248,236,.2); margin-bottom:8px; }
 .opt-profile .op-ava{ width:46px; height:46px; border-radius:14px; flex:none; display:grid; place-items:center; background:#ffe033; color:var(--ink); border:2px solid var(--ink); }
 .opt-profile .op-ava .ico{ width:26px; height:26px; }
@@ -1362,7 +1362,7 @@ body.mode-dungeon #joyZone{ z-index:35 !important; }
 .sv-card.pair{ background:#fff3c4; box-shadow:0 0 0 3px #ff9a2e, 0 5px 0 #181c28; }
 .sv-pair{ position:absolute; margin-top:-22px; font-style:normal; font-size:12px; font-weight:700; background:#ff9a2e; color:#181c28; border-radius:999px; padding:1px 7px; border:1.5px solid #181c28; }
 .sv-card{ position:relative; }
-.sv-evolved{ display:block; font-family:'Luckiest Guy','Jua',sans-serif; font-size:34px; color:#ffe033; -webkit-text-stroke:2px #181c28; text-shadow:0 4px 0 #181c28; letter-spacing:1px; animation: svEvoPop .5s cubic-bezier(.2,1.6,.4,1) both; }
+.sv-evolved{ display:block; font-family:'Luckiest Guy','Jua',sans-serif; font-size:34px; color:#ffe033; -webkit-text-stroke: 0; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55); letter-spacing:1px; animation: svEvoPop .5s cubic-bezier(.2,1.6,.4,1) both; }
 @keyframes svEvoPop{ 0%{ transform:scale(.4) rotate(-6deg); opacity:0; } 100%{ transform:scale(1) rotate(0); opacity:1; } }
 .sv-chest.evolved-flash::after{ content:''; position:absolute; inset:0; background:radial-gradient(circle at 50% 50%, rgba(255,240,150,.75), rgba(255,240,150,0) 62%); pointer-events:none; animation: svFlash .8s ease-out forwards; }
 @keyframes svFlash{ from{ opacity:1; } to{ opacity:0; } }
@@ -1453,9 +1453,9 @@ body.mode-dungeon #joyZone{ z-index:35 !important; }
 .m3-goal small{ font-size:12px; opacity:.7; margin-left:1px; }
 .m3-goal.done b{ color:#1c7a52; }
 .m3-scorebar{ display:inline-flex; align-items:center; gap:5px; padding:3px 14px; border-radius:999px; }
-.m3-scorebar b{ font-family:'Luckiest Guy','Jua',sans-serif; font-size:20px; color:#ffe033; -webkit-text-stroke:.8px #181c28; }
+.m3-scorebar b{ font-family:'Luckiest Guy','Jua',sans-serif; font-size:20px; color:#ffe033; -webkit-text-stroke: 0; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
 .m3-scorebar > span{ font-size:12px; opacity:.8; }
-.m3-combo{ display:none; margin-left:6px; font-family:'Luckiest Guy','Jua',sans-serif; font-size:14px; color:#ff9a2e; -webkit-text-stroke:.6px #181c28; }
+.m3-combo{ display:none; margin-left:6px; font-family:'Luckiest Guy','Jua',sans-serif; font-size:14px; color:#ff9a2e; -webkit-text-stroke: 0; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
 .m3-combo.on{ display:inline; animation: m3Pulse .4s ease-in-out infinite alternate; }
 .m3-wrap{ position:relative; display:flex; align-items:center; justify-content:center; }
 .m3-board{ --n:8; display:grid; grid-template-columns:repeat(8, 1fr); grid-template-rows:repeat(8, 1fr); width:min(94vw, 430px, calc(100dvh - 232px)); aspect-ratio:1 / 1; gap:3px; padding:7px; box-sizing:border-box; background:#d8a86c; border:3px solid #3a2a1a; border-radius:18px; box-shadow:0 6px 0 #3a2a1a, inset 0 2px 0 rgba(255,255,255,.35); touch-action:manipulation; }
@@ -1486,7 +1486,7 @@ body.mode-dungeon #joyZone{ z-index:35 !important; }
 .m3-tile.sp-row, .m3-tile.sp-col{ filter:drop-shadow(0 0 3px rgba(64,180,255,.85)); }
 .m3-tile.sp-bomb{ filter:drop-shadow(0 0 4px rgba(255,150,40,.9)); }
 .m3-float{ position:absolute; inset:0; pointer-events:none; z-index:5; overflow:visible; }
-.m3-fl{ position:fixed; transform:translate(-50%,-50%); font-family:'Luckiest Guy','Jua',sans-serif; font-size:19px; color:#fff; -webkit-text-stroke:1.4px #2a1e12; text-shadow:0 2px 0 #2a1e12; animation: m3fl .76s ease-out forwards; white-space:nowrap; z-index:97; }
+.m3-fl{ position:fixed; transform:translate(-50%,-50%); font-family:'Luckiest Guy','Jua',sans-serif; font-size:19px; color:#fff; -webkit-text-stroke: 0; text-shadow: 0 2px 6px rgba(0,0,0,.55); animation: m3fl .76s ease-out forwards; white-space:nowrap; z-index:97; }
 .m3-fl.combo{ color:#ffe033; font-size:23px; }
 .m3-fl.sp{ color:#8fd3ff; font-size:20px; }
 .m3-fl.big{ color:#ffe033; font-size:25px; }
@@ -1547,8 +1547,8 @@ body.mode-dungeon #joyZone{ z-index:35 !important; }
 
 /* ================================================================ 2) 필드·숲 전투 플로팅 데미지 숫자 — 밝고 굵은 코믹 잉크 외곽선 */
 .float3d{ font-family:'Jalnan','Lilita One','Jua',sans-serif !important; font-weight:900 !important; font-size:24px !important; letter-spacing:.6px; color:#fffdf2;
-  -webkit-text-stroke:5px #241407 !important; paint-order:stroke fill; text-shadow:0 4px 0 #241407, 0 0 10px rgba(0,0,0,.35) !important; }
-.float3d.big{ font-size:30px !important; -webkit-text-stroke:5.5px #241407 !important; text-shadow:0 5px 0 #241407, 0 0 12px rgba(0,0,0,.4) !important; }
+  -webkit-text-stroke: 0 !important; paint-order: normal; text-shadow: 0 2px 6px rgba(0,0,0,.55) !important; }
+.float3d.big{ font-size:30px !important; -webkit-text-stroke: 0 !important; text-shadow: 0 2px 6px rgba(0,0,0,.55) !important; }
 
 /* ================================================================ 3) 펫 간식 매치-3 — Royal Match급 글로시 캔디 + 장식 나무/크림 보드 + 주스 VFX */
 .m3-board{ background:linear-gradient(180deg,#fbf0d8 0%, #f3e1bd 100%) !important; border:9px solid #a86a32 !important; border-radius:22px !important;
@@ -1570,7 +1570,7 @@ body.mode-dungeon #joyZone{ z-index:35 !important; }
 @keyframes m3Beam{ 0%{ transform:scale(.2); opacity:0; } 18%{ transform:scale(1.04); opacity:1; } 100%{ transform:scale(1); opacity:0; } }
 .m3-zap{ position:absolute; left:0; top:0; pointer-events:none; filter:drop-shadow(0 0 6px currentColor); animation:m3Zap .42s steps(2,end) forwards; }
 @keyframes m3Zap{ 0%{ opacity:1; } 60%{ opacity:.9; } 100%{ opacity:0; } }
-.m3-banner{ position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); font-family:'Luckiest Guy','Jua',sans-serif; font-size:34px; letter-spacing:1.5px; color:#ffe033; -webkit-text-stroke:2.5px #2a1e12; text-shadow:0 4px 0 #2a1e12; white-space:nowrap; animation:m3Banner .74s cubic-bezier(.2,1.5,.4,1) forwards; }
+.m3-banner{ position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); font-family:'Luckiest Guy','Jua',sans-serif; font-size:34px; letter-spacing:1.5px; color:#ffe033; -webkit-text-stroke: 0; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55); white-space:nowrap; animation:m3Banner .74s cubic-bezier(.2,1.5,.4,1) forwards; }
 .m3-banner.good{ color:#fff7e0; } .m3-banner.fever{ color:#ff9a2e; font-size:40px; } .m3-banner.rainbow{ color:#ff8ad0; }
 @keyframes m3Banner{ 0%{ transform:translate(-50%,-50%) scale(.3) rotate(-8deg); opacity:0; } 22%{ transform:translate(-50%,-50%) scale(1.18) rotate(2deg); opacity:1; } 42%{ transform:translate(-50%,-50%) scale(1) rotate(0); } 100%{ transform:translate(-50%,-130%) scale(1); opacity:0; } }
 
@@ -1645,7 +1645,7 @@ body.mode-dungeon #joyZone{ z-index:35 !important; }
 .sk-goalbar{ flex:1; height:12px; border-radius:999px; background:rgba(60,40,20,.75); border:2px solid #3a2a1a; overflow:hidden; position:relative; box-shadow:inset 0 2px 0 rgba(0,0,0,.3); }
 .sk-goalbar i{ display:block; height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg,#ffb347,#ffe033 70%,#fff6b0); transition:width .18s ease; }
 .sk-goalbar i.near{ background:linear-gradient(90deg,#ff9a3c,#ffd033 60%,#fff); box-shadow:0 0 10px rgba(255,224,51,.8); }
-.sk-combo{ min-width:0; font-family:'Luckiest Guy','Jua',sans-serif; font-size:15px; color:#ffe033; -webkit-text-stroke:1.4px #3a2a1a; text-shadow:0 2px 0 #3a2a1a; white-space:nowrap; opacity:0; transform:scale(.7); transition:opacity .12s, transform .12s; }
+.sk-combo{ min-width:0; font-family:'Luckiest Guy','Jua',sans-serif; font-size:15px; color:#ffe033; -webkit-text-stroke: 0; text-shadow: 0 1px 2px rgba(0,0,0,.45); white-space:nowrap; opacity:0; transform:scale(.7); transition:opacity .12s, transform .12s; }
 .sk-combo.on{ opacity:1; transform:scale(1); }
 .sk-stars i{ font-style:normal; font-size:14px; color:rgba(255,247,230,.35); }
 .sk-stars i.on{ color:#ffe033; }
@@ -1674,9 +1674,9 @@ body.mode-dungeon #joyZone{ z-index:35 !important; }
 .mk-goalbar{ flex:1; min-width:40px; height:10px; border-radius:999px; background:rgba(20,40,22,.7); border:2px solid #22302a; overflow:hidden; }
 .mk-goalbar i{ display:block; height:100%; width:0%; background:linear-gradient(90deg,#63d8ff,#8ce690,#ffe033); border-radius:999px; }
 .mk-hearts{ display:flex; gap:1px; font-size:16px; line-height:1; }
-.mk-hearts i{ font-style:normal; color:rgba(255,255,255,.32); -webkit-text-stroke:1.2px #22302a; }
+.mk-hearts i{ font-style:normal; color:rgba(255,255,255,.32); -webkit-text-stroke: 0; }
 .mk-hearts i.on{ color:#ff6f91; }
-.mk-combo{ font-family:'Luckiest Guy','Jua',sans-serif; font-size:14px; color:#ffe033; -webkit-text-stroke:1.3px #22302a; text-shadow:0 2px 0 #22302a; white-space:nowrap; opacity:0; transform:scale(.7); transition:opacity .12s, transform .12s; }
+.mk-combo{ font-family:'Luckiest Guy','Jua',sans-serif; font-size:14px; color:#ffe033; -webkit-text-stroke: 0; text-shadow: 0 1px 2px rgba(0,0,0,.45); white-space:nowrap; opacity:0; transform:scale(.7); transition:opacity .12s, transform .12s; }
 .mk-combo.on{ opacity:1; transform:scale(1); }
 .mk-combo.x3{ color:#ff8ad0; font-size:16px; }
 .mk-feverbar{ flex:none; display:flex; align-items:center; gap:8px; padding:4px 10px; border-radius:999px; }
@@ -1734,10 +1734,10 @@ body.mode-dungeon #joyZone{ z-index:35 !important; }
 .mk-burst svg{ width:100%; height:100%; display:block; }
 .mk-burst.gold svg path{ fill:#fff3a0; } .mk-burst.hot svg path{ fill:#ff8ad0; } .mk-burst.bomb svg path{ fill:#ff5a3c; } .mk-burst.scare{ opacity:.5; }
 @keyframes mkBurst{ 0%{ transform:scale(.2) rotate(-20deg); opacity:1; } 55%{ transform:scale(1.18) rotate(10deg); opacity:1; } 100%{ transform:scale(1.5) rotate(24deg); opacity:0; } }
-.mk-pop{ position:absolute; transform:translate(-50%,-50%); font-family:'Luckiest Guy','Jua',sans-serif; font-size:24px; color:#fff; -webkit-text-stroke:1.8px #22302a; text-shadow:0 3px 0 #22302a; white-space:nowrap; animation: mkPop .72s cubic-bezier(.2,.9,.3,1.2) forwards; }
+.mk-pop{ position:absolute; transform:translate(-50%,-50%); font-family:'Luckiest Guy','Jua',sans-serif; font-size:24px; color:#fff; -webkit-text-stroke: 0; text-shadow: 0 2px 6px rgba(0,0,0,.55); white-space:nowrap; animation: mkPop .72s cubic-bezier(.2,.9,.3,1.2) forwards; }
 .mk-pop.gold{ color:#ffe033; font-size:28px; } .mk-pop.hot{ color:#ff8ad0; font-size:30px; } .mk-pop.bomb{ color:#ff5a3c; font-size:24px; } .mk-pop.scare{ color:#bfe4ff; font-size:18px; }
 @keyframes mkPop{ 0%{ opacity:0; transform:translate(-50%,-30%) scale(.5); } 25%{ opacity:1; transform:translate(-50%,-62%) scale(1.25); } 60%{ transform:translate(-50%,-84%) scale(1); opacity:1; } 100%{ transform:translate(-50%,-130%) scale(.9); opacity:0; } }
-.mk-banner{ position:absolute; left:50%; top:40%; transform:translate(-50%,-50%); font-family:'Luckiest Guy','Jua',sans-serif; font-size:30px; color:#ffe033; -webkit-text-stroke:2px #22302a; text-shadow:0 4px 0 #22302a; white-space:nowrap; animation: mkBan .76s ease-out forwards; }
+.mk-banner{ position:absolute; left:50%; top:40%; transform:translate(-50%,-50%); font-family:'Luckiest Guy','Jua',sans-serif; font-size:30px; color:#ffe033; -webkit-text-stroke: 0; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55); white-space:nowrap; animation: mkBan .76s ease-out forwards; }
 .mk-banner.good{ color:#8ce690; } .mk-banner.hot{ color:#ffe033; } .mk-banner.bad{ color:#ff7a6a; font-size:24px; } .mk-banner.fever{ color:#ff8ad0; font-size:34px; }
 @keyframes mkBan{ 0%{ opacity:0; transform:translate(-50%,-50%) scale(.4) rotate(-6deg); } 25%{ opacity:1; transform:translate(-50%,-50%) scale(1.15) rotate(2deg); } 70%{ opacity:1; transform:translate(-50%,-56%) scale(1); } 100%{ opacity:0; transform:translate(-50%,-72%) scale(.96); } }
 .mk-flash{ position:absolute; inset:0; display:block; pointer-events:none; animation: mkFl .24s ease-out forwards; }
@@ -1942,7 +1942,7 @@ body.mode-title #emoteLayer .bubble3d{ font-size:12px; padding:2px 7px; }
 
 /* ================================================================ 14) 오락실 플로팅 폰트 강화 (#36222 · #39868) */
 #arcadeFloatLayer{ top:30%; }
-#arcadeFloatLayer span{ font-family:'Jalnan','Fredoka','Jua',sans-serif !important; font-weight:900; -webkit-text-stroke:2.2px #181c28; text-shadow:0 3px 0 #181c28, 0 0 10px rgba(0,0,0,.35); letter-spacing:.4px; }
+#arcadeFloatLayer span{ font-family:'Jalnan','Fredoka','Jua',sans-serif !important; font-weight:900; -webkit-text-stroke: 0; text-shadow: 0 2px 6px rgba(0,0,0,.55); letter-spacing:.4px; }
 #arcadeFloatLayer .af-big{ font-size:31px; } #arcadeFloatLayer .af-sm{ font-size:20px; }
 #arcadePlay[data-game="survival"] #arcadeFloatLayer{ top:33%; left:56%; }
 

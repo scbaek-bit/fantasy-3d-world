@@ -2037,8 +2037,8 @@ html body.mode-cafe #emoteLayer .bubble3d {
 html body.mode-cafe #emoteLayer .bubble3d::after { border-top-color: #FAF8F4 !important; }
 html body.mode-cafe #emoteLayer .float3d {
   color: #0F5F58 !important;
-  -webkit-text-stroke: 3px #FAF8F4 !important;
-  text-shadow: 0 2px 0 rgba(24, 44, 42, .18) !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: 0 2px 6px rgba(0,0,0,.55) !important;
 }
 
 /* ---------------------------------------------------------------- ⑥ VIP 카드 기쁨 / 시무룩 반응 (#67008) */

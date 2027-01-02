@@ -2622,7 +2622,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) {
   --v170g-rim-soft: rgba(232, 199, 122, .22);
   --v170g-cream: #F5ECD6;
   --v170g-cream-dim: rgba(245, 236, 214, .72);
-  --v170g-cream-faint: rgba(245, 236, 214, .46);
+  --v170g-cream-faint: rgba(245, 236, 214, .68);
   --v170g-gold: #FFE27A;
   --v170g-gold-deep: #E9B95C;
   --v170g-gold-ink: #2A1D04;
@@ -2910,7 +2910,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) .v96-modal [data-pass-claim][di
 html body:not(#v170ga):not(#v170gb):not(#v170gc) .v96-modal [data-v96-claim-login][disabled] {
   background: rgba(46, 58, 80, .90) !important;
   background-image: none !important;
-  color: rgba(245, 236, 214, .42) !important;
+  color: rgba(245, 236, 214, .68) !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .16) !important;
 }
 
@@ -2956,7 +2956,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) .v96-modal [data-pass-claim] {
 html body:not(#v170ga):not(#v170gb):not(#v170gc) .v96-modal .v96-passrow .vpr-rew > button[disabled] {
   background: rgba(46, 58, 80, .90) !important;
   background-image: none !important;
-  color: rgba(245, 236, 214, .42) !important;
+  color: rgba(245, 236, 214, .68) !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .16) !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) .v96-modal .v96-pass-top .prem-on {
@@ -3530,11 +3530,11 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-roll:active 
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-roll.is-off {
   background: rgba(46, 58, 80, .90) !important;
   background-image: none !important;
-  color: rgba(245, 236, 214, .46) !important;
+  color: rgba(245, 236, 214, .68) !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .18) !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-roll.is-off small {
-  color: rgba(245, 236, 214, .46) !important;
+  color: rgba(245, 236, 214, .68) !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-roll.is-busy {
   background: linear-gradient(180deg, #F5D472 0%, #D9A63A 100%) !important;
@@ -3563,7 +3563,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-ghost:active
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-ghost.is-off {
   background: rgba(30, 40, 58, .80) !important;
   background-image: none !important;
-  color: rgba(245, 236, 214, .44) !important;
+  color: rgba(245, 236, 214, .68) !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .14) !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-ghost small {
@@ -3740,12 +3740,12 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-pull-main.is
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-pull-alt.is-off {
   background: rgba(46, 58, 80, .90) !important;
   background-image: none !important;
-  color: rgba(245, 236, 214, .46) !important;
+  color: rgba(245, 236, 214, .68) !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .18) !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-pull-main.is-off small,
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-pull-alt.is-off small {
-  color: rgba(245, 236, 214, .46) !important;
+  color: rgba(245, 236, 214, .68) !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-pull-main img,
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-pull-alt img {
@@ -4125,7 +4125,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) {
   --v170a-rim-faint: rgba(232, 199, 122, .16);
   --v170a-cream: #F5ECD6;
   --v170a-cream-dim: rgba(245, 236, 214, .72);
-  --v170a-cream-faint: rgba(245, 236, 214, .46);
+  --v170a-cream-faint: rgba(245, 236, 214, .68);
   --v170a-gold: #FFE27A;
   --v170a-gold-deep: #E9B95C;
   --v170a-gold-ink: #2A1D04;
@@ -4410,7 +4410,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #aquaEggModal .aeg-hatch:active
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #aquaEggModal .aeg-hatch:disabled {
   background: rgba(46, 58, 80, .90) !important;
   background-image: none !important;
-  color: rgba(245, 236, 214, .46) !important;
+  color: rgba(245, 236, 214, .68) !important;
   transform: none !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .18) !important;
 }
@@ -4577,7 +4577,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #aquaEggModal .aeg-merge-btn {
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #aquaEggModal .aeg-merge-btn:disabled {
   background: rgba(46, 58, 80, .90) !important;
   background-image: none !important;
-  color: rgba(245, 236, 214, .42) !important;
+  color: rgba(245, 236, 214, .68) !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .16) !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #aquaEggModal .aeg-refund-btn {
@@ -5683,7 +5683,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
 ) :is(.v9-btn, .cp-btn, .cd-btn)[aria-disabled="true"] {
   background: rgba(46, 58, 80, .90) !important;
   background-image: none !important;
-  color: rgba(245, 236, 214, .46) !important;
+  color: rgba(245, 236, 214, .68) !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .16) !important;
 }
 
@@ -5764,7 +5764,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal .eq-act {
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal .eq-act.off {
   background: rgba(46, 58, 80, .90) !important;
   background-image: none !important;
-  color: rgba(245, 236, 214, .50) !important;
+  color: rgba(245, 236, 214, .68) !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .18) !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal .eq-up.can {
@@ -5992,7 +5992,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #gachaModal .gacha-btns #gachaG
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #gachaModal .gacha-btns .cp-btn[disabled] {
   background: rgba(46, 58, 80, .90) !important;
   background-image: none !important;
-  color: rgba(245, 236, 214, .46) !important;
+  color: rgba(245, 236, 214, .68) !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .16) !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #gachaModal #gachaGo {
@@ -6153,7 +6153,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #svShopModal .svs-buy {
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #svShopModal .svs-buy[disabled] {
   background: rgba(46, 58, 80, .90) !important;
   background-image: none !important;
-  color: rgba(245, 236, 214, .46) !important;
+  color: rgba(245, 236, 214, .68) !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .16) !important;
 }
 
@@ -6512,12 +6512,12 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal :is(.v152mh-btn.li
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-btn[disabled] {
   background-color: rgba(34, 44, 62, .70) !important;
-  color: rgba(245, 236, 214, .42) !important;
+  color: rgba(245, 236, 214, .68) !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .12) !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-btn[disabled] em {
   background-color: rgba(12, 19, 32, .60) !important;
-  color: rgba(245, 236, 214, .42) !important;
+  color: rgba(245, 236, 214, .68) !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-sw {
   border-color: rgba(232, 199, 122, .30) !important;
@@ -6713,7 +6713,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-une
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-unequip[disabled] {
   background: rgba(34, 44, 62, .70) !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .14) !important;
-  color: rgba(245, 236, 214, .42) !important;
+  color: rgba(245, 236, 214, .68) !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-grid {
   background: transparent !important;

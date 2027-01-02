@@ -1325,8 +1325,8 @@ html body .v96-hpbars { overflow: hidden !important; }
 
 /* v53 (#50388): LEVEL UP! 제목·부제 가독성 (어두운 숲 블러 위에서도 또렷) + 카드 타입 알약 색 = HUD 배지 1:1 */
 html body #svDraft.sv-draft.on .svd-head b {
-  color: #FFF6CC !important; -webkit-text-stroke: 3px #4A2A08 !important; paint-order: stroke fill !important;
-  text-shadow: 0 3px 0 #4A2A08, 0 0 4px rgba(255, 214, 110, .95), 0 0 20px rgba(255, 190, 60, .85) !important;
+  color: #FFF6CC !important; -webkit-text-stroke: 0 !important; paint-order: normal !important;
+  text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55) !important;
   font-weight: 900 !important; letter-spacing: .6px !important;
 }
 html body #svDraft.sv-draft.on .svd-head span {
@@ -1466,8 +1466,8 @@ html body .v96-hpbars.rush-hp .v96-hpbar.elite .hb-track { width: 46px !importan
 html body .v96-hpbars.rush-hp .v96-hpbar.elite .hb-track i { background: #E84545 !important; }
 html body .v96-hpbars.rush-hp .v96-hpbar.boss .hb-track { width: 96px !important; height: 8px !important; box-shadow: 0 1px 3px rgba(0,0,0,.45), 0 0 8px rgba(232,69,69,.45) !important; }
 html body .v96-hpbars.rush-hp .v96-hpbar.boss .hb-track i { background: #E84545 !important; }
-html body .v96-hpbars.rush-hp .v96-hpbar .hb-name { font-family: 'Jalnan', 'yg-jalnan', sans-serif !important; font-weight: 400 !important; font-size: 12px !important; color: #FFF6CC !important; -webkit-text-stroke: 1.8px #2a1a14 !important; paint-order: stroke fill !important; letter-spacing: .04em !important; }
-html body .v96-hpbars.rush-hp .v96-hpbar.boss .hb-name { font-size: 13px !important; -webkit-text-stroke: 2px #2a1a14 !important; }
+html body .v96-hpbars.rush-hp .v96-hpbar .hb-name { font-family: 'Jalnan', 'yg-jalnan', sans-serif !important; font-weight: 400 !important; font-size: 12px !important; color: #FFF6CC !important; -webkit-text-stroke: 0 !important; paint-order: normal !important; letter-spacing: .04em !important; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
+html body .v96-hpbars.rush-hp .v96-hpbar.boss .hb-name { font-size: 13px !important; -webkit-text-stroke: 0 !important; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
 
 /* ④ 펫 러시 결과 모달 — 390×844 안에 오락실로·광장으로 선명하게 */
 html body #arcadeResult .res-card:not(.survival):not(.aqua) .res-btns { gap: 8px !important; }
@@ -1529,8 +1529,8 @@ html body #arcadePlay[data-game="match3"] :is(.m3-stage,.m3-moves,.m3-goal b,.m3
 /* ④ 콤보 팝(COMBO ×N) · FEVER · RAINBOW 배너 — 단계마다 커지고 뜨거워지는 Jalnan 팝 */
 html body #arcadePlay[data-game="match3"] .m3-banner {
   font-weight: 900 !important; letter-spacing: .5px !important;
-  -webkit-text-stroke: 2.4px #2a1e12; paint-order: stroke fill;
-  text-shadow: 0 3px 0 #2a1e12, 0 0 16px rgba(255, 255, 255, .6);
+  -webkit-text-stroke: 0; paint-order: normal;
+  text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55);
 }
 html body #arcadePlay[data-game="match3"] .m3-banner.combo.c2 { font-size: 30px !important; color: #FFE033 !important; }
 html body #arcadePlay[data-game="match3"] .m3-banner.combo.c3 { font-size: 35px !important; color: #FFB23A !important; }
@@ -2395,8 +2395,8 @@ html body #svDraft .svf-detail::-webkit-scrollbar-track { background: rgba(13, 1
 
 /* ② 펫 서바이벌 — LEVEL UP! 제목 대비(밝은 노랑 + 짙은 웜브라운 외곽선) · 카드 배지 무기=오렌지(#FF7A2F) / 패시브=퍼플(#7C4DFF) 1:1 통일 */
 html body #svDraft.sv-draft.on .svd-head b {
-  color: #FFF8D6 !important; -webkit-text-stroke: 3.5px #3A1F05 !important; paint-order: stroke fill !important;
-  text-shadow: 0 3px 0 #3A1F05, 0 0 5px rgba(255, 214, 110, .95), 0 0 22px rgba(255, 190, 60, .9) !important;
+  color: #FFF8D6 !important; -webkit-text-stroke: 0 !important; paint-order: normal !important;
+  text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55) !important;
   font-weight: 900 !important; letter-spacing: .6px !important;
 }
 html body #svDraft.sv-draft.on .svd-head span {
@@ -2508,8 +2508,8 @@ html body #arcadePlay[data-game="tileking"] #tileHud .v96-stage {
    ① 플로팅 크리티컬 강조(잘난체 + 굵은 잉크 외곽선 + 골드/오렌지) ② 매치-3 특수 발동 스파크 버스트 · 색별 잔상 */
 html body #emoteLayer .float3d.crit {
   font-size: 34px !important; color: #FFB020 !important;
-  -webkit-text-stroke: 6px #3A1600 !important; paint-order: stroke fill;
-  text-shadow: 0 4px 0 #3A1600, 0 0 14px rgba(255, 176, 32, .85) !important;
+  -webkit-text-stroke: 0 !important; paint-order: normal;
+  text-shadow: 0 2px 6px rgba(0,0,0,.55) !important;
 }
 html body #arcadePlay[data-game="match3"] .m3-spark {
   position: absolute; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none;
@@ -2548,8 +2548,8 @@ html body #svDraftCards .sv-card.k-evo em { background: linear-gradient(180deg, 
 html body #svDraftCards .sv-card b { word-break: keep-all !important; overflow-wrap: normal !important; }
 html body #svDraftCards .sv-card span { word-break: keep-all !important; }
 html body #svDraft.sv-draft.on .svd-head b {
-  color: #FFF8D6 !important; -webkit-text-stroke: 3.5px #3A1F05 !important; paint-order: stroke fill !important;
-  text-shadow: 0 3px 0 #3A1F05, 0 0 5px rgba(255, 214, 110, .95), 0 0 22px rgba(255, 190, 60, .9) !important;
+  color: #FFF8D6 !important; -webkit-text-stroke: 0 !important; paint-order: normal !important;
+  text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55) !important;
   font-weight: 900 !important; letter-spacing: .6px !important;
 }
 html body #svDraft.sv-draft.on .svd-head span {
@@ -2660,10 +2660,10 @@ html body:has(#arcadeResult.show) #fxBoomLayer { z-index: 97 !important; }
 
 /* ④ 펫 타일 킹 — 도구 4종 발동 토스트(전용 색) + 콤보/피버 배너 가독성 */
 html body #tileHud .v96-banner.tk-tool { top: 30% !important; font-size: 32px !important; padding: 4px 14px; }
-html body #tileHud .v96-banner.tk-tool.tk-undo { color: #8FE8FF !important; -webkit-text-stroke: 8px #0B2C44 !important; text-shadow: 0 4px 0 #0B2C44, 0 0 18px rgba(127, 224, 255, .9) !important; }
-html body #tileHud .v96-banner.tk-tool.tk-wand { color: #FFE14A !important; -webkit-text-stroke: 8px #3E1A5C !important; text-shadow: 0 4px 0 #3E1A5C, 0 0 22px rgba(255, 210, 90, .95) !important; }
-html body #tileHud .v96-banner.tk-tool.tk-shuffle { color: #FFC24D !important; -webkit-text-stroke: 8px #3A2200 !important; text-shadow: 0 4px 0 #3A2200, 0 0 20px rgba(255, 170, 60, .9) !important; }
-html body #tileHud .v96-banner.tk-tool.tk-raise { color: #8BE8BC !important; -webkit-text-stroke: 8px #0A3A28 !important; text-shadow: 0 4px 0 #0A3A28, 0 0 18px rgba(90, 232, 150, .9) !important; }
+html body #tileHud .v96-banner.tk-tool.tk-undo { color: #8FE8FF !important; -webkit-text-stroke: 0 !important; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55) !important; }
+html body #tileHud .v96-banner.tk-tool.tk-wand { color: #FFE14A !important; -webkit-text-stroke: 0 !important; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55) !important; }
+html body #tileHud .v96-banner.tk-tool.tk-shuffle { color: #FFC24D !important; -webkit-text-stroke: 0 !important; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55) !important; }
+html body #tileHud .v96-banner.tk-tool.tk-raise { color: #8BE8BC !important; -webkit-text-stroke: 0 !important; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55) !important; }
 html body #tileHud .v96-fever-banner { top: 22% !important; }
 
 /* ================================================================ v83 (?v=92) — 본게임 피격 비네트 · 말풍선 컴팩트 · 매치3 자동 힌트 */
@@ -3031,8 +3031,8 @@ html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever.on .v59-fever-tra
 /* 2) 매치-3 특수 합체 빅 배너 · 화면 컬러 섬광 */
 html body #arcadePlay[data-game="match3"] .m3-banner.fusion {
   font-size: 27px !important; letter-spacing: 0 !important;
-  color: #FFF27A !important; -webkit-text-stroke: 2.6px #2a1e12;
-  text-shadow: 0 4px 0 #2a1e12, 0 0 20px #FFB23A, 0 0 34px rgba(255, 224, 102, .85) !important;
+  color: #FFF27A !important; -webkit-text-stroke: 0;
+  text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55) !important;
   animation: m3FusionBanner .92s cubic-bezier(.2, 1.65, .4, 1) forwards !important; will-change: transform;
 }
 html body #arcadePlay[data-game="match3"] .m3-banner.fusion.rainbow { color: #FFE3FF !important; text-shadow: 0 4px 0 #2a1e12, 0 0 20px #3DE0FF, 0 0 34px #FF5C9E !important; }
@@ -3276,14 +3276,14 @@ html body #questRewardPop .qrp-next { font: 700 12px/1.2 'Jalnan', 'yg-jalnan', 
 
 /* 6) 필드 · 던전 플로팅 텍스트 절제 — 15~16px · 최대 폭 62vw 말줄임 (가장자리 클램프는 JS updateEmotes) */
 html body:not(#v91) #emoteLayer .float3d, html body:not(#v91) .float3d {
-  font-size: 15px !important; -webkit-text-stroke: 3px #1F2933 !important; text-shadow: 0 2px 0 rgba(31, 41, 51, .85) !important;
+  font-size: 15px !important; -webkit-text-stroke: 0 !important; text-shadow: 0 2px 6px rgba(0,0,0,.55) !important;
   max-width: 62vw !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; letter-spacing: 0 !important;
 }
-html body:not(#v91) #emoteLayer .float3d.big, html body:not(#v91) .float3d.big { font-size: 16px !important; -webkit-text-stroke: 3px #1F2933 !important; text-shadow: 0 2px 0 rgba(31, 41, 51, .85) !important; }
-html body:not(#v91) #emoteLayer .float3d.crit { font-size: 17px !important; -webkit-text-stroke: 3px #3A1600 !important; color: #FFB020 !important; }
+html body:not(#v91) #emoteLayer .float3d.big, html body:not(#v91) .float3d.big { font-size: 16px !important; -webkit-text-stroke: 0 !important; text-shadow: 0 2px 6px rgba(0,0,0,.55) !important; }
+html body:not(#v91) #emoteLayer .float3d.crit { font-size: 17px !important; -webkit-text-stroke: 0 !important; color: #FFB020 !important; text-shadow: 0 2px 6px rgba(0,0,0,.55); }
 
 /* 7) 미니게임 플로팅 텍스트 절제 — #arcadeFloatLayer · 매치-3 .m3-fl */
-html body #arcadeFloatLayer span { -webkit-text-stroke: 2.5px #1F2933 !important; text-shadow: 0 2px 0 rgba(31, 41, 51, .85) !important; max-width: 86vw !important; white-space: nowrap !important; }
+html body #arcadeFloatLayer span { -webkit-text-stroke: 0 !important; text-shadow: 0 2px 6px rgba(0,0,0,.55) !important; max-width: 86vw !important; white-space: nowrap !important; }
 html body #arcadeFloatLayer .af-big { font-size: 18px !important; }
 html body #arcadeFloatLayer .af-sm { font-size: 14px !important; }
 html body #arcadePlay[data-game="match3"] .m3-fl { font-size: 15px !important; }
