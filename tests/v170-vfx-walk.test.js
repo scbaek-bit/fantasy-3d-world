@@ -100,7 +100,7 @@ ok('야생 펫 제자리 배회 = walk 클립(서서 미끄러짐 제거)', /v17
 ok('필드 점프 Jump 클립 재생', /_h\.play\('Jump', 1\.35, true\)/.test(PET));
 ok('v143-skills vfxK — sak3d/burst/ultVfx/ULT shockwave 레벨 비례', /function vfxK\(\) \{ try \{ return \(W && W\._vfxLevelScale\) \? W\._vfxLevelScale\(\) : 1; \} catch \(e\) \{ return 1; \} \}/.test(SK) && /const size = Math\.max\(0\.4, \(\+opt\.size \|\| 3\) \* lk\);/.test(SK) && /levelK: vfxK\(\)/.test(SK) && /r1: 5\.2 \* vfxK\(\)/.test(SK) && /o\.levelK = lk; Fd\.fx\.burst\(x, y, z, o\);/.test(SK));
 ok('v144 V.levelK + V.ultimate scaleK(빔·아크·십자·오브·스프라이트·토러스·빔살)', /V\.levelK = function \(lv\) \{/.test(V144) && /scaleK: _ulk \};/.test(V144) && /var _ulk = ul\.scaleK != null \? ul\.scaleK : 1;/.test(V144) && /bs\[2\] \* grow \* _ulk\);/.test(V144) && /p\.scale\.set\(rs \* _ulk, 1, rs \* _ulk\);/.test(V144));
-ok('index.html — 캐시버스터 ?v=170 승격(169→170) · SAVE_KEY/SAVE_VERSION 불변', /petland-hero\.js\?v=170/.test(HTML) && (HTML.match(/\?v=170/g) || []).length >= 150 && !/\?v=169/.test(HTML));
+ok('index.html — 캐시버스터 ?v=171 승격(169→170) · SAVE_KEY/SAVE_VERSION 불변', /petland-hero\.js\?v=171/.test(HTML) && (HTML.match(/\?v=171/g) || []).length >= 150 && !/\?v=169/.test(HTML));
 
 /* ================================================================ [5] 런타임 — LowPolyVFX 소프트 먼지 */
 section('[5] 런타임 — LowPolyVFX 소프트 빌보드 먼지 (실제 THREE r149 + 캔버스)');

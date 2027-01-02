@@ -106,17 +106,17 @@ section('[0] 파일 · 문법 · index.html 로드 · SAVE 불변 · 해시 핀 
   ok('CSS @import 0 · 외부 http(s) 자원 0 (data: · 상대경로만)', !/@import/i.test(CSS) && !/url\(\s*['"]?https?:/i.test(CSS));
   try { new (require('vm').Script)(JS, { filename: JS_PATH }); ok('JS node --check 문법 통과', true); } catch (e) { ok('JS node --check 문법 통과', false, String(e.message)); }
 
-  const linkRe = /<link rel="stylesheet" href="style-v169-genshin-hud\.css\?v=170">/g;
-  const v167 = HTML.indexOf('<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=170">');
-  const me = HTML.indexOf('<link rel="stylesheet" href="style-v169-genshin-hud.css?v=170">');
+  const linkRe = /<link rel="stylesheet" href="style-v169-genshin-hud\.css\?v=171">/g;
+  const v167 = HTML.indexOf('<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=171">');
+  const me = HTML.indexOf('<link rel="stylesheet" href="style-v169-genshin-hud.css?v=171">');
   const headEnd = HTML.indexOf('</head>');
-  ok('index.html — style-v169-genshin-hud.css?v=170 정확히 1회 · v167 다음(v168 월드허브 뒤) · </head> 앞',
+  ok('index.html — style-v169-genshin-hud.css?v=171 정확히 1회 · v167 다음(v168 월드허브 뒤) · </head> 앞',
     (HTML.match(linkRe) || []).length === 1 && v167 > 0 && me > v167 && me < headEnd &&
-    HTML.includes('<link rel="stylesheet" href="style-v168-worldhub-44425.css?v=170">\n<link rel="stylesheet" href="style-v169-genshin-hud.css?v=170">\n'));
-  const jsTag = 'js/petland-v169-genshin-hud.js?v=170';
+    HTML.includes('<link rel="stylesheet" href="style-v168-worldhub-44425.css?v=171">\n<link rel="stylesheet" href="style-v169-genshin-hud.css?v=171">\n'));
+  const jsTag = 'js/petland-v169-genshin-hud.js?v=171';
   ok('index.html — JS 모듈 1줄 (petland-v143-skills 바로 뒤 · v152/v161 꼬리 스크립트 순서 무접촉 · </body> 앞)',
     (HTML.match(/petland-v169-genshin-hud\.js/g) || []).length === 1 &&
-    HTML.includes('<script src="js/petland-v143-skills.js?v=170"></script>\n<script src="js/petland-v169-genshin-hud.js?v=170"></script>') &&
+    HTML.includes('<script src="js/petland-v143-skills.js?v=171"></script>\n<script src="js/petland-v169-genshin-hud.js?v=171"></script>') &&
     HTML.indexOf(jsTag) < HTML.indexOf('js/petland-v152-landscape.js') &&
     HTML.indexOf(jsTag) < HTML.indexOf('</body>'));
   const CORE = read('js/petland-v96-core.js');

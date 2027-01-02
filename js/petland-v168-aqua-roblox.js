@@ -16,7 +16,7 @@ window.CPL = window.CPL || {};
   if (D.AquaRoblox168 && D.AquaRoblox168.__v168) return;
 
   var CSS_ID = 'aqV168Css';
-  var CSS_HREF = 'style-v168-aqua-roblox.css?v=170';
+  var CSS_HREF = 'style-v168-aqua-roblox.css?v=171';
   var CHIBI = 'assets/icons/chibi/128/';
   var POLL_MS = 100;
   var CHIPS = [
@@ -120,7 +120,7 @@ window.CPL = window.CPL || {};
       return root;
     } catch (e) { return null; }
   }
-  function CHIPS_ICON(n) { return CHIBI + n + '.png?v=170'; }
+  function CHIPS_ICON(n) { return CHIBI + n + '.png?v=171'; }
 
   /* v170(#44563): 좌측 칩 3개 — 진짜 패널이 열린다. (v59 API 객체를 arcade-ui 가 D.V59 로 공유하게 고침)
      v171(#71082·#71087): '눌러도 아무것도 안 된다' 재발 0 — 열림을 실제로 확인하고,

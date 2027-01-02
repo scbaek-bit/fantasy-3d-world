@@ -65,7 +65,7 @@ var D = root.CPL = root.CPL || {};
 var VERSION = 153;
 var NAME = 'WorldHub';
 var STYLE_ID = 'v153-world-hub-css';
-var CSS_HREF = 'style-v153-world-hub.css?v=170';
+var CSS_HREF = 'style-v153-world-hub.css?v=171';
 var MODAL_ID = 'v153WorldModal';
 var BTN_ID = 'v153WorldBtn';
 var TINT_ID = 'v153WorldTint';
