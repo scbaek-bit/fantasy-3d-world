@@ -39,8 +39,8 @@ section('[0] node --check · index.html 무접촉 · 수정 파일');
     catch (e) { syn = false; err = f + ': ' + String(e.stderr || e).slice(0, 220); }
   }
   ok('node --check — 모듈 3 + 테스트 1 통과', syn, err);
-  ok('index.html 무접촉 — ?v=182 유지 · v163-village-life script 1줄 유지',
-    (HTML.match(/petland-v163-village-life\.js\?v=182/g) || []).length === 1 && HTML.includes('petland-v152-village-expand.js?v=182') && HTML.includes('petland-world.js?v=182'));
+  ok('index.html 무접촉 — ?v=183 유지 · v163-village-life script 1줄 유지',
+    (HTML.match(/petland-v163-village-life\.js\?v=183/g) || []).length === 1 && HTML.includes('petland-v152-village-expand.js?v=183') && HTML.includes('petland-world.js?v=183'));
 }
 
 /* ================================================================ [1] 44506 ② 삿갓 도형 NPC 전량 삭제 + ③ KayKit 상인·주민 10명 */

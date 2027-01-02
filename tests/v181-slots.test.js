@@ -36,7 +36,7 @@ const CSS_PATH = 'style-v181-slots.css';
 const INTRO_PATH = 'js/petland-v178-intro.js';
 const INTRO_CSS_PATH = 'style-v178-intro.css';
 const TEST_PATH = 'tests/v181-slots.test.js';
-const BASE = '0c6f1e9d5e1e80842f050e54ceb7c475d6438cfe'; /* ?v=182 릴리스 기준 */
+const BASE = '0c6f1e9d5e1e80842f050e54ceb7c475d6438cfe'; /* ?v=183 릴리스 기준 */
 const TIP = '9d10f8f0a61bd88519fb7f52815ae3cad7c3a0b3'; /* v181 슬롯 브랜치 자체 커밋 — 통합 릴리스에서는 BASE..TIP 범위만 검사 */
 const MERGED_BUNDLE_TIP = 'a2804757f1dae2f6655844370a57f8233807b00e'; /* v181 global-jank(번들 5종+v180 field 번들 반영) */
 const MOD = read(MOD_PATH);
@@ -72,10 +72,11 @@ section('[0] 문법 · 파일 · index.html 1줄씩 · 번들 11개 무접촉(sh
     const curBuf = fs.readFileSync(P('js/' + f));
     const curSha = sha256(curBuf);
     /* v181 통합 가드: 기준(v179)·v180 field(및 v181 global-jank 5종) 상태만 허용 — 슬롯 브랜치 자체의 번들 수정 0 확인 */
-    const legit = [BASE, MERGED_BUNDLE_TIP].some((ref) => {
+    /* v183 통합 가드: v183 병렬 3(데미지 숫자, 9aa4cd1)의 번들 4종 수정분 허용 */
+    const legit = [BASE, MERGED_BUNDLE_TIP, '9aa4cd1ab8066d006002f6cfbece5d3cddee18fa'].some((ref) => {
       const buf = Buffer.from(gitOut(['show', ref + ':js/' + f], { encoding: 'buffer' }));
       return buf.length && buf.length === curBuf.length && sha256(buf) === curSha;
-    }) /* v182 통합 가드: field 번들의 동적 link 캐시버스터 1곳(style-v180-rush-lwz.css?v=180 → ?v=182)만 허용 */
+    }) /* v182 통합 가드: field 번들의 동적 link 캐시버스터 1곳(style-v180-rush-lwz.css?v=180 → ?v=182)만 허용(이번 릴리스 CSS 무변경 → ?v=182 유지) */
       || (f === 'bundle-v152-163-field.js' && sha256(Buffer.from(gitOut(['show', MERGED_BUNDLE_TIP + ':js/' + f], { encoding: 'buffer' }).toString('utf8').split('style-v180-rush-lwz.css?v=180').join('style-v180-rush-lwz.css?v=182'), 'utf8')) === curSha);
     if (!legit) bad.push(f);
   }

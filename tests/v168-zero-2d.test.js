@@ -1,7 +1,7 @@
 /* 🧹 v168 병렬 2 — 필드·전역 잔여 2D Sprite·Sakuga "진짜 0화" (index.html 로드 게임 JS 전수 · 실 THREE 런타임)
    실행: node tests/v168-zero-2d.test.js   (Node + jsdom + lib/three.min.js r149 실제 로드 · Chromium 0)
    검증:
-     [0] 문법·불변 — node --check(수정 10파일 + 테스트) · SAVE_KEY/SAVE_VERSION 불변 · index.html ?v=182 무접촉 · game.js 미로드
+     [0] 문법·불변 — node --check(수정 10파일 + 테스트) · SAVE_KEY/SAVE_VERSION 불변 · index.html ?v=183 무접촉 · game.js 미로드
      [1] 정적 전수 — index.html 이 로드하는 game JS 전체에서 new THREE.Sprite 0 · SpriteMaterial 0 · D.Sakuga.play/hit 0 · 사쿠가 텍스처 로드 0
      [2] 정적 — petland-sakuga-vfx.js = 3D 전용 라우터(rAF·플립북 폐지 · META 78 호환 유지 · play→{played:1,v168:'3d'})
      [3] 런타임(Sakuga 라우터) — 실제 THREE + LowPolyVFX: 모든 17효과 play → scene Sprite 0 · SpriteMaterial 0 · 3D 리본/불티/충격파 생성
@@ -56,7 +56,7 @@ section('[0] 문법·불변 — node --check · SAVE 불변 · index.html 무접
   const CORE = read('js/petland-v96-core.js'), DATA = read('js/petland-data.js');
   ok('SAVE_KEY · SAVE_VERSION 불변 (core 37 · data 24)', /D\.SAVE_KEY = 'cube-pet-land-v37-save';/.test(CORE) && /D\.SAVE_VERSION = 37;/.test(CORE) && /D\.SAVE_KEY = 'cube-pet-land-v24-save';/.test(DATA) && /D\.SAVE_VERSION = 24;/.test(DATA));
   ok('수정 10파일에 SAVE_KEY / SAVE_VERSION 대입 0', MODS.every((f) => !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(read(f))));
-  ok('index.html — ?v=182 승격 · hero·sakuga-vfx?v=182 로드', HTML.includes('js/petland-hero.js?v=182') && HTML.includes('js/petland-sakuga-vfx.js?v=182') && !/\?v=167/.test(HTML));
+  ok('index.html — ?v=183 승격 · hero·sakuga-vfx?v=183 로드', HTML.includes('js/petland-hero.js?v=183') && HTML.includes('js/petland-sakuga-vfx.js?v=183') && !/\?v=167/.test(HTML));
   ok('js/game.js 는 index.html 미로드 · v170 Dead JS 정리로 삭제 완료 — 사용자 화면 영향 0', LOADED.length >= 90 && LOADED.indexOf('js/game.js') < 0 && !fs.existsSync(P('js/game.js')));
   ok('모든 수정 파일이 index.html 로드 목록에 있다 (petland.js 포함)', MODS.every((f) => LOADED.indexOf(f) >= 0), MODS.filter((f) => LOADED.indexOf(f) < 0));
 }

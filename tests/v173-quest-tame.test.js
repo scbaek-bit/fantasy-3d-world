@@ -49,15 +49,15 @@ section('[0] 문법 · 신규 3파일 · index.html 1줄씩 · 기존 파일 무
   ok('node --check — 모듈 + 테스트 통과', syn, err);
   ok('신규 독립 3파일 존재 — js · style · tests', fs.existsSync(P(MOD_PATH)) && fs.existsSync(P(CSS_PATH)) && fs.existsSync(P(TEST_PATH)));
   ok('모듈 크기 — js ' + MOD.split('\n').length + '줄(' + MOD.length + '자) · css ' + CSS.split('\n').length + '줄(' + CSS.length + '자)', MOD.length > 30000 && CSS.length > 9000);
-  ok('index.html — petland-v173-quest-tame.js?v=182 정확히 1줄 · body 끝(field-life 뒤)',
-    (HTML.match(/petland-v173-quest-tame\.js\?v=182/g) || []).length === 1 &&
-    HTML.indexOf('js/petland-v171-field-life.js?v=182') < HTML.indexOf('js/petland-v173-quest-tame.js?v=182') &&
-    HTML.indexOf('js/petland-v173-quest-tame.js?v=182') > 0);
-  ok('index.html — style-v173-quest-tame.css?v=182 정확히 1줄 · id="v173-qt-css" · 최후미 link',
-    (HTML.match(/style-v173-quest-tame\.css\?v=182/g) || []).length === 1 &&
-    /<link rel="stylesheet" id="v173-qt-css" href="style-v173-quest-tame\.css\?v=182">/.test(HTML) &&
-    HTML.indexOf('style-v172-light-sweep.css?v=182') < HTML.indexOf('style-v173-quest-tame.css?v=182'));
-  ok('기존 JS/CSS 무접촉 — 신규 3파일 추가만 · 기존 js/style 수정은 캐시버스터 승격(?v=182)과 타 브랜치(petland-arcade.js·style-v172-minigame-ui.css)뿐', (() => {
+  ok('index.html — petland-v173-quest-tame.js?v=183 정확히 1줄 · body 끝(field-life 뒤)',
+    (HTML.match(/petland-v173-quest-tame\.js\?v=183/g) || []).length === 1 &&
+    HTML.indexOf('js/petland-v171-field-life.js?v=183') < HTML.indexOf('js/petland-v173-quest-tame.js?v=183') &&
+    HTML.indexOf('js/petland-v173-quest-tame.js?v=183') > 0);
+  ok('index.html — style-v173-quest-tame.css?v=183 정확히 1줄 · id="v173-qt-css" · 최후미 link',
+    (HTML.match(/style-v173-quest-tame\.css\?v=183/g) || []).length === 1 &&
+    /<link rel="stylesheet" id="v173-qt-css" href="style-v173-quest-tame\.css\?v=183">/.test(HTML) &&
+    HTML.indexOf('style-v172-light-sweep.css?v=183') < HTML.indexOf('style-v173-quest-tame.css?v=183'));
+  ok('기존 JS/CSS 무접촉 — 신규 3파일 추가만 · 기존 js/style 수정은 캐시버스터 승격(?v=183)과 타 브랜치(petland-arcade.js·style-v172-minigame-ui.css)뿐', (() => {
     const BASE = 'aa675217eb2ad40a1d81373d2060b182f13463f5';
     let out = '';
     try { out = execFileSync('git', ['diff', '--name-status', BASE], { cwd: ROOT, stdio: 'pipe' }).toString(); } catch (e) { return false; }
@@ -68,7 +68,7 @@ section('[0] 문법 · 신규 3파일 · index.html 1줄씩 · 기존 파일 무
     const busterOnly = (p) => {
       let cur = '';
       try { cur = execFileSync('git', ['show', BASE + ':' + p], { cwd: ROOT, stdio: 'pipe' }).toString(); } catch (e) { return false; }
-      return fs.readFileSync(P(p), 'utf8').split('?v=182').join('?v=172') === cur;
+      return fs.readFileSync(P(p), 'utf8').split('?v=183').join('?v=172') === cur;
     };
     const touched = mod.filter(p => /^(js\/|style-)/.test(p) && !OTHER.includes(p));
     return mod.indexOf('index.html') >= 0 && touched.every(busterOnly) &&
@@ -163,7 +163,7 @@ section('[1] API · 상수 — 퀘스트 8단계 · 레벨 해금 · 테이밍 �
   const Q = env.Q;
   ok('로드 성공 · window.QuestTame === CPL.QuestTame === CPL.V173QuestTame === window.D.QuestTame',
     !env.loadErr && !!Q && env.sandbox.QuestTame === Q && env.D.QuestTame === Q && env.D.V173QuestTame === Q && env.sandbox.D.QuestTame === Q, env.loadErr && String(env.loadErr));
-  ok('version 173 · name QuestTame · STYLE_ID · CSS_HREF', Q.version === 173 && Q.name === 'QuestTame' && Q.STYLE_ID === 'v173-qt-css' && Q.CSS_HREF === 'style-v173-quest-tame.css?v=182');
+  ok('version 173 · name QuestTame · STYLE_ID · CSS_HREF', Q.version === 173 && Q.name === 'QuestTame' && Q.STYLE_ID === 'v173-qt-css' && Q.CSS_HREF === 'style-v173-quest-tame.css?v=183');
   const need = ['ensureState', 'state', 'currentQuest', 'questViews', 'notify', 'recordKill', 'recordArcade', 'recordGreet', 'recordCafe', 'recordVisit', 'recordDungeon',
     'completeQuest', 'levelUnlocksFor', 'nextLevelUnlock', 'applyLevelUnlocks', 'isUnlocked', 'syncLevel', 'levelViews',
     'speciesOf', 'mobInfo', 'canTame', 'offerSnack', 'tryTame', 'getTamedDex', 'getDexCount', 'pollWildKills', 'pollEnvironment',
@@ -616,7 +616,7 @@ section('[9] DOM(jsdom) — #qtChip · #qtDrawer 3탭 · #qtTameBadge · placeUI
   if (Q && typeof Q.boot === 'function') { try { Q.boot(); } catch (e) { loadErr = loadErr || e; } }
 
   ok('jsdom 로드 · boot 자동 실행 · #qtChip 이 #hud 안에 생성 · class v173-qt-chip', !loadErr && !!Q && !!doc.getElementById('qtChip') && doc.getElementById('qtChip').parentNode === doc.getElementById('hud') && /v173-qt-chip/.test(doc.getElementById('qtChip').className), loadErr && String(loadErr));
-  ok('CSS 링크 자동 주입 1회 — head 에 style-v173-quest-tame.css?v=182 (index.html 에 없을 때만) · 중복 주입 0', (() => {
+  ok('CSS 링크 자동 주입 1회 — head 에 style-v173-quest-tame.css?v=183 (index.html 에 없을 때만) · 중복 주입 0', (() => {
     Q.installCss(); Q.installCss();
     const links = [...doc.head.querySelectorAll('link[rel="stylesheet"]')].filter(l => /style-v173-quest-tame\.css/.test(l.getAttribute('href') || ''));
     return links.length === 1 && links[0].id === 'v173-qt-css';

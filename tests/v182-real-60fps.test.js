@@ -160,7 +160,7 @@ section('[0] 문법 · 배선 — petland-arcade.js · petland-v182-fps-hud.js �
   const bundles = fs.readdirSync(P('js')).filter((n) => /^bundle-.*\.js$/.test(n));
   const leaked = bundles.filter((n) => /RUSH_V182_|rush182|v182 병렬|__v182AquaDpr/.test(read('js/' + n)));
   ok('번들 11개 무접촉 — v182 상수·헬퍼는 단독 JS 에만(번들 내 0건)', bundles.length === 11 && leaked.length === 0, leaked);
-  ok('index.html — petland-v182-fps-hud.js <script> 정확히 1줄(?v=182)', (HTML.match(/<script src="js\/petland-v182-fps-hud\.js\?v=182"><\/script>/g) || []).length === 1);
+  ok('index.html — petland-v182-fps-hud.js <script> 정확히 1줄(?v=183)', (HTML.match(/<script src="js\/petland-v182-fps-hud\.js\?v=183"><\/script>/g) || []).length === 1);
   ok('신규 모듈 — 저장/네트워크/setInterval/MutationObserver/shadowBlur 0 (주석 제외 코드)', HUD.length > 4000 && !/localStorage|sessionStorage|fetch\(|XMLHttpRequest|setInterval\(|MutationObserver|shadowBlur\s*=/.test(HUD_CODE));
 }
 

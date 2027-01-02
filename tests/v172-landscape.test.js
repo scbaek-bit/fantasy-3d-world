@@ -1,7 +1,7 @@
 /* 🌿 v172 병렬 4 — 44601 들판·고대 유적 풍경 강약 조화 (클러스터 구도 + 여백 + 흰 막대기 기둥 원인 수정) 검증
    실행: node tests/v172-landscape.test.js   (Node + lib/three.min.js 실제 로드 · Chromium 0 · 스샷 0 · 결정적)
 
-   배경 — 실기기 44601 스샷(?v=182): 잔디 위에 작고 하얀 막대기 기둥이 수십 개 균일 산개("풍경 강약 조화롭게").
+   배경 — 실기기 44601 스샷(?v=183): 잔디 위에 작고 하얀 막대기 기둥이 수십 개 균일 산개("풍경 강약 조화롭게").
      · 진단: 그 흰 막대기는 ruins 기둥이 아니라 v171 외곽 들판 나무의 '민짜 흰 줄기'였다.
        ⑴ 나무 잎·캐논 인스턴스에 색이 없어(재질 기본 흰색) 흰 나무가 됐고,
        ⑵ aFade 배열을 근접 나무 수만큼만 만들어 메시 인스턴스 수보다 짧았다 → GPU 가 드로우를 거부해 잎·캐논이 통째로 사라짐,
@@ -56,8 +56,8 @@ section('[0] 문법 · index.html 로드 1줄 · 2D Sprite 0');
     catch (e) { syn = false; err = f + ': ' + String(e.stderr || e).slice(0, 200); }
   }
   ok('node --check — 모듈(field-life · world) + 테스트 통과', syn, err);
-  ok('index.html — petland-v171-field-life.js?v=182 정확히 1줄 · body 끝(village-life 뒤)', (HTML.match(/petland-v171-field-life\.js\?v=182/g) || []).length === 1 &&
-    HTML.indexOf('js/petland-v163-village-life.js?v=182') < HTML.indexOf('js/petland-v171-field-life.js?v=182'));
+  ok('index.html — petland-v171-field-life.js?v=183 정확히 1줄 · body 끝(village-life 뒤)', (HTML.match(/petland-v171-field-life\.js\?v=183/g) || []).length === 1 &&
+    HTML.indexOf('js/petland-v163-village-life.js?v=183') < HTML.indexOf('js/petland-v171-field-life.js?v=183'));
   ok('2D Sprite/SpriteMaterial 0 · InstancedMesh · KayKit(W.ASSETS.kk + W.cloneGltf) 랜드마크 유지',
     !/new\s+THREE\.Sprite\s*\(/.test(CODE) && !/SpriteMaterial/.test(CODE) && /InstancedMesh/.test(CODE) && /W\.ASSETS.*kk/.test(CODE) && /W\.cloneGltf/.test(CODE));
 }
