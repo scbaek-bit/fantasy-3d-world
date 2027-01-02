@@ -1,6 +1,6 @@
 # UI 통일 전수 감사 — v172 병렬 3 (옛 흰/크림 잔재 스캔 & 원신 다크 슬레이트 소탕)
 
-- 기준 커밋: `origin/main` = `bd6f3e2` (`?v=174`)
+- 기준 커밋: `origin/main` = `bd6f3e2` (`?v=175`)
 - 산출물: `style-v172-light-sweep.css` (index.html 최후미 link 1줄) · `tests/v172-light-sweep.test.js`
 - 사용자 지시: `"아니 uiux 전면 수정 왜다안해"` / `"싹다 해야제"` (`#71242` · `#71245`) + 실기기 `44614` (`#71324`) · `44616` (`#71335`)
 - 스캔 방식: 정적 읽기 전용 (Playwright/Chromium/스크린샷 미사용). CSS 주석 제거 후 규칙 단위 파싱 → `background*` · `--cln-sheet` · `fill` 선언 중 밝은 색(흰/크림/베이지: RGB ≥ 225/210/170 또는 white/cream/ivory/beige 키워드)을 찾아 파일:줄로 기록.
@@ -85,7 +85,7 @@
 
 ## 3. `44614` `#v153WorldModal` — 왜 v171 규칙이 안 보였나 (조사 기록)
 
-- **사실 1**: 라이브 `index.html` 106행에 `style-v171-field-modals.css?v=174` 로드, 라이브 CSS에 `#v153WorldModal` 규칙 32건 존재 (로컬 `bd6f3e2`와 diff 0).
+- **사실 1**: 라이브 `index.html` 106행에 `style-v171-field-modals.css?v=175` 로드, 라이브 CSS에 `#v153WorldModal` 규칙 32건 존재 (로컬 `bd6f3e2`와 diff 0).
 - **사실 2**: `style-v171-field-modals.css` 1130행 셸 규칙의 특이도는 접두사 `:not(#v170ga)#b#c`(ID 3) + `#v153WorldModal`(ID 1) = **ID 4** 로, `style-v168-worldhub-44425.css` 의 `#v153WorldModal#v153WorldModal`(**ID 2**)보다 높다. jsdom 캐스케이드 계산에서도 v171 값(다크 슬레이트)이 이겼다.
 - **사실 3**: 그런데도 실기기 `44614` 스크린샷은 v168 룩(초록 헤더·흰 카드·크림 셸) 그대로였다. 라이브 v171 CSS `last-modified: 2027-01-02 06:40:46 GMT`, `cache-control: max-age=600` — 배포 직후 10분 캐시 창과 스크린샷 시각(3:53 KST)이 겹친다. 기기 WebView/브라우저 캐시 또는 배포 반영 찰나일 가능성이 높다(헤드리스 Chromium 라이브러리 부재로 기기 재현은 못 함 — 미확인으로 기록).
 - **대응**: `style-v172-light-sweep.css`(index **최후미** 링크, v171 뒤)에서 `#v153WorldModal#v153WorldModal`(**ID 2 + 접두사 3 = ID 5**)로 셸·헤더·옷장·닫기·그리드·카드·태그·현재·이름·소개·하단을 다시 명시. 로드 순서·캐시로 v171이 밀려도 v172 파일 하나만 도착하면 100% 다크 슬레이트가 된다. 월드 일러스트(`.v153-wh-thumb`·`.v153-wh-emblem`)는 선택자 자체를 만들지 않아 무접촉.

@@ -562,7 +562,7 @@ const V173_174_MODULES = ['js/petland-v173-zones.js', 'js/petland-v174-zones-fp.
   'js/petland-v173-avatar.js', 'js/petland-v173-quest-tame.js', 'js/petland-v174-zones-ruins.js'];
 
 const HTML = read('index.html');
-const SCRIPT_LINE_RE = /^<script src="([^"?]+)(\?v=174)?"><\/script>$/gm;
+const SCRIPT_LINE_RE = /^<script src="([^"?]+)(\?v=175)?"><\/script>$/gm;
 const LINES = [...HTML.matchAll(SCRIPT_LINE_RE)].map((m) => ({ line: m[0], src: m[1], q: m[2] || '' }));
 
 /* ================================================================ [A] index.html <script> 113 → 36 */
@@ -579,7 +579,7 @@ ok('새 스크립트 순서 = NEW_SCRIPTS 36줄과 1:1', JSON.stringify(LINES.ma
   ok('확장 113파일 중복 0', new Set(expanded).size === 113);
 }
 ok('모든 index 스크립트 파일 존재', LINES.every((l) => fs.existsSync(P(l.src))), LINES.filter((l) => !fs.existsSync(P(l.src))).map((x) => x.src));
-ok('js/ 스크립트 전부 ?v=174 캐시버스터(로컬 lib/·assets/ 제외)', LINES.filter((l) => l.src.startsWith('js/')).every((l) => l.q === '?v=174'));
+ok('js/ 스크립트 전부 ?v=175 캐시버스터(로컬 lib/·assets/ 제외)', LINES.filter((l) => l.src.startsWith('js/')).every((l) => l.q === '?v=175'));
 ok('삭제 원본 88파일 디스크에서 제거 · index 잔재 0', (() => {
   const merged = []; for (const v of Object.values(BUNDLES)) merged.push(...v.sourcePaths);
   const stillDisk = merged.filter((f) => fs.existsSync(P(f)));
@@ -591,7 +591,7 @@ ok('v173/v174 모듈 6개 index에 정확히 1줄씩 · 개별 유지', V173_174
 ok('v173/174 꼬리 순서 불변 — field-life → v173-zones → v174-zones-fp → v174-zones-meadow → v173-avatar → v173-quest-tame → v174-zones-ruins → </body>', (() => {
   const seg = ['js/petland-v171-field-life.js', 'js/petland-v173-zones.js', 'js/petland-v174-zones-fp.js', 'js/petland-v174-zones-meadow.js', 'js/petland-v173-avatar.js', 'js/petland-v173-quest-tame.js', 'js/petland-v174-zones-ruins.js'];
   let prev = -1;
-  for (const f of seg) { const at = HTML.indexOf('src="' + f + '?v=174"'); if (at <= prev) return false; prev = at; }
+  for (const f of seg) { const at = HTML.indexOf('src="' + f + '?v=175"'); if (at <= prev) return false; prev = at; }
   return prev < HTML.indexOf('</body>');
 })());
 

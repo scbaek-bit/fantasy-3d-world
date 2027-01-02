@@ -1,6 +1,6 @@
 # v143 병렬 B — 평면 2D 링 제거 → 3D 검기 리본·스파크·환경 임팩트 5종 (구현 노트)
 
-> 브랜치 `dev/pickle-v143-3d-slash-vfx` · 기준 `origin/main` `506e0e5` (`?v=174`) · 로컬 커밋만 (푸시/머지 없음)
+> 브랜치 `dev/pickle-v143-3d-slash-vfx` · 기준 `origin/main` `506e0e5` (`?v=175`) · 로컬 커밋만 (푸시/머지 없음)
 > 설계: `docs/PANGPANG-REBRAND-PLAN-v143.md` §4 (4.1~4.4, 4.6, 4.7)
 
 ## 무엇을 바꿨나
@@ -11,7 +11,7 @@
 | `js/petland-hero.js` | `_spawnSlashArc` · `_addGroundRing` · `_spawnCombo3Impact`(모두 `RingGeometry`) **삭제** → `_v143Slash` / `_v143FinisherImpact` 로 교체. `fx.ring(...)` 호출 17곳 전부 3D 대체(스파크·불기둥·빛기둥·균열·유성·브래킷 마커). 미리보기 받침대 halo `RingGeometry` → `TorusGeometry`. `_tickHeroFx` 의 ring/arc 처리 삭제. dispose 에서 `V143VFX.clearOwner(this)` |
 | `js/petland-world.js` | `W.createFX().ring()` — 평면 링 메시(`RingGeometry`) 폐지. 큰 충격(r1≥2.8 · life≤0.72)은 `V143VFX.impact('crack')`, 작은 충격은 스파크 산개(`fx.burst`). `fx.update(dt)` 끝에서 `V143VFX.update(dt)` 진행 |
 | `js/petland-v96-fx.js` | `FX.boom()` 의 `ctx.arc` 링 stroke 2겹 + `FX.rings.push` **삭제** → 임팩트 플래시(`flare_01` 스프라이트 성장·페이드 0.2s) + 스파크 방사 버스트. `FX.rings` 는 호환용 빈 배열 |
-| `index.html` | `<script src="js/petland-v143-vfx.js?v=174">` 1줄 추가 (`</body>` 직전) |
+| `index.html` | `<script src="js/petland-v143-vfx.js?v=175">` 1줄 추가 (`</body>` 직전) |
 | `tests/v143-3d-slash-vfx.test.js` **(신규)** | 90개 단언 — 정적 링 게이트 + 실제 THREE r149 로 리본/스파크/임팩트 5종/마커 실동작 + hero 배선 + FX.boom |
 
 ## 무접촉 파일과 게이트 차이 (중요)
