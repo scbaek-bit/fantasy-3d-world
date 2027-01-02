@@ -540,12 +540,12 @@ section('[7] 폴링 — 야생 처치(풀 dying 전이) · 환경(카페 · 인�
 section('[8] 기하 0px² — chipRect · drawerRect · tameBadgeRect · resolveTop · overlapArea');
 {
   const env = makeEnv({}); const Q = env.Q;
-  ok('chipRect 세로 390×844 — 좌측 8 · 기본 top 280 · 폭 ≤ 344 · 화면 안', (() => {
+  ok('chipRect 세로 390×844 — 좌측 10(v177) · 기본 top 160 · 폭 ≤ min(215, 56vw) · 화면 안', (() => {
     const r = Q.chipRect(390, 844);
-    return r.x === 8 && r.y === 280 && r.w === 344 && r.r <= 390 - 8 && r.h === 30 && r.anchor === 'left';
+    return r.x === 10 && r.y === 160 && r.w === 215 && r.r <= 390 - 8 && r.h === 30 && r.anchor === 'left';
   })());
-  ok('chipRect 가로 844×390 — 기본 top 112 · 폭 ≤ 344', (() => { const r = Q.chipRect(844, 390); return r.x === 8 && r.y === 112 && r.w <= 344; })());
-  ok('chipRect 360×640 — 폭 344(360-16) · 우측 여백 8 확보', (() => { const r = Q.chipRect(360, 640); return r.w === 344 && r.r === 352; })());
+  ok('chipRect 가로 844×390 — 기본 top 112 · 폭 ≤ 215', (() => { const r = Q.chipRect(844, 390); return r.x === 10 && r.y === 112 && r.w === 215; })());
+  ok('chipRect 360×640 — 폭 202(56vw) · 우측 여유 확보', (() => { const r = Q.chipRect(360, 640); return r.w === 202 && r.r === 212; })());
   ok('resolveTop — 상단 HUD 아래 +8 · 토스트/배너 없음 · 하단 한계 초과 시 visible=false', (() => {
     const a = Q.resolveTop({ base: 8, minTop: 8, h: 30, hudBottom: 222, maxTop: 600 });
     const b = Q.resolveTop({ base: 8, minTop: 8, h: 30, hudBottom: 600, maxTop: 620 });
@@ -577,13 +577,15 @@ section('[8] 기하 0px² — chipRect · drawerRect · tameBadgeRect · resolve
 section('[9] DOM(jsdom) — #qtChip · #qtDrawer 3탭 · #qtTameBadge · placeUI · CSS 규칙');
 {
   const dom = new JSDOM('<!doctype html><html><head><meta name="color-scheme" content="light only"></head><body class="mode-field">' +
-    '<div id="hud"><div id="hudTL"></div><div id="hudTR"></div><button id="flMini" class="v152-fl-chip"></button><div id="heroHud"></div>' +
+    '<div id="hud"><div id="hudTL"><button id="chatBtn"></button><button id="codexChip"></button></div><div id="hudTR"></div><button id="flMini" class="v152-fl-chip"></button><div id="heroHud"></div>' +
     '<div id="actionCluster"></div><div id="joyBase"></div><div id="toastLayer"></div></div></body></html>', { url: 'https://example.test/', pretendToBeVisual: true, runScripts: 'outside-only' });
   const win = dom.window, doc = win.document;
   Object.defineProperty(win, 'innerWidth', { value: 390, configurable: true });
   Object.defineProperty(win, 'innerHeight', { value: 844, configurable: true });
   const mkRect = (el, l, t, w, h) => { el.getBoundingClientRect = () => ({ x: l, y: t, left: l, top: t, right: l + w, bottom: t + h, width: w, height: h }); };
   mkRect(doc.getElementById('hudTL'), 8, 26, 240, 180);       /* bottom 206 */
+  mkRect(doc.getElementById('chatBtn'), 16, 154, 34, 34);     /* bottom 188 — v177 기준선 */
+  mkRect(doc.getElementById('codexChip'), 58, 154, 34, 34);   /* bottom 188 */
   mkRect(doc.getElementById('hudTR'), 290, 26, 92, 108);      /* bottom 134 */
   mkRect(doc.getElementById('flMini'), 294, 214, 84, 28);     /* bottom 242 */
   mkRect(doc.getElementById('actionCluster'), 150, 700, 230, 120);
@@ -622,14 +624,15 @@ section('[9] DOM(jsdom) — #qtChip · #qtDrawer 3탭 · #qtTameBadge · placeUI
     const h = doc.getElementById('qtChip').innerHTML;
     return /assets\/icons\/chibi\/128\/cafe_cup\.png/.test(h) && /모카 · 마을 상인 인사/.test(h) && /v173-qt-prog">0\/1</.test(h) && /Lv\.2 해금/.test(h);
   })(), doc.getElementById('qtChip').innerHTML.slice(0, 200));
-  ok('placeUI 실측 — 상단 HUD(flMini bottom 242) 아래 +8 = top 250 · body 변수 --v173-qt-top=250px · 보임', (() => {
+  ok('placeUI 실측 — 채팅·펫 버튼 하단 188 +8 = top 196 · body 변수 --v173-qt-top=196px · 보임', (() => {
     const r = Q.placeUI();
-    return r.visible === true && r.top === 250 && doc.body.style.getPropertyValue('--v173-qt-top') === '250px' && !/v173-qt-off/.test(doc.getElementById('qtChip').className);
+    return r.visible === true && r.top === 196 && doc.body.style.getPropertyValue('--v173-qt-top') === '196px' && !/v173-qt-off/.test(doc.getElementById('qtChip').className);
   })(), doc.body.style.getPropertyValue('--v173-qt-top'));
   ok('placeUI 가로 844×390 — heroHud/flMini 아래로 스택 · top ≥ 16 · 잘림 없음', (() => {
     Object.defineProperty(win, 'innerWidth', { value: 844, configurable: true });
     Object.defineProperty(win, 'innerHeight', { value: 390, configurable: true });
     mkRect(doc.getElementById('hudTL'), 8, 16, 180, 72); mkRect(doc.getElementById('heroHud'), 90, 46, 150, 22); mkRect(doc.getElementById('flMini'), 8, 76, 84, 28);
+    mkRect(doc.getElementById('chatBtn'), 54, 9, 28, 28); mkRect(doc.getElementById('codexChip'), 86, 9, 28, 28);
     mkRect(doc.getElementById('actionCluster'), 600, 290, 230, 100); mkRect(doc.getElementById('joyBase'), 20, 290, 120, 100);
     const r = Q.placeUI();
     return r.land === true && r.top === 112 && r.visible === true && doc.body.style.getPropertyValue('--v173-qt-top') === '112px';
@@ -638,6 +641,7 @@ section('[9] DOM(jsdom) — #qtChip · #qtDrawer 3탭 · #qtTameBadge · placeUI
     Object.defineProperty(win, 'innerWidth', { value: 390, configurable: true });
     Object.defineProperty(win, 'innerHeight', { value: 844, configurable: true });
     mkRect(doc.getElementById('hudTL'), 8, 26, 240, 180); mkRect(doc.getElementById('flMini'), 294, 214, 84, 28);
+    mkRect(doc.getElementById('chatBtn'), 16, 154, 34, 34); mkRect(doc.getElementById('codexChip'), 58, 154, 34, 34);
     mkRect(doc.getElementById('actionCluster'), 150, 200, 230, 120); mkRect(doc.getElementById('joyBase'), 20, 720, 120, 120);
     const r = Q.placeUI(); const off = /v173-qt-off/.test(doc.getElementById('qtChip').className);
     mkRect(doc.getElementById('actionCluster'), 150, 700, 230, 120);
@@ -696,8 +700,8 @@ section('[9] DOM(jsdom) — #qtChip · #qtDrawer 3탭 · #qtTameBadge · placeUI
     /rgba\(16, 24, 38/.test(CSS_NC) && /--v173-qt-gold: #FFE27A/.test(CSS_NC) && !/#FFF9EF|#FFF8EC|#FAF8F4/i.test(CSS_NC) &&
     (CSS_NC.match(/backdrop-filter\s*:\s*[^;]+/g) || []).length >= 3 && (CSS_NC.match(/backdrop-filter\s*:\s*[^;]+/g) || []).every(v => /none\s*!important|none\s*;/.test(v)));
   ok('CSS — 평면 원/링 0(border-radius:50% 없음) · 인라인 SVG 0 · 그라데이션 골드 버튼', !/border-radius:\s*50%/.test(CSS) && !/<svg/i.test(CSS) && /--v173-qt-gold-btn/.test(CSS));
-  ok('CSS — 트래커 칩 규격(padding 6px 12px · line-height 1.3 ≥ 1.25 · word-break: keep-all · max-width min(344px, 100vw-16px))',
-    /#qtChip\.v173-qt-chip[\s\S]*?padding: 6px 12px !important/.test(CSS) && /#qtChip\.v173-qt-chip[\s\S]*?line-height: 1\.3 !important/.test(CSS) && /word-break: keep-all/.test(CSS) && /max-width: min\(344px, calc\(100vw - 16px\)\)/.test(CSS));
+  ok('CSS — 트래커 칩 규격(v177: left max(10px, safe-left) · padding 5px 10px · line-height 1.3 ≥ 1.25 · word-break: keep-all · max-width min(215px, 56vw))',
+    /#qtChip\.v173-qt-chip[\s\S]*?left: max\(10px, env\(safe-area-inset-left, 0px\)\) !important/.test(CSS) && /#qtChip\.v173-qt-chip[\s\S]*?padding: 5px 10px !important/.test(CSS) && /#qtChip\.v173-qt-chip[\s\S]*?line-height: 1\.3 !important/.test(CSS) && /word-break: keep-all/.test(CSS) && /max-width: min\(215px, 56vw\) !important/.test(CSS));
   ok('CSS — 배지·버튼 규격(배지 padding 6px 12px · 드로어 버튼 min-height 38px / padding 9px 14px)',
     /#qtTameBadge\.v173-qt-tame-badge[\s\S]*?padding: 6px 12px !important/.test(CSS) && /\.qt-tab[\s\S]*?min-height: 38px !important/.test(CSS) && /padding: 9px 14px !important/.test(CSS));
   ok('CSS — 표시는 필드 모드에서만 · 레이어 잠금 숨김 규칙(모달·미니게임·FunLoop 카드·HUD 편집·대화) 존재 · drawer z 96 / 열림 시 #hud 95',

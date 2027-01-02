@@ -37,13 +37,13 @@ html body {
 html body #hud #qtChip.v173-qt-chip {
   display: none !important;
   position: fixed !important;
-  left: 8px !important; right: auto !important; top: var(--v173-qt-top) !important;
+  left: max(10px, env(safe-area-inset-left, 0px)) !important; right: auto !important; top: var(--v173-qt-top) !important;
   align-items: center !important; justify-content: flex-start !important; flex-wrap: wrap !important;
-  column-gap: 6px !important; row-gap: 3px !important;
+  column-gap: 5px !important; row-gap: 2px !important;
   box-sizing: border-box !important;
-  width: auto !important; min-width: 0 !important; max-width: min(344px, calc(100vw - 16px)) !important;
+  width: auto !important; min-width: 0 !important; max-width: min(215px, 56vw) !important;
   height: auto !important; min-height: 0 !important; max-height: none !important;
-  margin: 0 !important; padding: 6px 12px !important;
+  margin: 0 !important; padding: 5px 10px !important;
   border: 0 !important; border-radius: 999px !important;
   background-color: rgba(16, 24, 38, .94) !important;
   background-image: linear-gradient(160deg, rgba(26, 38, 60, .94) 0%, rgba(16, 24, 38, .95) 56%, rgba(11, 17, 29, .96) 100%) !important;
@@ -51,7 +51,7 @@ html body #hud #qtChip.v173-qt-chip {
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   box-shadow: inset 0 0 0 1px var(--v173-qt-rim), inset 0 1px 0 rgba(255, 240, 200, .12), 0 6px 16px rgba(4, 8, 16, .42) !important;
   font-family: var(--v173-qt-font) !important;
-  font-size: 12px !important; font-weight: 800 !important; line-height: 1.3 !important;
+  font-size: 11.5px !important; font-weight: 800 !important; line-height: 1.3 !important;
   letter-spacing: -.01em !important; word-break: keep-all !important;
   white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
   text-align: left !important; text-shadow: none !important; filter: none !important; opacity: 1 !important;
@@ -65,18 +65,18 @@ html body #hud #qtChip.v173-qt-chip .v173-qt-ico {
   filter: none !important; opacity: 1 !important; border-radius: 0 !important;
 }
 html body #hud #qtChip.v173-qt-chip .v173-qt-txt {
-  display: block !important; color: var(--v173-qt-cream) !important;
+  display: block !important; flex: 0 1 auto !important; min-width: 0 !important; color: var(--v173-qt-cream) !important;
   font-family: inherit !important; font-size: inherit !important; font-weight: 800 !important;
   line-height: inherit !important; letter-spacing: inherit !important; white-space: normal !important; word-break: keep-all !important;
-  max-width: 190px !important;
+  max-width: 150px !important;
 }
 html body #hud #qtChip.v173-qt-chip .v173-qt-prog {
   display: block !important; flex: none !important; color: var(--v173-qt-gold) !important;
-  font-family: inherit !important; font-size: 12px !important; font-weight: 900 !important;
+  font-family: inherit !important; font-size: 11.5px !important; font-weight: 900 !important;
   line-height: inherit !important; white-space: nowrap !important;
 }
 html body #hud #qtChip.v173-qt-chip .v173-qt-unlock {
-  display: block !important; flex: none !important;
+  display: block !important; flex: 0 0 auto !important; margin-left: auto !important;
   padding: 2px 7px !important; border-radius: 999px !important;
   background-color: rgba(255, 226, 122, .16) !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .5) !important;
@@ -121,17 +121,24 @@ html body #hud #qtDrawer.v173-qt-drawer * { -webkit-backdrop-filter: none !impor
 html body.v173-qt-open #hud#hud { z-index: 95 !important; }
 html body.v173-qt-open #hud #qtChip.v173-qt-chip { display: none !important; }
 
-/* 드로어 헤더 · 탭 */
+/* 드로어 헤더 · 탭 — v177(44654): 1행 = 제목(좌) + 닫기(우) · 2행 = 퀘스트 | 레벨 해금 | 테이밍 3탭 균등 그리드 */
 html body #hud #qtDrawer .qt-dr-head {
-  display: flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 6px !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important; column-gap: 8px !important; row-gap: 6px !important;
   padding-bottom: 10px !important; margin-bottom: 8px !important;
   border-bottom: 1px solid rgba(232, 199, 122, .22) !important;
 }
 html body #hud #qtDrawer .qt-dr-title {
+  grid-column: 1 !important; grid-row: 1 !important; justify-self: start !important;
   color: var(--v173-qt-gold) !important; font-size: 14px !important; font-weight: 900 !important; line-height: 1.3 !important;
-  margin-right: auto !important; white-space: nowrap !important;
+  margin: 0 !important; padding: 0 !important; white-space: nowrap !important;
 }
-html body #hud #qtDrawer .qt-tabs { display: inline-flex !important; flex-wrap: wrap !important; gap: 4px !important; }
+html body #hud #qtDrawer .qt-tabs {
+  grid-column: 1 / -1 !important; grid-row: 2 !important;
+  display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 4px !important; width: 100% !important; min-width: 0 !important;
+}
 html body #hud #qtDrawer .qt-tab,
 html body #hud #qtDrawer .qt-x {
   display: inline-flex !important; align-items: center !important; justify-content: center !important;
@@ -145,13 +152,17 @@ html body #hud #qtDrawer .qt-x {
   cursor: pointer !important; pointer-events: auto !important; touch-action: manipulation !important;
   -webkit-appearance: none !important; appearance: none !important;
 }
+html body #hud #qtDrawer .qt-tab { width: 100% !important; min-width: 0 !important; padding: 9px 8px !important; }
 html body #hud #qtDrawer .qt-tab.on {
   background-color: #F3C65B !important;
   background-image: var(--v173-qt-gold-btn) !important;
   box-shadow: inset 0 0 0 1px var(--v173-qt-gold), 0 3px 10px rgba(4, 8, 16, .4) !important;
   color: var(--v173-qt-gold-ink) !important;
 }
-html body #hud #qtDrawer .qt-x { padding: 9px 12px !important; color: var(--v173-qt-cream-dim) !important; }
+html body #hud #qtDrawer .qt-x {
+  grid-column: 2 !important; grid-row: 1 !important; justify-self: end !important;
+  padding: 9px 12px !important; color: var(--v173-qt-cream-dim) !important;
+}
 
 /* 드로어 본문 */
 html body #hud #qtDrawer .qt-dr-body { display: block !important; }
@@ -289,15 +300,51 @@ html body.hud-edit #hud#hud #qtTameBadge#qtTameBadge.v173-qt-tame-badge {
   opacity: 0 !important;
 }
 
+/* ================================================================ 4-b) v177(44654) — 모험 안내서 드로어·모달 열림 중 부유 카드 숨김 + 집 방문 카드 z 정리 */
+/* ① 「보리님 집 놀러 가기!」 #v152mhCtx(v152 z 96 · body 직속) → 모달·시트(#hud 기본 30 · 열림 시 95 · .v9-modal 100) 아래로.
+   z 28 < #hud 기본 30 → 44654 스샷처럼 모험 안내서 헤더를 뚫고 올라오지 않는다. */
+html body.mode-field #v152mhCtx#v152mhCtx.v152mh-ctx { z-index: 28 !important; }
+/* ② 모험 안내서(#qtDrawer.open · body.v173-qt-open) 가 열려 있는 동안 필드 부유 카드 전부 숨김
+   — 집 방문(#v152mhCtx) · 미션 0/3(#flMini · #flPop) · 월드 버튼(#v153WorldBtn) · 월드 말풍선(#emoteLayer · #fairyBubble · .fairy-say · .bubble3d · .v105-chatb) · 채팅(#v105ChatLayer) · 가이드(#poke) · 포획 배지(#qtTameBadge) */
+html body.v173-qt-open #v152mhCtx#v152mhCtx.v152mh-ctx,
+html body:has(#qtDrawer.open) #v152mhCtx#v152mhCtx.v152mh-ctx,
+html body.v173-qt-open #hud#hud #flMini#flMini.v152-fl-chip,
+html body:has(#qtDrawer.open) #hud#hud #flMini#flMini.v152-fl-chip,
+html body.v173-qt-open #hud#hud #flPop#flPop.v152-fl-pop,
+html body:has(#qtDrawer.open) #hud#hud #flPop#flPop.v152-fl-pop,
+html body.v173-qt-open #v153WorldBtn#v153WorldBtn.v153-wh-btn,
+html body:has(#qtDrawer.open) #v153WorldBtn#v153WorldBtn.v153-wh-btn,
+html body.v173-qt-open #emoteLayer#emoteLayer,
+html body:has(#qtDrawer.open) #emoteLayer#emoteLayer,
+html body.v173-qt-open #v105ChatLayer#v105ChatLayer,
+html body:has(#qtDrawer.open) #v105ChatLayer#v105ChatLayer,
+html body.v173-qt-open #fairyBubble#fairyBubble,
+html body:has(#qtDrawer.open) #fairyBubble#fairyBubble,
+html body.v173-qt-open .fairy-say.fairy-say,
+html body:has(#qtDrawer.open) .fairy-say.fairy-say,
+html body.v173-qt-open .bubble3d.bubble3d,
+html body:has(#qtDrawer.open) .bubble3d.bubble3d,
+html body.v173-qt-open .v105-chatb.v105-chatb,
+html body:has(#qtDrawer.open) .v105-chatb.v105-chatb,
+html body.v173-qt-open #poke#poke,
+html body:has(#qtDrawer.open) #poke#poke,
+html body.v173-qt-open #hud#hud #qtTameBadge#qtTameBadge.v173-qt-tame-badge,
+html body:has(#qtDrawer.open) #hud#hud #qtTameBadge#qtTameBadge.v173-qt-tame-badge {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 /* ================================================================ 5) 가로모드 · 짧은 화면 컴팩트 */
 @media (orientation: landscape) {
-  html body #hud #qtChip.v173-qt-chip { font-size: 11.5px !important; padding: 6px 11px !important; }
-  html body #hud #qtChip.v173-qt-chip .v173-qt-txt { max-width: 200px !important; }
+  html body #hud #qtChip.v173-qt-chip { font-size: 11px !important; padding: 5px 10px !important; }
+  html body #hud #qtChip.v173-qt-chip .v173-qt-txt { max-width: 150px !important; }
   html body #hud #qtDrawer.v173-qt-drawer { padding: 10px 12px 12px !important; border-radius: 16px !important; }
   html body #hud #qtDrawer .qt-qrow { padding: 8px 10px !important; margin-bottom: 6px !important; }
   html body #hud #qtDrawer .qt-lvrow { padding: 7px 9px !important; }
 }
 @media (orientation: portrait) and (max-height: 660px) {
-  html body #hud #qtChip.v173-qt-chip { font-size: 11.5px !important; padding: 6px 11px !important; }
-  html body #hud #qtChip.v173-qt-chip .v173-qt-txt { max-width: 160px !important; }
+  html body #hud #qtChip.v173-qt-chip { font-size: 11px !important; padding: 5px 10px !important; }
+  html body #hud #qtChip.v173-qt-chip .v173-qt-txt { max-width: 140px !important; }
 }

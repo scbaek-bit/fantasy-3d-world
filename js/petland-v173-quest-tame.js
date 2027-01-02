@@ -38,11 +38,11 @@
        · 실패 시 간식만 소모 — "아쉽다! 「…」가 달아났어요…". 이미 등록한 종은 reason 'alreadyTamed'.
 
    ■ 4) 초슬림 원신 톤 UI (style-v173-quest-tame.css — index.html 최후미 link 1줄 + 이 스크립트 1줄)
-       · 좌상단 HUD 아래 1줄 퀘스트 트래커 #qtChip (퀘스트 아이콘 + 목표 + 진행도 2/3 + Lv.2 해금 뱃지, 기본 컴팩트).
+       · 좌상단 미니맵 → 채팅·펫 2버튼 바로 아래(v177·44652) 1줄 퀘스트 트래커 #qtChip (퀘스트 아이콘 + 목표 + 진행도 2/3 + Lv.2 해금 뱃지, 기본 컴팩트 · max-width min(215px, 56vw)).
        · 탭하면 원신 다크 슬레이트 + 골드 림 드로어 #qtDrawer — 퀘스트 | 레벨 해금 | 테이밍 도감 3탭(backdrop-filter: none · 크림 0).
        · 포획 가능 몬스터 머리 위 골드 림 배지 #qtTameBadge (카메라 투영, 2D 링/스프라이트 0 · DOM 1개 재사용).
-       · 배치 placeUI() 실측: 상단 HUD(#hudTL · #hudTR · 가로 #heroHud) + 우측 미션 칩(#flMini) 아래 +8px · 하단 조작(액션·조이스틱) 위로는 숨김 → 0px².
-       · 모달·미니게임·FunLoop 카드·HUD 편집 중에는 CSS(:has) 로 숨김. 기존 JS/CSS 무접촉(런타임 래핑만) · SAVE_KEY/SAVE_VERSION 불변.
+       · 배치 placeUI() 실측(v177·44652): 좌상단 미니맵 → 채팅·펫 버튼(#chatBtn · #codexChip) 하단 +8px 고정(left max(10px, safe-left)) · 같은 가로 폭의 지역 알약·가로 #heroHud·가로 #flMini·토스트가 있으면 그 아래로 · 하단 조작 위로는 숨김 → 0px².
+       · 모달·시트·드로어(모험 안내서 포함)·미니게임·FunLoop 카드·HUD 편집 중에는 CSS(:has · body.v173-qt-open) 로 트래커·배지·집 방문 카드 등 부유 카드를 숨김. 기존 JS/CSS 무접촉(런타임 래핑만) · SAVE_KEY/SAVE_VERSION 불변.
 
    ■ 공개 API — window.QuestTame (별칭 CPL.QuestTame · CPL.V173QuestTame · window.D.QuestTame)
        version · name · STYLE_ID · CSS_HREF · QUESTS · LEVEL_UNLOCKS · TAME_RULE · TAME_SNACKS · MONSTER_SPECIES · LAYOUT
@@ -225,7 +225,8 @@ var EVENT_ALIAS = {
 var ABSOLUTE_EVENTS = { level: true, pet: true };
 
 /* UI 기하 (CSS 기본값과 1:1) · 폭 계산은 chipRect 참조 */
-var LAYOUT = { left: 8, right: 8, gap: 8, topPortrait: 280, topLandscape: 112, chipH: 30, chipMaxW: 344, badgeH: 24, drawerW: 340, drawerGap: 10 };
+/* v177(44652): 원신식 좌상단 고정 — 미니맵 → 채팅·펫 2버튼 바로 아래(left max(10px, safe-left), +8px) · max-width min(215px, 56vw) */
+var LAYOUT = { left: 10, right: 8, gap: 8, topPortrait: 160, topLandscape: 112, chipH: 30, chipMaxW: 215, chipVwCap: 0.56, badgeH: 24, drawerW: 340, drawerGap: 10 };
 
 /* ================================================================ 2) 상태 (D.game.questTame) */
 function defaultQuestTame() {
@@ -927,7 +928,7 @@ function installCss(doc) {
 
 var chipEl = null, drawerEl = null, drawerBodyEl = null, badgeEl = null, badgeTxtEl = null, badgeIcoEl = null;
 var drawerOpen = false, drawerTab = 'quests', domBound = false, uiLastKey = '';
-var place = { top: 0, visible: true, drawerTop: 0, drawerMaxH: 0, land: false };
+var place = { top: 0, visible: true, drawerTop: 0, drawerMaxH: 0, land: false, left: LAYOUT.left };
 var BODY_OPEN_CLASS = 'v173-qt-open';
 
 function setOpenClass(on) {
@@ -1133,7 +1134,7 @@ function chipRect(vw, vh, opt) {
   vw = _num(vw, 390); vh = _num(vh, 844); opt = opt || {};
   var land = opt.land != null ? !!opt.land : isLandscapeWh(vw, vh);
   var top = opt.top != null ? _num(opt.top, 0) : (land ? LAYOUT.topLandscape : LAYOUT.topPortrait);
-  var maxW = Math.max(120, Math.min(LAYOUT.chipMaxW, vw - LAYOUT.left - LAYOUT.right));
+  var maxW = Math.max(120, Math.min(LAYOUT.chipMaxW, Math.round(vw * LAYOUT.chipVwCap), vw - LAYOUT.left - LAYOUT.right));
   var w = Math.min(opt.w != null ? _num(opt.w, maxW) : maxW, maxW);
   return { x: LAYOUT.left, y: top, w: w, h: _num(opt.h, LAYOUT.chipH), r: LAYOUT.left + w, b: top + _num(opt.h, LAYOUT.chipH), anchor: 'left' };
 }
@@ -1168,23 +1169,31 @@ function resolveTop(o) {
 function _rectOf(el) {
   try { if (!el || typeof el.getBoundingClientRect !== 'function') return null; var r = el.getBoundingClientRect(); if (!r || !(r.width > 1 || r.height > 1)) return null; return r; } catch (e) { return null; }
 }
+function _hOverlaps(r, x1, x2) { return !!r && r.right > x1 && r.left < x2; }
 function placeUI() {
   try {
     var doc = _doc(); if (!doc || !doc.body) return { top: LAYOUT.topPortrait, visible: true };
     var vw = _num(root.innerWidth, 390), vh = _num(root.innerHeight, 844); var land = vw > vh;
+    var chipMaxW = Math.max(120, Math.min(LAYOUT.chipMaxW, Math.round(vw * LAYOUT.chipVwCap), vw - LAYOUT.left - LAYOUT.right));
+    var left = LAYOUT.left, rightX = left + chipMaxW;
+    var chatR = _rectOf(doc.getElementById('chatBtn')), codexR = _rectOf(doc.getElementById('codexChip'));
+    var mcR = _rectOf(doc.querySelector ? doc.querySelector('#hudTL .v9-mini-col') : null);
     var tl = _rectOf(doc.getElementById('hudTL')), tr = _rectOf(doc.getElementById('hudTR')), heroR = _rectOf(doc.getElementById('heroHud'));
+    var tlColR = _rectOf(doc.querySelector ? doc.querySelector('#hudTL .v9-tl-col') : null);
     var fl = doc.getElementById('flMini'); var flR = (fl && !(fl.classList && (fl.classList.contains('v152-fl-off') || fl.classList.contains('v152-fl-mini')))) ? _rectOf(fl) : null;
     var acR = _rectOf(doc.getElementById('actionCluster')), joyR = _rectOf(doc.getElementById('joyBase'));
+    /* v177(44652): 기준은 우측 도구 열(#hudTR)이 아니라 좌상단 미니맵 → 채팅·펫 2버튼 하단. 아래 +8px 고정. */
     var hb = 0;
-    if (tl) hb = Math.max(hb, tl.bottom);
-    if (land && heroR) hb = Math.max(hb, heroR.bottom);
-    if (tr && !land) hb = Math.max(hb, tr.bottom);
-    if (flR) hb = Math.max(hb, flR.bottom);   /* 우상단(가로=좌측) 미션 칩과 같은 높이대 → 그 아래로 */
+    if (chatR) hb = Math.max(hb, chatR.bottom);
+    if (codexR) hb = Math.max(hb, codexR.bottom);
+    if (mcR) hb = Math.max(hb, mcR.bottom);
+    if (hb <= 0 && tl) hb = tl.bottom;
+    /* 같은 가로 폭(left..rightX)에 걸치는 상단 요소만 — 접힘 지역 알약 · HP바(가로) · 좌측 미션 칩(가로) · 토스트 */
+    if (_hOverlaps(tlColR, left, rightX)) hb = Math.max(hb, tlColR.bottom);
+    if (_hOverlaps(heroR, left, rightX)) hb = Math.max(hb, heroR.bottom);
+    if (_hOverlaps(flR, left, rightX)) hb = Math.max(hb, flR.bottom);
     var toastR = _rectOf(doc.getElementById('toastLayer'));
-    if (toastR && toastR.bottom > 0 && toastR.bottom < vh * 0.45) {
-      var chipRight = Math.min(vw - LAYOUT.right, LAYOUT.left + LAYOUT.chipMaxW);
-      if (toastR.right > LAYOUT.left && toastR.left < chipRight) hb = Math.max(hb, toastR.bottom);
-    }
+    if (toastR && toastR.bottom > 0 && toastR.bottom < vh * 0.45 && _hOverlaps(toastR, left, rightX)) hb = Math.max(hb, toastR.bottom);
     var base = land ? LAYOUT.topLandscape : LAYOUT.topPortrait;
     var minTop = land ? LAYOUT.left : 8;
     var maxTop = vh - 8;
@@ -1209,7 +1218,7 @@ function placeUI() {
       }
     } catch (e) {}
     try { if (chipEl && chipEl.classList) chipEl.classList.toggle('v173-qt-off', !res.visible); } catch (e) {}
-    place.top = res.top; place.visible = res.visible; place.drawerTop = dTop; place.drawerMaxH = dMaxH; place.land = land;
+    place.top = res.top; place.visible = res.visible; place.drawerTop = dTop; place.drawerMaxH = dMaxH; place.land = land; place.left = left;
     return { top: res.top, visible: res.visible, drawerTop: dTop, drawerMaxH: dMaxH, land: land };
   } catch (e) { stats.errors++; return { top: LAYOUT.topPortrait, visible: true }; }
 }
