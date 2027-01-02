@@ -45,6 +45,8 @@ window.CPL = window.CPL || {};
   var RANK_ROWS_VISIBLE = 5;
   /* v160(#44178): 크기 소수점 1자리 표시 — 순위표·1위 칩·진화 배지를 엔진(cm 소수점)과 같은 형식으로 */
   function fmtCm(cm) { var v = +cm; return (isFinite(v) ? Math.max(0, v) : 0).toFixed(1); }
+  /* v168(69640): 무한 성장 크기 표기 — 엔진 formatAqSize 우선(13.7cm → 1.2m → 3.79k → 10.72M …) */
+  function fmtSize(cm) { try { var r = api().aquaRel; if (r && typeof r.formatAqSize === 'function') return r.formatAqSize(cm); } catch (e) {} return fmtCm(cm) + 'cm'; }
 
   function api() { return D.V106 || {}; }
   function chibi(id) {
@@ -634,7 +636,7 @@ window.CPL = window.CPL || {};
         '<b>' + (e.rank || (k + 1)) + '</b>' +
         '<img class="aqrm-ic" src="' + esc(fish3dSrc(spId)) + '" alt="" draggable="false">' +
         '<span>' + esc(e.name || '') + '</span>' +
-        '<em>' + fmtCm(e.cm) + 'cm</em></div>';
+        '<em>' + fmtSize(e.cm) + '</em></div>';
     }
     return out;
   }
@@ -649,7 +651,7 @@ window.CPL = window.CPL || {};
     return '<b>1위</b>' +
       '<img class="aqrc-ic" src="' + esc(fish3dSrc(spId)) + '" alt="" draggable="false">' +
       '<span class="aqrc-nm">' + esc(e.name || '') + '</span>' +
-      '<em>' + fmtCm(e.cm) + 'cm</em>' +
+      '<em>' + fmtSize(e.cm) + '</em>' +
       '<svg class="aqrc-caret" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   }
   var _rankMo = null, _rankMoList = null;
