@@ -245,6 +245,9 @@ function computeTargetPr() {
      프레임이 떨어져도 해상도가 뭉개져 그래픽이 깨져 보이지 않게(성능은 이펙트 예산 상한으로 유지). */
   var _minArc = 0; try { if (W.arcade && W.arcade.active === 'rush') _minArc = +W.arcadeMinDpr || 0; } catch (e) {}
   if (_minArc > 0 && cap < _minArc) cap = _minArc;
+  /* v171(44595): 러시 캔버스 DPR 상한(W.arcadeMaxDpr 1.5 · 저사양 1.0) — 프레임 끊김 완화 */
+  var _maxArc = 0; try { if (W.arcade && W.arcade.active === 'rush') _maxArc = +W.arcadeMaxDpr || 0; } catch (e) {}
+  if (_maxArc > 0 && cap > _maxArc) cap = Math.max(_minArc, _maxArc);
   return Math.min(raw, cap);
 }
 function currentPr() {

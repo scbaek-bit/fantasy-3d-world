@@ -395,8 +395,8 @@ section('=== [H] 막판 거대 보스 워로드 — 75% 등장 · HP 바 · 압�
   const sqBefore = R.squadN;
   LWH.debug.forceDash(); step(envH, 1, 0.05);
   s = LWH.runState();
-  ok('압박 돌진 적중 — 분대 −30% · trample 1 · "워로드 돌진!" 팝업',
-    s.trample === 1 && R.squadN === sqBefore - Math.round(sqBefore * 0.30) && s.pops.some(t => /워로드 돌진!/.test(t)), { sqBefore, now: R.squadN, trample: s.trample });
+  ok('압박 돌진 적중 — 1회 최대 −3명 상한(v171: 12%·최소 1·최대 3) · trample 1 · "워로드 돌진!" 팝업',
+    s.trample === 1 && R.squadN === sqBefore - Math.min(3, Math.max(1, Math.round(sqBefore * 0.12))) && s.pops.some(t => /워로드 돌진!/.test(t)), { sqBefore, now: R.squadN, trample: s.trample });
   ok('돌진 후 후퇴 상태(retreat)로 복귀', s.boss.state === 'retreat' || s.boss.state === 'hold');
   /* 처치 → VICTORY! */
   const bHp = s.boss.hp;
