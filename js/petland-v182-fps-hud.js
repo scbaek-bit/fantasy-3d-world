@@ -8,6 +8,14 @@
    · 우하단 구석(bottom: safe-area + 2px) · 11px · 반투명 · pointer-events: none(터치 통과) · blur 0 · text-stroke 0
    · 숨김 토글: 같은 자리 3탭(700ms 안에 3번) → 표시/숨김 (숨긴 뒤에도 같은 자리 3탭으로 복귀)
    · 저장/네트워크 호출 0 · DOM 없이도 로드 가능(단위 테스트) · setInterval/MutationObserver 0 · shadowBlur 0
+   ────────────────────────────────────────────────────────────────────────────────────────────
+   v183 병렬 1 (실기기 44717 5fps · 44722 들판 23fps 대응):
+   · 배지가 '지금 활성 렌더러'를 읽는다 — 오션 먹방! 은 아쿠아 자체 렌더러(V106.aqua3D.renderer)+아쿠아 씬,
+     팡팡 러시!·몬스터 웨이브! 는 W.renderer+각 씬, 스위트 팡팡!·타일 트리오! 등 2D 게임은 fps · ms · dpr · t 만.
+     (v182 는 늘 W.renderer + field.scene 을 읽어, 아쿠아 중에도 '들판 마지막 프레임' dc812/tri538k/sm165 를 표시했다)
+   · t = perfTier — W.arcadeDebug.v182 가 있는 곳(CPL.W.arcadeDebug)을 읽는다. v182 는 CPL.arcadeDebug 를 읽어
+     실기기에서 늘 t0 이었다. 오션 먹방! 은 아쿠아 자체 tier183(aqua3D.tier183)을 표시.
+   · 모바일 본게임(mode field/title/2D 미니게임) DPR 안전 캡: t0 ≤1.5 · t1 ≤1.25 · t2 ≤1.0 (실기기 dpr2.3 → 1.5)
    ──────────────────────────────────────────────────────────────────────────────────────────── */
 window.CPL = window.CPL || {};
 (function (root, C) {
@@ -23,14 +31,35 @@ var started = false, rafId = 0;
 var shown = true, el = null, lastRect = null;
 var frames = 0, acc = 0, lastT = 0, msAvg = 16.7, fpsAvg = 60, lastText = '';
 var taps = [];
-var stats = { updates: 0, textWrites: 0, toggles: 0, samples: 0, lastMs: 0, lastFps: 0, lastDc: 0, lastTri: 0, lastSm: 0, lastDpr: 1, lastTier: 0, errors: 0 };
+var stats = { updates: 0, textWrites: 0, toggles: 0, samples: 0, lastMs: 0, lastFps: 0, lastDc: 0, lastTri: 0, lastSm: 0, lastDpr: 1, lastTier: 0, lastGame: null, errors: 0 };
+var V183_DPR_CAP = [1.5, 1.25, 1.0];   /* 모바일 본게임 DPR 안전 캡 — perfTier 0/1/2 */
+var dprGuard = { cap: 0, applied: 0, hits: 0, games: 0 };
 
 function nowMs(){ try { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); } catch (e) { return Date.now(); } }
 function doc(){ try { return (typeof document !== 'undefined' && document) ? document : null; } catch (e) { return null; } }
 function W(){ try { return (C && C.W) || null; } catch (e) { return null; } }
 
+/* 지금 활성 미니게임 id — W.arcade.active 우선, 없으면 V96 루프 rt.active */
+function activeGame(){
+  try {
+    var w = W(); var A = w && w.arcade;
+    if (A && A.active) return String(A.active);
+    var V96 = C && C.V96; if (V96 && V96.rt && V96.rt.active) return String(V96.rt.active);
+  } catch (e) {}
+  return null;
+}
+function aqua3D(){
+  try { return (C && ((C.V106 && C.V106.aqua3D) || (C.V108 && C.V108.aqua3D))) || null; } catch (e) { return null; }
+}
+function is3DGame(g){ return g === 'rush' || g === 'survival' || g === 'aqua'; }
+function is2DGame(g){ return !!g && !is3DGame(g); }
 function resolveRenderer(){
-  try { var w = W(); return (w && w.renderer) || null; } catch (e) { return null; }
+  try {
+    var w = W(); if (!w) return null;
+    var g = activeGame();
+    if (g === 'aqua') { var a = aqua3D(); return (a && a.renderer) || null; }   /* v183: 아쿠아 자체 렌더러 */
+    return w.renderer || null;
+  } catch (e) { return null; }
 }
 function resolveScene(){
   try {
@@ -38,6 +67,8 @@ function resolveScene(){
     var A = w.arcade;
     if (A && A.active === 'rush' && A.rush && A.rush.scene) return A.rush.scene;
     if (A && A.active === 'survival' && A.sv && A.sv.scene) return A.sv.scene;
+    if (A && A.active === 'aqua') { var a = aqua3D(); return (a && a.scene && a.active) ? a.scene : null; }   /* v183: 아쿠아 씬만 센다 — 들판 씬 165개 혼입 금지 */
+    if (A && A.active) return null;   /* 2D 미니게임 — 본게임 씬 카운트 금지 */
     if (w.field && w.field.scene) return w.field.scene;
     if (w.title && w.title.scene) return w.title.scene;
     return null;
@@ -59,23 +90,41 @@ function countSkinned(){
   return n;
 }
 function perfTier(){
-  try { var D = C; if (D && D.arcadeDebug && D.arcadeDebug.v182 && D.arcadeDebug.v182.tier) return D.arcadeDebug.v182.tier() | 0; } catch (e) {}
+  try {
+    var g = activeGame();
+    if (g === 'aqua') { var a = aqua3D(); if (a && typeof a.tier183 === 'number') return a.tier183 | 0; }   /* v183: 아쿠아 자체 tier */
+    var w = W(); var ad = (w && w.arcadeDebug) || C.arcadeDebug;   /* v183: 실제 부착 위치는 CPL.W.arcadeDebug (v182 는 CPL.arcadeDebug 를 읽어 늘 t0) */
+    if (ad && ad.v182 && ad.v182.tier) return ad.v182.tier() | 0;
+  } catch (e) {}
   return 0;
 }
+/* 2D 미니게임 캔버스 실효 DPR — V96.ctxOf 가드가 기록(V96.__ctxDpr), 없으면 devicePixelRatio */
+function dpr2D(){
+  try { var V96 = C && C.V96; if (V96 && +V96.__ctxDpr > 0) return +V96.__ctxDpr; } catch (e) {}
+  try { return Math.min(2, +root.devicePixelRatio || 1); } catch (e) { return 1; }
+}
 function buildText(){
+  var g = activeGame();
+  var tier = perfTier();
+  var fps = Math.round(fpsAvg), ms = Math.round(msAvg);
+  stats.lastGame = g; stats.lastFps = fps; stats.lastMs = ms; stats.lastTier = tier;
+  if (is2DGame(g)) {
+    /* 2D 미니게임(스위트 팡팡! · 타일 트리오! 등) — 3D 렌더러 통계 없음: fps · ms · dpr · t */
+    var d2 = dpr2D();
+    stats.lastDc = 0; stats.lastTri = 0; stats.lastSm = 0; stats.lastDpr = d2;
+    return fps + 'fps · ' + ms + 'ms · dpr' + d2.toFixed(1) + ' · t' + tier;
+  }
   var dc = 0, tri = 0, dpr = 1;
   try {
     var rr = resolveRenderer();
     if (rr) {
       if (rr.info && rr.info.render) { dc = rr.info.render.calls | 0; tri = rr.info.render.triangles | 0; }
       if (rr.getPixelRatio) dpr = +rr.getPixelRatio() || 1;
-    }
+    } else { var d0 = dpr2D(); dpr = d0; }   /* v183: 아쿠아 3D 실패(2D 폴백) 등 렌더러 없음 → 2D DPR */
   } catch (e) {}
   var sm = countSkinned();
-  var tier = perfTier();
-  var fps = Math.round(fpsAvg), ms = Math.round(msAvg);
   var triTxt = tri >= 1000 ? Math.round(tri / 100) / 10 + 'k' : String(tri);
-  stats.lastFps = fps; stats.lastMs = ms; stats.lastDc = dc; stats.lastTri = tri; stats.lastSm = sm; stats.lastDpr = dpr; stats.lastTier = tier;
+  stats.lastDc = dc; stats.lastTri = tri; stats.lastSm = sm; stats.lastDpr = dpr;
   return fps + 'fps · ' + ms + 'ms · dc' + dc + ' · tri' + triTxt + ' · sm' + sm + ' · dpr' + dpr.toFixed(1) + ' · t' + tier;
 }
 function ensureEl(){
@@ -135,6 +184,22 @@ function onPointerDown(e){
     if (taps.length >= TAP_NEED) { taps.length = 0; toggle(); }
   } catch (er) { stats.errors++; }
 }
+/* v183: 모바일 본게임 DPR 안전 캡 — t0 ≤1.5 · t1 ≤1.25 · t2 ≤1.0. 러시·서바이벌·아쿠아는 자체 DPR 1.0 고정이라 건드리지 않는다 */
+function mobileDprCap(){ var t = perfTier(); return V183_DPR_CAP[t >= 2 ? 2 : (t >= 1 ? 1 : 0)]; }
+function enforceMobileDprCap(){
+  try {
+    if (!isMobDevice()) { dprGuard.cap = 0; return 0; }
+    var g = activeGame();
+    if (is3DGame(g)) { dprGuard.cap = 0; return 0; }
+    var w = W(); var rr = w && w.renderer;
+    if (!rr || typeof rr.setPixelRatio !== 'function' || typeof rr.getPixelRatio !== 'function') return 0;
+    var cap = mobileDprCap(); dprGuard.cap = cap;
+    var cur = +rr.getPixelRatio() || 0;
+    if (cur > cap + 0.001) { rr.setPixelRatio(cap); dprGuard.applied = cap; dprGuard.hits++; return cap; }
+    dprGuard.applied = cur;
+  } catch (e) {}
+  return 0;
+}
 function sample(ts){
   var t = (typeof ts === 'number' && ts > 0) ? ts : nowMs();
   if (lastT) {
@@ -147,6 +212,7 @@ function sample(ts){
     if (ms > 0) { msAvg = msAvg + (ms - msAvg) * 0.65; fpsAvg = 1000 / Math.max(0.001, msAvg); }
     frames = 0; acc = 0; stats.samples++;
     updateBadge(false);
+    enforceMobileDprCap();
   }
   return { ms: msAvg, fps: fpsAvg };
 }
@@ -189,7 +255,7 @@ function isMobDevice(){
 var guards = { mobile: false, aquaFlag: false, ctxWrapped: false };
 function installMobilePerfGuards(){
   guards.mobile = isMobDevice();
-  try { var w = W(); if (guards.mobile && w) { w.__v182AquaDpr = true; guards.aquaFlag = true; } } catch (e) {}
+  try { var w = W(); if (guards.mobile && w) { w.__v182AquaDpr = true; w.__v183AquaShadowOff = true; w.__v183AquaMobile = true; guards.aquaFlag = true; } } catch (e) {}
   try {
     var D = C; var V96 = D && D.V96;
     if (V96 && typeof V96.ctxOf === 'function' && !V96.__v182ctx) {
@@ -197,12 +263,14 @@ function installMobilePerfGuards(){
       V96.ctxOf = function (cv, ww, hh, capDpr) {
         var c = capDpr;
         if (guards.mobile) c = 1; /* 모바일 2D 캔버스 DPR 1.0 — 논리 좌표(W×H)는 그대로, 백업스토어만 1/4 */
+        try { V96.__ctxDpr = Math.min(c || 2, +root.devicePixelRatio || 1); } catch (eD) {}
         return orig.call(V96, cv, ww, hh, c);
       };
       try { V96.__v182ctx = true; } catch (e) {}
       guards.ctxWrapped = true;
     }
   } catch (e) {}
+  try { enforceMobileDprCap(); } catch (e) {}
   return { mobile: guards.mobile, aquaFlag: guards.aquaFlag, ctxWrapped: guards.ctxWrapped };
 }
 
@@ -220,13 +288,16 @@ var API = {
   /* 테스트용 — 250ms 창을 강제로 닫고 즉시 갱신 */
   pushFrame: function (dtMs) { return sample(nowMs() + (+dtMs || 16.7)); },
   tapAt: function (x, y) { onPointerDown({ clientX: x, clientY: y }); return { shown: shown, taps: taps.length, toggles: stats.toggles }; },
-  guards: function () { return { mobile: guards.mobile, aquaFlag: guards.aquaFlag, ctxWrapped: guards.ctxWrapped }; },
+  guards: function () { return { mobile: guards.mobile, aquaFlag: guards.aquaFlag, ctxWrapped: guards.ctxWrapped, dprCap: dprGuard.cap, dprApplied: dprGuard.applied, dprHits: dprGuard.hits }; },
   installMobilePerfGuards: installMobilePerfGuards,
+  enforceMobileDprCap: enforceMobileDprCap,
+  mobileDprCap: mobileDprCap,
+  activeGame: activeGame,
   state: function () {
     return { version: VERSION, started: started, shown: shown, hasEl: !!el, updateMs: UPDATE_MS, tapNeed: TAP_NEED, tapWindowMs: TAP_WINDOW_MS,
-      lastText: lastText, msAvg: +msAvg.toFixed(2), fpsAvg: +fpsAvg.toFixed(1), stats: Object.assign({}, stats) };
+      lastText: lastText, msAvg: +msAvg.toFixed(2), fpsAvg: +fpsAvg.toFixed(1), stats: Object.assign({}, stats), game: activeGame(), dprGuard: { cap: dprGuard.cap, applied: dprGuard.applied, hits: dprGuard.hits } };
   },
-  _internals: { buildText: buildText, countSkinned: countSkinned, ensureEl: ensureEl, updateBadge: updateBadge, sample: sample, onPointerDown: onPointerDown, resolveScene: resolveScene }
+  _internals: { buildText: buildText, countSkinned: countSkinned, ensureEl: ensureEl, updateBadge: updateBadge, sample: sample, onPointerDown: onPointerDown, resolveScene: resolveScene, resolveRenderer: resolveRenderer, perfTier: perfTier, dpr2D: dpr2D }
 };
 C.FpsHud = API;
 if (root) root.CPLFpsHud = API;
