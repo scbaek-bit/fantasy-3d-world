@@ -909,7 +909,9 @@ const V101_ARTPACK = {
 const V101_FOOD3D = {
   'food-golden': { color: 0xFFD23A, glow: 0xFFE27A, kind: 'disc' },
   'food-spicy':  { color: 0xE8663A, glow: 0xFFA063, kind: 'cone' },
-  'food-soup':   { color: 0x9FD8FF, glow: 0xDFF2FF, kind: 'bowl' }
+  'food-soup':   { color: 0x9FD8FF, glow: 0xDFF2FF, kind: 'bowl' },
+  /* v170(#70482·#70487): 필드 자석(진공) 아이템 — 청록 마그넷 고리(토러스) + 밝은 글로우 */
+  'food-magnet': { color: 0x4FD8FF, glow: 0xBFF3FF, kind: 'ring' }
 };
 /* 3D 풀 생성기 — 2D 스프라이트 풀(v101SpritePool) 대체. 키는 food-* 만 담는다. */
 function v101FoodPool3D(S, key, n){
@@ -921,6 +923,7 @@ function v101FoodPool3D(S, key, n){
       let geo;
       if (def.kind === 'cone') geo = new THREE.ConeGeometry(0.26, 0.34, 6);
       else if (def.kind === 'bowl') geo = new THREE.CylinderGeometry(0.30, 0.20, 0.20, 8);
+      else if (def.kind === 'ring') geo = new THREE.TorusGeometry(0.24, 0.085, 8, 16);
       else geo = new THREE.CylinderGeometry(0.30, 0.30, 0.10, 8);
       const grp = new THREE.Group(); grp.name = 'v101Food3D_' + key;
       const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: def.color, flatShading: true }));
@@ -1137,7 +1140,7 @@ function v101SurvivalVisuals(dt){
   try { v149WhipTick(S, step); } catch (e) {}
   /* v168: 버프 음식 픽업(황금 붕어빵 · 매운 구이 · 달빛 수프)도 3D 메시 — 2D Sprite 0 */
   const foods = S.foods || [];
-  ['golden', 'spicy', 'soup'].forEach((kind) => {
+  ['golden', 'spicy', 'soup', 'magnet'].forEach((kind) => {
     const key = 'food-' + kind; const list = [];
     for (let i = 0; i < foods.length; i++) if (foods[i].kind === kind) list.push(foods[i]);
     for (let i = 0; i < list.length; i++) {

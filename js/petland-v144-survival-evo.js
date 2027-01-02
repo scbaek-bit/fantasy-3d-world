@@ -39,9 +39,11 @@ window.CPL = window.CPL || {};
     swift: [['쿨', '-9%']],
     hawk: [['자석', '+0.15m'], ['치명', '+7%']],
     life: [['최대HP', '+15'], ['회복', '+0.4/s']],
-    magnet: [['자석', '+20%'], ['젬', '청소']],  /* v160(#68153): 자석 문장 Lv.1→5 — 단계마다 +20%p 계단식 */
+    magnet: [['자석', '+50%'], ['젬', '청소']],  /* v170(#70482·#70487): 자석 문장 Lv.1→5 뱀서 정석 +50/100/150/200/300% — statChips 가 단계별 값 출력 */
     clover: [['드랍', '+18%'], ['치명', '+6%']]
   };
+  var MAGNET_LV_CHIP = ['+50%', '+100%', '+150%', '+200%', '+300%']; /* v170: 자석 문장 Lv.1→5 뱀서 Attractorb 정석 */
+  var EVO_ULT_CSS = '#svEvoFx'; /* v170(#70492): 궁극 진화 완성 풀 연출 레이어 */
   var PICK_LABEL = { magnet: '전체 젬 흡입!', bomb: '주변 폭발!', heal: '체력 회복!' };
 
   /* v151(#66618·#66628): 보스 교전 = BOSS! (시간 무제한) — v59 슬림 HUD 모델을 런타임 래핑해 타이머 자리를 'BOSS!' 로 */
@@ -177,7 +179,12 @@ window.CPL = window.CPL || {};
       if (d2.r && d2.r[0] != null) out.push({ k: '범위', v: num1(d2.r[0]) + 'm' });
     } else if (card.kind === 'pup') {
       var arr = PASSIVE_CHIPS[card.pid];
-      if (arr) for (var i = 0; i < arr.length; i++) out.push({ k: arr[i][0], v: arr[i][1] });
+      if (card.pid === 'magnet') {
+        /* v170(#70482·#70487): 자석 문장 카드 — 다음 레벨의 실제 흡입 증가율(+50/100/150/200/300%) */
+        var mlv = ((sv && sv.passives && sv.passives.magnet) || 0) + 1;
+        out.push({ k: '자석', v: MAGNET_LV_CHIP[Math.max(1, Math.min(5, mlv)) - 1] });
+        out.push({ k: '젬', v: '청소' });
+      } else if (arr) for (var i = 0; i < arr.length; i++) out.push({ k: arr[i][0], v: arr[i][1] });
     } else if (card.kind === 'evo') {
       out.push({ k: '진화', v: '각성' });
     }
@@ -456,9 +463,39 @@ window.CPL = window.CPL || {};
     }
   }
 
+  /* ---------------------------------------------------------------- v170(#70492) 궁극 진화 풀 연출 레이어
+     #svEvoFx — 골드/퍼플 글로우 · 회전 빛살 · 3겹 충격 링 · 별 스파크 · 「ULTIMATE EVOLUTION / 궁극 진화! / 무기명」 타이틀.
+     sv.evoBanner.ult 가 켜져 있는 동안만 .on (3.4초) — 꺼지면 display:none 으로 겹침 0. */
+  function syncEvoFx(sv) {
+    if (typeof document === 'undefined') return null;
+    var play = document.getElementById('arcadePlay'); if (!play) return null;
+    var el = document.getElementById('svEvoFx');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'svEvoFx'; el.className = 'sv-evofx'; el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = '<i class="ef-glow"></i><i class="ef-rays"></i>' +
+        '<i class="ef-ring r1"></i><i class="ef-ring r2"></i><i class="ef-ring r3"></i>' +
+        '<i class="ef-spark s1"></i><i class="ef-spark s2"></i><i class="ef-spark s3"></i><i class="ef-spark s4"></i><i class="ef-spark s5"></i><i class="ef-spark s6"></i>' +
+        '<div class="ef-title"><small>ULTIMATE EVOLUTION</small><b>궁극 진화!</b><span class="ef-name"></span></div>';
+      play.appendChild(el);
+    }
+    var b = sv && sv.evoBanner;
+    var on = !!(b && b.ult);
+    var nm = el.querySelector('.ef-name'); if (nm && b && nm.textContent !== (b.name || '')) nm.textContent = b.name || '';
+    if (on) {
+      var key = (sv.evos || 0) + ':' + (b.wid || '') + ':' + (b.name || '');
+      if (el.getAttribute('data-key') !== key) {
+        el.setAttribute('data-key', key);
+        el.classList.remove('on'); try { void el.offsetWidth; } catch (e) {}
+        el.classList.add('on');
+      } else if (!el.classList.contains('on')) el.classList.add('on');
+    } else if (el.classList.contains('on')) el.classList.remove('on');
+    return el;
+  }
+
   /* ---------------------------------------------------------------- renderSurvivalHud 래퍼 */
   function afterRender(sv) {
     var now = nowMs();
+    try { syncEvoFx(sv); } catch (eEf) {}
     if (!sv) { hideBossWarn(); return; }
     var t = +sv.t || 0;
     if (st.lastT < 0 || t < st.lastT - 0.5) {
@@ -578,6 +615,8 @@ window.CPL = window.CPL || {};
     WARN_MS: WARN_MS, NOTI_MS: NOTI_MS, NOTI_MAX: NOTI_MAX,
     WARN_TOP: WARN_TOP, NOTI_TOP: NOTI_TOP, RIBBON_EST_H: RIBBON_EST_H,
     PASSIVE_CHIPS: PASSIVE_CHIPS,
+    MAGNET_LV_CHIP: MAGNET_LV_CHIP,
+    syncEvoFx: syncEvoFx,
     statChips: statChips,
     evoHint: evoHint,
     evoOwned: evoOwned,

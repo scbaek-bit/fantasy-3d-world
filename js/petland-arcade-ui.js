@@ -790,8 +790,11 @@ AUI.bindResult = function(){
     const lr = AUI._lastResult; if (!lr) return; const { res, gid } = lr;
     /* v127: 재도전·다음 단계는 결과에 기록된 모드(res.mode — 3분/10분/무한·이어가기 반영)를 우선 사용 */
     const _againMode = (res && res.mode) || W.arcade.mode;
-    if (e.target.closest('[data-res-again]')) { AUI.hideResult(); if (D.app && D.app.enterArcade) D.app.enterArcade(gid, res.stage, { mode: _againMode, hot: AUI.hubMode.hotMode }); }
-    else if (e.target.closest('[data-res-next]')) { AUI.hideResult(); if (D.app && D.app.enterArcade) D.app.enterArcade(gid, res.stage + 1, { mode: _againMode, hot: AUI.hubMode.hotMode }); }
+    /* v170(44549): 몬스터 웨이브! 재도전·다음 단계는 그 판의 클래스를 그대로 넘긴다 — 시작 무기(직업 무기) 유지 */
+    const _againOpts = { mode: _againMode, hot: AUI.hubMode.hotMode };
+    if (gid === 'survival') { const _c = (W.arcade && W.arcade.sv && W.arcade.sv.cls) || (D.game && D.game.survivalCls) || null; if (_c) _againOpts.cls = _c; }
+    if (e.target.closest('[data-res-again]')) { AUI.hideResult(); if (D.app && D.app.enterArcade) D.app.enterArcade(gid, res.stage, _againOpts); }
+    else if (e.target.closest('[data-res-next]')) { AUI.hideResult(); if (D.app && D.app.enterArcade) D.app.enterArcade(gid, res.stage + 1, _againOpts); }
     else if (e.target.closest('[data-res-hub]')) { AUI.hideResult(); AUI.exitGameToHub(); }
     else if (e.target.closest('[data-res-home]')) { AUI.hideResult(); AUI.exitGameToField(); }
   });
