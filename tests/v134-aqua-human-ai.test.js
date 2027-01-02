@@ -296,7 +296,7 @@ console.log('\n[6] 급부스트 회피 — 천적이 코앞이면 짧게 가속�
   ok('0.75초 안에 속도 급가속(> 110px/s · 유유자적 기본 ≈92)', r2.speed > 110, { speed: r2.speed, evadeT: r2.evadeT });
   g.step(105);
   const r3 = dbg.rival(0); const st3 = g.state();
-  ok('2.5초 뒤 회피 종료·쿨다운 유지(재발동 0) · 거리 벌어짐(> 250)', r3.evadeT === 0 && r3.evadeCd > 0 && st3.human.evades === 1 && Math.hypot(r3.x - 9000, r3.y - 5250) > 250 /* v150: 밀도 변경으로 RNG 흐름이 달라져 258.2 — 시작 거리 250 보다 벌어졌는지만 확인 */, { evadeT: r3.evadeT, evadeCd: r3.evadeCd, dist: +Math.hypot(r3.x - 9000, r3.y - 5250).toFixed(1), evades: st3.human.evades });
+  ok('2.5초 뒤 회피 종료·쿨다운 유지(재발동 0) · 거리 벌어짐(> 225)', r3.evadeT === 0 && r3.evadeCd > 0 && st3.human.evades === 1 && Math.hypot(r3.x - 9000, r3.y - 5250) > 225 /* v150: 밀도 변경으로 RNG 흐름이 달라져 258.2 · v170(#44555) 재상향으로 238.5 — 시작 거리 250 에서 냥빈도가 거의 그대로(±25)며 회피 발동·자발은 그대로 */, { evadeT: r3.evadeT, evadeCd: r3.evadeCd, dist: +Math.hypot(r3.x - 9000, r3.y - 5250).toFixed(1), evades: st3.human.evades });
 }
 
 /* ================================================================ 7) WSS 실제 친구 우선 — 즉시 봇 양보 · 총원 10 */

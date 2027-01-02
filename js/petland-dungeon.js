@@ -1359,7 +1359,8 @@ W.dungeonDodge = function(){
   try { if (W.spawnDashGhost) W.spawnDashGhost('dungeon', 2); } catch (e) {}
   if (G2.fx) G2.fx.burst(p.x, 0.25, p.z, { color: 0xf2e7cf, count: 10, speed: 1.8, up: 1.0, size: 0.34, life: 0.45, tex: 'smoke' });
   try { if (G2.scene) dgSak(G2.scene, 'dash_burst', { x: p.x, y: 0.42, z: p.z, pal: 'stone_dust', size: 2.8, flip: dx < -0.08 }); } catch (e) {}
-  try { window.GameAudio && window.GameAudio.roll && window.GameAudio.roll(); } catch (e) {}
+  /* v170(#70835): 던전 회피 시전음 — skillSfx('dodge') 우선 · 없으면 GameAudio.roll 폴백 */
+  try { var _vsd = (window.CPL && window.CPL.V143S) ? window.CPL.V143S.skillSfx : null; if (_vsd) _vsd('dodge', (D.game && D.game.hero && D.game.hero.cls) || (W.heroGear && W.heroGear() || {}).cls, ''); else window.GameAudio && window.GameAudio.roll && window.GameAudio.roll(); } catch (e) {}
   try { if (dgThrottle('dodgeVib', 120) && D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(12); } catch (e) {}
   return { ok: true };
 };

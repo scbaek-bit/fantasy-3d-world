@@ -56,8 +56,8 @@ console.log('\n[E] 방패 거품 3D 유리 돔');
 ok('ensureShieldDome — THREE.SphereGeometry + ShaderMaterial + AdditiveBlending · 시안 #4FF3FF · DoubleSide · depthWrite false',
   /new THREE\.SphereGeometry\(1, 28, 18\)/.test(S108) && /new THREE\.ShaderMaterial\(\{[\s\S]{0,2400}?transparent: true, depthWrite: false, blending: THREE\.AdditiveBlending, side: THREE\.DoubleSide, fog: false/.test(S108) && /new THREE\.Color\(0x4FF3FF\)/.test(S108));
 ok('프레넬 림 + 회전 빛줄기 + 미세 펄스(uT/uPulse) — 평면 링 아님(2D 드로잉 무접촉)', /float rim = pow\(1\.0 - ndv, 2\.0\)/.test(S108) && /float band = pow\(max\(0\.0, cos\(ang \* 2\.0\)\), 14\.0\)/.test(S108) && /uPulse\.value = 0\.86 \+ 0\.14 \* Math\.sin\(t \* 4\.6\)/.test(S108) && /d\.rim\.rotation\.y = t \* 1\.25/.test(S108));
-ok('표시 조건 — (G.shieldN || 0) > 0 일 때만 · player 월드 좌표 추적 · 크기는 물고기 길이 비례(len*1.08, 최소 0.30)',
-  /updateShieldEffects\(wx, wy \+ Math\.sin\(t \* 2\.4\) \* 0\.05, Math\.max\(0\.30, len \* 1\.08\), \(G\.shieldN \|\| 0\) > 0, dt, t\)/.test(S108));
+ok('표시 조건 — (G.shieldN || 0) > 0 일 때만 · player 월드 좌표 추적 · 크기는 물고기 길이 비례(len*0.80, 최소 0.18 · v170 #44553 축소)',
+  /updateShieldEffects\(wx, wy \+ Math\.sin\(t \* 2\.4\) \* 0\.05, Math\.max\(0\.18, len \* 0\.80\), \(G\.shieldN \|\| 0\) > 0, dt, t\)/.test(S108));
 ok('깨짐/종료 — 켜짐→꺼짐 에지에서 즉시 visible=false + shieldBurst 파편 12개(0.42~0.6s)',
   /else if \(d && d\.mesh\.visible\) \{\s*d\.mesh\.visible = false;\s*if \(was\) shieldBurst\(wx, wy, R\);/.test(S108) && /for \(let i = 0; i < 12; i\+\+\) \{/.test(S108) && /s\.dur = 0\.42 \+ 0\.06 \* \(i % 4\)/.test(S108));
 ok('세션 정리 — start/stop 에서 shieldDome·shieldOn·shieldShards 초기화 · aquaDebug.shieldProbe()', /A3\.shieldDome = null; A3\.shieldOn = false; A3\.shieldShards = \[\];/.test(S108) && /shieldProbe\(\)\{ try \{ const d = A3\.shieldDome; return \{ dome: !!d, visible: !!/.test(S108) && /shards: \(A3\.shieldShards \|\| \[\]\)\.filter\(s => s\.on\)\.length, geom: d && d\.mesh\.geometry \? d\.mesh\.geometry\.type : null/.test(S108));

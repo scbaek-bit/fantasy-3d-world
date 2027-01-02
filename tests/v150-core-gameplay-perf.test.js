@@ -170,14 +170,14 @@ console.log('\n[3] 오션 먹방! — 부스트 우하단 ↔ 알까기·방 좌
 /* ================================================================ [4] 먹이 밀도 · 성장 곡선 */
 console.log('\n[4] 오션 먹방! — 먹이 밀도(33/12 · 60/44/36) · 성장 곡선(초반 쑥쑥 · 후반 가파름)');
 {
-  ok('#66428 소스 계약 — 시작 33 · 링 12 · 펠릿 8 · cap 60/44/36 · 리필 0.14/0.32/0.46',
-    /for \(let i = 0; i < 33; i\+\+\) \{ const t = aqPickType\(G\)/.test(S106) && /for \(let i = 0; i < 12; i\+\+\) \{ const t = \['shrimp', 'clown', 'blue_tang', 'shrimp'\]\[i % 4\]/.test(S106) &&
-    /const cap = G\.frenzy \? 60 : \(_early \? 44 : 36\)/.test(S106) && /G\.spawnT = G\.frenzy \? 0\.14 : \(_early \? 0\.32 : 0\.46\)/.test(S106));
+  ok('#66428(→v170 #44555) 소스 계약 — 시작 42(근거리 24) · 링 18 · 펠릿 14 · cap 70/54/40 · 리필 0.12/0.22/0.40',
+    /const _startN = 42, _nearN = 24;/.test(S106) && /for \(let i = 0; i < 18; i\+\+\) \{ const t = \['shrimp', 'clown', 'blue_tang', 'shrimp'\]\[i % 4\]/.test(S106) &&
+    /const cap = G\.frenzy \? 70 : \(_early \? 54 : 40\)/.test(S106) && /G\.spawnT = G\.frenzy \? 0\.12 : \(_early \? 0\.22 : 0\.40\)/.test(S106));
   const h = makeCtx(311, { aquaSkins: ['clownfish_common'], aquaSkin: 'clownfish_common' });
   const dbg = startAqua(h);
   const w = dbg.world();
   const ring0 = w.foods.filter(f => !f.sp).length, pel0 = w.foods.filter(f => f.sp === 'pellet').length;
-  ok('#66428 시작 화면 먹이 — 링 ' + ring0 + '마리(33+12 이하) · 펠릿 ' + pel0 + '개', ring0 >= 33 && ring0 <= 45 && pel0 === 8, { ring0, pel0 });
+  ok('#66428(→v170 #44555) 시작 화면 먹이 — 링 ' + ring0 + '마리(42+18 이하) · 펠릿 ' + pel0 + '개(14)', ring0 >= 42 && ring0 <= 60 && pel0 === 14, { ring0, pel0 });
   ok('#66508 초반 완화 aqNeed — Lv.1 200(기존 320 대비 1.6배 빠름) · Lv.15 2787', dbg.need(1) === 200 && dbg.need(15) === 2787 && dbg.need(1) < 320, { n1: dbg.need(1), n15: dbg.need(15) });
   ok('#66520 후반 가파름 — Lv.16+ 2차 곡선(증가폭 d15 < d29 < d59) · Lv.30 11100', dbg.need(30) === 11100 && (dbg.need(30) - dbg.need(29)) > (dbg.need(16) - dbg.need(15)) && (dbg.need(60) - dbg.need(59)) > (dbg.need(30) - dbg.need(29)) && dbg.rivalNeed(7) === dbg.need(7), { d15: dbg.need(16) - dbg.need(15), d29: dbg.need(30) - dbg.need(29), d59: dbg.need(60) - dbg.need(59) });
   const g2 = startAqua(makeCtx(312, { aquaSkins: ['clownfish_common'], aquaSkin: 'clownfish_common' }));

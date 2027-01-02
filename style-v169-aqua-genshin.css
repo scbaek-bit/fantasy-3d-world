@@ -723,3 +723,31 @@ html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hu
   html body #aqV168#aqV168#aqV168#aqV168#aqV168 #aqChestTimer.hot,
   html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hud#v59Hud#v59Hud#v59Hud#v59Hud[data-game="aqua"] .v59-boost.ready { animation: none !important; }
 }
+
+/* ================================================================ 13) v170(#44551·#44563) — 부스트 READY 버튼 타이포/간격 · 좌측 칩 터치 보장 */
+/* 원형 버튼을 42→46px 로 한 칸 키우고 '부스트/READY' 를 7.5px·6.5px + 자간·행간 정리 — 글자가 원형 테두리에 끼지 않는다 */
+html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hud#v59Hud#v59Hud#v59Hud#v59Hud[data-game="aqua"] .v59-boost {
+  width: 46px !important; height: 46px !important; padding: 0 !important; gap: 1px !important; box-sizing: border-box !important;
+  bottom: calc(var(--aq169-sb) + 6px) !important;
+}
+html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hud#v59Hud#v59Hud#v59Hud#v59Hud[data-game="aqua"] .v59-boost::before { inset: 3px !important; }
+html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hud#v59Hud#v59Hud#v59Hud#v59Hud[data-game="aqua"] .v59-boost span {
+  font-size: 7.5px !important; line-height: 1.12 !important; letter-spacing: .1px !important; transform: none !important;
+  margin: 0 !important; padding: 1px 0 0 0 !important; text-align: center !important; max-width: 100% !important; white-space: nowrap !important;
+}
+html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hud#v59Hud#v59Hud#v59Hud#v59Hud[data-game="aqua"] .v59-boost b {
+  font-size: 6.5px !important; line-height: 1.12 !important; letter-spacing: .4px !important; transform: none !important;
+  margin: 0 !important; padding: 0 0 1px 0 !important; text-align: center !important; max-width: 100% !important; white-space: nowrap !important;
+}
+/* 좌측 아이콘 칩 3개 — 캔버스·토스트 위에서도 항상 탭 가능(pointer-events auto · 상위 z-index) */
+html body #aqV168 #aqV168Chips { pointer-events: auto !important; z-index: 60 !important; }
+html body #aqV168 #aqV168Chips .aqv168-chip { pointer-events: auto !important; touch-action: manipulation !important; cursor: pointer !important; }
+html body #aqV168 #aqChestTimer, html body #aqV168 #aqV168 #aqGoldEggBar { pointer-events: none !important; }
+html body #aqV168 #aqGoldEggBar #aqHatchBtn { pointer-events: auto !important; }
+/* 아주 좁은 가로(≤620px 폭)·낮은 가로(≤520h)에서도 부스트 버튼은 42px 유지 + 폰트 한 단계씩 작게 */
+@media (orientation: landscape) and (max-height: 520px) {
+  html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hud#v59Hud#v59Hud#v59Hud#v59Hud[data-game="aqua"] .v59-boost { width: 42px !important; height: 42px !important; bottom: calc(var(--aq169-sb) + 4px) !important; }
+  html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hud#v59Hud#v59Hud#v59Hud#v59Hud[data-game="aqua"] .v59-boost::before { inset: 2.5px !important; }
+  html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hud#v59Hud#v59Hud#v59Hud#v59Hud[data-game="aqua"] .v59-boost span { font-size: 7px !important; }
+  html body #arcadePlay.v59#arcadePlay.v59#arcadePlay.v59[data-game="aqua"] #v59Hud#v59Hud#v59Hud#v59Hud#v59Hud[data-game="aqua"] .v59-boost b { font-size: 6px !important; letter-spacing: .3px !important; }
+}

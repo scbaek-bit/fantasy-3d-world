@@ -1155,7 +1155,7 @@ function aqBaseSize(G){ return G ? G.size : 0; }
 function aqPickTypeWeights(lv, frenzy){
   /* v120(#59620): 초반(Lv.1~2)에도 복어·아귀가 조금 더 자주 섞여 종 타입이 3종에 몰리지 않는다(총 XP 기대값 +9% 이내) */
   const w = [
-    ['shrimp', 30], ['clown', 23], ['blue_tang', 18], ['jelly', 9], ['turtle', 8],
+    ['shrimp', lv <= 1 ? 34 : 30], ['clown', lv <= 1 ? 27 : 23], ['blue_tang', lv <= 1 ? 20 : 18], ['jelly', 9], ['turtle', 8],   /* v170(#44555): 초반 Lv.1 은 작은 먹이 비중 ↑ */
     ['puffer', lv >= 2 ? 8 : 4], ['angler', lv >= 4 ? 7 : 1.5], ['shark', lv >= 6 ? 5 : 0], ['orca', lv >= 8 ? 3 : 0]
   ];
   if (frenzy) { w[0][1] *= 2.4; w[1][1] *= 2.2; w[2][1] *= 2.0; }
@@ -1435,10 +1435,12 @@ function aqStart(stage, opts){
   /* v162(#68803): 초반 성장 막힘 0 — Fish Eat Fish 처럼 Lv.1 시작 직후 플레이어 주변에 바로 먹을 수 있는 작은 먹이(새우/흰동가리/파랑돔)를
      앞 16마리 먼저 110~300px 안에 넉넉히 깔고, 나머지 17마리는 기존 원거리 220~2400px 에 고르게 둔다(시작 먹이 총 수 33 그대로) */
   const _fryTypes = ['shrimp', 'clown', 'blue_tang', 'shrimp', 'clown', 'blue_tang'];
-  for (let i = 0; i < 33; i++) { const t = aqPickType(G); if (t !== 'gold') { const near = i < 16; const _t = near ? _fryTypes[i % _fryTypes.length] : t; const a0 = Math.random() * TAU, d0 = near ? rnd(110, 300) : rnd(220, 2400); const f = aqSpawnFood(G, _t, clamp(px + Math.cos(a0) * d0, 40, AWW - 40), clamp(py + Math.sin(a0) * d0, 40, AWH - 40)); if (f && near && f.small) { f.sa = a0; f.sr = rnd(14, 44); } } }
-  /* 0:01 첫 화면 주변 작은 먹이 떼 — 플레이어 150~410px 링에 10마리 */
-  for (let i = 0; i < 12; i++) { const t = ['shrimp', 'clown', 'blue_tang', 'shrimp'][i % 4]; const a = (i / 12) * Math.PI * 2 + rnd(-0.28, 0.28); const rr = 150 + (i % 4) * 84 + rnd(-24, 24); const f = aqSpawnFood(G, t, clamp(px + Math.cos(a) * rr, 40, AWW - 40), clamp(py + Math.sin(a) * rr, 40, AWH - 40)); if (f) { f.sa = a; f.sr = rnd(18, 52); } }
-  for (let i = 0; i < 8; i++) aqSpawnSpecial(G, 'pellet');
+  /* v170(#44555): 초반 먹이 부족(나 14.9cm vs 1위 38.3cm) — 바로 먹을 수 있는 작은 물고기 24마리(110~300px) + 먼 먹이 42마리 · 링 18마리 · 펠릿 14개 */
+  const _startN = 42, _nearN = 24;
+  for (let i = 0; i < _startN; i++) { const t = aqPickType(G); if (t !== 'gold') { const near = i < _nearN; const _t = near ? _fryTypes[i % _fryTypes.length] : t; const a0 = Math.random() * TAU, d0 = near ? rnd(110, 300) : rnd(220, 2400); const f = aqSpawnFood(G, _t, clamp(px + Math.cos(a0) * d0, 40, AWW - 40), clamp(py + Math.sin(a0) * d0, 40, AWH - 40)); if (f && near && f.small) { f.sa = a0; f.sr = rnd(14, 44); } } }
+  /* 0:01 첫 화면 주변 작은 먹이 떼 — 플레이어 150~410px 링에 18마리 (v170 #44555: 12 → 18) */
+  for (let i = 0; i < 18; i++) { const t = ['shrimp', 'clown', 'blue_tang', 'shrimp'][i % 4]; const a = (i / 18) * Math.PI * 2 + rnd(-0.28, 0.28); const rr = 150 + (i % 4) * 84 + rnd(-24, 24); const f = aqSpawnFood(G, t, clamp(px + Math.cos(a) * rr, 40, AWW - 40), clamp(py + Math.sin(a) * rr, 40, AWH - 40)); if (f) { f.sa = a; f.sr = rnd(18, 52); } }
+  for (let i = 0; i < 14; i++) aqSpawnSpecial(G, 'pellet');   /* v170(#44555): 알갱이 먹이 8 → 14 */
   /* v107: 봇은 빈자리 채우기 — 나(1) + 같은 방 친구 + 봇 = 10마리 유지 (혼자면 봇 9마리) */
   { const botN = aqDesiredBots(G); G._botSeq = botN; for (let i = 0; i < botN; i++) G.rivals.push(aqSpawnRival(G, i)); }
   for (let i = 0; i < 16; i++) G.ambient.push({ x: Math.random() * AQW, y: Math.random() * AQH, r: rnd(3, 9), sp: rnd(18, 46), ph: Math.random() * TAU });
@@ -1988,7 +1990,8 @@ function aqStep(dt){
     if (pd2 < 170) { sc.x += pdx / pd2 * 60 * dt; sc.y += pdy / pd2 * 60 * dt; }
   }
   G.pelletT = (G.pelletT == null ? 0.5 : G.pelletT) - dt;
-  if (G.pelletT <= 0) { G.pelletT = 0.7; let pc = 0; for (const f of G.foods) if (f.sp === 'pellet' && !f.dead) pc++; if (pc < 10) aqSpawnSpecial(G, 'pellet'); }
+  /* v170(#44555): 알갱이 먹이 상한 10 → 16 · 리필 간격 0.7 → 0.42초(초반 0.30초) — 항상 화면 가득 먹이 알갱이가 깔린다 */
+  if (G.pelletT <= 0) { G.pelletT = G.t < 20 ? 0.30 : 0.42; let pc = 0; for (const f of G.foods) if (f.sp === 'pellet' && !f.dead) pc++; if (pc < 16) aqSpawnSpecial(G, 'pellet'); }
   G.eggT = (G.eggT == null ? 8 : G.eggT) - dt;
   if (G.eggT <= 0) { G.eggT = G.frenzy ? 4.2 : rnd(8, 13); let ec = 0; for (const f of G.foods) if (f.sp === 'egg' && !f.dead) ec++; if (ec < 2) aqSpawnSpecial(G, 'egg'); }
   /* v103(#55892): 바다 특수 아이템 3종(자석 진주·방패 거품·별가사리) 주기 스폰 — 화면 안, 최대 2개, 없는 종 우선 순환 등장 */
@@ -2024,13 +2027,13 @@ function aqStep(dt){
     if (liveShell < 1) { G.shellT = (G.shellT == null ? rnd(AQ_SHELL_EVERY[0], AQ_SHELL_EVERY[1]) : G.shellT) - dt;
       if (G.shellT <= 0) { if (aqSpawnSpecial(G, 'shell')) { G.shellN = (G.shellN || 0) + 1; aqBanner(G, '황금 보물 조개 등장!', '바닥에서 반짝여요 — 먹으면 코인 +25 · 속도 버스트!', '#FFE066', 1.8); try { V96.sfx('jingle'); } catch (e) {} } G.shellT = rnd(AQ_SHELL_EVERY[0], AQ_SHELL_EVERY[1]); } } }
   const _early = G.t < 20; /* v106(#56959): 초반 20초 완화 — 초록 먹이 밀도 상향 · 포식 여유 반경 · 어그로 감지 반경만 살짝 축소(적 속도 유지) */
-  const cap = G.frenzy ? 60 : (_early ? 44 : 36); /* v150(#66428): "물고기가 지금은 너무 적다" — v146 56/36/28 → 60/44/36 (시작 33+12 로 살아 있는 바다) */
+  const cap = G.frenzy ? 70 : (_early ? 54 : 40); /* v150(#66428): "물고기가 지금은 너무 적다" — v146 56/36/28 → 60/44/36 → v170(#44555) 초반 54·평시 40·폭주 70(초반 성장 가속) */
   G.spawnT -= dt;
   if (G.spawnT <= 0) {
     let liveFood = 0; for (const f of G.foods) if (!f.dead && !f.sp && !f.wild) liveFood++; /* v142: 봇 구역 야생 먹이는 플레이어 주변 cap 에서 제외 */
     if (liveFood < cap) {
-      /* v44: 바다가 비면 화면 밖에서 무리째 유입 (한 번에 1~3마리) — v146: 보충 간격도 늘려 과밀 방지 */
-      G.spawnT = G.frenzy ? 0.14 : (_early ? 0.32 : 0.46);
+      /* v44: 바다가 비면 화면 밖에서 무리째 유입 (한 번에 1~3마리) — v146: 보충 간격도 늘려 과밀 방지 · v170(#44555): 초반 보충 0.32 → 0.22초 */
+      G.spawnT = G.frenzy ? 0.12 : (_early ? 0.22 : 0.40);
       const n = liveFood < cap * 0.5 ? 3 : liveFood < cap * 0.8 ? 2 : 1;
       for (let k = 0; k < n; k++) { const t = aqPickType(G); if (t !== 'gold') aqSpawnSchoolFromEdge(G, t); }
     } else G.spawnT = 0.5;
@@ -3253,8 +3256,9 @@ function aqDraw(G){
     const bn = G.banner; const u = bn.t / bn.dur;
     const a = u > 0.78 ? clamp((1 - u) / 0.22, 0, 1) : Math.min(1, u / 0.12);
     /* v116: 우상단 미니 순위 박스(우측 150 logical 예약)와 겹치지 않게 배너를 왼쪽 영역 안에서 가운데 정렬 */
-    const _rkRes = (D.V59 && D.V59.slim) ? 150 : 0;
-    const by = aqBannerY(), maxW = AQW - 24 - _rkRes, pillH = 32;
+    /* v170(#44563): 슬림 HUD 에선 좌측 칩 3개(≈66 logical)도 비껴 중앙 정렬 — 토스트가 칩을 가리지 않는다 */
+    const _rkRes = (D.V59 && D.V59.slim) ? 150 : 0, _lkRes = (D.V59 && D.V59.slim) ? 66 : 0;
+    const by = aqBannerY(), maxW = AQW - 24 - _rkRes - _lkRes, pillH = 32;
     const subS = bn.sub || '';
     x.save(); x.globalAlpha = a;
     /* v103(#55939): 안내 바 말줄임('…') 0 — 글자 크기를 15→13 / 12→9.5px 로 단계적으로 줄여 1줄에 100% 수납 */
@@ -3274,8 +3278,10 @@ function aqDraw(G){
       }
     }
     x.font = "700 " + sFs + "px 'Jalnan', sans-serif"; if (subShown) sepW = x.measureText(' · ').width;
-    const pillW = Math.min(maxW, 26 + tw + (subShown ? sepW + subW : 0));
-    const bx = _rkRes ? (12 + (maxW - pillW) / 2) : (AQW - pillW) / 2, byTop = by - pillH / 2;
+    let pillW = Math.min(maxW, 26 + tw + (subShown ? sepW + subW : 0));
+    let bx = _rkRes ? (_lkRes + (maxW - pillW) / 2) : (AQW - pillW) / 2, byTop = by - pillH / 2;
+    /* v170(#44563): 긴 문구는 칩 예약까지 포기하고 순위 박스 앞까지만 비킨다(캔버스 글씨는 DOM 칩 클릭을 막지 못함) — 칩은 항상 탭 가능 */
+    if (_lkRes) { const _need = 26 + tw + (subShown ? sepW + subW : 0); if (_need > maxW) { pillW = Math.min(AQW - 24 - _rkRes, _need); bx = (AQW - _rkRes - pillW) / 2; } }
     x.fillStyle = 'rgba(30,91,82,0.92)'; V96.rr(x, bx, byTop, pillW, pillH, 14); x.fill(); /* v102(#55939): 안내 바 1px 라인 테두리 제거 */
     x.beginPath(); x.arc(bx + 14, by, 3.5, 0, TAU); x.fillStyle = '#F4B63F'; x.fill();
     x.textAlign = 'left'; x.textBaseline = 'middle';
@@ -3399,14 +3405,17 @@ function aqDrawLabels(x, G){
   cand.sort((a, b) => a.pri - b.pri);
   const placed = [];
   const _lbl = [];
-  const OFFS = [0, -22, 22, -44, 44, -66, 66];
+  const OFFS = [0, -22, 22, -44, 44, -66, 66, -88, 88, -110, 110];
+  const _wideLbl = (AQW / AQH) > 1.15;   /* v170(#70875): 가로(짧은 높이)에선 HUD 여백이 좁아 라이벌 이름표가 전부 탈락하던 것 → 슬림 칩 + 강제 배치 */
   /* v168(69640): 이름표 글씨·알약 크기를 카메라 줌아웃에 비례해 함께 축소 — 축소할수록 작게 보인다(거대 이름표 도배 0) */
   const zf = clamp(0.55 + 0.45 * zE, 0.55, 1);
   for (let k = 0; k < cand.length; k++) {
     const c = cand[k];
-    const fs = aqLabelFontSize(zE, !!c.isPlayer);
+    const fsRaw = aqLabelFontSize(zE, !!c.isPlayer);
+    /* v170(#44565): 내 이름표도 줌아웃에 비례해 줄어든다 — 최소 0.50× (기본 12.5px → 6.25px) 까지 */
+    const fs = c.isPlayer ? Math.max(AQ_LABEL_FS_PLAYER * 0.50, fsRaw * clamp(0.5 + 0.5 * zE, 0.50, 1)) : fsRaw;
     const fk = fs / (c.isPlayer ? AQ_LABEL_FS_PLAYER : AQ_LABEL_FS_OTHER);
-    const ph = c.isPlayer ? Math.max(9.5, fs * 1.76) : Math.max(8.0, fs * 1.74);
+    const ph = c.isPlayer ? Math.max(8.5, fs * 1.76) : Math.max(_wideLbl ? 7.4 : 8.0, fs * (_wideLbl ? 1.58 : 1.74));   /* v170(#70875): 가로 슬림형 라이벌 칩 */
     x.save();
     x.font = (c.isPlayer ? '900 ' : '800 ') + fs.toFixed(1) + "px 'Jalnan', sans-serif";
     x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -3422,6 +3431,18 @@ function aqDrawLabels(x, G){
       if (!hit) { ty2 = ty; break; }
     }
     if (ty2 == null && c.isPlayer) ty2 = clamp(ty0, 60, AQH - 14); /* 내 배지는 HUD와 겹쳐도 항상 보여야 한다 */
+    /* v170(#70875): 라이벌 이름표 — 가로 화면의 좁은 여백에서도 반드시 보인다(내 배지·다른 이름표만 피해 가장 가까운 자리로) */
+    if (ty2 == null && !c.isPlayer && _wideLbl) {
+      const _pl = placed.length ? placed[0] : null;
+      const _hitPl = (ty) => _pl && tx2 - tw / 2 < _pl.r + 3 && tx2 + tw / 2 > _pl.l - 3 && ty - ph / 2 < _pl.b + 2 && ty + ph / 2 > _pl.t - 2;
+      for (let o = 0; o < OFFS.length; o++) {
+        const ty = ty0 + OFFS[o] * zf * Math.max(0.5, fk); if (ty < 40 || ty > AQH - 10) continue;
+        if (_hitPl(ty)) continue;
+        let hit2 = false; for (let q = 0; q < placed.length; q++) { const p = placed[q]; if (tx2 - tw / 2 < p.r + 3 && tx2 + tw / 2 > p.l - 3 && ty - ph / 2 < p.b + 2 && ty + ph / 2 > p.t - 2) { hit2 = true; break; } }
+        if (!hit2) { ty2 = ty; break; }
+      }
+      if (ty2 == null) { let ty = clamp(ty0, 40, AQH - 10); if (_hitPl(ty)) ty = clamp(_pl.b + ph / 2 + 4, 40, AQH - 10); if (_hitPl(ty)) ty = clamp(_pl.t - ph / 2 - 4, 40, AQH - 10); ty2 = ty; }
+    }
     if (ty2 != null) {
       placed.push({ l: tx2 - tw / 2, r: tx2 + tw / 2, t: ty2 - ph / 2, b: ty2 + ph / 2 });
       _lbl.push({ nm: c.nm, x: Math.round(tx2), y: Math.round(ty2), w: Math.round(tw), h: Math.round(ph), col: c.col, player: !!c.isPlayer, friend: !!c.friend, fs: +fs.toFixed(1), anch: !!c.anch, top: (c.topY != null ? +c.topY.toFixed(1) : null) });

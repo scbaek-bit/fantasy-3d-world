@@ -118,7 +118,7 @@ const LF = lblCtx.f;
   ok('줌 0.14× (최대 축소) — 하한 5.0px / 다른 물고기 4.2px, 완전히 사라지지 않음', near(LF(0.14, true), 5.7, 0.8) && LF(0.05, true) === 5.0 && LF(0.05, false) === 4.2, [LF(0.14, true), LF(0.05, true), LF(0.05, false)]);
   ok('단조 감소 — 줌이 작아질수록 폰트도 작아진다(역전 0)', [1, 0.8, 0.64, 0.46, 0.3, 0.2, 0.14].every((z, i, arr) => i === 0 || LF(z, true) <= LF(arr[i - 1], true) + 1e-9));
   ok('다른 물고기 라벨은 플레이어보다 항상 작다', LF(1, false) < LF(1, true) && LF(0.3, false) < LF(0.3, true));
-  ok('그리기 배선 — aqDrawLabels 가 aqLabelFontSize(zE) 로 폰트·알약 높이·오프셋을 함께 축소', /const fs = aqLabelFontSize\(zE, !!c\.isPlayer\);/.test(S106) && /const fk = fs \/ \(c\.isPlayer \? AQ_LABEL_FS_PLAYER : AQ_LABEL_FS_OTHER\);/.test(S106) && /const ph = c\.isPlayer \? Math\.max\(9\.5, fs \* 1\.76\)/.test(S106));
+  ok('그리기 배선 — aqDrawLabels 가 aqLabelFontSize(zE) 로 폰트·알약 높이·오프셋을 함께 축소 (v170 #44565: 내 이름표는 추가로 최소 0.50× 까지 축소)', /const fsRaw = aqLabelFontSize\(zE, !!c\.isPlayer\);/.test(S106) && /const fk = fs \/ \(c\.isPlayer \? AQ_LABEL_FS_PLAYER : AQ_LABEL_FS_OTHER\);/.test(S106) && /const ph = c\.isPlayer \? Math\.max\(8\.5, fs \* 1\.76\)/.test(S106));
   ok('labelGeom 도 같은 함수 — fs 동봉(검증 API)', /const fs = aqLabelFontSize\(zE, true\);/.test(S106) && /return \{ pnr: \+pnr\.toFixed\(2\), fs: \+fs\.toFixed\(2\)/.test(S106));
   ok('aquaV168.state().label = { fs, zoomEff } · CSS 재스타일과 무관하게 캔버스가 직접 스케일', /label: \{ fs: \+aqLabelFontSize\(G\.zoomEff, true\)\.toFixed\(2\), zoomEff:/.test(S106));
 }

@@ -24,6 +24,47 @@ window.CPL = window.CPL || {};
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const VER = '?v=169';
 
+  /* ================================================================ 0-b) v170(#70835): MP 스킬 · ULT · 회피 시전 효과음
+     기존 js/audio.js(GameAudio) 와 SfxJuice(Web Audio) 를 스킬 종류별로 확실히 울린다 —
+     근접 베기(whoosh+hit) · 마법·화염·번개(spell+boom) · 수호·방패(clang+thud) · 연사(bowShot/spell) · 치유(rest) · ULT(ult+thud+ultBoom) · 회피(roll+whoosh).
+     같은 종류 110~260ms 겹침 가드(쿨다운 · 연타 중복 음 겹침 0). */
+  const _sfxLastAt = {};
+  const SKILL_SFX_GAP = { sig: 110, dash: 120, nova: 120, volley: 100, heal: 200, ult: 260, dodge: 110 };
+  const CLS_SFX_GROUP = { knight: 'shield', paladin: 'holy', cleric: 'holy', barbarian: 'melee', rogue: 'melee', ninja: 'melee', blackknight: 'melee', vampire: 'melee', mage: 'magic', witch: 'magic', druid: 'magic', ranger: 'ranged' };
+  function skillSfx(kind, cls, wk) {
+    try {
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      const key = String(kind || 'sig');
+      const gap = SKILL_SFX_GAP[key] != null ? SKILL_SFX_GAP[key] : 110;
+      if (_sfxLastAt[key] != null && now - _sfxLastAt[key] < gap) return false;   /* 중복·겹침 가드 */
+      _sfxLastAt[key] = now;
+      const S = Sfx(); const J = window.SfxJuice || null;
+      const grp = CLS_SFX_GROUP[cls] || 'melee';
+      const call = (n, a, b, c, d) => { try { if (S && typeof S[n] === 'function') S[n](a, b, c, d); } catch (e) {} };
+      const jcall = (n, a) => { try { if (J && typeof J[n] === 'function') J[n](a); } catch (e) {} };
+      try { S.unlock && S.unlock(); } catch (e) {}
+      if (key === 'ult') { call('thud'); call('ult'); call('spell'); call('whoosh', 2, wk || ''); jcall('ultBoom'); }
+      else if (key === 'dodge') { call('roll'); call('whoosh', 1, wk || ''); }
+      else if (key === 'heal') { call('rest'); jcall('upgrade'); }
+      else if (key === 'dash') { call('whoosh', 2, wk || ''); call('roll'); if (grp === 'magic') call('spell'); jcall('hit'); }
+      else if (key === 'nova') {
+        if (grp === 'shield' || grp === 'holy') { call('clang'); call('thud'); }
+        else if (grp === 'magic') { call('spell'); call('boom'); }
+        else { call('thud'); call('whoosh', 2, wk || ''); }
+        jcall('hit');
+      } else if (key === 'volley') {
+        if (grp === 'ranged') { call('bowShot'); call('whoosh', 2, wk || ''); } else call('spell');
+      } else { /* sig — 클래스 고유 기본 스킬 */
+        if (grp === 'magic') { call('spell'); call('boom'); }
+        else if (grp === 'ranged') { call('bowShot'); call('whoosh', 1, wk || ''); jcall('hit'); }
+        else if (grp === 'shield' || grp === 'holy') { call('clang'); call('whoosh', 2, wk || ''); jcall('hit'); }
+        else { call('whoosh', 2, wk || ''); call('thud'); jcall('hit'); }
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+  const _wkOf = (h) => { try { return (W.audioWeaponKey ? W.audioWeaponKey(h) : '') || ''; } catch (e) { return ''; } };
+
   /* ================================================================ 0) 수치 규칙
      sig 피해 = 기존 유지(hero.js starterFieldAction 3.84×) · dash/nova 2.2× · volley 1.5××3 · heal 20%+넉백 · ULT 8.0× + 범위 5.5m */
   const KIND = {
@@ -323,6 +364,7 @@ window.CPL = window.CPL || {};
     catch (e) { r = { ok: false, reason: 'error' }; }
     finally { V.SKILL_MP_COST = oldCost; }
     if (r && r.ok) {
+      try { skillSfx(def.kind, cls, _wkOf(h)); } catch (eS) {}   /* v170(#70835): 슬롯① 시전 효과음 */
       setCd(Fd, 0, def.cd);
       Fd.skillName = def.ko;
       if (def.kind === 'sig') { try { Fd.skillShotT = 0.35; } catch (e) {} }
@@ -338,6 +380,7 @@ window.CPL = window.CPL || {};
     const pal = def.pal || sakPal(cls);
     const col = clsColor(cls);
     spendMp(def.mp);
+    try { skillSfx(kind, cls, _wkOf(h)); } catch (eS) {}   /* v170(#70835): 보조 스킬(②③) 시전 효과음 — 종류·클래스별 차별 */
     setCd(Fd, slot, def.cd);
     Fd.skillName = def.ko;
     try { W.faceNearestEnemy && W.faceNearestEnemy(5.5); } catch (e) {}
@@ -418,6 +461,7 @@ window.CPL = window.CPL || {};
     const reduced = prefersReduced();
     spendMp(def.mp);
     Fd._v143UltCd = def.cd;
+    try { skillSfx('ult', cls, _wkOf(h)); } catch (eS) {}   /* v170(#70835): ULT 시전 — 묵직한 폭발음(ult+thud+ultBoom) */
     Fd.skillName = def.ko;
     try { W.faceNearestEnemy && W.faceNearestEnemy(6.5); } catch (e) {}
     const fwdx = Math.sin(p.facing), fwdz = Math.cos(p.facing);
@@ -492,6 +536,7 @@ window.CPL = window.CPL || {};
     const col = clsColor(cls);
     const atk = g.atk || 12;
     spendMp(def.mp);
+    if (!isUlt) { try { skillSfx(def.kind, cls, _wkOf(h)); } catch (eS) {} }   /* v170(#70835): 던전 스킬(①~③) 시전 효과음 */
     if (isUlt) G._v143UltCd = def.cd; else setCd(G, slot | 0, def.cd);
     G.skillName = def.ko;
     try { W.faceNearestEnemy && W.faceNearestEnemy(isUlt ? 6.5 : 5.5); } catch (e) {}
@@ -577,6 +622,7 @@ window.CPL = window.CPL || {};
   function castDungeonUlt(G, h, g, cls, def, pal, col, atk, fwdx, fwdz) {
     const p = G.player;
     const reduced = prefersReduced();
+    try { skillSfx('ult', cls, _wkOf(h)); } catch (eS) {}   /* v170(#70835): 던전 ULT 시전 — 묵직한 폭발음 */
     let accent = col; try { const C = D.V148ULT && D.V148ULT.CLS_CFG && D.V148ULT.CLS_CFG[cls]; if (C && C.accent != null) accent = C.accent; } catch (e) {}
     const dmgBase = Math.max(1, Math.round(atk * KIND.ult.mult));
     const wave = (k) => {
@@ -865,6 +911,7 @@ window.CPL = window.CPL || {};
 
   /* ================================================================ 11) 공개 API (검증/QA) */
   V143.version = 143;
+  V143.skillSfx = skillSfx;   /* v170(#70835): 회피(heroFieldDodge·dungeonDodge) 등 외부에서도 같은 스킬 SFX 디스패처 사용 */
   V143.KIND = KIND;
   V143.SKILLS = CLASS_SKILLS;
   V143.DEFAULTS = DEFAULT_SLOTS;

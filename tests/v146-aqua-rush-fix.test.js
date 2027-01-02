@@ -201,20 +201,20 @@ console.log('\n[A] #65465 포식 판정 — 나보다 큰 물고기는 닿으면
 /* ================================================================ [B] 밀도 축소 */
 console.log('\n[B] #65465 밀도 축소 — 더 쾌적한 수족관');
 {
-  ok('소스 계약 — 시작 먹이 33 · 링 12 · 펠릿 8 · cap 60/44/36 · 보충 간격 0.14/0.32/0.46 · 펠릿 상한 10 (v150 #66428 밀도 상향)',
-    /for \(let i = 0; i < 33; i\+\+\) \{ const t = aqPickType\(G\)/.test(S106) && /for \(let i = 0; i < 12; i\+\+\) \{ const t = \['shrimp', 'clown', 'blue_tang', 'shrimp'\]\[i % 4\]/.test(S106) && /for \(let i = 0; i < 8; i\+\+\) aqSpawnSpecial\(G, 'pellet'\)/.test(S106) &&
-    /const cap = G\.frenzy \? 60 : \(_early \? 44 : 36\)/.test(S106) && /G\.spawnT = G\.frenzy \? 0\.14 : \(_early \? 0\.32 : 0\.46\)/.test(S106) && /if \(pc < 10\) aqSpawnSpecial\(G, 'pellet'\)/.test(S106));
+  ok('소스 계약 — 시작 먹이 42(근거리 24) · 링 18 · 펠릿 14 · cap 70/54/40 · 보충 간격 0.12/0.22/0.40 · 펠릿 상한 16 (v170 #44555 초반 밀도 상향)',
+    /const _startN = 42, _nearN = 24;/.test(S106) && /for \(let i = 0; i < _startN; i\+\+\)/.test(S106) && /for \(let i = 0; i < 18; i\+\+\) \{ const t = \['shrimp', 'clown', 'blue_tang', 'shrimp'\]\[i % 4\]/.test(S106) && /for \(let i = 0; i < 14; i\+\+\) aqSpawnSpecial\(G, 'pellet'\)/.test(S106) &&
+    /const cap = G\.frenzy \? 70 : \(_early \? 54 : 40\)/.test(S106) && /G\.spawnT = G\.frenzy \? 0\.12 : \(_early \? 0\.22 : 0\.40\)/.test(S106) && /if \(pc < 16\) aqSpawnSpecial\(G, 'pellet'\)/.test(S106));
   const g = startGame(711, null, { module: false }); const dbg = g.dbg;
   const w = dbg.world();
   const ring0 = w.foods.filter(f => !f.sp).length, pel0 = w.foods.filter(f => f.sp === 'pellet').length;
-  ok('새 판 시작 화면 먹이 수 — 링 먹이 ≤ 45(33+12) · 펠릿 8 (v150: 22+10 → 33+12 · v145: 68+12)', ring0 > 0 && ring0 <= 45 && pel0 === 8, { ring0, pel0, total: w.foods.length });
+  ok('새 판 시작 화면 먹이 수 — 링 먹이 ≤ 60(42+18) · 펠릿 14 (v170 #44555: 33+12·8 → 42+18·14)', ring0 > 0 && ring0 <= 60 && pel0 === 14, { ring0, pel0, total: w.foods.length });
   /* 10초 무입력 자율 — 플레이어 주변(비야생) 먹이는 cap(36/28) 아래 유지 */
   for (let f = 0; f < 600; f++) { dbg.setKeys({}); g.step(1); }
   const wi = dbg.wildInfo();
   /* v160: 링 상한(44) 보충 규칙은 그대로 — 시작 45마리(33+12)는 봇 포식·정리 전까지 45가 유지될 수 있어(소수점 cm 로 봇 먹이 선택 경계가 바뀜) ≤45 로 판정
      v162: 링 상한(44)과 별개 타이머인 황금 물고기(goldT 5초 → +1)는 ring 에 함께 세어지므로 제외하고 판정(시작 45 + gold 1 = 46) */
   const goldN = dbg.world().foods.filter(f => f.gold).length;
-  ok('10초 자율 후 플레이어 주변 링 먹이(황금 제외) ≤ 45 (조기 cap 44 유지 · 시작 33+12=45) — 물고기가 화면을 뒤덮지 않는다', wi.ring - goldN <= 45 && wi.ring - goldN <= ring0 && goldN <= 1, Object.assign({ goldN }, wi));
+  ok('10초 자율 후 플레이어 주변 링 먹이(황금 제외) ≤ 60 (조기 cap 54 · 시작 42+18=60) — 물고기가 화면을 뒤덮지 않는다', wi.ring - goldN <= 60 && wi.ring - goldN <= ring0 && goldN <= 1, Object.assign({ goldN }, wi));
 }
 
 /* ================================================================ [C] 치어 바다 배율(seaK) */

@@ -1096,7 +1096,10 @@ W.buildFieldScene = function(){
   /* v67(#52163·#52176·#49599): 광장·마을 소품 전수 원형 충돌체 — 화분·분수·벤치·가로등·바위·노점·우물·건물 등 캐릭터가 절대 통과하지 못한다 */
   Fd.solids = [];
   Fd.fenceArcs = [];   /* v170(#44508): 마을 울타리 충돌 원호 — 마을 확장 모듈이 등록, canWalk·pushOutSolid 가 읽는다 */
-  const solid = (x, z, r, kind) => { Fd.solids.push({ x: x, z: z, r: r, kind: kind || 'prop' }); };
+  /* v170(#44541): 낮은 소품 높이표 — 점프(jumpY > 0.35) 중에는 height ≤ 1.1m 소품을 뛰어넘을 수 있다(미등록 kind = 항상 막힘) */
+  const LOW_PROP_H = { planter: 0.66, bench: 0.95, chest: 0.8, barrel: 1.0, sack: 0.7, prop: 0.95, rubble: 0.9, torch: 1.2, fence: 0.92 };
+  Fd.LOW_PROP_H = LOW_PROP_H;
+  const solid = (x, z, r, kind) => { const k = kind || 'prop'; Fd.solids.push({ x: x, z: z, r: r, kind: k, h: LOW_PROP_H[k] != null ? LOW_PROP_H[k] : 9 }); };
   // 카페 건물
   put('building_tavern_green', Fd.CAFE.x, Fd.CAFE.z, { h: 4.6, ry: 1.15, center: true });
   put('barrel_large', -13.6, -8.2, { h: 1.0, ry: 0.4, center: true }); solid(-13.6, -8.2, 0.56, 'barrel');
@@ -1427,7 +1430,7 @@ W.buildFieldScene = function(){
   const petalCols = [0xff7fa8, 0xffe066, 0x8fd3ff, 0xffa25c, 0xffffff];
   for (let i = 0; i < 8; i++) {
     const a = i / 8 * TAU + 0.39; const rx = Math.cos(a) * 3.55, rz = -2.5 + Math.sin(a) * 3.55;
-    solid(rx, rz, 0.68, 'planter');
+    solid(rx, rz, 0.52, 'planter');   /* v170(#44541): 반경 0.68 → 0.52 — 0.34m 낮은 화단보다 충돌원이 0.37m 커서 생기던 보이지 않는 벽 제거(점프로도 넘음) */
     const bed = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.34, 0.62), bedMat); bed.position.set(rx, 0.17, rz); bed.rotation.y = -a + Math.PI / 2; bed.castShadow = true; bed.receiveShadow = true; sc.add(bed);
     const bush = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), leafMat); bush.position.set(rx, 0.44, rz); bush.scale.set(1.9, 0.6, 0.78); bush.rotation.y = -a + Math.PI / 2; bush.castShadow = true; sc.add(bush);
     for (let k = 0; k < 5; k++) { const fl = new THREE.Mesh(new THREE.SphereGeometry(0.105, 8, 6), new THREE.MeshStandardMaterial({ color: petalCols[(i + k) % petalCols.length], roughness: 0.55 })); const off = (k - 2) * 0.28; fl.position.set(rx + Math.cos(-a + Math.PI / 2) * off, 0.64, rz + Math.sin(-a + Math.PI / 2) * off); sc.add(fl); }
@@ -1560,7 +1563,7 @@ W.buildFieldScene = function(){
   /* v9.9: 바위 = 단단한 원형 충돌 + 부술 수 있는 오브젝트 (hp 3 · 3대 맞으면 부서지고 코인/강화석 드랍 · 45초 뒤 리스폰) */
   const rocksI = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.92, flatShading: true }), rockSpots.length);
   Fd.rocks = [];
-  rockSpots.forEach(([x, z], i) => { const sc4 = 0.4 + rng() * 1.1; const rq = (function(){ const e = new THREE.Euler(rng(), rng() * 6, rng() * 0.6); return new THREE.Quaternion().setFromEuler(e); })(); p4.set(x, sc4 * 0.45, z); s4.set(sc4, sc4 * 0.75, sc4); m4.compose(p4, rq, s4); rocksI.setMatrixAt(i, m4); Fd.rocks.push({ i, x, z, sc: sc4, baseY: sc4 * 0.45, quat: rq, r: sc4 * 0.8, hp: 3, maxHp: 3, alive: true, respawnT: 0, shakeT: 0, cd: 0 }); });
+  rockSpots.forEach(([x, z], i) => { const sc4 = 0.4 + rng() * 1.1; const rq = (function(){ const e = new THREE.Euler(rng(), rng() * 6, rng() * 0.6); return new THREE.Quaternion().setFromEuler(e); })(); p4.set(x, sc4 * 0.45, z); s4.set(sc4, sc4 * 0.75, sc4); m4.compose(p4, rq, s4); rocksI.setMatrixAt(i, m4); Fd.rocks.push({ i, x, z, sc: sc4, baseY: sc4 * 0.45, quat: rq, r: sc4 * 0.8, h: sc4 * 0.86, hp: 3, maxHp: 3, alive: true, respawnT: 0, shakeT: 0, cd: 0 }); });   /* v170(#44541): h = 작은 돌 높이 — 점프로 넘을 수 있다(sc≤1.28) */
   rocksI.castShadow = true; rocksI.receiveShadow = true; rocksI.instanceMatrix.needsUpdate = true; sc.add(rocksI); Fd.instRocks = rocksI;
   try {
     const _rkF = _mkInstFade(rocksI, rockSpots.length);
@@ -2237,8 +2240,8 @@ W.updateField = function(dt, input){
     // v9.2 회피/돌진 대시 (무적 프레임) — v52: 깜빡임 대신 반투명 잔상 고스트
     Fd.dodgeT -= rawDt; const ddx = Fd.dodgeVX || 0, ddz = Fd.dodgeVZ || 0;
     const nx = p.x + ddx * rawDt, nz = p.z + ddz * rawDt;
-    if (W.canWalk(nx, p.z)) p.x = nx; if (W.canWalk(p.x, nz)) p.z = nz;
-    if (W.pushOutSolid) { const po = W.pushOutSolid(p.x, p.z, 0.42); p.x = po[0]; p.z = po[1]; }
+    if (W.canWalk(nx, p.z, p.y)) p.x = nx; if (W.canWalk(p.x, nz, p.y)) p.z = nz;
+    if (W.pushOutSolid) { const po = W.pushOutSolid(p.x, p.z, 0.42, p.y); p.x = po[0]; p.z = po[1]; }
     p.vx = 0; p.vz = 0; p.speed = Math.hypot(ddx, ddz) * 0.6;
     Fd._ghostTick = (Fd._ghostTick == null ? 0.09 : Fd._ghostTick) - rawDt; if (Fd._ghostTick <= 0) { Fd._ghostTick = 0.085; try { W.spawnDashGhost('field', 1); } catch (e) {} if (Fd.fx) { /* v80: 대시 먼지 퍼프 + 첫 프레임 흰 링 */ Fd.fx.burst(p.x, 0.12, p.z, { color: 0xf2e7cf, count: 3, speed: 1.1, up: 0.55, size: 0.26, life: 0.34, tex: 'smoke_03' }); if (!Fd._dashRing) { Fd._dashRing = true; Fd.fx.ring(p.x, p.z, { color: 0xe6fbff, r0: 0.3, r1: 1.7, life: 0.38, opacity: 0.8 }); } } }
     if (!_lockTgt && !(Fd.facingLockT > 0) && !(Fd.hero && Fd.hero._atkT > 0)) p.facing = Math.atan2(ddx, ddz);
@@ -2251,9 +2254,9 @@ W.updateField = function(dt, input){
     p.speed = Math.hypot(p.vx, p.vz);
     if (p.speed > 0.12) {
       const nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
-      if (W.canWalk(nx, p.z)) p.x = nx; else p.vx = 0;
-      if (W.canWalk(p.x, nz)) p.z = nz; else p.vz = 0;
-      if (W.pushOutSolid) { const po = W.pushOutSolid(p.x, p.z, 0.42); p.x = po[0]; p.z = po[1]; }
+      if (W.canWalk(nx, p.z, p.y)) p.x = nx; else p.vx = 0;   /* v170(#44541): 점프 높이 전달 — 낮은 소품 점프 넘기 */
+      if (W.canWalk(p.x, nz, p.y)) p.z = nz; else p.vz = 0;
+      if (W.pushOutSolid) { const po = W.pushOutSolid(p.x, p.z, 0.42, p.y); p.x = po[0]; p.z = po[1]; }
       if (!(Fd.hero && Fd.hero._atkT > 0) && !_lockTgt && !(Fd.facingLockT > 0)) p.facing = Math.atan2(p.vx, p.vz); /* v10.8.1(?v=39): 공격 중에는 이동 잔상·피격 넉백이 시선을 뒤집지 못하게 잠금 · v44: 락/피격 중에도 유지 (#47938) */
     }
   }
@@ -2636,23 +2639,30 @@ function fenceArcSpanHit(arc, deg) {
   }
   return false;
 }
-function fenceArcBlocked(arcs, x, z, rad) {
+/* v170(#44541): 점프 높이(jumpY) 가 0.35m 를 넘으면 height ≤ 1.1m 낮은 소품은 충돌을 통과한다(화단·덤불·작은 돌·벤치·낮은 울타리) */
+var JUMP_CLEAR_Y = 0.35, JUMP_CLEAR_H = 1.1;
+function _jumpOverLow(jy, h) { return jy > JUMP_CLEAR_Y && h != null && h <= JUMP_CLEAR_H; }
+function fenceArcBlocked(arcs, x, z, rad, jy) {
   if (!arcs || !arcs.length) return false;
   var rr = rad == null ? 0 : rad;
+  var jumpY = +jy || 0;
   for (var i = 0; i < arcs.length; i++) {
     var a = arcs[i]; if (!a || !a.r) continue;
+    if (_jumpOverLow(jumpY, a.h)) continue;   /* v170(#44541): 낮은 울타리는 점프로 훌쩍 */
     var dx = x - a.x, dz = z - a.z, d = Math.hypot(dx, dz);
     if (Math.abs(d - a.r) > (a.half == null ? 0.1 : a.half) + rr) continue;
     if (fenceArcSpanHit(a, Math.atan2(dz, dx) * 180 / Math.PI)) return true;
   }
   return false;
 }
-function fenceArcResolve(arcs, x, z, rad) {
+function fenceArcResolve(arcs, x, z, rad, jy) {
   if (!arcs || !arcs.length) return [x, z];
   var rr = rad == null ? 0.42 : rad, px = x, pz = z;
+  var jumpY = +jy || 0;
   for (var pass = 0; pass < 2; pass++) {
     for (var i = 0; i < arcs.length; i++) {
       var a = arcs[i]; if (!a || !a.r) continue;
+      if (_jumpOverLow(jumpY, a.h)) continue;   /* v170(#44541): 점프 중 낮은 울타리는 밀어내지 않는다 */
       var dx = px - a.x, dz = pz - a.z, d = Math.hypot(dx, dz);
       var band = (a.half == null ? 0.1 : a.half) + rr;
       if (Math.abs(d - a.r) >= band) continue;
@@ -2665,9 +2675,11 @@ function fenceArcResolve(arcs, x, z, rad) {
   return [px, pz];
 }
 W.fenceArcSpanHit = function (arc, deg) { return fenceArcSpanHit(arc, deg); };
-W.fenceArcBlocked = function (arcs, x, z, rad) { return fenceArcBlocked(arcs, x, z, rad); };
-W.fenceArcResolve = function (arcs, x, z, rad) { return fenceArcResolve(arcs, x, z, rad); };
-W.canWalk = function(x, z){
+W.fenceArcBlocked = function (arcs, x, z, rad, jy) { return fenceArcBlocked(arcs, x, z, rad, jy); };
+W.fenceArcResolve = function (arcs, x, z, rad, jy) { return fenceArcResolve(arcs, x, z, rad, jy); };
+W.JUMP_CLEAR_Y = JUMP_CLEAR_Y; W.JUMP_CLEAR_H = JUMP_CLEAR_H; W.jumpOverLow = _jumpOverLow;
+W.canWalk = function(x, z, jy){
+  const _jy = +jy || 0;
   if (Math.abs(x) > D.WORLD_BOUND || Math.abs(z) > D.WORLD_BOUND) return false;
   const Fd = F;
   if (Math.hypot(x - Fd.FOUNTAIN.x, z - Fd.FOUNTAIN.z) < Fd.FOUNTAIN.r) return false;
@@ -2682,22 +2694,23 @@ W.canWalk = function(x, z){
   /* v10.6: 광장 3D 부스 거리 충돌 */
   if (Fd.booths) for (let i = 0; i < Fd.booths.length; i++) { const b = Fd.booths[i]; if (Math.hypot(x - b.x, z - b.z) < (b.colR || 1.6)) return false; }
   /* v67(#52163·#52176·#49599): 화분·분수 둘레·벤치·가로등·바위·노점·우물 등 소품 전수 원형 충돌 */
-  if (Fd.solids) for (let i = 0; i < Fd.solids.length; i++) { const sl = Fd.solids[i]; if (Math.hypot(x - sl.x, z - sl.z) < sl.r) return false; }
+  if (Fd.solids) for (let i = 0; i < Fd.solids.length; i++) { const sl = Fd.solids[i]; if (_jumpOverLow(_jy, sl.h)) continue; if (Math.hypot(x - sl.x, z - sl.z) < sl.r) return false; }   /* v170(#44541): 점프 중 낮은 소품 통과 */
   /* v9.9: 바위 · 큰 나무 줄기 — 안으로 합체하지 못하도록 원형 충돌 */
-  if (Fd.rocks) for (let i = 0; i < Fd.rocks.length; i++) { const rk = Fd.rocks[i]; if (rk.alive && Math.hypot(x - rk.x, z - rk.z) < rk.r + 0.32) return false; }
+  if (Fd.rocks) for (let i = 0; i < Fd.rocks.length; i++) { const rk = Fd.rocks[i]; if (_jumpOverLow(_jy, rk.h)) continue; if (rk.alive && Math.hypot(x - rk.x, z - rk.z) < rk.r + 0.32) return false; }   /* v170(#44541): 작은 돌 점프 넘기 */
   if (Fd.treeCols) for (let i = 0; i < Fd.treeCols.length; i++) { const tr = Fd.treeCols[i]; if (Math.hypot(x - tr.x, z - tr.z) < tr.r) return false; }
   /* v170(#44508): 마을 울타리 원호 충돌 — 대문·출입구 스팬 밖은 열려 있고, 울타리 구간은 통과 불가(축 분할 이동으로 자연스럽게 미끄러짐) */
-  if (Fd.fenceArcs && Fd.fenceArcs.length && fenceArcBlocked(Fd.fenceArcs, x, z, 0.28)) return false;
+  if (Fd.fenceArcs && Fd.fenceArcs.length && fenceArcBlocked(Fd.fenceArcs, x, z, 0.28, _jy)) return false;
   return true;
 };
 /* v9.9: 바위·나무 원형 충돌체 밖으로 부드럽게 밀어내기 (히어로 · 몬스터 · 야생 펫 공용) */
-W.pushOutSolid = function(x, z, rad){
+W.pushOutSolid = function(x, z, rad, jy){
   const Fd = F; if (!Fd) return [x, z]; rad = rad == null ? 0.42 : rad; let px = x, pz = z;
+  const _jy = +jy || 0;
   const solve = (cx, cz, cr) => { const dx = px - cx, dz = pz - cz; const d = Math.hypot(dx, dz); const min = cr + rad; if (d < min) { if (d < 0.0001) { px = cx + min; } else { px = cx + dx / d * min; pz = cz + dz / d * min; } } };
-  if (Fd.solids) for (let i = 0; i < Fd.solids.length; i++) solve(Fd.solids[i].x, Fd.solids[i].z, Fd.solids[i].r * 0.92);
-  if (Fd.rocks) for (let i = 0; i < Fd.rocks.length; i++) { const rk = Fd.rocks[i]; if (rk.alive) solve(rk.x, rk.z, rk.r * 0.92); }
+  if (Fd.solids) for (let i = 0; i < Fd.solids.length; i++) { const sl = Fd.solids[i]; if (_jumpOverLow(_jy, sl.h)) continue; solve(sl.x, sl.z, sl.r * 0.92); }
+  if (Fd.rocks) for (let i = 0; i < Fd.rocks.length; i++) { const rk = Fd.rocks[i]; if (_jumpOverLow(_jy, rk.h)) continue; if (rk.alive) solve(rk.x, rk.z, rk.r * 0.92); }
   if (Fd.treeCols) for (let i = 0; i < Fd.treeCols.length; i++) solve(Fd.treeCols[i].x, Fd.treeCols[i].z, Fd.treeCols[i].r);
-  if (Fd.fenceArcs && Fd.fenceArcs.length) { const fr = fenceArcResolve(Fd.fenceArcs, px, pz, rad); px = fr[0]; pz = fr[1]; }   /* v170(#44508): 울타리 안쪽/바깥쪽으로 부드럽게 밀어냄 */
+  if (Fd.fenceArcs && Fd.fenceArcs.length) { const fr = fenceArcResolve(Fd.fenceArcs, px, pz, rad, _jy); px = fr[0]; pz = fr[1]; }   /* v170(#44508): 울타리 안쪽/바깥쪽으로 부드럽게 밀어냄 · v170(#44541): 점프 중 낮은 울타리는 통과 */
   return [px, pz];
 };
 /* ================================================================ v10.6: 광장 3D 부스 '입장' 배지 · 바로 입장 */

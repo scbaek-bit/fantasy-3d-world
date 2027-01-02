@@ -859,10 +859,10 @@ function _comboStepIn(api, sw, u) {
   var dx = Math.sin(yaw) * d, dz = Math.cos(yaw) * d;
   var walk = cur.mode === 'dungeon' ? cur.holder.canWalk : W.canWalk;
   var okx = true, okz = true;
-  if (typeof walk === 'function') { okx = !!walk(p.x + dx, p.z); okz = !!walk(p.x, p.z + dz); }
+  if (typeof walk === 'function') { okx = !!walk(p.x + dx, p.z, p.y); okz = !!walk(p.x, p.z + dz, p.y); }
   if (okx) p.x += dx;
   if (okz) p.z += dz;
-  try { if (cur.mode === 'field' && typeof W.pushOutSolid === 'function') { var po = W.pushOutSolid(p.x, p.z, 0.42); if (po) { p.x = po[0]; p.z = po[1]; } } } catch (e) {}
+  try { if (cur.mode === 'field' && typeof W.pushOutSolid === 'function') { var po = W.pushOutSolid(p.x, p.z, 0.42, p.y); if (po) { p.x = po[0]; p.z = po[1]; } } } catch (e) {}
   sw.stepped = target;
   return (okx ? Math.abs(dx) : 0) + (okz ? Math.abs(dz) : 0);
 }
@@ -2437,7 +2437,8 @@ W.heroFieldDodge = function(){
   try { W.spawnDashGhost('field', 2); } catch (e) {}
   if (Fd.fx) { Fd.fx.burst(p.x, 0.2, p.z, { color: 0xf2e7cf, count: 10, speed: 1.6, up: 0.9, size: 0.3, life: 0.45, tex: 'smoke_03' }); if (D.V143VFX) D.V143VFX.sparks(Fd.scene, p.x, 0.25, p.z, { count: 5, color: 0xffffff, up: 1.2 }); }
   try { if (Fd.scene) _heroSak3D(Fd.scene, 'dash_burst', { x: p.x, y: 0.42, z: p.z, pal: 'stone_dust', size: 2.6 }); } catch (e) {}
-  try { Sfx && Sfx.roll && Sfx.roll(); } catch (e) {}
+  /* v170(#70835): 회피 시전음 — v143 skillSfx('dodge') 우선(roll+whoosh) · 없으면 GameAudio.roll 폴백 */
+  try { var _vs = D.V143S && D.V143S.skillSfx; if (_vs) _vs('dodge', (W.heroGear && W.heroGear() || {}).cls, (W.audioWeaponKey ? W.audioWeaponKey(Fd.hero) : '')); else if (Sfx && Sfx.roll) Sfx.roll(); } catch (e) {}
   _hapticsPlay('dodge');
   return { ok: true };
 };
