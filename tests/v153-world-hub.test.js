@@ -98,7 +98,7 @@ console.log('\n[0] 문법·파일·보존');
     'tests/v158-world-mood.test.js', 'tests/v162-hub-wardrobe.test.js', 'tests/v161-char-anims-icons.test.js',
     'js/petland-world.js', 'js/petland-ui.js', 'js/petland.js', 'js/petland-arcade-ui.js', 'tests/v163-battle-worldbtn.test.js',
     /* v168 병렬 4(#44425): 「게임 속 세상」 카드 전면 리뉴얼(풀블리드 월드 일러스트 · 배지 겹침 0 · 옷장 벡터) + 신규 CSS/테스트 */
-    'style-v168-worldhub-44425.css', 'tests/v168-worldhub-44425.test.js', 'docs/V168-WORLDHUB-44425.md', 'index.html',
+    'style-v168-worldhub-44425.css', 'tests/v168-worldhub-44425.test.js', 'docs/V168-WORLDHUB-44425.md', 'shots/', 'index.html',
     /* v168 해시 핀 재계산(캐시버스터 승격 없는 로컬 기준) — index.html sha 를 물고 있는 기존 테스트들 */
     'tests/v153-mobile-perf.test.js', 'tests/v162-hub-wardrobe.test.js', 'tests/v163-audit-polish.test.js', 'tests/v163-battle-worldbtn.test.js', 'tests/v164-perf-no2d.test.js', 'tests/v165-no2d-rush-aqua.test.js', 'tests/v167-arena-f5.test.js', 'tests/v148-sv-horde-60fps.test.js']);
   ok('기존 추적 파일 수정 0 — 변경/신규 파일은 v162 병렬 6 · v163 병렬 4 소유 파일뿐', changed.every(f => allowed.has(f)), changed);

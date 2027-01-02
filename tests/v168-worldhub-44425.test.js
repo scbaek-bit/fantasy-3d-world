@@ -182,7 +182,7 @@ section('[2] 풀블리드 카드 — 카드 padding 0 · 썸네일 좌우 끝 ·
   const grid = findRule(/^html body #v153WorldModal#v153WorldModal \.v153-wh-grid$/);
   ok('시트 — align-self center · flex 0 1 auto · height auto (내용 높이에 맞춤 · 6장 아래 빈 공간 없음)',
     !!sheet && /align-self:\s*center !important/.test(sheet.body) && /flex:\s*0 1 auto !important/.test(sheet.body) && /height:\s*auto !important/.test(sheet.body));
-  ok('그리드 — flex 0 1 auto · padding 12/13 · gap 10', !!grid && /flex:\s*0 1 auto !important/.test(grid.body) && /padding:\s*12px 13px 12px !important/.test(grid.body) && /gap:\s*10px !important/.test(grid.body));
+  ok('그리드 — flex 1 1 auto(카드 찌그러짐 0 · 넘치면 스크롤) · padding 12/13 · gap 10', !!grid && /flex:\s*1 1 auto !important/.test(grid.body) && /padding:\s*12px 13px 12px !important/.test(grid.body) && /gap:\s*10px !important/.test(grid.body));
 }
 
 /* ================================================================ [3] 고아 1글자 줄바꿈 0 */
@@ -191,9 +191,9 @@ section('[3] 줄바꿈 — 이름/소개 nowrap + keep-all + 말줄임(고아 1�
   const nm = findRule(/^html body #v153WorldModal#v153WorldModal \.v153-wh-name$/);
   const ds = findRule(/^html body #v153WorldModal#v153WorldModal \.v153-wh-desc$/);
   const row = findRule(/^html body #v153WorldModal#v153WorldModal \.v153-wh-namerow$/);
-  ok('이름 — white-space nowrap · word-break keep-all · 말줄임 · 16px · line-height 1.32',
+  ok('이름 — white-space nowrap · word-break keep-all · 말줄임 · 16px · line-height 1.45(한글 글리프 잘림 0)',
     !!nm && /white-space:\s*nowrap !important/.test(nm.body) && /word-break:\s*keep-all !important/.test(nm.body) &&
-    /text-overflow:\s*ellipsis !important/.test(nm.body) && /font-size:\s*16px !important/.test(nm.body) && /line-height:\s*1\.32 !important/.test(nm.body));
+    /text-overflow:\s*ellipsis !important/.test(nm.body) && /font-size:\s*16px !important/.test(nm.body) && /line-height:\s*1\.45 !important/.test(nm.body));
   ok('소개 — white-space nowrap · keep-all · 말줄임(클램프 0 = 줄바꿈 자체 0) · 12px',
     !!ds && /white-space:\s*nowrap !important/.test(ds.body) && /word-break:\s*keep-all !important/.test(ds.body) &&
     /text-overflow:\s*ellipsis !important/.test(ds.body) && /-webkit-line-clamp:\s*none !important/.test(ds.body) && /font-size:\s*12px !important/.test(ds.body));
@@ -280,12 +280,12 @@ section('[6] 월드 일러스트 — 6세계 멀티 레이어 · 160×100 slice 
   ok('카드 인라인 변수 — --v153-c·--v153-g1·--v153-g2 (폴백 배경 유지) · 6쌍 색 서로 다름',
     cards.every((c) => /--v153-c:#[0-9A-F]{6}/i.test(c.getAttribute('style')) && /--v153-g1:#/i.test(c.getAttribute('style')) && /--v153-g2:#/i.test(c.getAttribute('style'))) &&
     new Set(cards.map((c) => (/--v153-g1:(#[0-9A-F]{6})/i.exec(c.getAttribute('style')) || [])[1])).size === 6);
-  ok('가로 — 3열 · 가로형 카드(썸네일 46% 왼쪽) · 카드 padding 0 유지(v163 is-landscape 규칙 상회)',
+  ok('가로 — 3열 · 가로형 카드(썸네일 42% 왼쪽) · 카드 padding 0 유지(v163 is-landscape 규칙 상회)',
     (() => {
       const c = findRule(/^html\.is-landscape body #v153WorldModal#v153WorldModal#v153WorldModal \.v153-wh-card$/, /landscape/);
       const t = findRule(/^html\.is-landscape body #v153WorldModal#v153WorldModal#v153WorldModal \.v153-wh-thumb$/, /landscape/);
       const g = findRule(/^html body #v153WorldModal#v153WorldModal \.v153-wh-grid$/, /landscape/);
-      return !!c && /flex-direction:\s*row !important/.test(c.body) && /padding:\s*0 !important/.test(c.body) && !!t && /flex:\s*0 0 46% !important/.test(t.body) && !!g && /repeat\(3, minmax\(0, 1fr\)\) !important/.test(g.body);
+      return !!c && /flex-direction:\s*row !important/.test(c.body) && /padding:\s*0 !important/.test(c.body) && !!t && /flex:\s*0 0 42% !important/.test(t.body) && !!g && /repeat\(3, minmax\(0, 1fr\)\) !important/.test(g.body);
     })());
   E.dom.window.close();
 }

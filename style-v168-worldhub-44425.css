@@ -97,7 +97,8 @@ html body #v153WorldModal#v153WorldModal .v153-wh-close {
 
 /* ================================================================ ③ 카드 그리드 — 밀도 정돈 */
 html body #v153WorldModal#v153WorldModal .v153-wh-grid {
-  flex: 0 1 auto !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
   padding: 12px 13px 12px !important;
   gap: 10px !important;
   align-content: start !important;
@@ -217,7 +218,7 @@ html body #v153WorldModal#v153WorldModal .v153-wh-name {
   font-family: 'Jalnan', 'yg-jalnan', 'Jua', sans-serif !important;
   font-size: 16px !important;
   font-weight: 900 !important;
-  line-height: 1.32 !important;
+  line-height: 1.45 !important;
   letter-spacing: -.02em !important;
   text-align: left !important;
   white-space: nowrap !important;
@@ -258,7 +259,7 @@ html body #v153WorldModal#v153WorldModal .v153-wh-tag {
   justify-content: center !important;
   max-width: 100% !important;
   margin: 0 !important;
-  padding: 6px 10px !important;
+  padding: 7px 10px !important;
   box-sizing: border-box !important;
   border: 0 !important;
   border-radius: 8px !important;
@@ -296,7 +297,7 @@ html body #v153WorldModal#v153WorldModal .v153-wh-cur {
   align-items: center !important;
   justify-content: center !important;
   margin: 0 !important;
-  padding: 6px 10px !important;
+  padding: 7px 10px !important;
   box-sizing: border-box !important;
   border-radius: 8px !important;
   background: linear-gradient(180deg, #FFD470 0%, #F4B02A 100%) !important;
@@ -348,8 +349,8 @@ html body #v153WorldModal#v153WorldModal .v153-wh-foot {
     min-height: 104px !important;
   }
   html.is-landscape body #v153WorldModal#v153WorldModal#v153WorldModal .v153-wh-thumb {
-    flex: 0 0 46% !important;
-    width: 46% !important;
+    flex: 0 0 42% !important;
+    width: 42% !important;
     height: auto !important;
     min-height: 104px !important;
     aspect-ratio: auto !important;
@@ -358,24 +359,25 @@ html body #v153WorldModal#v153WorldModal .v153-wh-foot {
   html.is-landscape body #v153WorldModal#v153WorldModal#v153WorldModal .v153-wh-info {
     flex: 1 1 auto !important;
     justify-content: center !important;
-    padding: 7px 10px 8px !important;
+    padding: 7px 13px 8px 12px !important;
     gap: 2px !important;
   }
   html.is-landscape body #v153WorldModal#v153WorldModal#v153WorldModal .v153-wh-namerow { margin: 0 0 1px !important; min-height: 21px !important; }
-  html.is-landscape body #v153WorldModal#v153WorldModal#v153WorldModal .v153-wh-name { font-size: 15px !important; line-height: 1.3 !important; }
+  html.is-landscape body #v153WorldModal#v153WorldModal#v153WorldModal .v153-wh-name { font-size: 15px !important; line-height: 1.45 !important; }
   html.is-landscape body #v153WorldModal#v153WorldModal#v153WorldModal .v153-wh-desc { font-size: 12px !important; }
   html.is-landscape body #v153WorldModal#v153WorldModal#v153WorldModal .v153-wh-tag,
-  html.is-landscape body #v153WorldModal#v153WorldModal#v153WorldModal .v153-wh-cur { padding: 6px 9px !important; font-size: 12px !important; }
+  html.is-landscape body #v153WorldModal#v153WorldModal#v153WorldModal .v153-wh-cur { padding: 7px 9px !important; font-size: 12px !important; }
   html.is-landscape body #v153WorldModal#v153WorldModal#v153WorldModal .v153-wh-foot { padding: 0 10px 8px !important; }
 }
 
 /* ================================================================ ⑥ 좁은 세로(≤360) — 여백만 압축 · 2열 유지 */
 @media (max-width: 360px) {
   html body #v153WorldModal#v153WorldModal .v153-wh-grid { padding: 10px 10px !important; gap: 8px !important; }
-  html body #v153WorldModal#v153WorldModal .v153-wh-info { padding: 8px 11px 10px !important; }
-  html body #v153WorldModal#v153WorldModal .v153-wh-name { font-size: 14px !important; }
-  html body #v153WorldModal#v153WorldModal .v153-wh-tag { padding: 5px 8px !important; }
-  html body #v153WorldModal#v153WorldModal .v153-wh-cur { padding: 5px 8px !important; }
+  html body #v153WorldModal#v153WorldModal .v153-wh-info { padding: 8px 12px 13px !important; }
+  html body #v153WorldModal#v153WorldModal .v153-wh-name { font-size: 14px !important; line-height: 1.45 !important; }
+  html body #v153WorldModal#v153WorldModal .v153-wh-thumb { aspect-ratio: auto !important; height: 60px !important; }
+  html body #v153WorldModal#v153WorldModal .v153-wh-tag { padding: 7px 10px !important; }
+  html body #v153WorldModal#v153WorldModal .v153-wh-cur { padding: 7px 10px !important; }
 }
 
 /* ================================================================ ⑦ 모션 최소화 */
