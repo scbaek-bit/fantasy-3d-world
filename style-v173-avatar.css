@@ -1,0 +1,405 @@
+/* ============================================================================
+   🎨 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=172 — v173 병렬 2
+   아바타 커마 A안 — 외형 패널(크리에이터 1단계) · 직업 4갈래 탭(2단계) · 인게임 「내 아바타 꾸미기」 모달
+
+   ■ 승인 톤 (v171-field-modals · v172-light-sweep 와 동일 토큰)
+     · 다크 슬레이트 rgba(16,24,38,0.92) + 얇은 골드 림 rgba(232,199,122,0.44)
+     · 타일 rgba(30,44,68,0.86) + 얇은 골드 림 rgba(232,199,122,0.24)
+     · 크림 텍스트 #F5ECD6 / 골드 #FFE27A / 보조 #B9C5D6
+     · 주 CTA 골드 그라디언트 #FFE58C → #F3C65B → #D9A23C + 다크 잉크 #231A08
+     · backdrop-filter: none (모바일 60fps) · 크림/흰 박스 0 · 원형 라인/링 0
+   ■ 스코프: 신규 클래스/ID(.v173-*)만 — 기존 CSS 무수정
+   ============================================================================ */
+
+html body {
+  --v173-slate: rgba(16, 24, 38, .92);
+  --v173-tile: rgba(30, 44, 68, .86);
+  --v173-rim: rgba(232, 199, 122, .44);
+  --v173-rim-soft: rgba(232, 199, 122, .24);
+  --v173-cream: #F5ECD6;
+  --v173-sub: #B9C5D6;
+  --v173-gold: #FFE27A;
+  --v173-gold-ink: #231A08;
+  --v173-gold-btn: linear-gradient(180deg, #FFE58C 0%, #F3C65B 52%, #D9A23C 100%);
+}
+
+/* ================================================================ 0) 패널 공통 (크리에이터 1단계 + 모달 본문) */
+#crV173Step,
+#crV173Jobs,
+#crV173Avatar,
+.v173-av-sheet,
+.v173-av-entry,
+.v173-av-panel {
+  box-sizing: border-box;
+  font-family: 'Noto Sans KR', 'Jalnan', system-ui, -apple-system, sans-serif;
+  color: var(--v173-cream);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#crV173Avatar[hidden],
+#crV173Jobs[hidden],
+#crV173Step[hidden],
+#creatorScr .cr-class-picker[hidden],
+#creatorScr #crMore[hidden],
+#creatorScr .cr-colors[hidden],
+#crClasses .cr-card[hidden] {
+  display: none !important;
+}
+
+.v173-av-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px;
+  background: var(--v173-slate);
+  border: 1px solid var(--v173-rim);
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .10);
+}
+
+/* ================================================================ 1) 크리에이터 단계 바 (1 외형 → 2 직업) */
+.v173-cr-step {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.v173-cr-stepbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 6px 8px;
+  background: var(--v173-tile);
+  color: var(--v173-sub);
+  border: 1px solid var(--v173-rim-soft);
+  border-radius: 12px;
+  font: 700 13px/1.2 'Noto Sans KR', 'Jalnan', system-ui, sans-serif;
+  letter-spacing: -.01em;
+  word-break: keep-all;
+  cursor: pointer;
+}
+
+.v173-cr-stepbtn b {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: rgba(232, 199, 122, .16);
+  color: var(--v173-gold);
+  font: 800 12px/1 'Noto Sans KR', sans-serif;
+}
+
+.v173-cr-stepbtn.on {
+  background: rgba(255, 226, 122, .16);
+  color: var(--v173-gold);
+  border-color: var(--v173-rim);
+  box-shadow: inset 0 0 0 2px rgba(255, 226, 122, .72);
+}
+
+.v173-cr-stepbtn.on b {
+  background: var(--v173-gold);
+  color: var(--v173-gold-ink);
+}
+
+/* ================================================================ 2) 직업 4갈래 탭 (2단계) */
+.v173-cr-jobs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.v173-job {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 56px;
+  min-width: 0;
+  padding: 6px 4px;
+  background: var(--v173-tile);
+  color: var(--v173-cream);
+  border: 1px solid var(--v173-rim-soft);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.v173-job b {
+  font: 700 13px/1.2 'Noto Sans KR', 'Jalnan', system-ui, sans-serif;
+  color: var(--v173-cream);
+  white-space: nowrap;
+}
+
+.v173-job small {
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--v173-sub);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.v173-job.on {
+  background: rgba(255, 226, 122, .16);
+  border-color: var(--v173-rim);
+  box-shadow: inset 0 0 0 2px rgba(255, 226, 122, .72);
+}
+
+.v173-job.on b {
+  color: var(--v173-gold);
+}
+
+/* ================================================================ 3) 외형 옵션 그룹 */
+.v173-av-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+
+.v173-av-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.v173-av-title {
+  margin: 0;
+  font: 700 13px/1.25 'Noto Sans KR', 'Jalnan', system-ui, sans-serif;
+  color: var(--v173-cream);
+  white-space: nowrap;
+  word-break: keep-all;
+}
+
+.v173-av-cur {
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--v173-gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.v173-av-opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+
+.v173-av-group[data-v173-group="hatAcc"] .v173-av-opts,
+.v173-av-group[data-v173-group="backAcc"] .v173-av-opts {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+}
+
+.v173-av-opt {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 5px 3px;
+  background: var(--v173-tile);
+  color: var(--v173-cream);
+  border: 1px solid var(--v173-rim-soft);
+  border-radius: 10px;
+  font: 600 12px/1.2 'Noto Sans KR', system-ui, sans-serif;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.v173-av-opt.on {
+  background: rgba(255, 226, 122, .16);
+  border-color: var(--v173-rim);
+  color: var(--v173-gold);
+  box-shadow: inset 0 0 0 2px rgba(255, 226, 122, .72);
+}
+
+.v173-av-sw {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, .28);
+  box-shadow: inset 0 -2px 3px rgba(0, 0, 0, .22);
+}
+
+.v173-av-optlabel {
+  display: block;
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.v173-av-swbtn.v173-default .v173-av-sw {
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, .28) 25%, transparent 25%, transparent 50%, rgba(255, 255, 255, .28) 50%, rgba(255, 255, 255, .28) 75%, transparent 75%);
+  background-size: 8px 8px;
+}
+
+.v173-av-chip {
+  padding: 5px 6px;
+  word-break: keep-all;
+}
+
+/* ================================================================ 4) 하단 액션 (랜덤 · 다음) */
+.v173-av-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.v173-av-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  background: var(--v173-tile);
+  color: var(--v173-gold);
+  border: 1px solid var(--v173-rim);
+  border-radius: 12px;
+  font: 700 13px/1.2 'Noto Sans KR', 'Jalnan', system-ui, sans-serif;
+  word-break: keep-all;
+  cursor: pointer;
+}
+
+.v173-av-btn.v173-av-primary {
+  background: var(--v173-gold-btn);
+  color: var(--v173-gold-ink);
+  border-color: #8A6420;
+  box-shadow: 0 3px 0 #8A6420;
+}
+
+.v173-av-btn:active,
+.v173-av-opt:active,
+.v173-job:active,
+.v173-cr-stepbtn:active {
+  transform: translateY(1px);
+}
+
+/* ================================================================ 5) 인게임 「내 아바타 꾸미기」 모달 (#v173AvatarModal) */
+.v9-modal.v173-av-modal {
+  z-index: 200 !important;
+}
+
+.v173-av-sheet {
+  width: min(100%, 560px);
+  max-height: min(88dvh, 760px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 14px 12px;
+  background: var(--v173-slate);
+  border: 1px solid var(--v173-rim);
+  border-radius: 20px;
+  box-shadow: 0 18px 48px rgba(4, 8, 16, .62), inset 0 0 0 1px rgba(232, 199, 122, .10);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(232, 199, 122, .55) rgba(12, 19, 32, .5);
+}
+
+.v173-av-sheethead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.v173-av-titlewrap {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.v173-av-kicker {
+  font: 700 12px/1.2 'Noto Sans KR', sans-serif;
+  letter-spacing: .10em;
+  color: var(--v173-sub);
+}
+
+.v173-av-sheettitle {
+  margin: 0;
+  font: 800 20px/1.2 'Noto Sans KR', 'Jalnan', system-ui, sans-serif;
+  color: var(--v173-gold);
+  text-shadow: 0 2px 4px rgba(4, 8, 16, .55);
+}
+
+.v173-av-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: var(--v173-tile);
+  color: var(--v173-gold);
+  border: 1px solid var(--v173-rim-soft);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.v173-av-body {
+  margin-top: 10px;
+  background: rgba(12, 19, 32, .55);
+  border: 1px solid var(--v173-rim-soft);
+  box-shadow: none;
+}
+
+.v173-av-foot {
+  margin: 9px 2px 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--v173-sub);
+  text-align: center;
+  word-break: keep-all;
+}
+
+/* ================================================================ 6) 옷장 · 가방에 주입되는 「외형 꾸미기」 버튼 */
+.v173-av-entry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 5px 10px;
+  background: var(--v173-tile);
+  color: var(--v173-gold);
+  border: 1px solid var(--v173-rim);
+  border-radius: 10px;
+  font: 700 12px/1.2 'Noto Sans KR', 'Jalnan', system-ui, sans-serif;
+  white-space: nowrap;
+  word-break: keep-all;
+  cursor: pointer;
+}
+
+#bagBody .v173-av-entry {
+  flex: none;
+  margin-left: 0;
+}
+
+/* ================================================================ 7) 좁은 화면 · 가로모드 */
+@media (max-width: 480px) {
+  .v173-av-panel { padding: 10px; gap: 8px; }
+  .v173-av-opts { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 5px; }
+  .v173-av-group[data-v173-group="hatAcc"] .v173-av-opts,
+  .v173-av-group[data-v173-group="backAcc"] .v173-av-opts { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+  .v173-cr-jobs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .v173-av-sheet { padding: 12px 10px 10px; }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .v173-av-sheet { max-height: calc(100dvh - 16px); width: min(100%, 680px); }
+  .v173-av-opts { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v173-av-btn, .v173-av-opt, .v173-job, .v173-cr-stepbtn { transition: none; }
+}
