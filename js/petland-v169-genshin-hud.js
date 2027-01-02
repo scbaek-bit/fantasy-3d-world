@@ -10,6 +10,8 @@
    · #70225 "안맞는 아이콘만 수정" — 치비 세트에서 평면 별(sparkle_pop)만 톤이 얕아
      풍부한 치비 `thunder_bow`(번개 활 · 44472 MP 40 자리)로 바꿔 내려준다.
      (kite_shield · wind_dagger 등 나머지 치비는 그대로)
+   · v171(44575) MP 40 단순 노란 별(star_gold) 잔존 — FIX 맵에 star_gold→fire_staff 추가.
+     팔라딘 기본 편성 ③«심판의 빛»(MP 40)이 star_gold 라 교체표에 없던 것이 원인.
    · 저장 · 상태 변경 · 게임 로직 0. UI 표시용 CSS 변수만 설정한다.
    ──────────────────────────────────────────────────────────────────────────────── */
 window.CPL = window.CPL || {};
@@ -18,8 +20,10 @@ window.CPL = window.CPL || {};
   var V = '?v=167';
   var BASE = 'assets/icons/chibi/128/';
   var BTN = ['btnSkill', 'btnSkill2', 'btnSkill3'];
-  /* 치비 세트에서 톤이 얕은 아이콘만 풍부한 치비로 교체 (#70225) */
-  var FIX = { sparkle_pop: 'thunder_bow' };
+  /* 치비 세트에서 톤이 얕은 아이콘만 풍부한 치비로 교체 (#70225 · v171 44575)
+     · sparkle_pop(평면 별) → thunder_bow(번개 활)
+     · star_gold(단순 노란 별 — 팔라딘 ③ MP 40 · 마녀 ① · 성직자 ①) → fire_staff(불꽃 지팡이) */
+  var FIX = { sparkle_pop: 'thunder_bow', star_gold: 'fire_staff' };
   function fixId(id) { return (id && FIX[id]) || id; }
   function url(id) { return 'url("' + BASE + id + '.png' + V + '")'; }
   function v143() { return (D && D.V143S) || window.CPL.V143 || null; }

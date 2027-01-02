@@ -2977,11 +2977,34 @@ W.drawMinimap = function(ctx, size){
       ctx.strokeStyle = 'rgba(70,12,10,.9)'; ctx.lineWidth = 1; ctx.stroke();
     });
   } catch (e) {}
-  // 플레이어 화살표
+  // 플레이어 마커 (v171 · 44575) — 시야 부채꼴(cone) + 은은한 골드 펄스 링 + 화이트/골드 방향 화살표
+  //   기존: 6px 흰 화살표 하나뿐 -> 84px 미니맵 + 어두운 베일 + 밝은 광장 위에서 2~3px 반점으로 보임
   const px = m(Fd.player.x), pz = m(Fd.player.z);
+  const mk = size / 192;                 // 캔버스 192 기준 배율
+  const mkPulse = 0.5 + 0.5 * Math.sin((Fd.t || 0) * 4.2);
+  ctx.save();
   ctx.translate(px, pz); ctx.rotate(-Fd.player.facing + Math.PI);
-  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#1b2436'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(4.5, 5); ctx.lineTo(0, 2.5); ctx.lineTo(-4.5, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  try {
+    /* 시야 부채꼴 — 바라보는 방향으로 부드럽게 퍼지는 골드 빛 (반각 32°) */
+    const coneR = 34 * mk, coneA = 0.56;
+    const cg = ctx.createRadialGradient(0, 0, 1, 0, 0, coneR);
+    cg.addColorStop(0, 'rgba(255,226,122,.50)');
+    cg.addColorStop(0.55, 'rgba(255,226,122,.22)');
+    cg.addColorStop(1, 'rgba(255,226,122,0)');
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, coneR, -Math.PI / 2 - coneA, -Math.PI / 2 + coneA); ctx.closePath();
+    ctx.fillStyle = cg; ctx.fill();
+  } catch (e) {}
+  /* 은은한 골드 펄스 링 — 바깥으로 잔잔히 퍼졌다 오므라든다 */
+  ctx.beginPath(); ctx.arc(0, 0, (10 + 3.2 * mkPulse) * mk, 0, TAU);
+  ctx.strokeStyle = 'rgba(255,226,122,' + (0.72 - 0.30 * mkPulse).toFixed(2) + ')';
+  ctx.lineWidth = 1.8 * mk; ctx.stroke();
+  /* 화이트/골드 방향 화살표 — 어두운 외곽선 + 골드 림 + 골드 글로우 (6px -> 20px) */
+  ctx.shadowColor = 'rgba(255,226,122,.92)'; ctx.shadowBlur = 6 * mk;
+  ctx.beginPath(); ctx.moveTo(0, -11.5 * mk); ctx.lineTo(8.4 * mk, 8.6 * mk); ctx.lineTo(0, 4.2 * mk); ctx.lineTo(-8.4 * mk, 8.6 * mk); ctx.closePath();
+  ctx.fillStyle = '#FFFFFF'; ctx.fill();
+  ctx.shadowBlur = 0; ctx.lineJoin = 'round';
+  ctx.lineWidth = 3.4 * mk; ctx.strokeStyle = 'rgba(18,26,42,.94)'; ctx.stroke();
+  ctx.lineWidth = 1.7 * mk; ctx.strokeStyle = '#FFE27A'; ctx.stroke();
   ctx.restore();
   ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = 'bold 9px Jalnan, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('N', size / 2, 11);
 };
