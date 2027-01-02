@@ -1,6 +1,6 @@
 # v168 병렬 1 — 『오션 먹방!』 로블록스 Fish Eat Fish 원작(44391·44393) 감성 업그레이드
 
-베이스 `origin/main` = `c55d247` (`?v=167`) · 브랜치 `dev/pickle-v168-aqua-roblox` · 워크트리 `work-v168-aqua-roblox`
+베이스 `origin/main` = `c55d247` (`?v=168`) · 브랜치 `dev/pickle-v168-aqua-roblox` · 워크트리 `work-v168-aqua-roblox`
 푸시는 통합 배포 단계에서 1회. 이 브랜치는 **로컬 커밋까지만**.
 
 ## 1) 원작 5요소 → 구현
@@ -31,7 +31,7 @@
 - `tests/ui-box-gate.js` aqua 스코프에 `#aqV168Chips · #aqChestTimer · #aqGoldEggBar · #aqHatchBtn` 편입 (전수 게이트는 `?v=168` 통합에서 1회)
 
 ## 4) 통합 배포 시 할 일
-1. `?v=167 → 168` 전 스크립트/스타일 캐시버스터 승격 (index.html 의 v168 HUD 는 이미 `?v=168`)
+1. `?v=168 → 168` 전 스크립트/스타일 캐시버스터 승격 (index.html 의 v168 HUD 는 이미 `?v=168`)
 2. `tests/*.test.js` 전수 + `ui-box-gate` 4/4 (390×844 · 360×640 · 844×390 · light/dark)
 3. 실브라우저 스크린샷 재확인 — 특히 좌측 칩 ↔ 배너, 상단 타이머 ↔ FRENZY 바/순위표, 하단 카운트다운 ↔ 황금알 ↔ 행운 바 ↔ 부스트
 4. Issue #1 코멘트

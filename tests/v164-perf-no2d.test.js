@@ -48,7 +48,7 @@ section('[1] 구문 · 불변 · 소스 가드');
     /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE) &&
     /D\.SAVE_KEY\s*=\s*'cube-pet-land-v24-save'/.test(DATA) && /D\.SAVE_VERSION\s*=\s*24\s*;/.test(DATA));
   ok('수정 arcade.js 에 SAVE_KEY/SAVE_VERSION 대입 0', !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(ARC));
-  ok('index.html = v165 통합 릴리스(캐시버스터 ?v=167 승격) 해시 동일', sha('index.html') === '85cfbfcb3516c54f7160883f58f3ef492e4689b6e8ed2dd8293904efc5bb7764', sha('index.html'));
+  ok('index.html = v165 통합 릴리스(캐시버스터 ?v=168 승격) 해시 동일', sha('index.html') === '85cfbfcb3516c54f7160883f58f3ef492e4689b6e8ed2dd8293904efc5bb7764', sha('index.html'));
 
   ok('몬스터 웨이브! 전 구간(svBuildThemeDecor ~ updateSurvivalCamera) THREE.Sprite / SpriteMaterial 생성 0',
     SV_SRC.indexOf('new THREE.Sprite') < 0 && SV_SRC.indexOf('SpriteMaterial') < 0);

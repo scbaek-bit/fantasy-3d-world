@@ -114,7 +114,7 @@ section('=== [1] 문법 · 파일 · SAVE 불변 ===');
   ok(bal(r), 'style-v163-rush-themes.css 중괄호 균형', [(r.match(/\{/g) || []).length, (r.match(/\}/g) || []).length]);
   const env0 = makeEnv(1);
   ok(env0.D.SAVE_KEY === 'cube-pet-land-v24-save' && env0.D.SAVE_VERSION === 24 && !/D\.SAVE_KEY\s*=|D\.SAVE_VERSION\s*=/.test(fs.readFileSync(ARCUI, 'utf8') + r), 'SAVE_KEY · SAVE_VERSION 불변(cube-pet-land-v24-save · 24)', [env0.D.SAVE_KEY, env0.D.SAVE_VERSION]);
-  ok((HTML.match(/style-v163-audit-polish\.css\?v=167/g) || []).length === 1 && /style-v167-ui-f6f7\.css\?v=167">\n<\/head>/.test(HTML), 'index.html 불변 — CSS 링크 추가 0(런타임 주입 CSS 에 v164 규칙 편입)');
+  ok((HTML.match(/style-v163-audit-polish\.css\?v=168/g) || []).length === 1 && /style-v167-ui-f6f7\.css\?v=168">\n<\/head>/.test(HTML), 'index.html 불변 — CSS 링크 추가 0(런타임 주입 CSS 에 v164 규칙 편입)');
   ok(env0.LW.POP_MS === 1500 && env0.LW.POP_QUEUE_MAX === 6 && typeof env0.LW.debug.popState === 'function', '공개 상수 — POP_MS 1500 · POP_QUEUE_MAX 6 · debug.popState()', [env0.LW.POP_MS, env0.LW.POP_QUEUE_MAX]);
 }
 

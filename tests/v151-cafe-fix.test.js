@@ -43,7 +43,7 @@ console.log('=== [1] node --check ===');
 console.log('=== [2] 수정 범위 — 카페 전용 파일만 (index.html · world.js · life.js · v94.js 무수정) ===');
 {
   const html = fs.readFileSync(INDEX, 'utf8');
-  ok(/style-v144-cafe\.css\?v=167/.test(html) && /js\/petland-cafe-3d\.js\?v=167/.test(html), 'index.html — 카페 css/js 링크 ?v=167 승격 후 유지(이번 작업은 index.html 무수정)');
+  ok(/style-v144-cafe\.css\?v=168/.test(html) && /js\/petland-cafe-3d\.js\?v=168/.test(html), 'index.html — 카페 css/js 링크 ?v=168 승격 후 유지(이번 작업은 index.html 무수정)');
   const world = fs.readFileSync(WORLD, 'utf8');
   ok(!/D\.FURNITURE\.forEach\(f => jobs\.push/.test(world), '회귀 근거 — petland-world.js W.loadAll 에서 가구 GLB 로더 줄이 사라져 있음(v121 1b7c8ee 회귀, world.js 는 이번 작업 수정 금지 파일)');
   const mod = fs.readFileSync(MOD, 'utf8');
@@ -519,7 +519,7 @@ console.log('=== [5] 가구 트레이 — 불투명 · 배지 내부 배치 · �
     await sleep(20);
     ok(el.classList.contains('stage-prep'), '① prep — .stage-prep 클래스 적용');
     const dishImg = el.querySelector('.cck-dish');
-    ok(!!dishImg && /assets\/icons\/chibi\/128\/burger_gold\.png\?v=167/.test(dishImg.getAttribute('src')) && dishImg.getAttribute('data-dish') === 'golden', '② 황금버거 아이콘 = assets/icons/chibi/128/burger_gold.png (주문 음식 자동 매칭)', dishImg && dishImg.getAttribute('src'));
+    ok(!!dishImg && /assets\/icons\/chibi\/128\/burger_gold\.png\?v=168/.test(dishImg.getAttribute('src')) && dishImg.getAttribute('data-dish') === 'golden', '② 황금버거 아이콘 = assets/icons/chibi/128/burger_gold.png (주문 음식 자동 매칭)', dishImg && dishImg.getAttribute('src'));
     ok(dishImg.alt === '황금버거', '아이콘 alt=황금버거');
     ok(el.querySelectorAll('.cck-steam i').length === 3, '① prep — 김 모락모락 파티클 3개');
     ok(el.querySelector('.cck-hint').textContent === '준비...', '① prep — 안내 「준비...」');
@@ -549,7 +549,7 @@ console.log('=== [5] 가구 트레이 — 불투명 · 배지 내부 배치 · �
     doc.getElementById('cckTitle').textContent = '매운 구이 요리!';
     el.classList.add('on');
     await sleep(20);
-    ok(el.classList.contains('stage-prep') && /spicy_grill\.png\?v=167/.test(el.querySelector('.cck-dish').getAttribute('src')), '② 다음 요리 — 매운 구이 아이콘 spicy_grill.png 로 자동 교체 + prep');
+    ok(el.classList.contains('stage-prep') && /spicy_grill\.png\?v=168/.test(el.querySelector('.cck-dish').getAttribute('src')), '② 다음 요리 — 매운 구이 아이콘 spicy_grill.png 로 자동 교체 + prep');
     el.classList.add('done', 'miss'); res.textContent = '살짝 탐…';
     await sleep(20);
     ok(el.classList.contains('stage-fail') && el.classList.contains('cck-bad'), '④ fail — .stage-fail + cck-bad');
@@ -560,14 +560,14 @@ console.log('=== [5] 가구 트레이 — 불투명 · 배지 내부 배치 · �
     await sleep(20);
     cookState.target = { kind: 'spd', dish: 'moon' };
     el.classList.add('on'); await sleep(20);
-    ok(/soup_bowl\.png\?v=167/.test(el.querySelector('.cck-dish').getAttribute('src')), '② 달빛 수프 아이콘 soup_bowl.png');
+    ok(/soup_bowl\.png\?v=168/.test(el.querySelector('.cck-dish').getAttribute('src')), '② 달빛 수프 아이콘 soup_bowl.png');
     el.classList.add('done', 'good'); res.textContent = '좋아!';
     await sleep(20);
     ok(el.classList.contains('stage-success') && /맛있게 완성/.test(el.querySelector('.cck-note').textContent), '③ good — success · 「맛있게 완성! 👍」');
     el.classList.remove('on', 'done', 'good'); await sleep(20);
     cookState.target = { kind: 'candy' };
     el.classList.add('on'); await sleep(20);
-    ok(/evo_candy\.png\?v=167/.test(el.querySelector('.cck-dish').getAttribute('src')), '② 진화 사탕 아이콘 evo_candy.png');
+    ok(/evo_candy\.png\?v=168/.test(el.querySelector('.cck-dish').getAttribute('src')), '② 진화 사탕 아이콘 evo_candy.png');
     el.classList.remove('on'); await sleep(20);
     ok(!el.classList.contains('stage-prep') && !el.classList.contains('stage-play'), '닫힘 → stage 클래스 전부 제거');
     try { win.close(); } catch (e) {}
@@ -615,10 +615,10 @@ console.log('=== [5] 가구 트레이 — 불투명 · 배지 내부 배치 · �
       const img = doc.querySelector('#cafeVip img');
       ok(/assets\/artpack\/suika\//.test(img.getAttribute('src')) && img.getAttribute('src').indexOf(want[g]) >= 0 && img.classList.contains('vip-art') === false && img.classList.contains('vip-guest-art'), 'VIP 카드 손님 ' + g + ' → ' + want[g] + ' (마법사 몬스터 data: 제거)', img.getAttribute('src'));
     }
-    ok(W.cafe151VipGuestArt('panda') === 'assets/artpack/suika/pineapple_panda.webp?v=167', 'W.cafe151VipGuestArt(panda) 노출');
+    ok(W.cafe151VipGuestArt('panda') === 'assets/artpack/suika/pineapple_panda.webp?v=168', 'W.cafe151VipGuestArt(panda) 노출');
     D.game.vip.active = { guest: 'panda', name: '미식가 판다', dish: 'golden', need: 2, served: 2, time: 60 };
     UI.poke({ key: 'panda', title: 'VIP 손님 만족!', text: '미식가 판다가 대접에 감동했어요!' });
-    ok(/pineapple_panda\.webp\?v=167/.test(doc.getElementById('pokeImg').getAttribute('src')), '완료 팝업(#pokeImg)도 판다 아트로 교체');
+    ok(/pineapple_panda\.webp\?v=168/.test(doc.getElementById('pokeImg').getAttribute('src')), '완료 팝업(#pokeImg)도 판다 아트로 교체');
     ok(fs.existsSync(path.join(ROOT, 'assets/artpack/suika/pineapple_panda.webp')) && fs.existsSync(path.join(ROOT, 'assets/artpack/suika/apple_fox.webp')) && fs.existsSync(path.join(ROOT, 'assets/artpack/suika/blueberry_penguin.webp')), '동물 아트 3종 파일 존재');
     try { win.close(); } catch (e) {}
   }

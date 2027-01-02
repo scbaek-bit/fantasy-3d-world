@@ -47,7 +47,7 @@ console.log('\n=== [A] node --check — v143 전투 VFX 손댄 파일 ===');
   ok('node --check 4파일 통과', okAll, msg);
   ok('충돌 방지 파일 무접촉 확인 (v105 · arcade · v106-games · v108-aqua3d 존재)', ['js/petland-v105.js', 'js/petland-arcade.js', 'js/petland-v106-games.js', 'js/petland-v108-aqua3d.js'].every(f => fs.existsSync(P(f))));
   ok('index.html 이 petland-v143-vfx.js 를 hero.js 뒤 · </body> 앞에서 로드', (() => {
-    const iH = HTML.indexOf('js/petland-hero.js?v='), iV = HTML.indexOf('js/petland-v143-vfx.js?v=167'), iEnd = HTML.indexOf('</body>', iH);
+    const iH = HTML.indexOf('js/petland-hero.js?v='), iV = HTML.indexOf('js/petland-v143-vfx.js?v=168'), iEnd = HTML.indexOf('</body>', iH);
     return iH > 0 && iV > iH && iEnd > iV;
   })());
 }

@@ -18,7 +18,7 @@
            악성 패킷 방어(JSON reviver 로 __proto__/constructor/prototype 키 제거 · 배열/과대 문자열 · 과대 MQTT 패킷·버퍼 상한 ·
            NaN/Infinity/±초과 좌표 클램프 · 미션/클래스 문자열 화이트리스트 · seen 맵 상한)
    · window.CPL_WSS_MP.status() 로 실시간 상태 노출, #mpStatus · #v103PubPill 배지 "광장 N · M/8명" (v148: 라이브 점 + 1줄 정렬)
-   ※ index.html 한 줄 추가로 활성화 : <script src="js/petland-wss-mp.js?v=167"></script> (petland-v105.js 뒤)
+   ※ index.html 한 줄 추가로 활성화 : <script src="js/petland-wss-mp.js?v=168"></script> (petland-v105.js 뒤)
 */
 (function(){
 'use strict';

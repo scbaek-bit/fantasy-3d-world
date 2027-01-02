@@ -1,6 +1,6 @@
 /* 🏠 펫 월드 v161 병렬 3 — 마이홈 3D 실내 구경 오버레이 (독립 스타일시트 · 기존 CSS 무접촉)
    ────────────────────────────────────────────────────────────────────────────────────────────
-   · js/petland-v161-house-interior.js 가 <link id="v161-house-interior-css"> 자동 주입 (?v=167 · index.html <link> 미추가)
+   · js/petland-v161-house-interior.js 가 <link id="v161-house-interior-css"> 자동 주입 (?v=168 · index.html <link> 미추가)
    · 구성
        ① 오버레이 #v161HouseInterior.v9-modal — 기본 display none · .open 이면 전체 화면 · z-index 130 (마이홈 카드 110 위)
           · 100% 불투명 딥틸 배경(#0B2B27) · backdrop-filter 0 · color-scheme light only

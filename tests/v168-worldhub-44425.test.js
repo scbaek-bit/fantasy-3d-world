@@ -119,9 +119,9 @@ section('[0] 문법·파일·보존 — 신규 CSS/테스트/문서 · index 링
   const openB = (CSS.match(/\{/g) || []).length, closeB = (CSS.match(/\}/g) || []).length;
   ok('CSS 중괄호 균형', openB === closeB && openB >= 45, { openB, closeB });
   ok('CSS 외부 요청 0 — url() · @import 0 (월드 일러스트는 전부 인라인 SVG)', !/url\s*\(/i.test(CSS_C) && !/@import/i.test(CSS_C));
-  ok('index.html — style-v168-worldhub-44425.css?v=167 정확히 1회 · v167 링크 바로 다음 · </head> 직전(최후순위)',
+  ok('index.html — style-v168-worldhub-44425.css?v=168 정확히 1회 · v167 링크 바로 다음 · </head> 직전(최후순위)',
     (HTML.match(/style-v168-worldhub-44425\.css/g) || []).length === 1 &&
-    HTML.includes('<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=167">\n<link rel="stylesheet" href="style-v168-worldhub-44425.css?v=167">\n</head>'));
+    HTML.includes('<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=168">\n<link rel="stylesheet" href="style-v168-worldhub-44425.css?v=168">\n</head>'));
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE));
   ok('모듈 — localStorage 직접 접근 0 · setInterval 0 · <circle> 0', !/localStorage/.test(MOD_C) && !/setInterval/.test(MOD_C) && !/<circle/i.test(MOD_C));
   const H = sha('index.html');

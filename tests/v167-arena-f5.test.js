@@ -43,7 +43,7 @@ section('[0] 구문 · 파일 · 불변 (SAVE_KEY · index.html)');
     try { new vm.Script(read(f), { filename: f }); } catch (e) { syn = false; err += f + ': ' + String(e.message || e).slice(0, 120) + ' | '; }
   }
   ok('vm.Script 구문 검증 — world · ui · 테스트', syn, err || undefined);
-  ok('index.html = v167 통합 릴리스 해시 동일 (캐시버스터 ?v=167 승격 · style-v167-ui-f6f7 링크 1줄)', (() => { const c = require('crypto'); return c.createHash('sha256').update(fs.readFileSync(P('index.html'))).digest('hex') === '85cfbfcb3516c54f7160883f58f3ef492e4689b6e8ed2dd8293904efc5bb7764'; })());
+  ok('index.html = v167 통합 릴리스 해시 동일 (캐시버스터 ?v=168 승격 · style-v167-ui-f6f7 링크 1줄)', (() => { const c = require('crypto'); return c.createHash('sha256').update(fs.readFileSync(P('index.html'))).digest('hex') === '85cfbfcb3516c54f7160883f58f3ef492e4689b6e8ed2dd8293904efc5bb7764'; })());
   const CORE = read('js/petland-v96-core.js');
   ok('SAVE_KEY / SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY = 'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION = 37;/.test(CORE));
 }

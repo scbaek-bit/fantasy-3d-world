@@ -90,11 +90,11 @@ section('[0] 파일 · 문법 · index.html 로드(최후순위 1회) · 불변 
   const openB = (CSS.match(/\{/g) || []).length, closeB = (CSS.match(/\}/g) || []).length;
   ok('CSS 중괄호 균형', openB === closeB && openB >= 30, { openB, closeB });
   ok('CSS 자원 url() · @import 0 (외부 요청 없음)', !/url\s*\(/i.test(CSS) && !/@import/i.test(CSS));
-  ok('index.html — style-v167-ui-f6f7.css?v=167 정확히 1회 · v163 링크 바로 다음 줄 · </head> 직전(최후순위 link)', (() => {
-    const v163 = HTML.indexOf('<link rel="stylesheet" href="style-v163-audit-polish.css?v=167">');
-    const me = HTML.indexOf('<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=167">');
+  ok('index.html — style-v167-ui-f6f7.css?v=168 정확히 1회 · v163 링크 바로 다음 줄 · </head> 직전(최후순위 link)', (() => {
+    const v163 = HTML.indexOf('<link rel="stylesheet" href="style-v163-audit-polish.css?v=168">');
+    const me = HTML.indexOf('<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=168">');
     const headEnd = HTML.indexOf('</head>');
-    const tail = '<link rel="stylesheet" href="style-v163-audit-polish.css?v=167">\n<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=167">\n</head>';
+    const tail = '<link rel="stylesheet" href="style-v163-audit-polish.css?v=168">\n<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=168">\n</head>';
     return v163 > 0 && me > v163 && me < headEnd && (HTML.match(/style-v167-ui-f6f7\.css/g) || []).length === 1 && HTML.includes(tail);
   })());
   const CORE = read('js/petland-v96-core.js');

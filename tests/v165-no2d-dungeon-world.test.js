@@ -50,7 +50,7 @@ section('[0] 문법·불변 — node --check · SAVE 불변 · petland-arcade.js
   ok('world · dungeon 에 SAVE_KEY/SAVE_VERSION 대입 0', !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(WORLD) && !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(DUN));
   ok('petland-arcade.js = v168 기준 해시 (러시 보스 등장 Sakuga.hit → 3D 파편 1건 수정 외 무접촉)',
     sha('js/petland-arcade.js') === '681f89345772357e6771edc2d248ee30f765b8bbf8657e59e7cbf98cd5c98c6a');
-  ok('index.html 무접촉 — ?v=167 유지', read('index.html').includes('js/petland-v101.js?v=167') && read('index.html').includes('js/petland-v152-lowpoly-vfx.js?v=167'));
+  ok('index.html 무접촉 — ?v=168 유지', read('index.html').includes('js/petland-v101.js?v=168') && read('index.html').includes('js/petland-v152-lowpoly-vfx.js?v=168'));
 }
 
 /* ================================================================ [1] 정적 — dungeon */

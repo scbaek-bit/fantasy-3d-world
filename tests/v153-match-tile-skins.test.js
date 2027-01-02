@@ -238,7 +238,7 @@ const RULES = []; const KEYFRAMES = []; const STEPS = []; const MEDIAS = [];
   ok('DANGER_TEXT = "위험! 1칸 남음"', M.DANGER_TEXT === '위험! 1칸 남음');
   ok('부스터 4종 정의 — hammer/row/col/mirror (3/2/2/1)', M.M3_BOOSTERS.map(b => b.kind).join(',') === 'hammer,row,col,mirror' && M.M3_BOOSTERS.map(b => b.charges).join(',') === '3,2,2,1');
   const l1 = M.installCss(doc);
-  ok('installCss — <link id=v153-match-tile-skins-css> 1회 주입 · href 일치', !!l1 && l1.id === 'v153-match-tile-skins-css' && /style-v153-match-tile-skins\.css\?v=167/.test(l1.getAttribute('href')) && doc.querySelectorAll('link[href*="style-v153-match-tile-skins.css"]').length === 1);
+  ok('installCss — <link id=v153-match-tile-skins-css> 1회 주입 · href 일치', !!l1 && l1.id === 'v153-match-tile-skins-css' && /style-v153-match-tile-skins\.css\?v=168/.test(l1.getAttribute('href')) && doc.querySelectorAll('link[href*="style-v153-match-tile-skins.css"]').length === 1);
   const l2 = M.installCss(doc);
   ok('installCss 중복 주입 0', l1 === l2 && doc.querySelectorAll('link[href*="style-v153-match-tile-skins.css"]').length === 1);
 
