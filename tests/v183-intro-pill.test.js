@@ -1,9 +1,10 @@
-/* 🎨 v183 병렬 2 — 44715 인트로 버튼 위치·판타지 골드 리디자인 + 44721 왼쪽 커피(0/1) 알약(pill) 모양
+/* 🎨 v183 병렬 2 — 44715 인트로 버튼 위치·리디자인 + 44721 왼쪽 커피(0/1) 알약(pill) 모양
+   v184(#73039) 갱신 — 시작/이어하기 버튼 미니멀·깔끔·플랫 톤 다운(과한 베벨·밑단 립·금속 그라디언트 제거)
    실행: node tests/v183-intro-pill.test.js   (Node + jsdom · Playwright/Chromium/스크린샷 0 · 결정적)
 
    [0] 문법 · 파일 · CSS 가드 (blur 0 · text-stroke 0 · 화살표 기호 0 · 중괄호 균형)
-   [1] 44715 인트로/타이틀 버튼 — 하단 캐릭터(하단 0~26%) 무접촉 위치(bottom 30%) · 판타지 골드 메인(#f7d98c ~ #d9a13b
-       + 네이비/브론즈 이중 베벨 + 다크 브라운 글씨 대비 ≥ 6:1 · radius 14px) · 반투명 딥 사파이어 세컨더리 · 최하단 2px 바
+   [1] 44715+73039 인트로/타이틀 버튼 — 하단 캐릭터(하단 0~26%) 무접촉 위치(bottom 30%) · 플랫 크림-골드 메인(#fae396 → #efc85b
+       + 1px 웜 브라운 헤어라인 + 다크 브라운 글씨 대비 ≥ 7:1 · radius 12px) · 반투명 헤어라인 세컨더리 · 최하단 2px 바
    [2] 44721 접힘 퀘스트 알약(#qtChip.is-collapsed) — border-radius 999px · height 34px · padding 4px 12px 4px 7px ·
        아이콘 20px + 0/1 골드 글씨(안쪽 박스 0) · JS COLLAPSE_W/H · jsdom 실측
    [3] jsdom — 인트로 모듈 부팅 시 버튼 DOM(.v178-intro-start / .v178-intro-new) 그대로 · 접힘 상태 클래스/변수 반영
@@ -77,7 +78,7 @@ section('[0] 문법 · 파일 · CSS 가드');
 }
 
 /* ================================================================ [1] 44715 인트로 버튼 */
-section('[1] 44715 인트로/타이틀 버튼 — 위치 이동(bottom 30%) · 판타지 골드 베벨 · 슬림 세컨더리 · 최하단 2px 바');
+section('[1] 44715+73039 인트로/타이틀 버튼 — 위치(bottom 30%) · 플랫 크림-골드 · 가벼운 헤어라인 세컨더리 · 최하단 2px 바');
 {
   const block = (css, re) => { const m = re.exec(css); return m ? m[0] : ''; };
   const actions = block(INTRO_CSS_NC, /#v178Intro \.v178-intro-actions\s*\{[^}]*\}/s);
@@ -91,35 +92,44 @@ section('[1] 44715 인트로/타이틀 버튼 — 위치 이동(bottom 30%) · �
     !/\+ 40px/.test(actions) && /width:\s*min\(66vw,\s*310px\);/.test(actions) && /max-width:\s*66vw;/.test(actions) &&
     /flex-direction:\s*column;/.test(actions) && /gap:\s*8px;/.test(actions) && /transform:\s*translateX\(-50%\);/.test(actions));
 
-  ok('메인 버튼 — 판타지 골드·앰버 그라디언트(#f7d98c 0% ~ #eac257 46% ~ #d9a13b 100%) · 14px 각진 라운드(알약 999px ✕)',
-    /border-radius:\s*14px;/.test(start) && !/border-radius:\s*999px;/.test(start) &&
-    /background-image:\s*linear-gradient\(180deg,\s*#f7d98c 0%,\s*#eac257 46%,\s*#d9a13b 100%\);/.test(start) &&
-    /background:\s*#e2ae48;/.test(start));
-  ok('메인 버튼 — 딥 네이비/브론즈 이중 베벨(border 2px #7a5218 + 외곽 네이비 0 0 0 1.5px #182640 + 밑단 0 5px 0 #5a3a12) · 상단 하이라이트 inset 0 1px 0',
-    /border:\s*2px solid #7a5218;/.test(start) && /0 0 0 1\.5px #182640/.test(start) && /0 5px 0 #5a3a12/.test(start) &&
-    /inset 0 1px 0 rgba\(255, 250, 224, \.92\)/.test(start) && /inset 0 -2px 0 rgba\(120, 72, 16, \.46\)/.test(start));
-  ok('메인 버튼 — 다크 브라운 글씨 #2a1a06 · 22px/900 · min-height 54px · width 100% · pointer-events auto',
-    /color:\s*#2a1a06;/.test(start) && /font-size:\s*22px;/.test(start) && /font-weight:\s*900;/.test(start) &&
-    /min-height:\s*54px;/.test(start) && /width:\s*100%;/.test(start) && /pointer-events:\s*auto;/.test(start));
+  ok('메인 버튼 — v184 플랫 크림-골드(미세 2톤 #fae396 0% → #efc85b 100% · 단색 #f5d97e) · 12px 라운드(알약 999px ✕)',
+    /border-radius:\s*12px;/.test(start) && !/border-radius:\s*999px;/.test(start) &&
+    /background-image:\s*linear-gradient\(180deg,\s*#fae396 0%,\s*#efc85b 100%\);/.test(start) &&
+    /background:\s*#f5d97e;/.test(start));
+  ok('메인 버튼 — 과한 베벨·밑단 립·이중 테두리·상단 하이라이트 전부 제거(1px 웜 브라운 헤어라인 rgba(120,82,20,.35) · 가벼운 자연 그림자 0 4px 12px rgba(15,23,42,.18))',
+    /border:\s*1px solid rgba\(120, 82, 20, \.35\);/.test(start) && /box-shadow:\s*0 4px 12px rgba\(15, 23, 42, \.18\);/.test(start) &&
+    !/0 0 0 1\.5px/.test(start) && !/0 5px 0/.test(start) && !/0 3px 0/.test(start) && !/inset/.test(start) && !/text-shadow/.test(start));
+  ok('메인 버튼 — 다크 브라운 글씨 #2b2112 · 17px/800 · min-height 48px · width min(56vw, 240px) · pointer-events auto',
+    /color:\s*#2b2112;/.test(start) && /font-size:\s*17px;/.test(start) && /font-weight:\s*800;/.test(start) &&
+    /min-height:\s*48px;/.test(start) && /width:\s*min\(56vw,\s*240px\);/.test(start) && /max-width:\s*100%;/.test(start) && /pointer-events:\s*auto;/.test(start));
   const cStart = Math.min(
-    contrast(hex('#2a1a06'), hex('#f7d98c')),
-    contrast(hex('#2a1a06'), hex('#eac257')),
-    contrast(hex('#2a1a06'), hex('#d9a13b'))
+    contrast(hex('#2b2112'), hex('#fae396')),
+    contrast(hex('#2b2112'), hex('#f5d97e')),
+    contrast(hex('#2b2112'), hex('#efc85b'))
   );
-  ok('메인 버튼 글씨 대비 — 최저 #d9a13b 위 ' + cStart.toFixed(2) + ':1 (≥ 6:1)', cStart >= 6, +cStart.toFixed(2));
-  ok('메인 버튼 :active — 2px 눌림 + 베벨 축소(네이비·브론즈 유지)', /translateY\(2px\)/.test(startActive) && /#182640/.test(startActive) && /0 3px 0 #5a3a12/.test(startActive));
+  ok('메인 버튼 글씨 대비 — 최저 #efc85b 위 ' + cStart.toFixed(2) + ':1 (≥ 7:1)', cStart >= 7, +cStart.toFixed(2));
+  ok('메인 버튼 :active — 1px 눌림 + 살짝 진한 톤(#f3d47c → #e7bd4b) + 가벼운 그림자(0 2px 6px)', /translateY\(1px\)/.test(startActive) && /linear-gradient\(180deg,\s*#f3d47c 0%,\s*#e7bd4b 100%\)/.test(startActive) && /box-shadow:\s*0 2px 6px rgba\(15, 23, 42, \.16\);/.test(startActive));
 
-  ok('세컨더리 "처음부터" — 반투명 딥 사파이어 rgba(20,30,48,.78) + 얇은 골드 헤어라인 rgba(232,199,122,.72) + 크림 골드 글씨 #f5e6c0 · 12px · 14px/800',
-    /background:\s*rgba\(20, 30, 48, \.78\);/.test(sec) && /border:\s*1\.5px solid rgba\(232, 199, 122, \.72\);/.test(sec) &&
-    /color:\s*#f5e6c0;/.test(sec) && /border-radius:\s*12px;/.test(sec) && /font-size:\s*14px;/.test(sec) && /font-weight:\s*800;/.test(sec));
-  ok('세컨더리 — 메인보다 확실히 작고 가벼운 위계(min-height 38 < 54 · 14px < 22px) · 알약 999px ✕ · [hidden] 숨김',
-    /min-height:\s*38px;/.test(sec) && !/border-radius:\s*999px;/.test(sec) && /#v178Intro \.v178-intro-new\[hidden\]\s*\{\s*display:\s*none !important;\s*\}/.test(INTRO_CSS_NC));
-  /* 최악 밝은 잔디(#9bd35a)·흰 배경 위 반투명 딥 사파이어 대비 */
-  const cSec = Math.min(
-    contrast(hex('#f5e6c0'), over([20, 30, 48], 0.78, [155, 211, 90])),
-    contrast(hex('#f5e6c0'), over([20, 30, 48], 0.78, [255, 255, 255]))
+  ok('세컨더리 "처음부터" — v184 가벼운 헤어라인 버튼(반투명 다크 rgba(20,28,42,.52) + 1px 화이트 헤어라인 rgba(255,255,255,.35) + 크림 화이트 글씨 rgba(255,252,244,.95) · 10px · 13px/700 · 그림자 0)',
+    /background:\s*rgba\(20, 28, 42, \.52\);/.test(sec) && /border:\s*1px solid rgba\(255, 255, 255, \.35\);/.test(sec) &&
+    /color:\s*rgba\(255, 252, 244, \.95\);/.test(sec) && /border-radius:\s*10px;/.test(sec) && /font-size:\s*13px;/.test(sec) && /font-weight:\s*700;/.test(sec) &&
+    /box-shadow:\s*none;/.test(sec) && !/background-image/.test(sec));
+  ok('세컨더리 — 메인보다 확실히 작고 가벼운 위계(min-height 36 < 48 · 13px < 17px) · 알약 999px ✕ · [hidden] 숨김',
+    /min-height:\s*36px;/.test(sec) && !/border-radius:\s*999px;/.test(sec) && /#v178Intro \.v178-intro-new\[hidden\]\s*\{\s*display:\s*none !important;\s*\}/.test(INTRO_CSS_NC));
+  /* 최악 밝은 잔디(#9bd35a) 배경 위 반투명 다크 대비 */
+  const cSec = contrast(over([255, 252, 244], 0.95, over([20, 28, 42], 0.52, [155, 211, 90])), over([20, 28, 42], 0.52, [155, 211, 90]));
+  ok('세컨더리 글씨 대비 — 밝은 잔디 배경 위에서도 ' + cSec.toFixed(2) + ':1 (≥ 4.5:1)', cSec >= 4.5, +cSec.toFixed(2));
+
+  /* v184 우상단 칩 — 얇은 반투명 다크 칩(금테·그림자 제거) */
+  const chip = block(INTRO_CSS_NC, /#v178Intro \.v178-intro-chip\s*\{[^}]*\}/s);
+  ok('우상단 칩 — v184 얇은 반투명 다크 칩(1px 화이트 헤어라인 rgba(255,255,255,.30) · rgba(14,22,36,.55) · 그림자 none · 금테 #d7a94a ✕)',
+    /border:\s*1px solid rgba\(255, 255, 255, \.30\);/.test(chip) && /background:\s*rgba\(14, 22, 36, \.55\);/.test(chip) &&
+    /color:\s*rgba\(255, 252, 244, \.95\);/.test(chip) && /box-shadow:\s*none;/.test(chip) && !/#d7a94a/.test(chip));
+  const cChip = Math.min(
+    contrast(over([255, 252, 244], 0.95, over([14, 22, 36], 0.55, [155, 211, 90])), over([14, 22, 36], 0.55, [155, 211, 90])),
+    contrast(over([255, 252, 244], 0.95, over([14, 22, 36], 0.55, [108, 183, 234])), over([14, 22, 36], 0.55, [108, 183, 234]))
   );
-  ok('세컨더리 글씨 대비 — 밝은 잔디·흰 배경 위에서도 ' + cSec.toFixed(2) + ':1 (≥ 4.5:1)', cSec >= 4.5, +cSec.toFixed(2));
+  ok('칩 글씨 대비 — 밝은 잔디·하늘 배경 위 ' + cChip.toFixed(2) + ':1 (≥ 4.5:1)', cChip >= 4.5, +cChip.toFixed(2));
 
   ok('진행 바 — 화면 최하단 2px 슬림(safe-area + 2px · height 2px · width min(86vw, 560px)) · 캐릭터 얼굴 안 가림',
     /bottom:\s*calc\(env\(safe-area-inset-bottom, 0px\) \+ 2px\);/.test(bar) && /height:\s*2px;/.test(bar) && /width:\s*min\(86vw,\s*560px\);/.test(bar) && /pointer-events:\s*none;/.test(bar) && !/\+ 20px/.test(bar));
@@ -133,7 +143,7 @@ section('[1] 44715 인트로/타이틀 버튼 — 위치 이동(bottom 30%) · �
   /* 기하 검증 — 세로 390×844 · 360×640 · 412×915 */
   const geom = (W, H) => {
     const emblemW = Math.min(0.74 * W, 310), emblemH = emblemW * 549 / 808, emblemTop = 54, emblemBottom = emblemTop + emblemH;
-    const groupH = 54 + 8 + 38;                    /* 메인 54 + gap 8 + 세컨더리 38 */
+    const groupH = 48 + 8 + 36;                    /* v184: 메인 48 + gap 8 + 세컨더리 36 */
     const groupBottomY = H - 0.30 * H;             /* bottom: 30% */
     const groupTopY = groupBottomY - groupH;
     const charTopY = H * 0.74;                     /* 하단 캐릭터 시작 = 하단 26% */
@@ -152,7 +162,7 @@ section('[1] 44715 인트로/타이틀 버튼 — 위치 이동(bottom 30%) · �
   const vidW = Math.min(W, H * 9 / 16), vidL = (W - vidW) / 2, vidR = vidL + vidW;
   const emblemWl = Math.min(0.38 * W, 240), embL = (W - emblemWl) / 2, embR = embL + emblemWl, embB = 54 + emblemWl * 549 / 808;
   const actW = Math.min(0.32 * W, 220), actL = W - 20 - actW, actR = W - 20;
-  const actBottomY = H - 0.08 * H, actTopY = actBottomY - (44 + 8 + 34);
+  const actBottomY = H - 0.08 * H, actTopY = actBottomY - (42 + 8 + 32); /* v184 가로: 메인 42 + gap 8 + 세컨더리 32 */
   ok('가로 844×390 — 우측 컬럼 x ' + actL.toFixed(0) + '~' + actR.toFixed(0) + ' · 중앙 영상 우단 ' + vidR.toFixed(0) + ' → 영상 무접촉 ' + (actL - vidR).toFixed(0) + 'px · 엠블럼 우단 ' + embR.toFixed(0) + ' → ' + (actL - embR).toFixed(0) + 'px · y ' + actTopY.toFixed(0) + '~' + actBottomY.toFixed(0) + ' > 엠블럼 하단 ' + embB.toFixed(0),
     actL > vidR + 24 && actL > embR + 24 && actTopY > embB);
 }

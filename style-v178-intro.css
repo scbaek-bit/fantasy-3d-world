@@ -1,14 +1,16 @@
 /* ============================================================================
    🎬 v179 병렬 1 — 인트로 영상 = 메인 타이틀 화면
-   (상단 엠블럼 상시 · 소리/건너뛰기 최상단 컴팩트 · 대형 시작하기/이어하기)
+   (상단 엠블럼 상시 · 소리/건너뛰기 최상단 컴팩트 · 담백한 시작하기/이어하기)
    ────────────────────────────────────────────────────────────────────────────
    ■ 독립 CSS (기존 파일·번들 무접촉 · 모든 규칙 #v178Intro / #titleScr #v178IntroReplay 스코프)
    ■ 세로 모바일: object-fit cover 풀스크린 · 가로/PC: 어두운 하늘 그라디언트 위 contain 중앙 정렬
    ■ 상단 중앙: 공식 엠블럼(title-emblem-v145) 상시 + 둥실 애니메이션 · pointer-events none
    ■ 우상단: '소리' 칩 + '건너뛰기' 칩 — 최상단 모서리 컴팩트(용 얼굴 안 가림 · 텍스트만)
    ■ v183(44715): '이어하기/시작하기' 버튼을 하단 캐릭터(하단 0~26%)를 가리지 않는 중앙~중하단 빈 길 위(bottom 30%)로 이동
-     — 메인 = 판타지 골드·앰버 그라디언트(#f7d98c ~ #d9a13b) + 네이비/브론즈 이중 베벨 + 다크 브라운 글씨(대비 ≥ 6:1) · 각진 14px 라운드
-     — 보조 '처음부터' = 반투명 딥 사파이어(rgba(20,30,48,.78)) + 얇은 골드 헤어라인 + 크림 골드 글씨 · 더 작고 가벼운 위계
+   ■ v184(73039): 버튼 톤 다운 — 미니멀·깔끔·플랫(v=125 정신)
+     — 메인 = 과한 이중 베벨·5px 밑단·금속 3단 그라디언트 제거 -> 담백한 플랫 크림-골드(#fae396 -> #efc85b 미세 2톤) + 얇은 1px 웜 브라운 헤어라인 + 가벼운 자연 그림자(0 4px 12px) · 다크 브라운 글씨 #2b2112(대비 ≥ 9:1) · 12px · min-height 48 · width min(56vw, 240px) · 17px/800
+     — 보조 '처음부터' = 가볍고 투명한 헤어라인 버튼(rgba(20,28,42,.52) + 1px rgba(255,255,255,.35) + 크림 화이트 글씨 · 그림자 0) · min-height 36 · 13px/700 · 10px
+     — 우상단 소리/건너뛰기 칩 = 금테·그림자 제거 -> 얇은 반투명 다크 칩(1px 화이트 헤어라인 · rgba(14,22,36,.55))
      — 진행 바 = 화면 최하단 2px 슬림(캐릭터 얼굴 안 가림) · 가로모드는 우측 하단 여유 구역
    ■ error/타임아웃: 포스터 일러스트 배경(.is-poster) 유지 — 빈/검은 화면 0
    ■ 종료/시작: 0.3s 페이드아웃(.is-out) -> JS 가 display:none + 비디오 정리
@@ -126,7 +128,8 @@
   }
 }
 
-/* ================================================================ 4) 우상단 칩 — 소리 토글 · 건너뛰기 (최상단 컴팩트) */
+/* ================================================================ 4) 우상단 칩 — 소리 토글 · 건너뛰기 (최상단 컴팩트)
+   v184: 과한 금테·그림자 제거 -> 얇은 반투명 다크 칩(1px 화이트 헤어라인 · rgba(14,22,36,.55))으로 톤 통일 */
 #v178Intro .v178-intro-ctrls {
   position: absolute;
   z-index: 2;
@@ -149,11 +152,10 @@
   margin: 0;
   padding: 5px 10px;
   border-radius: 999px;
-  border: 1.5px solid #d7a94a;
-  background: #141f30;
-  background-image: linear-gradient(180deg, #26344b 0%, #141f30 100%);
-  color: #f6e3b4;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 236, 180, .16);
+  border: 1px solid rgba(255, 255, 255, .30);
+  background: rgba(14, 22, 36, .55);
+  color: rgba(255, 252, 244, .95);
+  box-shadow: none;
   font-family: inherit;
   font-size: 11px;
   font-weight: 700;
@@ -165,20 +167,19 @@
   touch-action: manipulation;
 }
 #v178Intro .v178-intro-chip:active {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, .30), inset 0 1px 0 rgba(255, 236, 180, .12);
+  background: rgba(14, 22, 36, .70);
 }
 #v178Intro .v178-intro-chip.v178-intro-sound[aria-pressed="true"] {
-  background-image: linear-gradient(180deg, #3a3118 0%, #211c0f 100%);
-  border-color: #f0c766;
-  color: #ffe9a8;
+  background: rgba(14, 22, 36, .70);
+  border-color: rgba(255, 255, 255, .52);
+  color: #ffffff;
 }
 #v178Intro .v178-intro-chip.v178-intro-skip {
-  background-image: linear-gradient(180deg, #1f2c42 0%, #131d2d 100%);
-  color: #fff4d6;
+  background: rgba(14, 22, 36, .55);
+  color: rgba(255, 252, 244, .95);
 }
 
-/* ================================================================ 4-b) v183(44715) 중앙~중하단 빈 길 위 액션 — 이어하기/시작하기(판타지 골드) + 처음부터(세컨더리)
+/* ================================================================ 4-b) v183(44715) 위치 + v184(73039) 플랫 톤 다운 — 이어하기/시작하기(플랫 크림-골드) + 처음부터(헤어라인 세컨더리)
    하단 캐릭터(화면 하단 0~26%)를 1px도 가리지 않도록 bottom 30%(화면 기준)에 배치.
    로고(상단 ~34%)와도 20%p 이상 여유 · 빈 잔디길 위에서 바로 탭 가능. */
 #v178Intro .v178-intro-actions {
@@ -197,8 +198,9 @@
   transform: translateX(-50%);
   pointer-events: none;
 }
-/* 메인 — 화사한 판타지 골드·앰버 그라디언트(#f7d98c ~ #d9a13b) + 딥 네이비/브론즈 이중 베벨
-   다크 브라운 글씨 #2a1a06 (최저 대비 #d9a13b 위 7.3:1 ≥ 6:1) · 상단 하이라이트 라인 · 14px 각진 실루엣 */
+/* v184(73039) 메인 — 담백한 플랫 크림-골드(미세 2톤 #fae396 -> #efc85b) · 얇은 1px 웜 브라운 헤어라인
+   과한 이중 베벨 · 5px 밑단 립 · 진한 갈색 그림자 · 금속 3단 그라디언트 · 상단 하이라이트 전부 제거
+   다크 브라운 글씨 #2b2112 (최저 대비 #efc85b 위 9.8:1 ≥ 7:1) · 가벼운 자연 그림자 0 4px 12px · 12px 라운드 */
 #v178Intro .v178-intro-start {
   -webkit-appearance: none;
   appearance: none;
@@ -208,22 +210,22 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: 100%;
-  min-height: 54px;
+  width: min(56vw, 240px);
+  max-width: 100%;
+  min-height: 48px;
   margin: 0;
-  padding: 12px 26px;
-  border-radius: 14px;
-  border: 2px solid #7a5218;
-  background: #e2ae48;
-  background-image: linear-gradient(180deg, #f7d98c 0%, #eac257 46%, #d9a13b 100%);
-  color: #2a1a06;
-  box-shadow: 0 0 0 1.5px #182640, 0 5px 0 #5a3a12, 0 8px 14px rgba(6, 12, 22, .44), inset 0 1px 0 rgba(255, 250, 224, .92), inset 0 -2px 0 rgba(120, 72, 16, .46);
+  padding: 10px 20px;
+  border-radius: 12px;
+  border: 1px solid rgba(120, 82, 20, .35);
+  background: #f5d97e;
+  background-image: linear-gradient(180deg, #fae396 0%, #efc85b 100%);
+  color: #2b2112;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, .18);
   font-family: inherit;
-  font-size: 22px;
-  font-weight: 900;
-  letter-spacing: 1px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: .2px;
   line-height: 1;
-  text-shadow: 0 1px 0 rgba(255, 246, 210, .55);
   white-space: nowrap;
   cursor: pointer;
   pointer-events: auto;
@@ -234,11 +236,13 @@
   pointer-events: none;
 }
 #v178Intro .v178-intro-start:active {
-  transform: translateY(2px);
-  box-shadow: 0 0 0 1.5px #182640, 0 3px 0 #5a3a12, 0 5px 10px rgba(6, 12, 22, .40), inset 0 1px 0 rgba(255, 250, 224, .80), inset 0 -2px 0 rgba(120, 72, 16, .46);
+  transform: translateY(1px);
+  background-image: linear-gradient(180deg, #f3d47c 0%, #e7bd4b 100%);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, .16);
 }
 #v178Intro .v178-intro-start[data-ready="false"] { opacity: .86; }
-/* v183(44715): '처음부터' 세컨더리 — 반투명 딥 사파이어/슬레이트(rgba(20,30,48,.78)) + 얇은 골드 헤어라인 + 크림 골드 글씨 */
+/* v184(73039) '처음부터' 보조 — 무거운 박스 대신 가볍고 투명한 헤어라인 버튼
+   반투명 다크(rgba(20,28,42,.52)) + 얇은 1px 화이트 헤어라인 + 크림 화이트 글씨 · 그림자 0 */
 #v178Intro .v178-intro-new {
   -webkit-appearance: none;
   appearance: none;
@@ -248,20 +252,19 @@
   justify-content: center;
   box-sizing: border-box;
   width: auto;
-  min-width: 136px;
-  min-height: 38px;
+  min-width: 112px;
+  min-height: 36px;
   margin: 0;
-  padding: 8px 20px;
-  border-radius: 12px;
-  border: 1.5px solid rgba(232, 199, 122, .72);
-  background: rgba(20, 30, 48, .78);
-  background-image: linear-gradient(180deg, rgba(30, 44, 68, .78) 0%, rgba(16, 24, 40, .82) 100%);
-  color: #f5e6c0;
-  box-shadow: 0 3px 0 rgba(8, 14, 26, .52), inset 0 1px 0 rgba(255, 236, 180, .18);
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .35);
+  background: rgba(20, 28, 42, .52);
+  color: rgba(255, 252, 244, .95);
+  box-shadow: none;
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: .5px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .2px;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
@@ -275,7 +278,7 @@
 }
 #v178Intro .v178-intro-new:active {
   transform: translateY(1px);
-  box-shadow: 0 1px 0 rgba(8, 14, 26, .48), inset 0 1px 0 rgba(255, 236, 180, .12);
+  background: rgba(20, 28, 42, .68);
 }
 @media (orientation: landscape) {
   /* 가로 — 영상(contain) 좌우 어두운 여백의 우측 하단에 세로 스택 · 중앙 영상·캐릭터 무접촉 */
@@ -290,13 +293,14 @@
     gap: 8px;
   }
   #v178Intro .v178-intro-start {
-    min-height: 44px;
-    padding: 9px 18px;
-    font-size: 17px;
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 16px;
+    font-size: 16px;
   }
   #v178Intro .v178-intro-new {
-    min-height: 34px;
-    padding: 7px 16px;
+    min-height: 32px;
+    padding: 6px 14px;
     font-size: 12.5px;
   }
 }
