@@ -7382,7 +7382,7 @@ function svDamageEnemy(e, dmg, col){
   const _domOk = (S._dmgDomN || 0) < 3;
   if ((crit && _domOk) || _nowP - (S._dmgNumT || 0) >= 90) {
     S._dmgNumT = _nowP; S._dmgDomN = (S._dmgDomN || 0) + 1;
-    try { if (D.UI && D.UI.floatTextWorld && S.cam) D.UI.floatTextWorld((crit ? '★' : '') + Math.round(dmg), e.x + rnd(-0.2, 0.2), (e.boss ? 6.4 : 1.35) + (e.elite ? 0.2 : 0), e.z, crit ? '#ffd23a' : '#ffffff', S.cam, { dur: crit ? 0.9 : 0.55, big: crit }); } catch (er) {}
+    try { if (D.UI && D.UI.floatTextWorld && S.cam) D.UI.floatTextWorld(String(Math.round(dmg)), e.x + rnd(-0.2, 0.2), (e.boss ? 6.4 : 1.35) + (e.elite ? 0.2 : 0), e.z, crit ? '#FFE066' : '#FFFFFF', S.cam, { dur: crit ? 0.9 : 0.55, big: crit, crit: crit }); } catch (er) {} /* v183 (#44722): 별표 제거 — crit 플래그로 골드 위계 */
   }
   /* v164: 히트 스파크 — 몹이 많을 때는 확률을 낮추고(0.5→0.22) 3D 파편은 svMakeFx3D 프레임 예산으로 제한 */
   if (S.fx && Math.random() < ((S._aliveCount || 0) > 36 ? 0.22 : 0.5)) S.fx.burst(e.x, 0.7, e.z, { color: col || 0xffffff, count: crit ? 5 : 2, speed: crit ? 2.4 : 1.5, up: 1.4, size: crit ? 0.26 : 0.2, life: 0.3 });
