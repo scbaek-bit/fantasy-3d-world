@@ -2621,7 +2621,7 @@ function aqStep(dt){
   /* v111(#57348): _pvk/_pEff/cm 는 G.eff 기준(같은 프레임의 스킨 교체로도 cm 불변) */
   { const _pvEnd = aqPlayerVisK(G) || 1; if (_pvEnd !== (G._pvk || _pvEnd) && G.eff > 0) G.size = G.eff / _pvEnd; G._pvk = _pvEnd; G._pEff = G.eff > 0 ? G.eff : aqEffOf(G.size, _pvEnd); G.cm = aqCmOf(aqDispEff(G)); }
   /* ---- v10.8: 3D 바다 프레임 ---- */
-  G.aqLayout = { w: AQW, h: AQH };
+  if (G.aqLayout) { G.aqLayout.w = AQW; G.aqLayout.h = AQH; } else G.aqLayout = { w: AQW, h: AQH };   /* v183: 매 프레임 객체 할당 0 */
   try { if (!G._no3d && G.a3d && G.a3d.ok && V106.aqua3D) V106.aqua3D.frame(dt); } catch (e) { G._a3dErr = String(e && e.stack || e); } /* v177: 프레임 드랍 보정 스텝은 3D 렌더를 건너뛰고 본 스텝이 한 번만 그린다 */
   /* v10.9(?v=40): 3D 첫 프레임이 실제로 그려진 뒤(또는 3D 실패 폴백)에만 커튼을 부드럽게 걷는다 */
   if (!G._curtainOff && G.a3d && ((G.a3d.ok && V106.aqua3D && V106.aqua3D.frames > 0) || G.a3d.failed)) {
@@ -2633,7 +2633,11 @@ function aqStep(dt){
   /* v127(#58560): 내 순위·크기·참가 인원이 바뀌면 0.35초 주기를 기다리지 않고 미니 순위 박스를 즉시 동기화 */
   /* v162: 라이벌 한입 성장으로 라이벌 cm 이 수시로 바뀐다 — 순위표 각 항목 cm 까지 서명에 포함해
      미니 순위 박스가 항상 aqRankMiniHtml 과 1:1 동기화(갱신은 실제로 달라진 프레임에만 innerHTML 1회) */
-  { let _rmSig = rk.rank + '|' + G.cm + '|' + rk.list.length; for (let _rk = 0; _rk < rk.list.length; _rk++) _rmSig += '|' + rk.list[_rk].cm; if (_rmSig !== G._rmSig) { G._rmSig = _rmSig; try { aqRankMiniUpdate(G); } catch (e) {} } }
+  /* v183: 매 프레임 문자열 조합 대신 숫자 비교 — 값이 바뀐 프레임에만 innerHTML 1회 */
+  { const _rl = rk.list; const _rs = G._rmSigArr || (G._rmSigArr = []);
+    let _ch = (G._rmRank !== rk.rank) || (G._rmCm !== G.cm) || (_rs.length !== _rl.length);
+    if (!_ch) { for (let _rk = 0; _rk < _rl.length; _rk++) if (_rs[_rk] !== _rl[_rk].cm) { _ch = true; break; } }
+    if (_ch) { G._rmRank = rk.rank; G._rmCm = G.cm; _rs.length = _rl.length; for (let _rk = 0; _rk < _rl.length; _rk++) _rs[_rk] = _rl[_rk].cm; try { aqRankMiniUpdate(G); } catch (e) {} } }
   const uiStr = 'Lv.' + G.lv + '|' + Math.floor(G.t) + '|' + rk.rank + '|' + (G.coins || 0);
   { G._eggUiT = (G._eggUiT || 0) - dt; if (G._eggUiT <= 0) { G._eggUiT = 0.35; try { const ce = document.getElementById('aquaEggCount'); if (ce) { const t0 = '코인 ' + (G.coins || 0); if (ce.textContent !== t0) ce.textContent = t0; } const mc = document.getElementById('aegCoins'); if (mc && mc.textContent !== String(G.coins || 0)) mc.textContent = String(G.coins || 0); } catch (e) {} try { aqRankMiniUpdate(G); } catch (e) {} } } /* v116: 우상단 실시간 미니 순위 박스 0.35초 갱신 */
   if (uiStr !== G.lastUi) {
@@ -3378,8 +3382,10 @@ function aqDraw(G){
   }
 
   /* v55(#43309): 라이벌 이름·cm 색상 이름표 — 3D/2D 어느 쪽이든 같은 visK 비율로 색을 그린다 (초록=먹이 · 노랑=비슷 · 빨강=천적) */
-  try { aqDrawLabels(x, G); } catch (e) {}
-  try { aqDrawChats(x, G); } catch (e) {} /* v134: 라이벌 짧은 말풍선(앗! · ㅋㅋ · 도망쳐! · 나이스 · 으악) */
+  /* v183: 3D 앵커 컨텍스트는 프레임당 1회만 계산해 이름표·말풍선이 나눠 쓴다 (labelAnchors·getBoundingClientRect 2회 → 1회) */
+  let _ac183 = null; try { _ac183 = aqLabelAnchorCtx(G); } catch (e) { _ac183 = null; }
+  try { aqDrawLabels(x, G, _ac183); } catch (e) {}
+  try { aqDrawChats(x, G, _ac183); } catch (e) {} /* v134: 라이벌 짧은 말풍선(앗! · ㅋㅋ · 도망쳐! · 나이스 · 으악) */
 
   /* 9) 팝 텍스트 */
   const _bnY9 = G.banner ? aqBannerY() : -9999;
@@ -3388,9 +3394,9 @@ function aqDraw(G){
     x.save(); x.globalAlpha = clamp(1 - u * u, 0, 1);
     /* v168(44393): 통통 튀는 성장 팝 — 앞 35% 구간에서 1 → 1.32 → 1 로 튀어 오른다 */
     const _bq = (q.bounce || q.text && q.text.charAt(0) === '+') ? (1 + 0.30 * Math.max(0, Math.sin(Math.min(1, u / 0.36) * Math.PI))) : 1;
-    x.font = "800 " + Math.round((q.size || 18) * _bq) + "px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const _pfont = "800 " + Math.round((q.size || 18) * _bq) + "px 'Jalnan', sans-serif"; x.font = _pfont; x.textAlign = 'center'; x.textBaseline = 'middle';
     /* v46(#47234): 팝 글씨 — 두꺼운 4px 외곽선이 작은 글자를 뭉개던 문제 → 크기에 비례한 얇은 외곽선 + 또렷한 흰 글씨 */
-    const qtw = x.measureText(q.text).width; const qx = clamp(q.x, 48 + qtw / 2, AQW - 48 - qtw / 2), qy = q.kill ? Math.max(aqKillFeedY(), q.y - u * 16) : Math.max(36, q.y - u * 30);
+    const qtw = aqMeasureCached(x, q.text, _pfont); const qx = clamp(q.x, 48 + qtw / 2, AQW - 48 - qtw / 2), qy = q.kill ? Math.max(aqKillFeedY(), q.y - u * 16) : Math.max(36, q.y - u * 30);
     /* v55(#43309): 배너 글씨와 겹치는 팝은 배너가 뜬 동안 숨김 — 글자 겹침 0 */
     if (G.banner && qy > _bnY9 - 22 - (q.size || 18) * 0.55 && qy < _bnY9 + 22 + (q.size || 18) * 0.55) { x.restore(); continue; }
     x.lineWidth = Math.max(2.4, (q.size || 18) * 0.17); x.strokeStyle = 'rgba(8,30,56,0.92)'; x.lineJoin = 'round'; x.strokeText(q.text, qx, qy);
@@ -3494,8 +3500,9 @@ function aqMockCtx(){
   return c;
 }
 /* v134: 라이벌 말풍선 — 드물게 터지는 짧은 이모트를 물고기 머리 위 둥근 풍선으로 그린다(3D·2D 공통 오버레이) */
-function aqDrawChats(x, G){
-  const _ac = aqLabelAnchorCtx(G);
+function aqDrawChats(x, G, acOpt){
+  const _ac = acOpt || aqLabelAnchorCtx(G);
+  const _anC = _ac.an; const _rcC = (_anC && _anC.rect && _anC.rect.width > 0 && _anC.rect.height > 0) ? _anC.rect : null;   /* v183: 앵커 rect 재사용 — getBoundingClientRect 추가 호출 0 */
   for (let i = 0; i < G.rivals.length; i++) {
     const r = G.rivals[i]; if (!r || !r.alive || !r.chat) continue;
     const ch = r.chat; const u = ch.t / ch.dur; if (u >= 1) continue;
@@ -3504,11 +3511,16 @@ function aqDrawChats(x, G){
     const al = u < 0.12 ? u / 0.12 : (u > 0.78 ? (1 - u) / 0.22 : 1);
     x.save(); x.globalAlpha = clamp(al, 0, 1);
     x.font = "800 12.5px 'Jalnan', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
-    const tw = Math.min(AQW - 20, x.measureText(ch.text).width + 18); const ph = 22;
+    const tw = Math.min(AQW - 20, aqMeasureCached(x, ch.text, x.font) + 18); const ph = 22;
     const cxp = clamp(sc[0], tw / 2 + 6, AQW - tw / 2 - 6);
     /* v141(#43897): 말풍선도 3D 머리 꼭대기 앵커가 있으면 그 위 26px(logical) 에 붙인다 */
     let _topHead = null;
-    if (_ac.an && _ac.an.rivals && _ac.an.rivals[i]) { const lt = aqCssToLogical(G, { x: _ac.an.rivals[i].x, y: _ac.an.rivals[i].topY }); if (lt) { _topHead = lt[1]; if (_ac.an.rivals[i]) cxp = clamp(lt[0], tw / 2 + 6, AQW - tw / 2 - 6); } }
+    if (_anC && _anC.rivals && _anC.rivals[i]) {
+      const _rr = _anC.rivals[i]; let _lx = null, _ly = null;
+      if (_rcC) { _lx = aqCssLX183(_rcC, _rr.x); _ly = aqCssLY183(_rcC, _rr.topY); }
+      else { const lt = aqCssToLogical(G, { x: _rr.x, y: _rr.topY }); if (lt) { _lx = lt[0]; _ly = lt[1]; } }
+      if (_lx != null) { _topHead = _ly; cxp = clamp(_lx, tw / 2 + 6, AQW - tw / 2 - 6); }
+    }
     const cyp = clamp(Math.max(48, (_topHead != null ? _topHead - 26 : sc[1] - nr * 0.75 - 30)), 40, AQH - 20);
     x.fillStyle = 'rgba(255,255,255,0.96)'; x.strokeStyle = 'rgba(22,48,64,0.55)'; x.lineWidth = 1.4;
     V96.rr(x, cxp - tw / 2, cyp - ph / 2, tw, ph, ph / 2); x.fill(); x.stroke();
@@ -3517,19 +3529,68 @@ function aqDrawChats(x, G){
     x.restore();
   }
 }
-function aqDrawLabels(x, G){
+/* ================================================================ v183 병렬 1 — 오션 먹방! 2D 오버레이 프레임 할당·레이아웃 스래시 제거
+   · 이름표 후보·배치·라벨 배열/객체를 모듈 스크래치에 재사용 (매 프레임 new [] · new {} 0)
+   · measureText 결과를 ctx 별로 캐시 — 같은 (font, text) 는 다시 측정하지 않는다
+   · 3D 앵커(labelAnchors)의 rect 로 바로 logical 환산 — 후보마다 캔버스 getBoundingClientRect() 를 읽던 레이아웃 스래시 제거
+   · ctx.save()/restore() 는 함수당 1쌍(전에는 후보마다 1쌍) — 실제 배치된 이름표만 그린다 */
+var _AQ_LBL_OFFS183 = [0, -22, 22, -44, 44, -66, 66, -88, 88, -110, 110];
+var _AQ_LBL183 = { cand: [], candN: 0, candPool: [], placed: [], placedN: 0, placedPool: [], lbl: [], lblN: 0, lblPool: [], font: { keys: [], vals: [], n: 0 } };
+function aq183Cand(){
+  var L = _AQ_LBL183; var i = L.candN++; var c = L.candPool[i];
+  if (!c) c = L.candPool[i] = {};
+  c.x = 0; c.y = 0; c.nr = 0; c.vr = 0; c.pri = 0; c.nm = ''; c.col = ''; c.bgc = ''; c.isPlayer = false; c.friend = false; c.topY = null; c.anch = false;
+  L.cand.push(c); return c;
+}
+function aq183Place(l, r, t, b){
+  var L = _AQ_LBL183; var i = L.placedN++; var p = L.placedPool[i];
+  if (!p) p = L.placedPool[i] = { l: 0, r: 0, t: 0, b: 0 };
+  p.l = l; p.r = r; p.t = t; p.b = b; L.placed.push(p); return p;
+}
+function aq183Label(){
+  var L = _AQ_LBL183; var i = L.lblN++; var o = L.lblPool[i];
+  if (!o) o = L.lblPool[i] = {};
+  L.lbl.push(o); return o;
+}
+function aqMeasureCached(x, text, font){
+  try {
+    var c = x.__aqMtC || (x.__aqMtC = { keys: [], vals: [], n: 0 });
+    var key = font + '\u0001' + text;
+    for (var i = 0; i < c.n; i++) if (c.keys[i] === key) return c.vals[i];
+    var w = x.measureText ? x.measureText(text).width : String(text == null ? '' : text).length * 8;
+    if (c.n >= 96) { c.keys.length = 0; c.vals.length = 0; c.n = 0; }
+    c.keys[c.n] = key; c.vals[c.n] = w; c.n++;
+    return w;
+  } catch (e) { try { return x.measureText(text).width; } catch (e2) { return 0; } }
+}
+function aqFontStr183(weight, fs){
+  var F = _AQ_LBL183.font; var key = weight + fs.toFixed(1);
+  for (var i = 0; i < F.n; i++) if (F.keys[i] === key) return F.vals[i];
+  var s = weight + fs.toFixed(1) + "px 'Jalnan', sans-serif";
+  if (F.n >= 32) { F.keys.length = 0; F.vals.length = 0; F.n = 0; }
+  F.keys[F.n] = key; F.vals[F.n] = s; F.n++;
+  return s;
+}
+function aqCmp183(a, b){ return a.pri - b.pri; }
+function aqCssLX183(rc, x){ return (x - rc.left) / rc.width * AQW; }
+function aqCssLY183(rc, y){ return (y - rc.top) / rc.height * AQH; }
+function aqDrawLabels(x, G, acOpt){
   const frs = V106.aquaRoom ? V106.aquaRoom.list() : [];
-  const cand = [];
+  const L = _AQ_LBL183; L.cand.length = 0; L.candN = 0;
   const zE = clamp(G.zoomEff != null ? G.zoomEff : 1, 0.12, 1); /* v93(#55166): 줌 단계 — 라벨 크기·표시 밀도 연동 */
   /* v141(#43897): 3D 레이어가 살아 있으면 이름표 좌표를 실제 3D 카메라 투영(물고기 머리 꼭대기, CSS px)으로 받는다 —
      줌아웃·축소·소형(30cm)·대형(250cm)·하단 툴바가 있는 기기에서도 이름표가 물고기 머리 위 8px 에 딱 붙는다 */
-  const _ac = aqLabelAnchorCtx(G); const _an = _ac.an; const _css2logY = _ac.css2logY; const _gapLog = _ac.gapLog;
+  const _ac = acOpt || aqLabelAnchorCtx(G); const _an = _ac.an; const _gapLog = _ac.gapLog;
+  const _rc = (_an && _an.rect && _an.rect.width > 0 && _an.rect.height > 0) ? _an.rect : null;   /* v183: 앵커 rect 한 번만 — aqCssToLogical 의 캔버스 getBoundingClientRect 반복 제거 */
   /* v71(#52766): 내 물고기 표시 — 골드 알약 '나 · XXcm' 배지 (항상 최우선). v93: vr = 화면상 물고기 반지름(세로) */
   { const psc = aqScreen(G, G.p.x, G.p.y); const pnr = aqPlayerEff(G) * G.scale;
     if (!(psc[0] < -pnr || psc[0] > AQW + pnr || psc[1] < -pnr || psc[1] > AQH + pnr)) {
-      const _pc = { x: psc[0], y: psc[1], nr: pnr, vr: pnr * 0.92, pri: -1, nm: aqPlayerLabelText(G), col: '#FFD84A', bgc: 'rgba(70,46,0,0.92)', isPlayer: true, friend: false };
-      if (_an && _an.player) { const _lp = aqCssToLogical(G, _an.player); const _lt = aqCssToLogical(G, { x: _an.player.x, y: _an.player.topY }); if (_lp && _lt) { _pc.x = _lp[0]; _pc.y = _lp[1]; _pc.topY = _lt[1]; _pc.anch = true; } }
-      cand.push(_pc);
+      const _pc = aq183Cand();
+      _pc.x = psc[0]; _pc.y = psc[1]; _pc.nr = pnr; _pc.vr = pnr * 0.92; _pc.pri = -1; _pc.nm = aqPlayerLabelText(G); _pc.col = '#FFD84A'; _pc.bgc = 'rgba(70,46,0,0.92)'; _pc.isPlayer = true;
+      if (_an && _an.player) {
+        if (_rc) { _pc.x = aqCssLX183(_rc, _an.player.x); _pc.y = aqCssLY183(_rc, _an.player.y); _pc.topY = aqCssLY183(_rc, _an.player.topY); _pc.anch = true; }
+        else { const _lp = aqCssToLogical(G, _an.player); const _lt = aqCssToLogical(G, { x: _an.player.x, y: _an.player.topY }); if (_lp && _lt) { _pc.x = _lp[0]; _pc.y = _lp[1]; _pc.topY = _lt[1]; _pc.anch = true; } }
+      }
     } }
   for (let i = 0; i < G.rivals.length; i++) {
     const r = G.rivals[i]; if (!r.alive) continue;
@@ -3542,28 +3603,32 @@ function aqDrawLabels(x, G){
     /* v171(#44589): 라이벌 이름 문자열 재사용 — 매 프레임 문자열 할당·formatAqSize 호출 절감 */
     const _nmKey = rel.rCm + (rel.dangerous ? 'D' : rel.canEat ? 'E' : 'N');
     if (r._nmKey !== _nmKey) { r._nmKey = _nmKey; r._nmTxt = r.name + ' ' + formatAqSize(rel.rCm) + (rel.dangerous ? ' · 천적' : rel.canEat ? ' · 먹이' : ''); }
-    const _rc2 = { x: sc[0], y: sc[1], nr: nr, vr: nr * 0.86, pri: rel.dangerous ? 0 : (rel.canEat ? 2 : 1), nm: r._nmTxt,
-      col: rel.dangerous ? '#FF4D4F' : rel.canEat ? '#2CE574' : '#FFE169',
-      bgc: rel.dangerous ? 'rgba(62,6,10,0.84)' : rel.canEat ? 'rgba(3,40,22,0.82)' : 'rgba(46,36,3,0.82)', friend: false };
-    if (_an && _an.rivals && _an.rivals[i]) { const _rp = aqCssToLogical(G, _an.rivals[i]); const _rt = aqCssToLogical(G, { x: _an.rivals[i].x, y: _an.rivals[i].topY }); if (_rp && _rt) { _rc2.x = _rp[0]; _rc2.y = _rp[1]; _rc2.topY = _rt[1]; _rc2.anch = true; } }
-    cand.push(_rc2);
+    const _rc2 = aq183Cand();
+    _rc2.x = sc[0]; _rc2.y = sc[1]; _rc2.nr = nr; _rc2.vr = nr * 0.86; _rc2.pri = rel.dangerous ? 0 : (rel.canEat ? 2 : 1); _rc2.nm = r._nmTxt;
+    _rc2.col = rel.dangerous ? '#FF4D4F' : rel.canEat ? '#2CE574' : '#FFE169'; _rc2.bgc = rel.dangerous ? 'rgba(62,6,10,0.84)' : rel.canEat ? 'rgba(3,40,22,0.82)' : 'rgba(46,36,3,0.82)';
+    if (_an && _an.rivals && _an.rivals[i]) {
+      const _rrv = _an.rivals[i];
+      if (_rc) { _rc2.x = aqCssLX183(_rc, _rrv.x); _rc2.y = aqCssLY183(_rc, _rrv.y); _rc2.topY = aqCssLY183(_rc, _rrv.topY); _rc2.anch = true; }
+      else { const _rp = aqCssToLogical(G, _rrv); const _rt = aqCssToLogical(G, { x: _rrv.x, y: _rrv.topY }); if (_rp && _rt) { _rc2.x = _rp[0]; _rc2.y = _rp[1]; _rc2.topY = _rt[1]; _rc2.anch = true; } }
+    }
   }
   for (let i = 0; i < frs.length; i++) {
     const fr = frs[i]; const sc = aqScreen(G, fr.x, fr.y); const feff = aqFriendEff(fr); const nr = feff * G.scale;
     if (sc[0] < -nr || sc[0] > AQW + nr || sc[1] < -nr || sc[1] > AQH + nr) continue;
     /* v107: 친구도 봇과 똑같은 cm 색 규칙 — 초록(나보다 작음)=먹기 · 노랑=대등 · 빨강(큼)=위협 */
     const fcm = aqFriendCm(fr); const frel = fr.rel || (fcm < G.cm ? 'eat' : fcm > G.cm ? 'danger' : 'equal');
-    cand.push({ x: sc[0], y: sc[1], nr: nr, vr: nr * 0.86, pri: frel === 'danger' ? 0 : frel === 'eat' ? 2 : 1, nm: (fr.name || '친구') + ' ' + formatAqSize(fcm) + (frel === 'danger' ? ' · 천적' : frel === 'eat' ? ' · 먹이' : ''),
-      col: frel === 'danger' ? '#FF4D4F' : frel === 'eat' ? '#2CE574' : '#FFE169',
-      bgc: frel === 'danger' ? 'rgba(62,6,10,0.84)' : frel === 'eat' ? 'rgba(3,40,22,0.82)' : 'rgba(46,36,3,0.82)', friend: true });
+    const _fc = aq183Cand();
+    _fc.x = sc[0]; _fc.y = sc[1]; _fc.nr = nr; _fc.vr = nr * 0.86; _fc.pri = frel === 'danger' ? 0 : frel === 'eat' ? 2 : 1; _fc.nm = (fr.name || '친구') + ' ' + formatAqSize(fcm) + (frel === 'danger' ? ' · 천적' : frel === 'eat' ? ' · 먹이' : '');
+    _fc.col = frel === 'danger' ? '#FF4D4F' : frel === 'eat' ? '#2CE574' : '#FFE169'; _fc.bgc = frel === 'danger' ? 'rgba(62,6,10,0.84)' : frel === 'eat' ? 'rgba(3,40,22,0.82)' : 'rgba(46,36,3,0.82)'; _fc.friend = true;
   }
-  cand.sort((a, b) => a.pri - b.pri);
-  const placed = [];
-  const _lbl = [];
-  const OFFS = [0, -22, 22, -44, 44, -66, 66, -88, 88, -110, 110];
+  const cand = L.cand;
+  cand.sort(aqCmp183);
+  L.placed.length = 0; L.placedN = 0; const placed = L.placed;   /* v183: 스크래치 재사용 */
+  const _lbl = L.lbl; _lbl.length = 0; L.lblN = 0;
   const _wideLbl = (AQW / AQH) > 1.15;   /* v170(#70875): 가로(짧은 높이)에선 HUD 여백이 좁아 라이벌 이름표가 전부 탈락하던 것 → 슬림 칩 + 강제 배치 */
   /* v168(69640): 이름표 글씨·알약 크기를 카메라 줌아웃에 비례해 함께 축소 — 축소할수록 작게 보인다(거대 이름표 도배 0) */
   const zf = clamp(0.55 + 0.45 * zE, 0.55, 1);
+  if (cand.length) x.save();   /* v183: 후보마다 save/restore 하던 것을 함수 1쌍으로 */
   for (let k = 0; k < cand.length; k++) {
     const c = cand[k];
     const fsRaw = aqLabelFontSize(zE, !!c.isPlayer);
@@ -3571,16 +3636,16 @@ function aqDrawLabels(x, G){
     const fs = c.isPlayer ? Math.max(AQ_LABEL_FS_PLAYER * 0.70, fsRaw * clamp(0.5 + 0.5 * zE, 0.50, 1)) : fsRaw;
     const fk = fs / (c.isPlayer ? AQ_LABEL_FS_PLAYER : AQ_LABEL_FS_OTHER);
     const ph = c.isPlayer ? Math.max(10.5, fs * 1.55) : Math.max(_wideLbl ? 7.4 : 8.0, fs * (_wideLbl ? 1.58 : 1.74));   /* v170(#70875): 가로 슬림형 라이벌 칩 · v171(#44589): 내 알약도 슬림 */
-    x.save();
-    x.font = (c.isPlayer ? '900 ' : '800 ') + fs.toFixed(1) + "px 'Jalnan', sans-serif";
+    const _fstr = aqFontStr183(c.isPlayer ? '900 ' : '800 ', fs);
+    x.font = _fstr;
     x.textAlign = 'center'; x.textBaseline = 'middle';
-    const tw = Math.min(AQW - 12, x.measureText(c.nm).width + (c.isPlayer ? 14 : 10) * Math.max(0.55, fk));
+    const tw = Math.min(AQW - 12, aqMeasureCached(x, c.nm, _fstr) + (c.isPlayer ? 14 : 10) * Math.max(0.55, fk));
     const tx2 = clamp(c.x, tw / 2 + 5, AQW - tw / 2 - 5);
     /* v141(#43897): 3D 앵커(머리 꼭대기 logical y)가 있으면 그 위 화면 8px(gapLog) 에 딱 붙인다 — 2D 폴백은 기존 반지름 근사식 */
     const ty0 = Math.max(66, (c.topY != null) ? (c.topY - _gapLog - ph / 2) : (c.y - (c.vr != null ? c.vr : c.nr * 0.86) - ph / 2 - 6));
     let ty2 = null;
-    for (let o = 0; o < OFFS.length; o++) {
-      const ty = ty0 + OFFS[o] * zf * Math.max(0.5, fk); if (ty < 60 || ty > AQH - 14) continue;
+    for (let o = 0; o < _AQ_LBL_OFFS183.length; o++) {
+      const ty = ty0 + _AQ_LBL_OFFS183[o] * zf * Math.max(0.5, fk); if (ty < 60 || ty > AQH - 14) continue;
       if (aqLabelBlocked(G, tx2 - tw / 2, tx2 + tw / 2, ty - ph / 2, ty + ph / 2)) continue;
       let hit = false; for (let q = 0; q < placed.length; q++) { const p = placed[q]; if (tx2 - tw / 2 < p.r + 3 && tx2 + tw / 2 > p.l - 3 && ty - ph / 2 < p.b + 2 && ty + ph / 2 > p.t - 2) { hit = true; break; } }
       if (!hit) { ty2 = ty; break; }
@@ -3591,8 +3656,8 @@ function aqDrawLabels(x, G){
     if (ty2 == null && !c.isPlayer) {
       const _pl = placed.length ? placed[0] : null;
       const _hitPl = (ty) => _pl && tx2 - tw / 2 < _pl.r + 3 && tx2 + tw / 2 > _pl.l - 3 && ty - ph / 2 < _pl.b + 2 && ty + ph / 2 > _pl.t - 2;
-      for (let o = 0; o < OFFS.length; o++) {
-        const ty = ty0 + OFFS[o] * zf * Math.max(0.5, fk); if (ty < 40 || ty > AQH - 10) continue;
+      for (let o = 0; o < _AQ_LBL_OFFS183.length; o++) {
+        const ty = ty0 + _AQ_LBL_OFFS183[o] * zf * Math.max(0.5, fk); if (ty < 40 || ty > AQH - 10) continue;
         if (_hitPl(ty)) continue;
         let hit2 = false; for (let q = 0; q < placed.length; q++) { const p = placed[q]; if (tx2 - tw / 2 < p.r + 3 && tx2 + tw / 2 > p.l - 3 && ty - ph / 2 < p.b + 2 && ty + ph / 2 > p.t - 2) { hit2 = true; break; } }
         if (!hit2) { ty2 = ty; break; }
@@ -3600,8 +3665,9 @@ function aqDrawLabels(x, G){
       if (ty2 == null) { let ty = clamp(ty0, 40, AQH - 10); if (_hitPl(ty)) ty = clamp(_pl.b + ph / 2 + 4, 40, AQH - 10); if (_hitPl(ty)) ty = clamp(_pl.t - ph / 2 - 4, 40, AQH - 10); ty2 = ty; }
     }
     if (ty2 != null) {
-      placed.push({ l: tx2 - tw / 2, r: tx2 + tw / 2, t: ty2 - ph / 2, b: ty2 + ph / 2 });
-      _lbl.push({ nm: c.nm, x: Math.round(tx2), y: Math.round(ty2), w: Math.round(tw), h: Math.round(ph), col: c.col, player: !!c.isPlayer, friend: !!c.friend, fs: +fs.toFixed(1), anch: !!c.anch, top: (c.topY != null ? +c.topY.toFixed(1) : null) });
+      aq183Place(tx2 - tw / 2, tx2 + tw / 2, ty2 - ph / 2, ty2 + ph / 2);
+      const _o = aq183Label();
+      _o.nm = c.nm; _o.x = Math.round(tx2); _o.y = Math.round(ty2); _o.w = Math.round(tw); _o.h = Math.round(ph); _o.col = c.col; _o.player = !!c.isPlayer; _o.friend = !!c.friend; _o.fs = +fs.toFixed(1); _o.anch = !!c.anch; _o.top = (c.topY != null ? +c.topY.toFixed(1) : null);
       if (c.isPlayer) {
         /* v171(#44589): 내 이름표 — 은은한 반투명 슬림 알약(다크 슬레이트 0.58 + 얇은 골드 림 0.65).
            12.5px 쨍한 노란 그라데이션 알약 + shadowBlur 를 폐기해 물고기가 주인공이 된다(60fps·할당 절감도 함께). */
@@ -3615,8 +3681,8 @@ function aqDrawLabels(x, G){
         x.fillStyle = c.col; x.fillText(c.nm, tx2, ty2 + 0.5, tw - 6);
       }
     }
-    x.restore();
   }
+  if (cand.length) x.restore();
   G._labels = _lbl;
 }
 
@@ -3805,7 +3871,7 @@ function aqDrawToasts(x, G){
     const cy = baseY + i * 34 - (u < 0.1 ? (1 - u / 0.1) * 6 : 0);
     x.save(); x.globalAlpha = al;
     x.font = "800 12.5px 'Jalnan', sans-serif";
-    const tw = Math.min(AQW - 28, x.measureText(q.text).width + 42);
+    const tw = Math.min(AQW - 28, aqMeasureCached(x, q.text, x.font) + 42);
     const cx = AQW / 2;
     V96.rr(x, cx - tw / 2, cy - 14, tw, 28, 14);
     x.fillStyle = 'rgba(8,32,52,0.86)'; x.fill();
@@ -5118,6 +5184,8 @@ V106.aquaRel = {
   coverAt: function(x, y, cm){ const c = aqCoverAt(x, y, cm); return c ? Object.assign({}, c) : null; }
 };
 V106.aquaDebug = {
+  /* v183 병렬 1: 2D 오버레이 프레임 할당·measureText 캐시·save/restore 검증 훅 */
+  v183: { labels: function(x, G, ac){ return aqDrawLabels(x, G, ac); }, chats: function(x, G, ac){ return aqDrawChats(x, G, ac); }, anchorCtx: function(G){ return aqLabelAnchorCtx(G); }, measure: aqMeasureCached, pool: function(){ return { cand: _AQ_LBL183.candPool.length, placed: _AQ_LBL183.placedPool.length, lbl: _AQ_LBL183.lblPool.length, font: _AQ_LBL183.font.n }; } },
   /* v179 병렬3: 홀드 가속(부스트) · 2D 오버레이 DPR 1:1 단위 검증용 */
   v179: { holdStart: aqBoostHoldStart, holdRelease: aqBoostHoldRelease, releaseAll: aqBoostReleaseAll, boostView: aqBoostView, boost: aqBoost, apex: function(){ return { overlayDpr: aqOverlayDpr, overlayDprV179: aqOverlayDprV179 }; } },
   state(){ return W.aquaState(); },
@@ -5326,8 +5394,9 @@ try {
   };
   const _state = W.arcadeState;
   W.arcadeState = function(){ const s = _state ? _state.apply(this, arguments) : {}; try { s.aqua = W.aquaState ? W.aquaState() : null; } catch (e) {} return s; };
-  const _hud = W.arcadeHud;
-  W.arcadeHud = function(){ const h = _hud ? _hud.apply(this, arguments) : {}; try { if (W.arcade && W.arcade.active === 'aqua' && W.aquaState) h.aqua = W.aquaState(); } catch (e) {} return h; };
+  const _hud = W.arcadeHud; let _aqHudT183 = 0, _aqHudC183 = null;
+  /* v183 병렬 1: 본게임 메인 루프가 매 프레임 부르는 W.arcadeHud() 가 아쿠아 상태 객체(144키·~20KB)를 매 프레임 새로 만들던 것 → 250ms 스로틀 공유 */
+  W.arcadeHud = function(){ const h = _hud ? _hud.apply(this, arguments) : {}; try { if (W.arcade && W.arcade.active === 'aqua' && W.aquaState) { const _n = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); if (!_aqHudC183 || (_n - _aqHudT183) >= 250) { _aqHudT183 = _n; _aqHudC183 = W.aquaState(); } h.aqua = _aqHudC183; } } catch (e) {} return h; };
 } catch (e) {}
 
 })(window.CPL);

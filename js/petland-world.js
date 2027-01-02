@@ -2468,8 +2468,11 @@ W.updateField = function(dt, input){
   if (Fd.petSparkT <= 0 && Fd.fx && Fd.party.length) { Fd.petSparkT = 0.55; const _pq = Fd.party[(Math.random() * Fd.party.length) | 0]; Fd.fx.burst(_pq.x + (Math.random() - 0.5) * 0.5, 0.55 + Math.random() * 0.5, _pq.z + (Math.random() - 0.5) * 0.5, { color: 0xfff2c4, count: 1, speed: 0.35, up: 0.9, size: 0.2, life: 0.55, tex: 'star_06' }); }
   // 야생 펫 — 도망·장난 돌진 + 3번 흔들기 포획 연출
   const cap = Fd.capture;
+  /* v183 병렬 1: 모바일 들판 — 26m 밖 야생 펫(스킨드 메시+장식)은 숨긴다. 상호작용 3m · 포획 중인 펫은 항상 보인다 */
+  const _mw183 = (W.isMobile && W.__v183AquaMobile === true) ? 676 : 0;
   for (let i = 0; i < Fd.wild.length; i++) {
-    const w = Fd.wild[i]; const vis = w.night ? Fd.night : true;
+    const w = Fd.wild[i]; const _dxw183 = w.x - p.x, _dzw183 = w.z - p.z;
+    const vis = (w.night ? Fd.night : true) && (!_mw183 || (cap && cap.key === w.key) || (_dxw183 * _dxw183 + _dzw183 * _dzw183) <= _mw183);
     w.pet.group.visible = vis;
     if (!vis) continue;
     if (cap && cap.key === w.key) {

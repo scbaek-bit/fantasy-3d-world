@@ -107,7 +107,8 @@ const A3 = V108.aqua3D = {
   lastEats: 0, chewT: 0, scared: 0, predators: 0, hidden: false, playerExpr: 'normal', heartbeatT: 0,
   audioCtx: null, lastTilt: 0,
   sessionTex: [], sessionGeo: [], playerEnt: null, playerArt: null, playerVar: null, playerVarKey: null, varSparks: [],
-  perf: { acc: 0, n: 0, ms: 16.7, dprMul: 1 }, renderInfo: null, _w: 0, _h: 0, _dpr: 0, _toT: null
+  perf: { acc: 0, n: 0, ms: 16.7, dprMul: 1 }, renderInfo: null, _w: 0, _h: 0, _dpr: 0, _toT: null,
+  tier183: 0, _t183: null   /* v183 병렬 1: 아쿠아 자체 perfTier 0/1/2 — 22ms 초과 누적 33ms → +1 · 2.5초 쾌속 → −1 · tier≥1 이면 그림자 OFF */
 };
 
 /* ================================================================ 3) 팝 캔디 색톤 + 눈알 구 추출 + 산호초 템플릿 병합 */
@@ -613,14 +614,17 @@ function reefBatchSync(b){
 function updateReefBatches(t, cx, cy, hx, hy){
   const B = A3.reefBatches; if (!B) return;
   const S = A3._rbScr || (A3._rbScr = { m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), p: new THREE.Vector3(), s: new THREE.Vector3() });
+  const _mob = _aqMob183();   /* v183: 모바일 종별 인스턴스 상한 */
   let draws = 0, inst = 0;
   for (const name in B) {
     const b = B[name], im = b.im; if (!im) continue;
+    const _cap183 = _mob ? _aqReefCap183(name) : 0;
     const list = b.list; let k = 0;
     for (let i = 0; i < list.length; i++) {
       const r = list[i]; const az = Math.abs(r.z);
       const mh = hx + az * 0.30 + 1.5, mv = hy + az * 0.45 + 2.2;
       if (r.x < cx - mh || r.x > cx + mh || r.y < cy - mv || r.y > cy + mv) continue;
+      if (_cap183 && k >= _cap183) continue;
       let rx = 0, rz = 0, yy = r.y;
       if (r.swAmp > 0) { rx = Math.cos(t * 0.8 + r.ph) * r.swAmp * 0.55; rz = Math.sin(t * 1.05 + r.ph) * r.swAmp; }
       else if (b.ray) { rz = Math.sin(t * 0.35 + r.ri * 1.1) * 0.035 + r.rayRz; }
@@ -676,12 +680,14 @@ function updateCritBatches(t, dt, cx, cy, hx, hy){
   const B = A3.critBatches; if (!B) return;
   const S = A3._cbScr || (A3._cbScr = { m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), p: new THREE.Vector3(), s: new THREE.Vector3() });
   let draws = 0, inst = 0;
+  const _capC = _aqMob183() ? AQ183_MOBILE_CRIT_CAP : 0;   /* v183: 모바일 종별 크리처 상한 */
   for (const name in B) {
     const b = B[name], im = b.im; if (!im) continue;
     const list = b.list; let k = 0;
     for (let i = 0; i < list.length; i++) {
       const c = list[i]; const mx = Math.abs(c.amp || 0) + 6.2;
       if (!(c.x0 > cx - hx - mx && c.x0 < cx + hx + mx && c.y0 > cy - hy - 4.5 && c.y0 < cy + hy + 4.5)) continue;
+      if (_capC && k >= _capC) continue;
       let px = c.x0, py = c.y0, rx = 0, ry = c.yaw, rz = 0;
       if (c.kind === 'swimX') {
         const a = t * 0.16 + c.ph;
@@ -840,9 +846,11 @@ function updateSchoolV179(t, dt, cx, cy, hx, hy){
   const S = A3._schScr || (A3._schScr = { m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), p: new THREE.Vector3(), s: new THREE.Vector3() });
   for (const key in B) {
     const b = B[key], im = b.im; if (!im) continue;
+    const _capS183 = _aqMob183() ? AQ183_MOBILE_SCHOOL_MAX : 0;   /* v183: 모바일 군집 상한 */
     let k = 0;
     for (let i = 0; i < b.list.length; i++) {
       const r = b.list[i]; if (!r._vis) continue;
+      if (_capS183 && k >= _capS183) break;
       S.p.set(r.bx, r.by, r.z); S.e.set(r.pitch || 0, r.yaw, 0); S.q.setFromEuler(S.e); S.s.setScalar(r.s);
       S.m.compose(S.p, S.q, S.s); im.setMatrixAt(k++, S.m);
     }
@@ -1481,6 +1489,15 @@ function updateShieldEffects(wx, wy, R, on, dt, t){
 /* v153 병렬6: 모바일 GPU 병목 패치 헬퍼 — js/petland-v153-perf-fixes.js(window.CPL.PERF_FIXES)가 있으면 위임, 없으면 안전 폴백 */
 function _perfFixes(){ try { return (window.CPL && window.CPL.PERF_FIXES) || null; } catch (e) { return null; } }
 function _aquaIsMobile(){ try { const pf = _perfFixes(); if (pf && typeof pf.isMobileDevice === 'function') return !!pf.isMobileDevice(W); } catch (e) {} return !!(W && W.isMobile); }
+/* v183 병렬 1: 모바일 아쿠아 부하 상한 — 실기기 44717 5fps(목표 dc ≤120 · tri ≤100k · sm ≤35).
+   정적 산호·해초는 InstancedMesh 1콜이지만 인스턴스 수만큼 삼각형이 곱해진다(실측 GLB: reef_arch 6.6k · reef_rock 4.4k · anemone 2.4k · 물고기 평균 1.3k).
+   → 모바일은 종별 인스턴스 상한으로 삼각형을 줄이고, 화면에 남는 밀도는 유지한다. 데스크톱은 상한 0 = 기존 그대로. */
+const AQ183_MOBILE_REEF_CAP = { reef_arch: 1, reef_rock: 1, wreck_chest: 1, column_sunken: 1, column_fallen: 1, giant_clam: 1, anemone: 1, coral_brain: 1, coral_fan: 1, coral_branch: 1, coral_tube: 1, coral_soft: 1, coral_table: 1, urchins: 1, sponge_barrel: 1, amphora: 1, seagrass: 2, kelp: 2, light_rays: 2, bubble_stream: 1 };
+const AQ183_MOBILE_FOOD_MAX = 12;   /* 모바일 화면 안 일반 먹이(InstancedMesh) 총 상한 — 종별 1마리 */
+const AQ183_MOBILE_SCHOOL_MAX = 4;  /* 모바일 군집 물고기 인스턴스 총 상한 */
+const AQ183_MOBILE_CRIT_CAP = 2;    /* 모바일 원경 크리처 종별 인스턴스 상한 */
+function _aqMob183(){ try { return !!(_aquaIsMobile() && W && (W.__v183AquaShadowOff === true || W.__v183AquaMobile === true)); } catch (e) { return false; } }
+function _aqReefCap183(name){ const c = AQ183_MOBILE_REEF_CAP[name]; return c != null ? c : 2; }
 /* v170(#44553·#44555): 사용자 화질 설정이 '고화질(high)'이면 아쿠아도 최대 Math.min(devicePixelRatio || 1, 2) 까지 선명하게 그린다.
    PERF_FIXES 의 모바일 DPR 1.75 캡이 '최고화질' 선택보다 우선해 픽셀 계단이 생기던 문제. 그 외 등급(mid·low·ultra·auto)은 기존 캡 유지 */
 function _aquaHighQuality(){
@@ -1511,6 +1528,8 @@ function _aquaDprQualityCap(baseDpr){
 function _aquaLowTier(){
   try {
     if (_aquaIsMobile()) return true;
+    /* v183 병렬 1: FpsHud 가 모바일에서 세팅하는 그림자 OFF 플래그(명시) · v182 계약은 그대로 */
+    if (W && W.__v183AquaShadowOff === true) return true;
     if (W && (W.quality === 'low' || W.quality === 'ultra' || W.lowFps === true)) return true;
     var ls = window.CPL_LOWSPEC; if (ls && typeof ls.status === 'function') { var st = ls.status(); if (st && (st.tier === 'low' || st.tier === 'ultra')) return true; }
   } catch (e) {}
@@ -1566,6 +1585,8 @@ function buildIslandGeo(variant){
   cPart(acc, new THREE.ConeGeometry(0.72, 0.95, 6, 1), [0.12, -0.72, -0.05], [Math.PI, 0.3, 0], [1, 1, 1], ROCKD);
   cPart(acc, new THREE.ConeGeometry(0.34, 0.6, 5, 1), [-0.62, -0.52, 0.12], [Math.PI, 0.2, 0.1], [1, 1, 1], ROCKD);
   cBox(acc, 0.42, 0.4, 0.5, 0.78, -0.18, -0.08, 0, 0.5, 0.2, ROCK);
+  /* v183 병렬 1: 모바일은 섬 101개 × 313tri(31.6k) 를 104tri(~10.5k) 로 — 본체 + 산호 1개만 남긴다(개수·배치는 그대로) */
+  if (_aqMob183()) { cCyl(acc, 0.1, 0.15, 0.46, 6, 0.34 - v * 0.16, 0.68, -0.02, 0, 0, -0.12, CORAL2); return accToMeshGeo(acc); }
   /* 산호·해초·불가사리 포인트 (variant 별 배치) */
   cCyl(acc, 0.09, 0.13, 0.52, 6, -0.55 + v * 0.2, 0.72, 0.1, 0.1, 0, 0.15, CORAL1);
   cCyl(acc, 0.07, 0.11, 0.4, 6, -0.32 + v * 0.2, 0.66, 0.06, -0.1, 0, -0.2, CORAL1);
@@ -1733,6 +1754,7 @@ function buildScene(G){
   } catch (e) {}
   A3.renderer = renderer; A3.canvas = cv;
   A3.perf.acc = 0; A3.perf.n = 0; A3.perf.ms = 16.7; A3.perf.dprMul = 1; A3.lastT = 0;
+  A3.tier183 = 0; A3._t183 = { tier: 0, slowAcc: 0, fastAcc: 0 };
   const gen = A3.gen;
   /* v50(#48557): stop()의 forceContextLoss()가 다음 세션 시작 뒤 늦게 도착해 새 세션을 죽이던 버그 —
      이 캔버스/세대(gen)가 아직 현재 세션일 때만 처리한다 */
@@ -2199,6 +2221,15 @@ function frame(dt){
     if (P.ms > 42 && P.dprMul > 0.5) P.dprMul = Math.max(0.5, P.dprMul * 0.78);
     else if (P.ms < 24 && P.dprMul < 1) P.dprMul = Math.min(1, P.dprMul * 1.1);
   }
+  /* v183 병렬 1: 아쿠아 자체 perfTier 0/1/2 — v182 러시와 같은 임계(22ms 초과 누적 ≥33ms → +1 · 2.5초 쾌속 → −1).
+     5fps(191ms)면 첫 느린 프레임에 즉시 tier 1 → 다음 프레임 tier 2 → 그림자 OFF·파티클/원경 감축이 바로 걸린다. */
+  { const _T18 = A3._t183 || (A3._t183 = { tier: 0, slowAcc: 0, fastAcc: 0 });
+    if (realMs > 22) { _T18.slowAcc += realMs; _T18.fastAcc = 0; }
+    else { _T18.fastAcc += realMs; if (_T18.slowAcc > 0) _T18.slowAcc = Math.max(0, _T18.slowAcc - realMs * 0.5); }
+    if (_T18.slowAcc >= 33 && _T18.tier < 2) { _T18.tier++; _T18.slowAcc = 0; _T18.fastAcc = 0; }
+    else if (_T18.fastAcc >= 2500 && _T18.tier > 0) { _T18.tier--; _T18.fastAcc = 0; _T18.slowAcc = 0; }   /* 회복 시 잔여 slowAcc 초기화 — 다음 프레임에 곧바로 다시 오르는 진동 방지 */
+    A3.tier183 = _T18.tier;
+  }
   /* --- 화면 크기/논리해상도 동기화 --- */
   const Wp = Math.max(200, _aqVpW()), Hp = Math.max(300, _aqVpH());
   const _baseDprRaw = _aquaDprQualityCap(Math.min(W.dprCap || 2, window.devicePixelRatio || 1, 1700 / Math.max(Wp, Hp))); /* v90: 모바일 1.5 캡 → v153: 모바일 상한 1.75 · v170(#44555): 고화질 선택 시 최대 DPR 2× */
@@ -2533,7 +2564,7 @@ function frame(dt){
 
   /* --- 먹이 물고기 --- */
   const seenFoods = A3._seenSet || (A3._seenSet = new Set()); seenFoods.clear(); /* v179: 프레임 Set 할당 0 */
-  A3._pelN = 0; resetFoodBatchesV179();
+  A3._pelN = 0; A3._fbN183 = 0; resetFoodBatchesV179();
   const splAll = A3.specialPool || (A3.specialPool = []); let spi = 0;
   for (let i = 0; i < G.foods.length; i++) {
     const f = G.foods[i]; if (f.dead) continue;
@@ -2627,15 +2658,18 @@ function frame(dt){
         if (f._bf == null) { f._bf = { yaw: Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2, pitch: 0, bankRoll: 0, bank: null, phase: f.phase || 0 }; const _bArr0 = FISH_MAP[f.gold ? 'gold' : f.type]; f._bK = (_bArr0 && A3.fishSrc[_bArr0[0]] && A3.fishSrc[_bArr0[0]].visK) || 1; }
         if (vis) {
           const _fb = foodBatchOf(file, tpl);
-          if (_fb && _fb.n < _fb.cap) {
+          /* v183: 모바일은 일반 먹이 배치를 종별 1마리·총 12마리로 제한(삼각형 상한) — 남는 먹이는 그리지 않고 건넌다(스킨드 폴백 생성 금지) */
+          const _mobF = _aqMob183(); const _fbCap = _mobF ? 1 : (_fb ? _fb.cap : 0);
+          if (_fb && _fb.n < _fbCap && (!_mobF || (A3._fbN183 || 0) < AQ183_MOBILE_FOOD_MAX)) {
             const _rec = f._bf;
             swimTilt(_rec, f.vx || 0, f.vy || 0, dt, { t: t + (f.phase || 0) * 0.3, k: 0.95, sizeK: 0.9, moveTh: 4 });
             const _fsc = fishLenOf(f.r * (f._bK || 1) * seaKNow());
             const _FS = A3._fbScr || (A3._fbScr = { m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), p: new THREE.Vector3(), s: new THREE.Vector3() });
             _FS.p.set(wx, wy + Math.sin(t * 3 + f.phase) * 0.09, 0); _FS.e.set(_rec.pitch || 0, _rec.yaw, _rec.bankRoll || 0); _FS.q.setFromEuler(_FS.e); _FS.s.setScalar(_fsc);
-            _FS.m.compose(_FS.p, _FS.q, _FS.s); _fb.im.setMatrixAt(_fb.n++, _FS.m);
+            _FS.m.compose(_FS.p, _FS.q, _FS.s); _fb.im.setMatrixAt(_fb.n++, _FS.m); A3._fbN183 = (A3._fbN183 || 0) + 1;
             continue;
           }
+          if (_mobF) continue;
         } else continue;
       }
       if (!vis) continue;
@@ -2803,16 +2837,22 @@ function frame(dt){
   updateWavesV179(G);
 
   /* v175 병렬5: 아쿠아3D 그림자 — 모바일 autoUpdate=false 고정 + 8프레임(≈8Hz)마다 1회만 갱신 · 저사양(low/ultra·저FPS) OFF */
+  /* v183 병렬 1: perfTier(tier183) ≥ 1 이면 모바일·데스크톱 모두 그림자 패스를 끈다(데스크톱 tier 0 은 기존 계약 그대로).
+     tier 가 0 으로 돌아오면 데스크톱은 다시 켜고 1회 갱신한다. */
   try {
     const _smk = renderer.shadowMap;
-    if (_smk && A3._shMob) {
-      if (A3._shQ === undefined || (A3.frames % 20) === 1) {
-        const _lt = _aquaLowTier();
+    const _shT183 = (A3.tier183 | 0) >= 1;
+    if (_smk && (A3._shMob || _shT183 || A3._shQ183)) {   /* _shQ183: 데스크톱도 tier 가 0 으로 돌아오면 다시 켜야 하므로 복귀까지 블록 유지 */
+      if (A3._shQ === undefined || _shT183 !== !!A3._shQ183 || (A3.frames % 20) === 1) {
+        const _lt = _aquaLowTier() || _shT183;
+        A3._shQ183 = _shT183;
         if (A3._shQ !== _lt) { A3._shQ = _lt; if (_smk.enabled !== !_lt) { _smk.enabled = !_lt; if (!_lt) _smk.needsUpdate = true; } }
       }
-      if (_smk.autoUpdate !== false) _smk.autoUpdate = false;
-      if (A3._shQ) A3._shF = 0;
-      else if ((A3._shF = (A3._shF || 0) + 1) >= 8) { _smk.needsUpdate = true; A3._shF = 0; }
+      if (A3._shMob) {
+        if (_smk.autoUpdate !== false) _smk.autoUpdate = false;
+        if (A3._shQ) A3._shF = 0;
+        else if ((A3._shF = (A3._shF || 0) + 1) >= 8) { _smk.needsUpdate = true; A3._shF = 0; }
+      }
     }
   } catch (e) {}
   /* --- 렌더 --- */
@@ -2946,7 +2986,10 @@ V108.aqua3D.labelAnchors = function(){
     const rect = A3.canvas.getBoundingClientRect ? A3.canvas.getBoundingClientRect() : null;
     if (!rect || !(rect.width > 0) || !(rect.height > 0)) return null;
     const cam = A3.camNow;
-    const anchorOf = function(entity, yScale){
+    /* v183 병렬 1: 매 프레임 객체·배열 할당 0 — 스크래치(_anScr) 재사용 (반환 구조·값은 동일) */
+    const out = A3._anScr || (A3._anScr = { rect: { left: 0, top: 0, width: 0, height: 0 }, player: null, rivals: [] });
+    out.rect.left = rect.left; out.rect.top = rect.top; out.rect.width = rect.width; out.rect.height = rect.height;
+    const fill = function(dst, entity, yScale){
       if (!entity || !entity.root || !entity.tpl) return null;
       const pos = entity.root.position;
       const dimY = (entity.tpl.dims && entity.tpl.dims[1]) || 0.5;
@@ -2954,15 +2997,16 @@ V108.aqua3D.labelAnchors = function(){
       const c = aq3dProjCss(pos.x, pos.y, 0, cam, rect);
       const t = aq3dProjCss(pos.x, pos.y + halfH, 0, cam, rect);
       if (!c || !t) return null;
-      return { x: c.x, y: c.y, topY: t.y, halfH: halfH };
+      dst.x = c.x; dst.y = c.y; dst.topY = t.y; dst.halfH = halfH;
+      return dst;
     };
-    const out = { rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height }, player: null, rivals: [] };
     const pe = A3.playerEnt;
-    if (pe && pe.root) out.player = anchorOf(pe, pe.root.scale ? pe.root.scale.y : 0);
-    for (let i = 0; i < (A3.rivalEnts || []).length; i++) {
-      const rec = A3.rivalEnts[i]; if (!rec || !rec.ent || !rec.ent.root) continue;
-      if (rec.ent.root.visible === false) continue;   /* 화면 밖 컬링된 라이벌은 앵커 없음 → 2D 폴백 */
-      out.rivals[i] = anchorOf(rec.ent, rec.ent.root.scale ? rec.ent.root.scale.y : 0);
+    if (pe && pe.root) out.player = fill(out.player || (out.player = {}), pe, pe.root.scale ? pe.root.scale.y : 0); else out.player = null;
+    const re = A3.rivalEnts || []; const rv = out.rivals; rv.length = re.length;
+    for (let i = 0; i < re.length; i++) {
+      const rec = re[i];
+      if (!rec || !rec.ent || !rec.ent.root || rec.ent.root.visible === false) { rv[i] = undefined; continue; }   /* 화면 밖 컬링된 라이벌은 앵커 없음 → 2D 폴백 */
+      rv[i] = fill(rv[i] || (rv[i] = {}), rec.ent, rec.ent.root.scale ? rec.ent.root.scale.y : 0) || undefined;
     }
     return out;
   } catch (e) { return null; }
@@ -2970,6 +3014,8 @@ V108.aqua3D.labelAnchors = function(){
 if (V106) { V106.aqua3D = V108.aqua3D; }
 /* 테스트 편의: 표정 강제 + 프로브 */
 V108.aquaDebug = {
+  /* v183 병렬 1: 아쿠아 perfTier(tier183)·모바일 상한·그림자 상태 검증 훅 */
+  v183: { islandTris: function(v){ try { const g = buildIslandGeo(v); return g.index ? g.index.count / 3 : ((g.attributes && g.attributes.position) ? g.attributes.position.count / 3 : 0); } catch (e) { return 0; } }, reefCap: _aqReefCap183, mob183: _aqMob183, tier: function(){ return A3.tier183 | 0; }, shadowState: function(){ const r = A3.renderer; return r && r.shadowMap ? { enabled: !!r.shadowMap.enabled, autoUpdate: !!r.shadowMap.autoUpdate, _shQ: A3._shQ } : null; }, setTier: function(t){ if (!A3._t183) A3._t183 = { tier: 0, slowAcc: 0, fastAcc: 0 }; A3._t183.tier = t | 0; A3.tier183 = t | 0; return A3.tier183; } },
   /* v179 병렬3: 드로우콜·그림자·DPR·Z-fighting 단위 검증용 내부 훅 */
   v179: { A3: A3, mergeFishTemplate: mergeFishTemplate, fishAtlasMat: fishAtlasMat, fishAtlasTex: fishAtlasTex, _fClamp01: _fClamp01, _fishToonMesh: _fishToonMesh, _mergePrimList: _mergePrimList, _aquaDprV179: _aquaDprV179, _aquaDprQualityCap: _aquaDprQualityCap, _aquaLowTier: _aquaLowTier, _aqVpH: _aqVpH, _aqVpW: _aqVpW, _aquaIsMobile: _aquaIsMobile, _aqSyncCanvasCss: _aqSyncCanvasCss, reefBatchAdd: reefBatchAdd, reefBatchSync: reefBatchSync, updateReefBatches: updateReefBatches, spawnCritterBatch: spawnCritterBatch, updateCritBatches: updateCritBatches, fishBatchGeo: fishBatchGeo, schoolBatchAdd: schoolBatchAdd, updateSchoolV179: updateSchoolV179, updateSparklesV179: updateSparklesV179, updateWavesV179: updateWavesV179, updateCausticsV179: updateCausticsV179, applyVariantMats: applyVariantMats, popCandy: popCandy, prepareFishTemplate: prepFishTemplate, prepareReefTemplate: prepReefTemplate, spawnCritter: spawnCritter, reefSpawn: reefSpawn, buildScene: buildScene, ensureSkinHalo: ensureSkinHalo, finalizePelletsV179: finalizePelletsV179 },
   status(){ return status(); },
