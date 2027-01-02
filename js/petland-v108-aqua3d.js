@@ -1049,12 +1049,18 @@ function _aquaHighQuality(){
   } catch (e) {}
   return false;
 }
+/* v171(#71092·#71098 "그리고 느려 느려" · "끊어져 게임이"): 고화질이라도 DPR 2.0(픽셀 4배)까지 올리면
+   갤럭시에서 프레임이 끊긴다 → 고화질 기본 상한 1.5 · 중간 1.25 · 저사양 1.0 으로 안정화.
+   (v170(#44553) 이 고화질에 DPR 2× 를 열어주면서 픽셀 부하가 78% 늘어난 것이 원인) */
 function _aquaDprQualityCap(baseDpr){
   try {
-    if (!_aquaHighQuality()) return baseDpr;
-    var dev = Math.min((+window.devicePixelRatio || 1), 2);
-    return Math.max(+baseDpr || 1, dev);
-  } catch (e) { return baseDpr; }
+    var b = +baseDpr || 1; var mode = (W && W.qualityMode) || null; var tier = null;
+    try { var ls = window.CPL_LOWSPEC; if (ls && typeof ls.status === 'function') { var st = ls.status(); tier = st && st.tier; if (!mode) mode = st && st.mode; } } catch (e0) {}
+    if (mode === 'low' || tier === 'low') return Math.min(b, 1.0);
+    if (mode === 'mid' || tier === 'mid') return Math.min(b, 1.25);
+    if (_aquaHighQuality()) { var dev = Math.min((+window.devicePixelRatio || 1), 2); return Math.min(Math.max(b, dev), 1.5); }
+    return Math.min(b, 1.5);
+  } catch (e) { return Math.min(+baseDpr || 1, 1.5); }
 }
 
 /* ================================================================ v168(44391): 로블록스 Fish Eat Fish 감성 — 거대 유리 수조 디오라마
@@ -1638,7 +1644,7 @@ function frame(dt){
   const Wp = Math.max(200, window.innerWidth || 390), Hp = Math.max(300, window.innerHeight || 844);
   const _baseDprRaw = _aquaDprQualityCap(Math.min(W.dprCap || 2, window.devicePixelRatio || 1, 1700 / Math.max(Wp, Hp))); /* v90: 모바일 1.5 캡 → v153: 모바일 상한 1.75 · v170(#44555): 고화질 선택 시 최대 DPR 2× */
   const baseDpr = (function(){ try { const pf = _perfFixes(); if (pf && typeof pf.dprCap === 'function') return _aquaDprQualityCap(pf.dprCap(Math.min(W.dprCap || 2, window.devicePixelRatio || 1, 1700 / Math.max(Wp, Hp)), _aquaIsMobile())); } catch (e) {} return Math.min(_baseDprRaw, _aquaIsMobile() ? 1.75 : 2); })();
-  const dpr = (function(){ let d0 = Math.max(Math.min(0.9, baseDpr), baseDpr * P.dprMul); if (_aquaHighQuality()) d0 = Math.max(baseDpr * 0.85, d0); return d0; })();
+  const dpr = (function(){ let d0 = Math.max(Math.min(0.9, baseDpr), baseDpr * P.dprMul); if (_aquaHighQuality()) d0 = Math.max(baseDpr * 0.62, d0); return d0; })();
   if (A3._w !== Wp || A3._h !== Hp || Math.abs((A3._dpr || 0) - dpr) > 0.012) {
     A3._w = Wp; A3._h = Hp; A3._dpr = dpr;
     renderer.setPixelRatio(dpr); renderer.setSize(Wp, Hp, false); cam.aspect = Wp / Hp; cam.updateProjectionMatrix();

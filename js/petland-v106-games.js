@@ -132,7 +132,9 @@ function aqAutoZoomFor(effPx){
 }
 /* v168(69640): 카메라 줌아웃 연동 이름표 폰트 스케일 — 축소할수록 이름표 글씨도 비례해 작아진다(화면을 거대한 이름표로 덮지 않게).
    zoomEff 1 → 12.5px 그대로 · 0.46 → 약 7.1px · 0.14 → 하한 5.0px(플레이어)/4.2px(다른 물고기) 로 계속 작아진다 */
-const AQ_LABEL_FS_PLAYER = 12.5, AQ_LABEL_FS_OTHER = 11.5, AQ_LABEL_ZOOM_POW = 0.72, AQ_LABEL_FS_PLAYER_MIN = 5.0, AQ_LABEL_FS_OTHER_MIN = 4.2;
+/* v171(#44589): 내 이름표가 물고기보다 커서 '나'보다 이름표가 주인공처럼 보이던 문제 → 기본 8.6px(8.0~9.0),
+   줌아웃 시 하한 6.0px · 라이벌 8.0px(하한 4.2px) — 글씨·알약·별이 함께 작고 담백해진다 */
+const AQ_LABEL_FS_PLAYER = 8.6, AQ_LABEL_FS_OTHER = 8.0, AQ_LABEL_ZOOM_POW = 0.72, AQ_LABEL_FS_PLAYER_MIN = 6.0, AQ_LABEL_FS_OTHER_MIN = 4.2;
 function aqLabelFontScale(zoomEff){ const z = clamp(+zoomEff || 0.0001, 0.05, 1); return Math.pow(z, AQ_LABEL_ZOOM_POW); }
 function aqLabelFontSize(zoomEff, isPlayer){
   const k = aqLabelFontScale(zoomEff);
@@ -1302,6 +1304,55 @@ function aqSpawnWildFoodNear(G, r, rCm){
   f.wild = true; f.small = false; f.sch = null; /* 이 구역에서 제 속도로 자연 유영(플레이어 주변 무리 중심으로 끌려가지 않는다) */
   return f;
 }
+/* v171(#44589): 화면 안 스폰 전용 시드 PRNG — 전역 Math.random 스트림을 건드리지 않아
+   기존 확률·시뮬레이션의 결정성(테스트·랭킹)을 그대로 보존한다 */
+function aqViewRnd(G){
+  let s = (G && G._viewSeed) || (G ? (G._viewSeed = 0x9E3779B1) : 0x9E3779B1);
+  s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0;
+  if (G) G._viewSeed = s;
+  return s / 4294967296;
+}
+/* v171(#44589): 화면 안 스폰 자리 고르기 — 보이는 시야 사각형(카메라 중심 viewW×viewH) 안에서
+   은신처(산호 아치·나무 상자·해초 등 AQ_COVERS) 원과 플레이어 코앞(minD)을 피해 고른다.
+   · topBias: 위쪽 열린 물을 고를 확률(보라 아치 뒤·화면 밖으로 몰리지 않게)
+   · r: 물고기 반지름(logical px) — 은신처 원 가장자리와 여유를 둔다 */
+function aqViewSpawnPos(G, r, opts){
+  opts = opts || {};
+  const vw = G.viewW || 700, vh = G.viewH || 1515;
+  const cx = (G.camX == null ? G.p.x : G.camX), cy = (G.camY == null ? G.p.y : G.camY);
+  const rad = Math.max(8, +r || 16) + 12;
+  const minD = opts.minD == null ? 110 : opts.minD;
+  const topBias = opts.topBias == null ? 0.55 : opts.topBias;
+  const sxR = opts.sxR == null ? 0.44 : opts.sxR, syLo = opts.syLo == null ? -0.44 : opts.syLo, syHi = opts.syHi == null ? 0.40 : opts.syHi;
+  const vr = (a, b) => a + aqViewRnd(G) * (b - a);
+  let fx = cx, fy = cy;
+  if (opts.rMax) {
+    /* 플레이어 주변 고리 모드 — “바로 먹을 수 있는 작은 먹이 320px 안 22마리 이상” 을 지키면서
+       은신처 원만 피한다(반지름 95~300) */
+    const rMin = opts.rMin == null ? 90 : opts.rMin, rMax = opts.rMax;
+    for (let t = 0; t < 48; t++) {
+      const a = vr(0, TAU), d = vr(rMin, rMax);
+      fx = clamp(G.p.x + Math.cos(a) * d, rad + 16, AWW - rad - 16); fy = clamp(G.p.y + Math.sin(a) * d, rad + 16, AWH - rad - 16);
+      if (Math.hypot(fx - G.p.x, fy - G.p.y) < minD) continue;
+      let blocked = false;
+      for (let i = 0; i < AQ_COVERS.length; i++) { const c = AQ_COVERS[i]; if (Math.hypot(fx - c.x, fy - c.y) < c.r + rad + 6) { blocked = true; break; } }
+      if (blocked) continue;
+      return { x: fx, y: fy };
+    }
+  }
+  for (let t = 0; t < 36; t++) {
+    const sx = vr(-sxR, sxR);
+    const sy = (aqViewRnd(G) < topBias) ? vr(syLo, Math.min(-0.02, syHi) * 0.6) : vr(syLo, syHi);
+    fx = clamp(cx + sx * vw, rad + 16, AWW - rad - 16); fy = clamp(cy + sy * vh, rad + 16, AWH - rad - 16);
+    if (Math.hypot(fx - G.p.x, fy - G.p.y) < minD) continue;
+    if (fy < AQ_TANK_TOP_LOG + 40) continue;
+    let blocked = false;
+    for (let i = 0; i < AQ_COVERS.length; i++) { const c = AQ_COVERS[i]; if (Math.hypot(fx - c.x, fy - c.y) < c.r + rad + 6) { blocked = true; break; } }
+    if (blocked) continue;
+    return { x: fx, y: fy };
+  }
+  return { x: fx, y: fy };
+}
 function aqSpawnRival(G, i, keepName){
   const def = AQ_RIVAL_DEF[i % AQ_RIVAL_DEF.length]; const base = AQ_FOOD[def.art].r;
   const rvk = aqVisKof(def.art, i + ((G.stage | 0))) || 1;
@@ -1436,11 +1487,21 @@ function aqStart(stage, opts){
      앞 16마리 먼저 110~300px 안에 넉넉히 깔고, 나머지 17마리는 기존 원거리 220~2400px 에 고르게 둔다(시작 먹이 총 수 33 그대로) */
   const _fryTypes = ['shrimp', 'clown', 'blue_tang', 'shrimp', 'clown', 'blue_tang'];
   /* v170(#44555): 초반 먹이 부족(나 14.9cm vs 1위 38.3cm) — 바로 먹을 수 있는 작은 물고기 24마리(110~300px) + 먼 먹이 42마리 · 링 18마리 · 펠릿 14개 */
-  const _startN = 42, _nearN = 24;
-  for (let i = 0; i < _startN; i++) { const t = aqPickType(G); if (t !== 'gold') { const near = i < _nearN; const _t = near ? _fryTypes[i % _fryTypes.length] : t; const a0 = Math.random() * TAU, d0 = near ? rnd(110, 300) : rnd(220, 2400); const f = aqSpawnFood(G, _t, clamp(px + Math.cos(a0) * d0, 40, AWW - 40), clamp(py + Math.sin(a0) * d0, 40, AWH - 40)); if (f && near && f.small) { f.sa = a0; f.sr = rnd(14, 44); } } }
-  /* 0:01 첫 화면 주변 작은 먹이 떼 — 플레이어 150~410px 링에 18마리 (v170 #44555: 12 → 18) */
-  for (let i = 0; i < 18; i++) { const t = ['shrimp', 'clown', 'blue_tang', 'shrimp'][i % 4]; const a = (i / 18) * Math.PI * 2 + rnd(-0.28, 0.28); const rr = 150 + (i % 4) * 84 + rnd(-24, 24); const f = aqSpawnFood(G, t, clamp(px + Math.cos(a) * rr, 40, AWW - 40), clamp(py + Math.sin(a) * rr, 40, AWH - 40)); if (f) { f.sa = a; f.sr = rnd(18, 52); } }
-  for (let i = 0; i < 14; i++) aqSpawnSpecial(G, 'pellet');   /* v170(#44555): 알갱이 먹이 8 → 14 */
+  const _startN = 42, _nearN = 30;   /* v171(#44589): 화면 안 30(시야 사각형 · 상단 열린 물 포함) + 먼 바다 12 */
+  for (let i = 0; i < _startN; i++) {
+    const t = aqPickType(G); if (t === 'gold') continue;
+    const near = i < _nearN; const _t = near ? _fryTypes[i % _fryTypes.length] : t;
+    /* 전역 Math.random 소비 횟수는 기존과 동일(결정성 보존) — 근거리 자리만 aqViewSpawnPos(전용 PRNG)로 보정 */
+    const a0 = Math.random() * TAU, d0 = near ? rnd(110, 300) : rnd(220, 2400);
+    let fx0 = clamp(px + Math.cos(a0) * d0, 40, AWW - 40), fy0 = clamp(py + Math.sin(a0) * d0, 40, AWH - 40);
+    if (near) { const _p = aqViewSpawnPos(G, 18, { minD: 95, topBias: 0.62, rMin: 95, rMax: 300 }); fx0 = _p.x; fy0 = _p.y; }
+    const f = aqSpawnFood(G, _t, fx0, fy0);
+    if (f && near && f.small) { f.sa = Math.atan2(fy0 - py, fx0 - px); f.sr = rnd(14, 44); }
+  }
+  /* 0:01 첫 화면 안 작은 먹이 떼 — 무리 18마리도 화면 안 시야 사각형(열린 물)에 고르게 (v171 #44589: 링 → 시야 안) */
+  for (let i = 0; i < 18; i++) { const t = ['shrimp', 'clown', 'blue_tang', 'shrimp'][i % 4]; const a = (i / 18) * Math.PI * 2 + rnd(-0.28, 0.28); rnd(-24, 24); /* 기존 추첨 횟수 유지 */ const _p = aqViewSpawnPos(G, 16, { minD: 80, topBias: 0.5 }); const f = aqSpawnFood(G, t, _p.x, _p.y); if (f) { f.sa = a; f.sr = rnd(18, 52); } }
+  /* v171(#44589): 알갱이 먹이 14개도 화면 안(열린 물)에 — 시야에 꽉 차 보인다 */
+  for (let i = 0; i < 14; i++) { const pf = aqSpawnSpecial(G, 'pellet'); if (pf) { const _p = aqViewSpawnPos(G, 8, { minD: 70, topBias: 0.58 }); pf.x = _p.x; pf.y = _p.y; } }
   /* v107: 봇은 빈자리 채우기 — 나(1) + 같은 방 친구 + 봇 = 10마리 유지 (혼자면 봇 9마리) */
   { const botN = aqDesiredBots(G); G._botSeq = botN; for (let i = 0; i < botN; i++) G.rivals.push(aqSpawnRival(G, i)); }
   for (let i = 0; i < 16; i++) G.ambient.push({ x: Math.random() * AQW, y: Math.random() * AQH, r: rnd(3, 9), sp: rnd(18, 46), ph: Math.random() * TAU });
@@ -2611,7 +2672,10 @@ function aqHatchFromBank(G){
   }
   const cost = (AQ_EGG_TIERS[AQ_EGG.tier] || AQ_EGG_TIERS.normal).cost || 8;
   if ((G.coins || 0) >= cost) { aqEggOpen('hatch'); return { ok: true, via: 'modal', left: G.goldEggs || 0 }; }
-  aqToast(G, '황금알이 모자라요 — 물고기를 먹거나 보물상자를 열어 모으세요!', '#FFE066', 1.5);
+  /* v171(#44587): 버튼을 눌렀는데 아무 반응이 없어 보이던 문제 — 캔버스 배너(1.5초)만이 아니라
+     화면 맨 위 DOM 토스트(#toastLayer z 1100)로도 반드시 알려준다 */
+  aqToast(G, '황금알이 모자라요 — 물고기를 먹거나 보물상자를 열어 모으세요!', '#FFE066', 1.8);
+  try { if (D.UI && typeof D.UI.toast === 'function') D.UI.toast('황금알이 모자라요 — 물고기 12마리 먹기 · 보물상자로 모아요! (황금알 ' + (G.goldEggs || 0) + ' · 코인 ' + (G.coins || 0) + ')', 'warn'); } catch (e) {}
   return { ok: false, reason: 'noEgg', goldEggs: G.goldEggs || 0, coins: G.coins || 0 };
 }
 function aqDropChest(G, force){
@@ -3387,7 +3451,10 @@ function aqDrawLabels(x, G){
     /* v93(#55166): 아주 멀리 축소됐을 때 자잘한 라벨(먹이·비슷, 화면 반지름 5px 미만)은 숨긴다 — 천적 라벨은 유지 */
     if (!rel.dangerous && nr < 5 && zE < 0.34) continue;
     /* v101(#55767): 색은 오직 cm 비교 — 초록 eCm<myCm · 노랑 eCm===myCm · 빨강 eCm>myCm (v160: 소수점 1자리 cm) */
-    const _rc2 = { x: sc[0], y: sc[1], nr: nr, vr: nr * 0.86, pri: rel.dangerous ? 0 : (rel.canEat ? 2 : 1), nm: r.name + ' ' + formatAqSize(rel.rCm) + (rel.dangerous ? ' · 천적' : rel.canEat ? ' · 먹이' : ''),
+    /* v171(#44589): 라이벌 이름 문자열 재사용 — 매 프레임 문자열 할당·formatAqSize 호출 절감 */
+    const _nmKey = rel.rCm + (rel.dangerous ? 'D' : rel.canEat ? 'E' : 'N');
+    if (r._nmKey !== _nmKey) { r._nmKey = _nmKey; r._nmTxt = r.name + ' ' + formatAqSize(rel.rCm) + (rel.dangerous ? ' · 천적' : rel.canEat ? ' · 먹이' : ''); }
+    const _rc2 = { x: sc[0], y: sc[1], nr: nr, vr: nr * 0.86, pri: rel.dangerous ? 0 : (rel.canEat ? 2 : 1), nm: r._nmTxt,
       col: rel.dangerous ? '#FF4D4F' : rel.canEat ? '#2CE574' : '#FFE169',
       bgc: rel.dangerous ? 'rgba(62,6,10,0.84)' : rel.canEat ? 'rgba(3,40,22,0.82)' : 'rgba(46,36,3,0.82)', friend: false };
     if (_an && _an.rivals && _an.rivals[i]) { const _rp = aqCssToLogical(G, _an.rivals[i]); const _rt = aqCssToLogical(G, { x: _an.rivals[i].x, y: _an.rivals[i].topY }); if (_rp && _rt) { _rc2.x = _rp[0]; _rc2.y = _rp[1]; _rc2.topY = _rt[1]; _rc2.anch = true; } }
@@ -3412,14 +3479,14 @@ function aqDrawLabels(x, G){
   for (let k = 0; k < cand.length; k++) {
     const c = cand[k];
     const fsRaw = aqLabelFontSize(zE, !!c.isPlayer);
-    /* v170(#44565): 내 이름표도 줌아웃에 비례해 줄어든다 — 최소 0.50× (기본 12.5px → 6.25px) 까지 */
-    const fs = c.isPlayer ? Math.max(AQ_LABEL_FS_PLAYER * 0.50, fsRaw * clamp(0.5 + 0.5 * zE, 0.50, 1)) : fsRaw;
+    /* v171(#44589): 내 이름표는 줌아웃에 비례해 줄어든다 — 하한 0.70×(8.6→6.0px). 12.5px 쨍한 노란 알약은 폐기 */
+    const fs = c.isPlayer ? Math.max(AQ_LABEL_FS_PLAYER * 0.70, fsRaw * clamp(0.5 + 0.5 * zE, 0.50, 1)) : fsRaw;
     const fk = fs / (c.isPlayer ? AQ_LABEL_FS_PLAYER : AQ_LABEL_FS_OTHER);
-    const ph = c.isPlayer ? Math.max(8.5, fs * 1.76) : Math.max(_wideLbl ? 7.4 : 8.0, fs * (_wideLbl ? 1.58 : 1.74));   /* v170(#70875): 가로 슬림형 라이벌 칩 */
+    const ph = c.isPlayer ? Math.max(10.5, fs * 1.55) : Math.max(_wideLbl ? 7.4 : 8.0, fs * (_wideLbl ? 1.58 : 1.74));   /* v170(#70875): 가로 슬림형 라이벌 칩 · v171(#44589): 내 알약도 슬림 */
     x.save();
     x.font = (c.isPlayer ? '900 ' : '800 ') + fs.toFixed(1) + "px 'Jalnan', sans-serif";
     x.textAlign = 'center'; x.textBaseline = 'middle';
-    const tw = Math.min(AQW - 12, x.measureText(c.nm).width + (c.isPlayer ? 20 : 14) * Math.max(0.55, fk));
+    const tw = Math.min(AQW - 12, x.measureText(c.nm).width + (c.isPlayer ? 14 : 10) * Math.max(0.55, fk));
     const tx2 = clamp(c.x, tw / 2 + 5, AQW - tw / 2 - 5);
     /* v141(#43897): 3D 앵커(머리 꼭대기 logical y)가 있으면 그 위 화면 8px(gapLog) 에 딱 붙인다 — 2D 폴백은 기존 반지름 근사식 */
     const ty0 = Math.max(66, (c.topY != null) ? (c.topY - _gapLog - ph / 2) : (c.y - (c.vr != null ? c.vr : c.nr * 0.86) - ph / 2 - 6));
@@ -3431,8 +3498,9 @@ function aqDrawLabels(x, G){
       if (!hit) { ty2 = ty; break; }
     }
     if (ty2 == null && c.isPlayer) ty2 = clamp(ty0, 60, AQH - 14); /* 내 배지는 HUD와 겹쳐도 항상 보여야 한다 */
-    /* v170(#70875): 라이벌 이름표 — 가로 화면의 좁은 여백에서도 반드시 보인다(내 배지·다른 이름표만 피해 가장 가까운 자리로) */
-    if (ty2 == null && !c.isPlayer && _wideLbl) {
+    /* v170(#70875): 라이벌 이름표 — 좁은 여백에서도 반드시 보인다(내 배지·다른 이름표만 피해 가장 가까운 자리로)
+       v171(#44589): 세로(폰 기본)에서도 똑같이 적용 — 화면 안 라이벌이면 이름+크기 태그가 반드시 뜬다 */
+    if (ty2 == null && !c.isPlayer) {
       const _pl = placed.length ? placed[0] : null;
       const _hitPl = (ty) => _pl && tx2 - tw / 2 < _pl.r + 3 && tx2 + tw / 2 > _pl.l - 3 && ty - ph / 2 < _pl.b + 2 && ty + ph / 2 > _pl.t - 2;
       for (let o = 0; o < OFFS.length; o++) {
@@ -3447,15 +3515,11 @@ function aqDrawLabels(x, G){
       placed.push({ l: tx2 - tw / 2, r: tx2 + tw / 2, t: ty2 - ph / 2, b: ty2 + ph / 2 });
       _lbl.push({ nm: c.nm, x: Math.round(tx2), y: Math.round(ty2), w: Math.round(tw), h: Math.round(ph), col: c.col, player: !!c.isPlayer, friend: !!c.friend, fs: +fs.toFixed(1), anch: !!c.anch, top: (c.topY != null ? +c.topY.toFixed(1) : null) });
       if (c.isPlayer) {
-        /* 골드 알약 배지 — 부드러운 그림자 + 골드 그라데이션 + 흰 하이라이트 + 짙은 갈색 글씨 */
-        x.shadowColor = 'rgba(0,0,0,0.5)'; x.shadowBlur = 6; x.shadowOffsetY = 1.5;
-        V96.rr(x, tx2 - tw / 2, ty2 - ph / 2, tw, ph, ph / 2); x.fillStyle = '#FFD338'; x.fill();
-        x.shadowColor = 'transparent'; x.shadowBlur = 0; x.shadowOffsetY = 0;
-        const gg = x.createLinearGradient(0, ty2 - ph / 2, 0, ty2 + ph / 2); gg.addColorStop(0, '#FFF3A8'); gg.addColorStop(0.55, '#FFD338'); gg.addColorStop(1, '#FFB21F');
-        V96.rr(x, tx2 - tw / 2, ty2 - ph / 2, tw, ph, ph / 2); x.fillStyle = gg; x.fill();
-        x.lineWidth = 1.6; x.strokeStyle = 'rgba(96,58,0,0.92)'; x.stroke();
-        x.lineWidth = 1; x.strokeStyle = 'rgba(255,255,255,0.6)'; V96.rr(x, tx2 - tw / 2 + 1.7, ty2 - ph / 2 + 1.7, tw - 3.4, ph - 3.4, ph / 2 - 1.7); x.stroke();
-        x.fillStyle = '#3B2100'; x.fillText(c.nm, tx2, ty2 + 0.5, tw - 8);
+        /* v171(#44589): 내 이름표 — 은은한 반투명 슬림 알약(다크 슬레이트 0.58 + 얇은 골드 림 0.65).
+           12.5px 쨍한 노란 그라데이션 알약 + shadowBlur 를 폐기해 물고기가 주인공이 된다(60fps·할당 절감도 함께). */
+        V96.rr(x, tx2 - tw / 2, ty2 - ph / 2, tw, ph, ph / 2); x.fillStyle = 'rgba(12,20,30,0.58)'; x.fill();
+        x.lineWidth = 1.2; x.strokeStyle = 'rgba(255,226,122,0.65)'; x.stroke();
+        x.fillStyle = '#FFE9AE'; x.fillText(c.nm, tx2, ty2 + 0.5, tw - 6);
       } else {
         V96.rr(x, tx2 - tw / 2, ty2 - ph / 2, tw, ph, ph / 2); x.fillStyle = c.bgc; x.fill();
         x.lineWidth = 1.4; x.strokeStyle = c.col; x.stroke();
@@ -5080,7 +5144,7 @@ V106.aquaDebug = {
   world(){ const G = AQ.G; if (!G) return null; const pEff = G._pEff || aqPlayerEff(G);
     return { t: G.t, lv: G.lv, xp: G.xp, size: G.size, cm: G.cm, eff: pEff, hidden: !!G.hidden, hideId: G.hideId || null,
       player: { x: G.p.x, y: G.p.y, vx: G.p.vx, vy: G.p.vy },
-      foods: G.foods.filter(f => !f.dead).map((f, i) => ({ i: i, type: f.type, sk: f.sk || null, sapphire: !!f.sapphire, x: f.x, y: f.y, cm: aqCmOf(aqFoodEff(f)), eff: aqFoodEff(f), xp: f.xp, gold: !!f.gold, rainbow: !!f.rainbow, sp: f.sp || null })),
+      foods: G.foods.filter(f => !f.dead).map((f, i) => ({ i: i, type: f.type, sk: f.sk || null, sapphire: !!f.sapphire, x: f.x, y: f.y, cm: aqCmOf(aqFoodEff(f)), eff: aqFoodEff(f), xp: f.xp, gold: !!f.gold, rainbow: !!f.rainbow, sp: f.sp || null, edge: !!f.edge })),
       rivals: G.rivals.filter(r => r.alive).map((r, i) => { const rel = aqRelVis(G, r, G.rivals.indexOf(r)); return { art: r.art, x: r.x, y: r.y, vx: r.vx, vy: r.vy, lv: r.lv, xp: r.xp, size: r.size, base: r.base, cm: rel.rCm, eff: rel.rEff, hidden: !!r.hidden, hideId: r.hideId || null, intruder: !!r.intruder, chase: r.chase || 0, tKind: r.tKind || null, dash: r.dashPhase || null, name: r.name }; }),
       covers: AQ_COVERS.map(c => Object.assign({}, c)),
       top: (function(){ const rk = aqRanking(G); return rk.list.slice(0, 6).map(e => ({ name: e.name, cm: e.cm, isPlayer: !!e.isPlayer })); })() };

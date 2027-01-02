@@ -219,7 +219,7 @@ console.log('\n[3] #68781 — 먹이/천적 화면 한가운데 툭 스폰 제�
   let entered = false, minD = 1e9;
   for (let i = 0; i < 180; i++) {
     g3.dbg.setKeys({}); g3.step(1);
-    const w = g3.dbg.world(); const m = w.foods.find(q => q.type === 'puffer' && Math.abs(q.x - f3.x) < 600 && Math.abs(q.y - f3.y) < 800);
+    const w = g3.dbg.world(); const m = w.foods.find(q => q.type === 'puffer' && q.edge && Math.abs(q.x - f3.x) < 600 && Math.abs(q.y - f3.y) < 800);
     if (m) { const dx = Math.abs(m.x - st3.cam.x), dy = Math.abs(m.y - st3.cam.y); minD = Math.min(minD, Math.max(dx / (st3.zoom.viewW / 2), dy / (st3.zoom.viewH / 2))); if (dx < st3.zoom.viewW / 2 && dy < st3.zoom.viewH / 2) entered = true; }
   }
   ok('런타임 — 가장자리에서 스폰된 먹이가 헤엄쳐 화면 안으로 들어온다(3초 내 시야 진입)', entered === true, { d0: Math.round(d0), minNormDist: +minD.toFixed(2) });
@@ -267,8 +267,8 @@ console.log('\n[4] #68803 — 경고(!) 포식자 예고 확대 + 돌진 속도 
 /* ================================================================ [5] #68803 — Lv.1 시작 직후 작은 먹이 밀집 */
 console.log('\n[5] #68803 — 초반 작은 먹이 밀집 (Lv.1 시작 직후 플레이어 주변)');
 {
-  ok('소스 계약 — 시작 42마리 중 앞 24마리는 새우/흰동가리/파랑돔 보장 · 110~300px 근거리 배치(나머지 18마리 원거리 220~2400px, v170 #44555 밀도 상향)',
-    /const _fryTypes = \['shrimp', 'clown', 'blue_tang', 'shrimp', 'clown', 'blue_tang'\];/.test(S106) && /const near = i < _nearN; const _t = near \? _fryTypes\[i % _fryTypes\.length\] : t; const a0 = Math\.random\(\) \* TAU, d0 = near \? rnd\(110, 300\) : rnd\(220, 2400\);/.test(S106) && /const _startN = 42, _nearN = 24;/.test(S106) && /for \(let i = 0; i < _startN; i\+\+\)/.test(S106) && /for \(let i = 0; i < 18; i\+\+\) \{ const t = \['shrimp', 'clown', 'blue_tang', 'shrimp'\]\[i % 4\]/.test(S106));
+  ok('소스 계약 — 시작 42마리 중 앞 30마리는 새우/흰동가리/파랑돔 보장 · v171 #44589 시야 안(aqvViewSpawnPos · 95~300 고리) 배치(나머지 12마리 원거리, v170 #44555 밀도 상향)',
+    /const _fryTypes = \['shrimp', 'clown', 'blue_tang', 'shrimp', 'clown', 'blue_tang'\];/.test(S106) && /const near = i < _nearN; const _t = near \? _fryTypes\[i % _fryTypes\.length\] : t;/.test(S106) && /const a0 = Math\.random\(\) \* TAU, d0 = near \? rnd\(110, 300\) : rnd\(220, 2400\);/.test(S106) && /aqViewSpawnPos\(G, 18, \{ minD: 95, topBias: 0\.62, rMin: 95, rMax: 300 \}\)/.test(S106) && /const _startN = 42, _nearN = 30;/.test(S106) && /for \(let i = 0; i < _startN; i\+\+\)/.test(S106) && /for \(let i = 0; i < 18; i\+\+\) \{ const t = \['shrimp', 'clown', 'blue_tang', 'shrimp'\]\[i % 4\]/.test(S106));
   let worstNear = 999, worstView = 999, allRingOk = true; const rows = [];
   for (const seed of [6881, 6882, 6883, 6884]) {
     const g = startGame(seed, 'clownfish_common', {});

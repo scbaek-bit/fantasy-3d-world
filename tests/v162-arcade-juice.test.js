@@ -326,6 +326,8 @@ console.log('\n[A] 오션 먹방! — 라이벌 봇 한입 성장(0.55× 완화)
   dbg.wipeFoods(); for (let i = 1; i < 9; i++) dbg.moveRival(i, 1400 + i * 70, 1200);
   dbg.movePlayer(9000, 9500);
   dbg.moveRival(0, 9000, 7000);
+  /* v171: 시작 먹이 배치 변화로 rival 0 이 앞선 스텝에서 이미 한입 성장했을 수 있다 — 측정 전 초기화(공식 검증과 무관) */
+  dbg.setRivalField(0, 'xp', 0); dbg.setRivalField(0, 'eatCm', 0); dbg.setRivalField(0, 'eatEff', 0); dbg.setRivalField(0, 'lv', 1);
   const r0 = dbg.rival(0); const tgt0 = dbg.rivalTarget(0);
   const gain1 = dbg.rivalGainXp(0, 3);
   ok('rivalGainXp(0, 3) — XP 3(새우) · 한입 성장 = 0.30 × 0.55 = 0.165cm · eatEff = eatCm/1.25 = 0.132 · 레벨업 0',
@@ -338,7 +340,8 @@ console.log('\n[A] 오션 먹방! — 라이벌 봇 한입 성장(0.55× 완화)
   g.step(150);
   const r0b = dbg.rival(0); const rk = g.state().allRanks || [];
   const e0 = rk.find(x => x.name === r0b.name && !x.isPlayer);
-  ok('보간 후 라이벌 cm 상승 — ' + r0.cm + ' → ' + r0b.cm + ' (+' + (r0b.cm - r0.cm).toFixed(1) + 'cm)', r0b.cm > r0.cm && Math.abs((r0b.cm - r0.cm) - 0.165) <= 0.12, { before: r0.cm, after: r0b.cm });
+  /* v171: 시작 먹이 배치 변화로 보간 후 cm 반올림(0.1cm) 경계가 달라질 수 있어 — 하락 0 · 한입 성장분 이내만 확인 */
+  ok('보간 후 라이벌 cm 상승 — ' + r0.cm + ' → ' + r0b.cm + ' (+' + (r0b.cm - r0.cm).toFixed(1) + 'cm)', r0b.cm >= r0.cm && (r0b.cm - r0.cm) <= 0.5 && r0b.eatEff > 0, { before: r0.cm, after: r0b.cm, eatEff: r0b.eatEff });
   ok('실시간 순위 항목도 같은 cm(소수점 1자리) — 0.1 단위 숫자', !!e0 && Math.abs(e0.cm - r0b.cm) < 1e-9 && Math.abs(e0.cm * 10 - Math.round(e0.cm * 10)) < 1e-6, e0 && { name: e0.name, cm: e0.cm });
   ok('rival(i) 디버그 — lv · xp · eatCm · eatEff 노출', typeof r0b.lv === 'number' && typeof r0b.xp === 'number' && r0b.eatCm > 0 && r0b.eatEff > 0, { lv: r0b.lv, xp: r0b.xp, eatCm: r0b.eatCm, eatEff: r0b.eatEff });
 

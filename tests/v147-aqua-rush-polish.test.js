@@ -386,8 +386,8 @@ console.log('\n[D] 먹이/천적 한눈 구분 — 이름표에 \' · 천적\' /
   ok('작은 라이벌(' + r1.cm + 'cm) 이름표 = 「이름 cm · 먹이」 초록(#2CE574)', !!l1 && / · 먹이$/.test(l1.nm) && l1.col === '#2CE574', l1);
   ok('대등 라이벌(' + r2.cm + 'cm) 이름표 = 접미 배지 없음 · 노랑(#FFE169)', !!l2 && !/ · (천적|먹이)$/.test(l2.nm) && l2.col === '#FFE169', l2);
   ok('이름표는 여전히 이름으로 시작(v141 앵커 테스트 호환) · 크기 표기 규칙 유지(v168 무한 포맷)', !!l0 && l0.nm.indexOf(r0.name + ' ') === 0 && !!l1 && l1.nm.indexOf(r1.name + ' ') === 0 && /(cm|m|k|M)$/.test(l0.nm.replace(/ · .*$/, '')));
-  ok('소스 계약 — 라이벌·친구 이름표에만 접미 배지 추가(내 이름표 aqPlayerLabelText 불변) · v160 cm 소수점 1자리',
-    /nm: r\.name \+ ' ' \+ formatAqSize\(rel\.rCm\) \+ \(rel\.dangerous \? ' · 천적' : rel\.canEat \? ' · 먹이' : ''\)/.test(S106) &&
+  ok('소스 계약 — 라이벌·친구 이름표에만 접미 배지 추가(내 이름표 aqPlayerLabelText 불변) · v160 cm 소수점 1자리 · v171 #44589 라이벌 이름 캐시(r._nmTxt)',
+    /r\._nmTxt = r\.name \+ ' ' \+ formatAqSize\(rel\.rCm\) \+ \(rel\.dangerous \? ' · 천적' : rel\.canEat \? ' · 먹이' : ''\)/.test(S106) &&
     /nm: \(fr\.name \|\| '친구'\) \+ ' ' \+ formatAqSize\(fcm\) \+ \(frel === 'danger' \? ' · 천적' : frel === 'eat' \? ' · 먹이' : ''\)/.test(S106) &&
     /function aqPlayerLabelText\(G\)\{ return '나 · ' \+ formatAqSize\(G\.cm\)/.test(S106));
 }
