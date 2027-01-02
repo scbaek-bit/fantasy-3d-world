@@ -44,7 +44,7 @@ async function main() {
       catch (e) { syn = false; err = f + ': ' + String(e.stderr || e).slice(0, 200); }
     }
     ok('node --check — 신규 모듈 + 연동 4파일 + 테스트', syn, err);
-    ok('index.html — js/petland-v182-haptics-feel.js 정확히 1줄 · ?v=181 · </body> 앞', (HTML.match(/js\/petland-v182-haptics-feel\.js\?v=\d+/g) || []).length === 1 && /<script src="js\/petland-v182-haptics-feel\.js\?v=181"><\/script>/.test(HTML) && HTML.indexOf('js/petland-v182-haptics-feel.js') < HTML.indexOf('</body>'));
+    ok('index.html — js/petland-v182-haptics-feel.js 정확히 1줄 · ?v=182 · </body> 앞', (HTML.match(/js\/petland-v182-haptics-feel\.js\?v=\d+/g) || []).length === 1 && /<script src="js\/petland-v182-haptics-feel\.js\?v=182"><\/script>/.test(HTML) && HTML.indexOf('js/petland-v182-haptics-feel.js') < HTML.indexOf('</body>'));
     ok('index.html — v182 모듈은 마지막 <script> (v181-slots 바로 뒤)', HTML.indexOf('js/petland-v181-slots.js') < HTML.indexOf('js/petland-v182-haptics-feel.js'));
     ok('신규 모듈 — blur( 리터럴 0 · text-stroke 0 · backdrop-filter 0', !/blur\s*\(/i.test(MOD) && !/text-stroke/i.test(MOD) && !/backdrop-filter/i.test(MOD));
     ok('신규 모듈 — 화살표/삼각형 기호 0', !/[←→↑↓▲▼◀▶]/.test(MOD));

@@ -70,9 +70,9 @@ console.log('\n=== [A] 문법 · style-v171-field-modals.css · index 링크 · 
   ok('CSS 중괄호 균형 (200쌍 이상)', ob === cb && ob >= 200, { ob, cb });
   ok('CSS 외부 요청 0 — @import 0 · http(s) url() 0 · fonts 0', !/@import/i.test(CSS) && !/url\(\s*["']?https?:/i.test(CSS) && !/fonts\./.test(CSS));
 
-  ok('index.html — style-v171-field-modals.css?v=181 정확히 1회 · v171-hud-map 바로 다음 · aqua-root 바로 앞',
+  ok('index.html — style-v171-field-modals.css?v=182 정확히 1회 · v171-hud-map 바로 다음 · aqua-root 바로 앞',
     (HTML.match(/style-v171-field-modals\.css/g) || []).length === 1 &&
-    HTML.includes('<link rel="stylesheet" href="style-v170-aqua-modals.css?v=181">\n<link rel="stylesheet" href="style-v171-hud-map.css?v=181">\n<link rel="stylesheet" href="style-v171-field-modals.css?v=181">\n<link rel="stylesheet" href="style-v171-aqua-root.css?v=181">\n<link rel="stylesheet" href="style-v172-cream-sweep.css?v=181">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=181">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=181">\n</head>'));
+    HTML.includes('<link rel="stylesheet" href="style-v170-aqua-modals.css?v=182">\n<link rel="stylesheet" href="style-v171-hud-map.css?v=182">\n<link rel="stylesheet" href="style-v171-field-modals.css?v=182">\n<link rel="stylesheet" href="style-v171-aqua-root.css?v=182">\n<link rel="stylesheet" href="style-v172-cream-sweep.css?v=182">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=182">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=182">\n</head>'));
 
   /* 승인 토큰 — v170 과 동일 */
   ok('다크 슬레이트 글래스 rgba(16, 24, 38, .95)', CSS.includes('rgba(16, 24, 38, .95)'));
@@ -263,7 +263,7 @@ console.log('\n=== [E] 유지 계약 ===');
   ok('기존 v170 모달 CSS · v169 HUD CSS 무수정 — v171 0', !/v171/.test(read('style-v170-genshin-modals.css')) && !/v171/.test(read('style-v170-aqua-modals.css')) && !/v171/.test(read('style-v169-genshin-hud.css')));
   const CORE = read('js/petland-v96-core.js');
   ok('SAVE_KEY · SAVE_VERSION 불변', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE));
-  ok('index.html 캐시버스터 ?v=181 유지 · 다른 링크/스크립트 수정 0 (v171 link 1줄만 추가)', (HTML.match(/\?v=181/g) || []).length >= 150 && HTML.indexOf('style-v171-field-modals.css?v=181') > 0);
+  ok('index.html 캐시버스터 ?v=182 유지 · 다른 링크/스크립트 수정 0 (v171 link 1줄만 추가)', (HTML.match(/\?v=182/g) || []).length >= 150 && HTML.indexOf('style-v171-field-modals.css?v=182') > 0);
 }
 
 console.log('\n==================================================');

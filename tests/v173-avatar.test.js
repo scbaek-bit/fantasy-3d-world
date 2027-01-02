@@ -152,14 +152,14 @@ section('[0] 문법 · index.html 로드 1줄(링크 체인 뒤) · CSS 톤');
     catch (e) { syn = false; err = f + ': ' + String(e.stderr || e).slice(0, 240); }
   }
   ok('node --check — 모듈 + 테스트 통과', syn, err);
-  const cssLinks = HTML.match(/<link[^>]+style-v173-avatar\.css\?v=181[^>]*>/g) || [];
-  const jsTags = HTML.match(/<script[^>]+petland-v173-avatar\.js\?v=181[^>]*><\/script>/g) || [];
+  const cssLinks = HTML.match(/<link[^>]+style-v173-avatar\.css\?v=182[^>]*>/g) || [];
+  const jsTags = HTML.match(/<script[^>]+petland-v173-avatar\.js\?v=182[^>]*><\/script>/g) || [];
   ok('index.html — CSS 1줄(style-v172-light-sweep 뒤 · link 체인 최후미) + JS 1줄(petland-v171-field-life 뒤 · body 끝)',
     cssLinks.length === 1 && jsTags.length === 1 &&
-    HTML.indexOf('style-v172-light-sweep.css?v=181') < HTML.indexOf('style-v173-avatar.css?v=181') &&
-    HTML.indexOf('style-v173-avatar.css?v=181') < HTML.indexOf('</head>') &&
-    HTML.indexOf('js/petland-v171-field-life.js?v=181') < HTML.indexOf('js/petland-v173-avatar.js?v=181') &&
-    HTML.indexOf('js/petland-v173-avatar.js?v=181') < HTML.indexOf('</body>'),
+    HTML.indexOf('style-v172-light-sweep.css?v=182') < HTML.indexOf('style-v173-avatar.css?v=182') &&
+    HTML.indexOf('style-v173-avatar.css?v=182') < HTML.indexOf('</head>') &&
+    HTML.indexOf('js/petland-v171-field-life.js?v=182') < HTML.indexOf('js/petland-v173-avatar.js?v=182') &&
+    HTML.indexOf('js/petland-v173-avatar.js?v=182') < HTML.indexOf('</body>'),
     { cssLinks: cssLinks.length, jsTags: jsTags.length });
   const cssCode = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
   ok('CSS 톤 — 다크 슬레이트 rgba(16,24,38,.92) · 골드 림 rgba(232,199,122,.44) · backdrop-filter:none',

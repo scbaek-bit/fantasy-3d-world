@@ -222,9 +222,9 @@ section('[2] VM 실동작 — ActiveMode + MinigameExclusive · 미니게임 5�
 /* ================================================================ [3] 배선 */
 section('[3] 배선 — index.html · 패치 마커');
 {
-  const tag = '<script src="js/petland-v181-minigame-exclusive.js?v=181"></script>';
-  ok('index.html 로드 1줄 · ?v=181 · </body> 앞', (HTML.split(tag).length - 1) === 1 && HTML.indexOf(tag) < HTML.indexOf('</body>'));
-  ok('로드 순서 — petland-v177-2d-snappy 다음 · petland-v178-intro 앞', HTML.indexOf('js/petland-v177-2d-snappy.js?v=181') < HTML.indexOf(tag) && HTML.indexOf(tag) < HTML.indexOf('js/petland-v178-intro.js?v=181'));
+  const tag = '<script src="js/petland-v181-minigame-exclusive.js?v=182"></script>';
+  ok('index.html 로드 1줄 · ?v=182 · </body> 앞', (HTML.split(tag).length - 1) === 1 && HTML.indexOf(tag) < HTML.indexOf('</body>'));
+  ok('로드 순서 — petland-v177-2d-snappy 다음 · petland-v178-intro 앞', HTML.indexOf('js/petland-v177-2d-snappy.js?v=182') < HTML.indexOf(tag) && HTML.indexOf(tag) < HTML.indexOf('js/petland-v178-intro.js?v=182'));
   ok('수정 10파일 전부 "v181 병렬 3" 마커 보유', MOD_FILES.slice(1).every((f) => read(f).includes('v181 병렬 3')));
 }
 

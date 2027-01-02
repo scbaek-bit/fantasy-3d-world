@@ -6045,7 +6045,7 @@ function injectCss() {
     }
     /* v180: 별도 CSS — 원신 다크 슬레이트 톤 · blur 0 · text-stroke 0 (기존 CSS 무접촉) */
     if (!doc.getElementById('lw180Style') && !(doc.querySelector && doc.querySelector('link[href*="style-v180-rush-lwz.css"]'))) {
-      var l3 = doc.createElement('link'); l3.id = 'lw180Style'; l3.rel = 'stylesheet'; l3.href = 'style-v180-rush-lwz.css?v=180';
+      var l3 = doc.createElement('link'); l3.id = 'lw180Style'; l3.rel = 'stylesheet'; l3.href = 'style-v180-rush-lwz.css?v=182';
       doc.head.appendChild(l3);
     }
     /* v170(44523): 보스전 컴팩트 HUD 오버라이드 — 작은 단일 상단 HP 바 + 짧은 1줄 경고만 (중앙 시야 개방) */

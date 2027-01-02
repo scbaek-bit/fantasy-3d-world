@@ -47,7 +47,7 @@ section('[0] 문법 — 수정 4파일 · 번들 무접촉');
     ok('node --check ' + f, okc, msg);
   }
   ok('번들(bundle-v152-163-field.js) 무접촉 — v182 병렬 1 코드 0 (v181-slots 번들 sha 가드 유지)', !/v182\]|v182 병렬 1/.test(BUNDLE) && !/lw-pop-on/.test(BUNDLE) && !/setPopOn/.test(BUNDLE));
-  ok('index.html 무접촉 — 새 CSS/JS 링크 0 (v178-intro index.html sha 가드 유지)', !/v182/.test(HTML) && !/style-v182/.test(HTML));
+  ok('index.html — 44709 브랜치 자체는 새 CSS/JS 링크 0 (통합 릴리스의 v182 모듈 2줄 haptics-feel · fps-hud 만 · style-v182 0)', !/style-v182/.test(HTML) && (HTML.match(/js\/petland-v182-[a-z0-9-]+\.js\?v=\d+/g) || []).sort().join('|') === ['js/petland-v182-haptics-feel.js?v=182', 'js/petland-v182-fps-hud.js?v=182'].sort().join('|'));
   ok('번들 11개 수 유지', fs.readdirSync(P('js')).filter((n) => /^bundle-.*\.js$/.test(n)).length === 11);
 }
 

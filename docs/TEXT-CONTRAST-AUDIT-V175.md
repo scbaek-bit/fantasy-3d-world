@@ -1,6 +1,6 @@
 # 전 CSS `text-stroke` 뭉개짐 · 저대비 글씨 전수 감사 & 일괄 완치 — `v175 병렬 7`
 
-- 기준: `origin/main` = `47a4ab1` (`?v=181`) · 작업 브랜치 `dev/pickle-v175-text-audit`
+- 기준: `origin/main` = `47a4ab1` (`?v=182`) · 작업 브랜치 `dev/pickle-v175-text-audit`
 - 대상: 루트 CSS 31장 (정적 `<link>` 14장 + JS 런타임 주입 17장) · 13,925 규칙
 - 방법: **Playwright/Chromium/스크린샷 0** — 정적 CSS 파서(`tools-fantasy3d/text-audit-v175.mjs`) + jsdom 매칭 + 자체 캐스케이드 계산기(`tools-fantasy3d/css-cascade-probe-v175.mjs`, 특이도·`!important`·로드순) + 전 DOM 대비 스캔(`tools-fantasy3d/contrast-full-scan-v175.mjs`)
 - 계기: 실기기 `44650` — `스위트 팡팡! S.1` 상단 중앙 **`이동 35`** 의 `이동` 글자가 `이등`처럼 뭉개짐 + `"아니 좀 다 싹 전수조사해서 제대로 나오게"`

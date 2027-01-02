@@ -46,7 +46,7 @@
         canTameNearest · tryTameNearest · defeatMob · notifyExplore
         portalInfoRuins · enterRuins · leaveRuins · hubCardHTML · worldMapCardHTML
         install · installCss · state
-   ※ index.html 한 줄 : <script src="js/petland-v174-zones-ruins.js?v=181"></script> (petland-v173-quest-tame.js 뒤)
+   ※ index.html 한 줄 : <script src="js/petland-v174-zones-ruins.js?v=182"></script> (petland-v173-quest-tame.js 뒤)
    ════════════════════════════════════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -464,7 +464,7 @@ function ruinsWorldMapCardHTML(current) {
   return '<button type="button" class="v63-wm-card v174r-wmcard' + (current ? ' is-here' : '') + '"' +
     ' ' + RUINS_ATTR + '="ruins" style="--pin:#D9A24A"' +
     ' aria-label="' + escHtml(z.ko + ' — r=' + z.r + 'm 신규 대형 구역 워프') + '">' +
-    '<img src="assets/artpack/milestones/desert_badge.webp?v=181" alt="" draggable="false">' +
+    '<img src="assets/artpack/milestones/desert_badge.webp?v=182" alt="" draggable="false">' +
     '<span><b>' + escHtml(z.ko) + '<em class="v174r-new">NEW</em></b><small>r=' + z.r + 'm · 신규 대형 구역 · Lv.' + z.lv[0] + '~' + z.lv[1] + '</small></span>' +
   '</button>';
 }

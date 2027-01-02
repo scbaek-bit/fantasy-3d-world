@@ -56,9 +56,9 @@ console.log('\n[0] 문법·파일·보존');
   ok('node --check — 신규 모듈·테스트 2파일 통과', syn, err);
   ok('신규 독립 모듈 2파일 존재 — js · tests', fs.existsSync(P(MOD_PATH)) && fs.existsSync(P(TEST_PATH)));
   ok('모듈 크기 — ' + MOD.split('\n').length + '줄', MOD.length > 9000, { chars: MOD.length });
-  ok('index.html 주입 — v155-wardrobe-attach.js?v=181 정확히 1줄 로드',
-    (HTML.match(/petland-v155-wardrobe-attach\.js\?v=181/g) || []).length === 1 &&
-    HTML.indexOf('js/petland-v155-wardrobe-attach.js?v=181') > 0);
+  ok('index.html 주입 — v155-wardrobe-attach.js?v=182 정확히 1줄 로드',
+    (HTML.match(/petland-v155-wardrobe-attach\.js\?v=182/g) || []).length === 1 &&
+    HTML.indexOf('js/petland-v155-wardrobe-attach.js?v=182') > 0);
   ok('SAVE_KEY 불변 — cube-pet-land-v24-save · cube-pet-land-v37-save', /D\.SAVE_KEY = 'cube-pet-land-v24-save';/.test(DATA) && /D\.SAVE_KEY = 'cube-pet-land-v37-save';/.test(read('js/petland-v96-core.js')));
   ok('SAVE_VERSION 불변 — 24 / 37 · 모듈에 SAVE_VERSION 대입 0', /D\.SAVE_VERSION = 24;/.test(DATA) && /D\.SAVE_VERSION = 37;/.test(read('js/petland-v96-core.js')) && !/SAVE_VERSION\s*=/.test(MOD_CODE));
   ok('모듈 — localStorage 직접 접근 0 · setInterval 0 · console/alert 0', !/localStorage/.test(MOD_CODE) && !/setInterval/.test(MOD_CODE) && !/console\.(log|warn|error)|alert\(/.test(MOD_CODE));
@@ -161,7 +161,7 @@ console.log('\n[0] 문법·파일·보존');
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;
-      return old.stdout.replace(/\?v=154/g, '?v=181') === read(f);
+      return old.stdout.replace(/\?v=154/g, '?v=182') === read(f);
     };
     /* v170 청소로 삭제된 폐기 테스트는 현재 트리에 없으므로 이력 검사에서 건너뛴다 */
     const intruders = diffList.filter(f => fs.existsSync(P(f)) && !allowed.has(f) && !onlyBump(f));

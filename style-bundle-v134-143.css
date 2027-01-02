@@ -19,7 +19,7 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 /* ─── [1/15] style-v134-fixes.css ─── */
-/* 🐾 큐브 펫 랜드 ?v=181 통합 픽스 — (1) 삼성 인터넷 다크 모드 강제 반전 차단 (2) 본게임 4버튼 아이콘 62~66% 통일 · 점프 jump_spring · 공격=장착 무기 3D · 스킬=직업 스킬 아이콘
+/* 🐾 큐브 펫 랜드 ?v=182 통합 픽스 — (1) 삼성 인터넷 다크 모드 강제 반전 차단 (2) 본게임 4버튼 아이콘 62~66% 통일 · 점프 jump_spring · 공격=장착 무기 3D · 스킬=직업 스킬 아이콘
    (3) 접힘 알약 ⌃ 정렬 (4) 여기어때 잘난체 박스 안여백·정렬 (5) 카페 말풍선 z-index 안전 */
 
 /* ================================================================ 1) 다크 모드 강제 반전 차단 (#62322) */
@@ -52,10 +52,10 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump[data-art]::
   left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important;
   background-size: contain !important; background-position: center center !important; background-repeat: no-repeat !important;
 }
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art]::before { background-image: var(--v134-attack-icon, url('assets/icons/chibi/128/sword.png?v=181')) !important; }
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art]::before { background-image: var(--v125-skill-icon, url('assets/icons/chibi/128/fire_staff.png?v=181')) !important; }
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge[data-art]::before { background-image: url('assets/icons/chibi/128/armored_boots.png?v=181') !important; }
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump[data-art]::before { background-image: url('assets/icons/chibi/128/jump_spring.png?v=181') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art]::before { background-image: var(--v134-attack-icon, url('assets/icons/chibi/128/sword.png?v=182')) !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art]::before { background-image: var(--v125-skill-icon, url('assets/icons/chibi/128/fire_staff.png?v=182')) !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge[data-art]::before { background-image: url('assets/icons/chibi/128/armored_boots.png?v=182') !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump[data-art]::before { background-image: url('assets/icons/chibi/128/jump_spring.png?v=182') !important; }
 
 /* ================================================================ 3) 접힘 알약 — 지역 칩 · ⌃ 토글 정중앙 정렬 (#62322-3) */
 html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit) #hud #hudTL .v9-tl-col { height: 44px !important; }
@@ -159,7 +159,7 @@ html body #cafeTop3 .ct3-act { max-width: 100% !important; overflow: hidden !imp
 
 /* ─── [2/15] style-v135-box-padding.css ─── */
 /* ================================================================
-   ?v=181 — 박스 안여백 · 글씨 잘림 방지 · 정중앙 정렬 (단독 CSS)
+   ?v=182 — 박스 안여백 · 글씨 잘림 방지 · 정중앙 정렬 (단독 CSS)
    대상: 오락실 미니게임 4종(매치-3 · 타일 킹 · 펫 러시 · 펫 서바이벌) HUD
          + 결과 모달 · 레벨업 카드 · 공통 모달/배지
 
@@ -1346,7 +1346,7 @@ html body #gachaModal.v97-grid-on #gachaStage .gc-burst { border-radius: 16px !i
    40px 원 버튼의 64% = 25.6px 잉크 정중앙 (새 fullscreen_diag.png — PNG 잉크 122/128 = 95.3% → background 27px) */
 html body:is(.mode-field, .mode-dungeon) #hud #hudTR #optFullscreenTop::before,
 html body:is(.mode-field, .mode-dungeon) #hud #hudTR #optFullscreenTop.on::before {
-  background-image: url('assets/ui/hud-icons/fullscreen_diag.png?v=181') !important;
+  background-image: url('assets/ui/hud-icons/fullscreen_diag.png?v=182') !important;
   background-size: 27px 27px !important; background-position: center center !important; background-repeat: no-repeat !important;
   width: 40px !important; height: 40px !important; min-width: 40px !important; max-width: 40px !important;
   left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important;
@@ -1377,7 +1377,7 @@ html body #gachaModal .v96-gcard b {
 
 /* ─── [4/15] style-v136-pad-zero.css ─── */
 /* ================================================================
-   ?v=181 — UI 박스 품질 게이트 padding 322 → 0 (전 항목 exit 0)
+   ?v=182 — UI 박스 품질 게이트 padding 322 → 0 (전 항목 exit 0)
             + 오락실 허브 390×844 1화면 수납 (5게임 + 하단 경품/패스 바)
 
    승철님 확정 기준 (#62496 · #62501) — tests/ui-box-gate.js SPEC 그대로:
@@ -1708,7 +1708,7 @@ html body #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#a
 
 /* ─── [5/15] style-v137-cra-zero.css ─── */
 /* ================================================================
-   ?v=181 — 카페 · 펫 러시 · 결투장  tests/ui-box-gate.js 위반 0 (exit 0)
+   ?v=182 — 카페 · 펫 러시 · 결투장  tests/ui-box-gate.js 위반 0 (exit 0)
    ----------------------------------------------------------------
    승철님 확정 기준 (#62496 · #62501) — tests/ui-box-gate.js SPEC 그대로:
      · 버튼             : 상하  9px · 좌우 14px · 높이 ≥ 38px
@@ -1811,7 +1811,7 @@ html body #arenaUI#arenaUI.v9-arena .arena-acts .abtn.dash img.i3d {
 
 /* ─── [6/15] style-v138-sweep-zero.css ─── */
 /* ================================================================
-   ?v=181 — 카페 손님 자막 바(#v96Npc) 비겹침 마감 + 미니게임 UI 스윕 수정
+   ?v=182 — 카페 손님 자막 바(#v96Npc) 비겹침 마감 + 미니게임 UI 스윕 수정
    ----------------------------------------------------------------
    ① 카페: 손님 자막 바(#v96Npc)가 중앙 정렬(max-width 76vw)일 때
       우하단 도구 3버튼(상점·꾸미기·음식, x 283.6~378 / 253.6~348)과
@@ -1912,7 +1912,7 @@ html body:has(#aquaFishPick.open) #arcadePlay #v59Hud {
 
 /* ─── [7/15] style-v139-roadmap-gacha-clean.css ─── */
 /* ================================================================
-   ?v=181 — 미니게임 단계(#v101Roadmap) · 보물 뽑기(#gachaModal) 안여백 마감
+   ?v=182 — 미니게임 단계(#v101Roadmap) · 보물 뽑기(#gachaModal) 안여백 마감
             + 주인공 마커(현재) 카드 밖 잘림 완치
 
    v138 스캔 잔여(390×844 실측, tests/ui-box-gate.js 기준값 그대로):
@@ -2027,7 +2027,7 @@ html body #gachaModal#gachaModal #gachaStage .gacha-chest .gc-rays {
 
 /* ─── [8/15] style-v140-gacha-360-scroll.css ─── */
 /* ================================================================
-   ?v=181 — 360×640 초소형 화면 「보물 뽑기」(#gachaModal) 찌그러짐 완치
+   ?v=182 — 360×640 초소형 화면 「보물 뽑기」(#gachaModal) 찌그러짐 완치
 
    v139 실측(tests/ui-box-gate.js, 360×640):
      · #gachaStage scrollHeight 161 > clientHeight 45 → y+116 clip
@@ -2069,7 +2069,7 @@ html body #gachaModal#gachaModal #gachaStage {
 
 /* ─── [9/15] style-v141-minigame-zero.css ─── */
 /* ================================================================
-   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=181 — v141 미니게임 4종 실플레이 ui-box-gate 0건 마감
+   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=182 — v141 미니게임 4종 실플레이 ui-box-gate 0건 마감
    대상: 매치-3 · 타일 킹 · 서바이벌 · 아쿠아 (v59 공통 HUD 포함)
    - v59 공통 HUD: ▾ 상세 메뉴 아이콘 20px(32px 원의 62.5% · 60~66%) · 칩 안여백 5/10 · line-height 1.25
    - 아쿠아 하단 알약 버튼 2종(.aq-pill): 32px 슬림 높이 유지 + 칩 안여백 5/10 · line-height 1.25
@@ -2214,7 +2214,7 @@ html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hu
 
 /* ─── [10/15] style-v142-sv-rush-clean.css ─── */
 /* ================================================================
-   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=181 — style-v142-sv-rush-clean.css
+   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=182 — style-v142-sv-rush-clean.css
    펫 서바이벌 · 펫 러시 실화면 디테일 마감 (단독 신규 CSS 1개 · JS 무접촉)
    index.html 의 style-v141-minigame-zero.css 다음 줄에 <link> 1줄.
 
@@ -2520,7 +2520,7 @@ html body.mode-field:not(.chips-collapsed) #hud #toastLayer { top: var(--v142-to
 
 /* ─── [12/15] style-v143-opening.css ─── */
 /* ============================================================================
-   ✨ 팡팡 펫 월드 (PANGPANG PET WORLD) — style-v143-opening.css · ?v=181
+   ✨ 팡팡 펫 월드 (PANGPANG PET WORLD) — style-v143-opening.css · ?v=182
    · 타이틀 메인 로고(영문 메인 PANGPANG PET WORLD / 한글 서브 팡팡 펫 월드 알약)
    · 5.4초 오프닝 모션 (v162 #68665 딥틸/골드 시네마틱 리뉴얼): 딥틸 페이드 인 → 카메라 팬 → 「팡!」 스쿼시
      → 골드 라디얼 블룸 + 엠블럼 팝 → 골드 빛줄기·스파클·광택 한 줄기 → START 페이드 인
@@ -3360,7 +3360,7 @@ html body #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#a
   height: 22px !important;
   border: 0 !important;
   border-radius: 0 !important;
-  background: transparent url('assets/icons/chibi/128/chevron_up.png?v=181') center / 22px 22px no-repeat !important;
+  background: transparent url('assets/icons/chibi/128/chevron_up.png?v=182') center / 22px 22px no-repeat !important;
   box-shadow: none !important;
   transform: none !important;
 }
@@ -3415,7 +3415,7 @@ html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud[data-game="rush"] .v59-chip 
 
 /* ─── [15/15] style-v143-multiskill.css ─── */
 /* ================================================================
-   🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=181 — 병렬 C
+   🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=182 — 병렬 C
    다중 액티브 스킬 3슬롯 + 궁극기(ULT) + 12클래스 고유 3D 모션 HUD · 메인 하단 전면 재정렬
 
    ⓪ 실기기 #64054 "메인 하단 좀 ㅠㅠ 너라면 쓰기 편해?? 화살표도 위치 어긋나고" — 정석 모바일 액션 RPG(디아블로 이모탈 · 원신 모바일 · 가디언 테일즈)
@@ -3645,7 +3645,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack {
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnAttack[data-art]::before {
   width: 41px !important; height: 41px !important;
-  background-image: var(--v134-attack-icon, url('assets/icons/chibi/128/sword.png?v=181')) !important;
+  background-image: var(--v134-attack-icon, url('assets/icons/chibi/128/sword.png?v=182')) !important;
   background-size: contain !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge {
@@ -3653,7 +3653,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge {
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnDodge[data-art]::before {
   width: 27px !important; height: 27px !important;
-  background-image: url('assets/icons/chibi/128/armored_boots.png?v=181') !important;
+  background-image: url('assets/icons/chibi/128/armored_boots.png?v=182') !important;
   background-size: contain !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump {
@@ -3661,7 +3661,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump {
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnJump[data-art]::before {
   width: 27px !important; height: 27px !important;
-  background-image: url('assets/icons/chibi/128/jump_spring.png?v=181') !important;
+  background-image: url('assets/icons/chibi/128/jump_spring.png?v=182') !important;
   background-size: contain !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3 {
@@ -3669,21 +3669,21 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3 {
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill3::before {
   width: 26px !important; height: 26px !important;
-  background-image: var(--v143-ico, url('assets/icons/chibi/128/sparkle_pop.png?v=181')) !important;
+  background-image: var(--v143-ico, url('assets/icons/chibi/128/sparkle_pop.png?v=182')) !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2 {
   right: 108px !important; bottom: 178px !important; width: 40px !important; height: 40px !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill2::before {
   width: 26px !important; height: 26px !important;
-  background-image: var(--v143-ico, url('assets/icons/chibi/128/bolt_energy.png?v=181')) !important;
+  background-image: var(--v143-ico, url('assets/icons/chibi/128/bolt_energy.png?v=182')) !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill {
   right: 132px !important; bottom: 128px !important; width: 44px !important; height: 44px !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill[data-art]::before {
   width: 28px !important; height: 28px !important;
-  background-image: var(--v143-ico, var(--v125-skill-icon, url('assets/icons/chibi/128/kite_shield.png?v=181'))) !important;
+  background-image: var(--v143-ico, var(--v125-skill-icon, url('assets/icons/chibi/128/kite_shield.png?v=182'))) !important;
   background-size: contain !important;
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt {
@@ -3693,7 +3693,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt {
 }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnUlt::before {
   width: 30px !important; height: 30px !important;
-  background-image: var(--v143-ico, url('assets/icons/chibi/128/holy_hammer.png?v=181')) !important;
+  background-image: var(--v143-ico, url('assets/icons/chibi/128/holy_hammer.png?v=182')) !important;
 }
 
 /* 쿨타임 · MP 부족 — 아이콘 ::before dim (v144 실루엣 규칙 대체) · 쿨 숫자는 아이콘 위 */

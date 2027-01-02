@@ -52,7 +52,7 @@ section('=== [A] node --check · CSS 중괄호 균형 · 외부 요청 0 · inde
   ok('node --check — js/petland-arcade-park.js · js/petland-v161-house-interior.js', syn, err || undefined);
   const bal = (s) => (s.match(/\{/g) || []).length === (s.match(/\}/g) || []).length;
   ok('CSS 중괄호 균형 — style-v170-genshin-modals.css(8-B 추가) · style-v161-house-interior.css(v172 확대 버튼 추가)', bal(CSS_MODALS) && bal(CSS_HI), { modals: [(CSS_MODALS.match(/\{/g) || []).length, (CSS_MODALS.match(/\}/g) || []).length], hi: [(CSS_HI.match(/\{/g) || []).length, (CSS_HI.match(/\}/g) || []).length] });
-  ok('index.html 무접촉 — ?v=181 캐시버스터 유지 · 병렬 6 신규 CSS 링크 0 (스타일은 기존 파일에 append)', HTML.includes('style-v170-genshin-modals.css?v=181') && !/style-v172-(gacha|park|arcade)[^"']*\.css/.test(HTML) && HTML.includes('js/petland-arcade-park.js?v=181'));
+  ok('index.html 무접촉 — ?v=182 캐시버스터 유지 · 병렬 6 신규 CSS 링크 0 (스타일은 기존 파일에 append)', HTML.includes('style-v170-genshin-modals.css?v=182') && !/style-v172-(gacha|park|arcade)[^"']*\.css/.test(HTML) && HTML.includes('js/petland-arcade-park.js?v=182'));
   ok('CSS 추가분에 외부 요청 없음 — 8-B 절에 @import·url( 0', (() => { const i = CSS_MODALS.indexOf('8-B) v172 병렬 6'); const part = CSS_MODALS.slice(i); return i > 0 && !/@import/i.test(part) && !/url\s*\(/i.test(part); })());
 }
 
@@ -174,7 +174,7 @@ section('=== [C] 44605 JS — 딥 사파이어 & 골드 머신 SVG · 등급별 
   const reveal = doc.querySelector('#pkStage .pk-reveal');
   ok('③ 열림(1210ms) — stage is-fx-rare · pk-flash · pk-beam(--bc #5BB4FF) · pk-shard 10(색 #5BB4FF/#FFFFFF)', /is-fx-rare/.test(stage.className) && !!stage.querySelector('.pk-flash') && !!stage.querySelector('.pk-beam') && /--bc: ?#5BB4FF/.test(stage.querySelector('.pk-beam').getAttribute('style') || '') && stage.querySelectorAll('.pk-shard').length === 10 && [...stage.querySelectorAll('.pk-shard')].every((s, i) => new RegExp('--sc: ?' + (i % 2 ? '#5BB4FF' : '#FFFFFF')).test(s.getAttribute('style') || '')));
   ok('"짜잔!" 리빌 카드 — data-tier=rare · data-reward=treats · 등급 글로우 --rg(91,180,255) · 라벨 "진화 사탕 +1"', !!reveal && reveal.getAttribute('data-tier') === 'rare' && reveal.getAttribute('data-reward') === 'treats' && /--rg:rgba\(91,180,255/.test(reveal.getAttribute('style') || '') && /진화 사탕 \+1/.test(reveal.textContent) && !!reveal.querySelector('.pk-tada') && reveal.querySelector('.pk-tada').textContent === '짜잔!');
-  ok('리빌 아이콘 1:1 — img.pk-reward-ico src = evo_candy.png?v=181 (획득 보상 진화 사탕)', (() => { const img = reveal && reveal.querySelector('.pk-reveal-ico img.pk-reward-ico'); return !!img && /assets\/icons\/chibi\/128\/evo_candy\.png\?v=181$/.test(img.getAttribute('src')); })());
+  ok('리빌 아이콘 1:1 — img.pk-reward-ico src = evo_candy.png?v=182 (획득 보상 진화 사탕)', (() => { const img = reveal && reveal.querySelector('.pk-reveal-ico img.pk-reward-ico'); return !!img && /assets\/icons\/chibi\/128\/evo_candy\.png\?v=182$/.test(img.getAttribute('src')); })());
   await sleep(700);
   ok('1850ms 완료 — uiBusy 해제 · 리빌 카드 유지(마지막 결과) · 스킵 버튼 hidden', API.snapshot().busy === false && !!doc.querySelector('#pkStage .pk-reveal') && /evo_candy\.png/.test((doc.querySelector('#pkStage .pk-reveal-ico img') || {}).src || '') && doc.querySelector('#pkStage .pk-reveal').getAttribute('data-reward') === 'treats');
   API.close();
