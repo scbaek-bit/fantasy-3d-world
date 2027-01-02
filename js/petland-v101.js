@@ -901,26 +901,34 @@ try {
        - 얼음창 · 단검: CPL.V144VFX 3D 무기 배치(빙결 크리스털 · 단검 InstancedMesh) — 2D 아이콘 대신 실제 3D 모델이 회전 비행
        - 초승달 부메랑: 3D 초승달 리본 메시(토러스 아크) 고속 회전 비행
    · 지상에 놓인 버프 음식 픽업(황금 붕어빵 · 매운 구이 · 달빛 수프)만 2D 스프라이트 유지(날아다니는 무기 아이콘이 아님). */
+/* v168: 지상 픽업도 2D 텍스처 빌보드 폐지 → 각진 3D 메시(붕어빵=원반 · 구이=원뿔 · 수프=사발) + 소형 3D 광 오브.
+   V101_ARTPACK 은 예전 2D 아이콘 경로 표 — 지금은 색/형태 참고용 메타데이터로만 남는다(런타임 텍스처 로드 0). */
 const V101_ARTPACK = {
   'food-golden': 'assets/minigames/bungeo-golden.png', 'food-spicy': 'assets/artpack/mechanics/burnt_pastry.webp', 'food-soup': 'assets/artpack/extras/tea.webp'
 };
-function v101Tex(name){
-  const rel = V101_ARTPACK[name] || ('assets/minigames/' + name + '.png');
-  try {
-    if (!v101Tex._t) v101Tex._t = {};
-    if (!v101Tex._t[name]) {
-      const L = new THREE.TextureLoader(); const t = L.load(rel + Q); t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; v101Tex._t[name] = t;
-    }
-    return v101Tex._t[name];
-  } catch (e) { return null; }
-}
-function v101SpritePool(S, key, n){
+const V101_FOOD3D = {
+  'food-golden': { color: 0xFFD23A, glow: 0xFFE27A, kind: 'disc' },
+  'food-spicy':  { color: 0xE8663A, glow: 0xFFA063, kind: 'cone' },
+  'food-soup':   { color: 0x9FD8FF, glow: 0xDFF2FF, kind: 'bowl' }
+};
+/* 3D 풀 생성기 — 2D 스프라이트 풀(v101SpritePool) 대체. 키는 food-* 만 담는다. */
+function v101FoodPool3D(S, key, n){
   S._v101 = S._v101 || {};
   if (!S._v101[key]) {
-    const tex = v101Tex(key); const arr = [];
+    const arr = [];
     for (let i = 0; i < n; i++) {
-      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, alphaTest: 0.04 });
-      const sp = new THREE.Sprite(mat); sp.visible = false; sp.scale.set(1.1, 1.1, 1); S.scene.add(sp); arr.push(sp);
+      const def = V101_FOOD3D[key] || V101_FOOD3D['food-golden'];
+      let geo;
+      if (def.kind === 'cone') geo = new THREE.ConeGeometry(0.26, 0.34, 6);
+      else if (def.kind === 'bowl') geo = new THREE.CylinderGeometry(0.30, 0.20, 0.20, 8);
+      else geo = new THREE.CylinderGeometry(0.30, 0.30, 0.10, 8);
+      const grp = new THREE.Group(); grp.name = 'v101Food3D_' + key;
+      const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: def.color, flatShading: true }));
+      const glow = new THREE.Mesh(new THREE.OctahedronGeometry(0.34, 0), new THREE.MeshBasicMaterial({ color: def.glow, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.NormalBlending, toneMapped: false }));
+      glow.renderOrder = 4;
+      grp.add(mesh); grp.add(glow); grp.visible = false; S.scene.add(grp);
+      grp.userData.v101 = { mesh: mesh, glow: glow };
+      arr.push(grp);
     }
     S._v101[key] = arr;
   }
@@ -1127,15 +1135,17 @@ function v101SurvivalVisuals(dt){
   }
   try { v149Lightning3D(S); } catch (e) {}
   try { v149WhipTick(S, step); } catch (e) {}
-  /* v10.5: 버프 음식 픽업 스프라이트 (황금 붕어빵 · 매운 구이 · 달빛 수프) — 지상 픽업만 유지 */
+  /* v168: 버프 음식 픽업(황금 붕어빵 · 매운 구이 · 달빛 수프)도 3D 메시 — 2D Sprite 0 */
   const foods = S.foods || [];
   ['golden', 'spicy', 'soup'].forEach((kind) => {
     const key = 'food-' + kind; const list = [];
     for (let i = 0; i < foods.length; i++) if (foods[i].kind === kind) list.push(foods[i]);
     for (let i = 0; i < list.length; i++) {
-      const sp = v101SpritePool(S, key, Math.max(8, i + 1))[i]; if (!sp) continue;
-      sp.visible = true; sp.position.set(list[i].x, 0.62 + Math.sin(t * 4 + i * 1.3) * 0.12, list[i].z);
-      const sc = 1.25 + 0.08 * Math.sin(t * 6 + i); sp.scale.set(sc, sc, sc); sp.material.color.setHex(0xffffff); sp.material.opacity = 1; sp.material.rotation = Math.sin(t * 3 + i) * 0.12;
+      const g = v101FoodPool3D(S, key, Math.max(8, i + 1))[i]; if (!g) continue;
+      g.visible = true; g.position.set(list[i].x, 0.62 + Math.sin(t * 4 + i * 1.3) * 0.12, list[i].z);
+      g.rotation.y = t * 1.6 + i;
+      const sc = 1.05 + 0.07 * Math.sin(t * 6 + i); g.scale.setScalar(sc);
+      const ud = g.userData.v101; if (ud && ud.glow) ud.glow.rotation.y = -t * 2.2;
     }
     const pool = S._v101 && S._v101[key];
     if (pool) for (let i = list.length; i < pool.length; i++) if (pool[i].visible) pool[i].visible = false;

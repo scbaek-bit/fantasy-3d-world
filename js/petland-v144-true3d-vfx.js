@@ -807,63 +807,60 @@ var ULT_FX_PRESET = {
   cleric:      { a: 0xffe066, b: 0xfff4c2, runes: ['symbol_01', 'magic_04', 'magic_02'], sparks: ['spark_04', 'spark_07', 'star_05'], stars: ['star_06', 'star_08', 'star_03'], trail: 'trace_02', glow: 'light_01', flash: 'flare_01' }
 };
 V.ULT_FX_PRESET = ULT_FX_PRESET;
-function _ultSprite(T, scene, x, y, z, texName, color, size, info) {
-  var tex = V.tex(texName);
-  var mat = new T.SpriteMaterial({ map: tex || null, color: color != null ? color : 0xffffff, transparent: true, opacity: tex ? (info && info.opacity != null ? info.opacity : 0.9) : 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false });
-  var sp = new T.Sprite(mat);
-  sp.position.set(x, y, z); sp.scale.set(size, size, 1); sp.renderOrder = 10; sp.frustumCulled = false;
-  var part = { role: 'sprite', tex: texName, baseSize: size, baseOpacity: info && info.opacity != null ? info.opacity : 0.9, waitTex: !tex };
+/* v168: 2D 빌보드 스프라이트(_ultSprite) 폐지 — 궁극기 이펙트 팩은 각진 3D 오브(팔면체) 메시로만 깐다.
+   텍스처 로드 0 · SpriteMaterial 0 · NormalBlending(화이트아웃 0) · 소형 · 저투명(0.18~0.5). */
+var _ultOrbGeoCache = null;
+function _ultOrb(T, scene, x, y, z, color, size, info) {
+  if (!_ultOrbGeoCache) { _ultOrbGeoCache = new T.OctahedronGeometry(1, 0); try { _ultOrbGeoCache.userData.ultShared = true; } catch (e) {} }
+  var op = info && info.opacity != null ? info.opacity : 0.5;
+  var mat = new T.MeshBasicMaterial({ color: color != null ? color : 0xffffff, transparent: true, opacity: Math.min(0.55, op), depthWrite: false, blending: T.NormalBlending, toneMapped: false });
+  var m = new T.Mesh(_ultOrbGeoCache, mat);
+  m.name = 'CPL_V144_UltOrb3D';
+  m.position.set(x, y, z); m.scale.setScalar(size); m.renderOrder = 10; m.frustumCulled = false;
+  var part = { role: 'orb3d', tex: null, baseSize: size, baseOpacity: Math.min(0.55, op), waitTex: false };
   for (var k in info) part[k] = info[k];
-  sp.userData.v144Part = part;
-  scene.add(sp);
-  return sp;
+  part.baseOpacity = Math.min(0.55, op);
+  m.userData.v144Part = part;
+  scene.add(m);
+  return m;
 }
 function _ultPack(T, scene, x, z, cls, col, ulife) {
   var P = ULT_FX_PRESET[cls] || ULT_FX_PRESET.knight;
   var out = [];
   var low = _lowFx();
-  var lpx = !!_lowPoly();     /* v152: LowPolyVFX 탑재 시 평면 스프라이트는 코어 섬광만 → 각진 3D 메쉬가 주인공 */
   var n = function (v) { return low ? Math.max(1, Math.ceil(v * 0.5)) : v; };
   var push = function (p) { if (p) out.push(p); };
   var UF = Math.max(0.5, Math.min(1.2, +ulife || 1.12));
   var r, s, m, d, q;
-  if (lpx) {
-    /* v152: 코어 섬광 2장만 — 바닥 플래시(짧게) + 상단 광휘, 불투명도 38~50%로 완화.
-       룬 6·방사 8·유성 10·빛가루 12(총 36장)는 LowPolyVFX.burst/spikes/pillar 3D 메쉬가 대신한다. */
-    push(_ultSprite(T, scene, x, 0.9, z, P.flash, P.b, 4.4, { delay: 0, life: Math.min(0.24, UF * 0.36), grow: 0.7, shrink: 0.85, opacity: 0.5, spin: 0.6 }));
-    push(_ultSprite(T, scene, x, 3.0, z, P.glow, P.a, 3.0, { delay: 0.02, life: Math.min(0.36, UF * 0.5), grow: 0.4, shrink: 0.7, opacity: 0.38, rise: 0.4, spin: -0.5 }));
-  } else {
-  /* ① 빛기둥 섬광 — 기둥 밑·중단·상단 3겹 라이트/플레어 스프라이트 */
-  push(_ultSprite(T, scene, x, 0.9, z, P.flash, P.b, 5.4, { delay: 0, life: Math.min(0.34, UF * 0.5), grow: 0.9, shrink: 0.85, opacity: 0.95, spin: 0.6 }));
-  push(_ultSprite(T, scene, x, 3.4, z, P.glow, P.a, 4.6, { delay: 0.02, life: Math.min(0.62, UF * 0.8), grow: 0.5, shrink: 0.6, opacity: 0.8, rise: 0.5, spin: -0.5 }));
-  push(_ultSprite(T, scene, x, 5.6, z, P.glow, P.b, 3.2, { delay: 0.08, life: Math.min(0.5, UF * 0.66), grow: 0.4, shrink: 0.7, opacity: 0.7, rise: 0.9 }));
-  /* ② 부유 룬 — 빛기둥을 도는 6개 문장/마법진 룬 (상승하며 회전) */
+  /* ① 코어 섬광/광휘 — 3D 팔면체 오브 2개(작게 · 저투명) */
+  push(_ultOrb(T, scene, x, 0.9, z, P.b, 1.35, { delay: 0, life: Math.min(0.24, UF * 0.36), grow: 0.7, shrink: 0.85, opacity: 0.34 }));
+  push(_ultOrb(T, scene, x, 3.0, z, P.a, 1.05, { delay: 0.02, life: Math.min(0.36, UF * 0.5), grow: 0.4, shrink: 0.7, opacity: 0.28, rise: 0.4 }));
+  /* ② 부유 문양 — 빛기둥을 도는 3D 오브 (상승 궤도 회전) */
   var nr = n(6);
   for (r = 0; r < nr; r++) {
     var ang = (r / nr) * TAU + 0.4;
-    push(_ultSprite(T, scene, x + Math.cos(ang) * 1.9, 0.9, z + Math.sin(ang) * 1.9, P.runes[r % P.runes.length], r % 2 ? P.a : P.b, 1.15, { delay: 0.02 + r * 0.025, life: UF * 0.84, orbit: { r: 1.9 + (r % 2) * 0.5, w: (r % 2 ? -1 : 1) * (1.5 + r * 0.12), phase: ang, y0: 0.7, y1: 3.4 }, spin: (r % 2 ? -1.6 : 1.6), grow: 0.25, opacity: 0.92 }));
+    push(_ultOrb(T, scene, x + Math.cos(ang) * 1.9, 0.9, z + Math.sin(ang) * 1.9, r % 2 ? P.a : P.b, 0.42, { delay: 0.02 + r * 0.025, life: UF * 0.84, orbit: { r: 1.9 + (r % 2) * 0.5, w: (r % 2 ? -1 : 1) * (1.5 + r * 0.12), phase: ang, y0: 0.7, y1: 3.4 }, spin: (r % 2 ? -1.6 : 1.6), grow: 0.25, opacity: 0.45 }));
   }
-  /* ③ 방사형 스파크 — 중심에서 사방으로 뻗는 8개 스파크 */
+  /* ③ 방사형 파편 — 중심에서 사방으로 뻗는 3D 오브 */
   var ns = n(8);
   for (s = 0; s < ns; s++) {
     var sa = (s / ns) * TAU + 0.15;
-    push(_ultSprite(T, scene, x, 1.1, z, P.sparks[s % P.sparks.length], s % 3 === 0 ? 0xffffff : P.a, 1.05, { delay: 0.01 * (s % 3), life: Math.min(0.34, UF * 0.46), radial: { ang: sa, r0: 0.5, r1: (3.2 + (s % 2) * 0.9) * (low ? 0.75 : 1) }, y: 1.05 + (s % 3) * 0.35, spin: (s % 2 ? -1 : 1) * 5.2, grow: 0.5, shrink: 0.7, opacity: 0.95 }));
+    push(_ultOrb(T, scene, x, 1.1, z, s % 3 === 0 ? 0xffffff : P.a, 0.36, { delay: 0.01 * (s % 3), life: Math.min(0.34, UF * 0.46), radial: { ang: sa, r0: 0.5, r1: (3.2 + (s % 2) * 0.9) * (low ? 0.75 : 1) }, y: 1.05 + (s % 3) * 0.35, spin: (s % 2 ? -1 : 1) * 5.2, grow: 0.5, shrink: 0.7, opacity: 0.42 }));
   }
-  /* ④ 떨어지는 유성 — 하늘에서 내리꽂히는 별 + 유성 꼬리 */
+  /* ④ 내리꽂히는 유성 — 하늘에서 떨어지는 3D 오브 2겹 */
   var nm = n(5);
   for (m = 0; m < nm; m++) {
     var ma = (m / 5) * TAU + 0.8, mr = 0.9 + (m % 3) * 0.65;
     var ox = Math.cos(ma) * mr, oz = Math.sin(ma) * mr;
     var dl = 0.03 + m * 0.035;
-    push(_ultSprite(T, scene, x + ox, 9.0, z + oz, P.trail, P.a, 1.9, { delay: dl, life: 0.30, fall: { ox: ox, oz: oz, yTop: 9.0, yBot: 1.2 }, spin: 0.8, opacity: 0.85 }));
-    push(_ultSprite(T, scene, x + ox, 9.0, z + oz, P.stars[m % P.stars.length], P.b, 1.5, { delay: dl + 0.02, life: 0.30, fall: { ox: ox, oz: oz, yTop: 9.0, yBot: 0.45 }, spin: (m % 2 ? -1 : 1) * 3.4, opacity: 0.98 }));
+    push(_ultOrb(T, scene, x + ox, 9.0, z + oz, P.a, 0.5, { delay: dl, life: 0.30, fall: { ox: ox, oz: oz, yTop: 9.0, yBot: 1.2 }, spin: 0.8, opacity: 0.4 }));
+    push(_ultOrb(T, scene, x + ox, 9.0, z + oz, P.b, 0.34, { delay: dl + 0.02, life: 0.30, fall: { ox: ox, oz: oz, yTop: 9.0, yBot: 0.45 }, spin: (m % 2 ? -1 : 1) * 3.4, opacity: 0.46 }));
   }
-  /* ⑤ 여운 빛가루 — 바닥에서 천천히 떠오르는 별가루 */
+  /* ⑤ 여운 빛가루 — 지면을 감싸 도는 3D 오브 링 */
   var nd = n(12);
   for (d = 0; d < nd; d++) {
-    var da = (d / nd) * TAU + (d % 2) * 0.24, dr = 0.6 + (d % 4) * 0.7;
-    push(_ultSprite(T, scene, x + Math.cos(da) * dr, 0.35, z + Math.sin(da) * dr, P.stars[d % P.stars.length], d % 3 === 0 ? P.b : P.a, 0.62 + (d % 3) * 0.16, { delay: 0.06 + (d % 6) * (UF * 0.11), life: UF * 0.6, rise: 1.4 + (d % 4) * 0.55, spin: (d % 2 ? -1 : 1) * 2.4, grow: 0.35, opacity: 0.9 }));
-  }
+    var da = (d / nd) * TAU + 0.2;
+    push(_ultOrb(T, scene, x + Math.cos(da) * 2.6, 0.45, z + Math.sin(da) * 2.6, d % 2 ? P.b : P.a, 0.26, { delay: 0.10 + (d % 6) * 0.02, life: UF * 0.7, orbit: { r: 2.6 - (d % 3) * 0.3, w: (d % 2 ? -1 : 1) * 2.2, phase: da, y0: 0.35, y1: 1.5 }, spin: 4.0, grow: 0.3, opacity: 0.34 }));
   }
   /* ⑥ 3D 토러스 홀 3겹 — 바닥·허리·상단을 감싸며 회전 (평면 링 금지 → TorusGeometry) */
   var tori = [[2.3, 0.07, 0.28, 0.5, 0.8, 1.6], [1.6, 0.055, 1.5, 1.1, -0.6, 1.1], [1.15, 0.05, 3.2, 0.4, 0, 1.3]];
@@ -876,7 +873,7 @@ function _ultPack(T, scene, x, z, cls, col, ulife) {
     tor.userData.v144Part = { role: 'torus', baseScale: 1, baseOpacity: 0.78, spinX: td[3], spinY: td[4], spinZ: td[5] };
     scene.add(tor); push(tor);
   }
-  /* ⑦ 방사형 빛살 — 중심에서 360° 퍼지는 3D 원뿔 빛살 12개 (그룹 회전) */
+  /* ⑦ 방사형 빛살 — 중심에서 360° 퍼지는 3D 원뿔 빛살 12개 (그룹 회전 전부 3D 메시) */
   var rays = new T.Group(); rays.name = 'CPL_V144_UltRays'; rays.position.set(x, 0, z);
   var rn = n(12), rlen = 4.2;
   var rayMat = new T.MeshBasicMaterial({ color: P.a, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, side: T.DoubleSide });
@@ -892,6 +889,7 @@ function _ultPack(T, scene, x, z, cls, col, ulife) {
   }
   rays.userData.v144Part = { role: 'ray', baseScale: 1, baseOpacity: 0.55, spinY: 0.9 };
   scene.add(rays); push(rays);
+  /* ⑧ LowPolyVFX 3D 파편·가시·기둥은 V.ultimate 의 _ultLowPoly 가 담당(중복 생성 금지) */
   V.plays.ultPack = (V.plays.ultPack || 0) + 1;
   return out;
 }
@@ -1055,7 +1053,7 @@ function _disposeUlt(rec) {
   for (var i = 0; i < rec.parts.length; i++) {
     var p = rec.parts[i];
     try { if (p.parent) p.parent.remove(p); } catch (e) {}
-    try { p.traverse && p.traverse(function (o) { if (o.geometry && o.geometry !== _shardGeoCache && !o.isSprite) { try { o.geometry.dispose(); } catch (e) {} } if (o.material) { try { o.material.dispose(); } catch (e) {} } }); } catch (e) {}
+    try { p.traverse && p.traverse(function (o) { if (o.geometry && o.geometry !== _shardGeoCache && !o.isSprite && !(o.geometry.userData && o.geometry.userData.ultShared)) { try { o.geometry.dispose(); } catch (e) {} } if (o.material) { try { o.material.dispose(); } catch (e) {} } }); } catch (e) {}
     /* v151: 스프라이트는 three 내부 공유 지오메트리를 쓰므로 geometry dispose 금지 — material 만 회수 */
     if (p.isSprite && p.material) { try { p.material.dispose(); } catch (e) {} }
   }
@@ -1363,6 +1361,23 @@ V.update = function (dt) {
           try { p.userData.rebuild(info.a, info.b, 300 + ((tick2 * 97 + j * 31) % 997)); } catch (e) {}
         }
         try { p.material.uniforms.uOpacity.value = env * (0.72 + 0.28 * Math.sin(ul.t * 46)); } catch (e) {}
+      } else if (info.role === 'orb3d') {
+        /* v168: 3D 오브 — 스프라이트와 같은 지연/궤도/낙하/방사/상승 운동을 메시 스케일로 */
+        var ob0 = info.delay || 0, ot = ul.t - ob0;
+        var olife = info.life != null ? info.life : Math.max(0.12, ul.life - ob0);
+        var ou = ot <= 0 ? 0 : Math.min(1, ot / olife);
+        var oenv = ot <= 0 ? 0 : _fadeEnv(ou, 0.08, 0.35);
+        p.visible = ot > 0;
+        if (ot <= 0) continue;
+        if (info.fall) { var ofl = info.fall; p.position.set(ul.x + ofl.ox, ofl.yTop + (ofl.yBot - ofl.yTop) * (ou * ou), ul.z + ofl.oz); }
+        else if (info.orbit) { var oob = info.orbit, ooa = oob.phase + oob.w * ul.t; p.position.set(ul.x + Math.cos(ooa) * oob.r, oob.y0 + (oob.y1 - oob.y0) * ou, ul.z + Math.sin(ooa) * oob.r); }
+        else if (info.radial) { var orb = info.radial, orr = orb.r0 + (orb.r1 - orb.r0) * (1 - Math.pow(1 - ou, 2.4)); p.position.set(ul.x + Math.cos(orb.ang) * orr, info.y != null ? info.y : 1.1, ul.z + Math.sin(orb.ang) * orr); }
+        else if (info.rise) { p.position.y += info.rise * dt; }
+        if (info.spin) p.rotation.y += info.spin * dt;
+        var osc = (info.baseSize || 0.4) * (1 + (info.grow || 0) * ou);
+        if (info.shrink) osc *= Math.max(0.12, 1 - info.shrink * ou);
+        p.scale.set(osc, osc * 1.15, osc);
+        if (p.material) p.material.opacity = Math.max(0, Math.min(0.55, (info.baseOpacity || 0.45) * oenv * (0.82 + 0.18 * Math.sin(ul.t * 22 + j * 1.9))));
       } else if (info.role === 'sprite') {
         /* v151(#66734): 이펙트 팩 스프라이트 — 텍스처 지연 로드·페이드·궤도/낙하/상승/방사 운동 */
         if (info.waitTex && p.material && !p.material.map) {

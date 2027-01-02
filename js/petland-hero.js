@@ -620,11 +620,13 @@ function _heroSak3D(scene, effect, o) {
     var size = Math.max(0.4, +o.size || 2.4);
     LP.attach(scene);
     if (_DG_SAK3D_SLASH[effect]) {
-      var dir = (o.rot != null ? +o.rot : 0) + (o.flip ? Math.PI : 0);
+      /* v168: dir(월드 yaw) 우선 — 필드 3연타·스킬 검기가 플레이어가 보는 방향으로 휘둘러진다 */
+      var dir = o.dir != null ? +o.dir : ((o.rot != null ? +o.rot : 0) + (o.flip ? Math.PI : 0));
       LP.slashRibbon({ x: x, y: y - 0.15, z: z }, dir, { radius: Math.max(0.5, Math.min(4.5, size * 0.42)), width: Math.max(0.25, Math.min(1.2, size * 0.16)), arc: effect === 'slash_spin' ? 4.6 : 2.2, life: effect === 'slash_spin' ? 0.34 : 0.24, color: col, color2: 0xffffff, opacity: 0.88 });
+      try { LP.sparks({ x: x + Math.sin(dir) * size * 0.22, y: y, z: z + Math.cos(dir) * size * 0.22 }, { count: 4, size: 0.12, power: 0.95, life: 0.32, spread: 0.18, colors: [col, 0xffffff] }); } catch (e) {}
       return true;
     }
-    if (effect === 'critical_hit' || effect === 'hit_spark_heavy' || effect === 'hit_spark_light') {
+    if (effect === 'critical_hit' || effect === 'hit_spark_heavy' || effect === 'hit_spark_light' || effect === 'impact_splash') {
       var heavy = effect !== 'hit_spark_light';
       LP.sparks({ x: x, y: y, z: z }, { count: heavy ? 8 : 5, size: 0.16, power: heavy ? 1.2 : 1.05, life: 0.42, spread: 0.22, colors: [col, 0xffffff] });
       return true;
@@ -635,10 +637,20 @@ function _heroSak3D(scene, effect, o) {
       try { LP.smoke({ x: x, y: 0.25, z: z }, { count: 3, size: 0.34, power: 0.8, life: 0.75, spread: 0.3 }); } catch (e) {}
       return true;
     }
+    if (effect === 'dash_burst' || effect === 'landing_dust' || effect === 'guard_break') {
+      try { LP.smoke({ x: x, y: Math.min(0.3, Math.max(0.12, y * 0.4)), z: z }, { count: effect === 'guard_break' ? 5 : 4, size: 0.34, power: 0.85, life: 0.6, spread: 0.3, colors: [col, 0xf2e7cf] }); } catch (e) {}
+      try { LP.sparks({ x: x, y: y, z: z }, { count: effect === 'guard_break' ? 7 : 4, size: 0.13, power: 0.9, life: 0.34, spread: 0.2, colors: [col, 0xffffff] }); } catch (e) {}
+      return true;
+    }
+    if (effect === 'charge_aura') {
+      try { LP.sparks({ x: x, y: y, z: z }, { count: 9, size: 0.15, power: 1.0, life: 0.5, spread: Math.min(0.6, 0.2 + size * 0.08), colors: [col, 0xffffff] }); } catch (e) {}
+      return true;
+    }
     LP.sparks({ x: x, y: y, z: z }, { count: 6, size: 0.15, power: 1.05, life: 0.4, spread: 0.2, colors: [col, 0xffffff] });
     return true;
   } catch (e) { return false; }
 }
+W._heroSak3D = _heroSak3D;   /* v168: 필드·스킬·드랍 공용 3D Sakuga 라우터 (v105·v143-skills 가 재사용) */
 
 /* ---------- 히어로 로컬 VFX (v143: 평면 동그란 링 폐지 → 3D 검기 리본 · 방향성 스파크 · 환경 임팩트) ---------- */
 function _v143Scene(api){ try { return (api.group && api.group.parent) || null; } catch (e) { return null; } }
@@ -899,7 +911,8 @@ function _heroFinisherFieldJuice(Fd, h, p, g, hit, skill) {
   var dx = Math.sin(p.facing), dz = Math.cos(p.facing);
   var hx = hit && hit.x != null ? hit.x : p.x + dx * 1.3, hz = hit && hit.z != null ? hit.z : p.z + dz * 1.3;
   try { _fieldKnockbackBounce(p, g ? g.range : 2.6, !!skill); } catch (e) {}
-  try { if (D.Sakuga && Fd.scene) D.Sakuga.play(Fd.scene, 'ground_slam', { x: p.x + dx * 1.2, y: 0.85, z: p.z + dz * 1.2, pal: 'impact_amber', size: skill ? 4.8 : 3.6, flip: dx < -0.08 }); } catch (e) {}
+  /* v168: 2D Sakuga 그라운드 슬램 → 3D LowPolyVFX 충격파·파편·연기(타격점 hx/hz) */
+  try { if (Fd.scene) _heroSak3D(Fd.scene, 'ground_slam', { x: hx, y: 0.85, z: hz, pal: 'impact_amber', size: skill ? 4.8 : 3.6, dir: p.facing }); } catch (e) {}
   if (h) { try { _startShake(h, skill ? 0.34 : 0.24, skill ? 0.18 : 0.13); } catch (e) {} }
   /* v161(#44182): '3연타! / 강타! / 방패 강타!' 거대 2D 스티커 제거 → 타격 지점에 LowPolyVFX 3D 파편 불티 */
   try { _lpVfx(Fd.scene, hx, 1.05, hz, g ? g.cls : 'knight', true); } catch (e) {}
@@ -1700,8 +1713,9 @@ W.makeClassHero = function(cls, opt){
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.035, 6, 16), new THREE.MeshStandardMaterial({ color: 0xb0b8c8, metalness: 0.8, roughness: 0.3 })); ring.position.z = 0.01; shieldProp.add(ring);
     attachToBone(boneL, shieldProp, { rx: 1.45, py: 0.02, rz: 0.2 });
   }
-  const glowSp = gear.glow > 0 ? new THREE.Sprite(new THREE.SpriteMaterial({ map: W.ASSETS.vfx.light_01 || null, color: new THREE.Color(def.color), transparent: true, opacity: 0.55 * gear.glow, depthWrite: false, blending: THREE.AdditiveBlending })) : null;
-  if (glowSp) { glowSp.position.set(0.34, 1.0, 0.18); glowSp.scale.setScalar(1.0); group.add(glowSp); }
+  /* v168: 무기 글로우 2D Sprite → 소형 3D 다면체 오브(NormalBlending · 저투명 · 화이트아웃 0) */
+  const glowSp = gear.glow > 0 ? new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(def.color), transparent: true, opacity: 0.5 * Math.min(1, gear.glow), depthWrite: false, blending: THREE.NormalBlending, toneMapped: false })) : null;
+  if (glowSp) { glowSp.name = 'heroGearGlow3D'; glowSp.position.set(0.34, 1.0, 0.18); glowSp.scale.setScalar(0.34); group.add(glowSp); }
   /* v10.8: 무기·방패 완전 해제 상태 반영 */
   const weaponOnC = gear.weaponOn !== false, shieldOnC = gear.shieldOn !== false;
   if (!weaponOnC) { try { prop.visible = false; } catch (e) {} const pl = (boneL && boneL.children.find(c => c.name === 'held_prop') || null); if (pl && (cls === 'rogue' || cls === 'ninja' || cls === 'vampire')) pl.visible = false; }
@@ -1836,19 +1850,16 @@ W.heroDungeonStrike = function(px, pz, bx, bz, state){
   const fx = G.fx; /* v52: 조이스틱 입력 중이면 슬래시 방향도 조이스틱 방향 우선 */
   const _jaS = W.joyAim ? W.joyAim('dungeon') : null; const ang = _jaS ? _jaS.angle : Math.atan2(bx - px, bz - pz);
   /* v114: 던전 무기 스윙 검기 + 히트 스파크 — v167: 2D Sakuga → LowPolyVFX 3D(미탑재 시에만 Sakuga 폴백) */
-  if (_bare) { try { if (G.scene) { const _stpB = ((Math.max(1, state.combo || 1)) - 1) % 3; const _hbx = bx + (Math.random() - 0.5) * 0.5, _hbz = bz + (Math.random() - 0.5) * 0.5; if (!_heroSak3D(G.scene, _stpB === 2 ? 'critical_hit' : 'hit_spark_heavy', { x: _hbx, y: 1.35, z: _hbz, pal: 'impact_amber', size: _stpB === 2 ? 3.0 : 2.2 })) { if (D.Sakuga && D.Sakuga.hit) D.Sakuga.hit(G.scene, _hbx, 1.35, _hbz, { crit: _stpB === 2, pal: 'impact_amber', size: _stpB === 2 ? 3.0 : 2.2 }); } } } catch (e) {} } else try { if (G.scene) {
+  if (_bare) { try { if (G.scene) { const _stpB = ((Math.max(1, state.combo || 1)) - 1) % 3; const _hbx = bx + (Math.random() - 0.5) * 0.5, _hbz = bz + (Math.random() - 0.5) * 0.5; _heroSak3D(G.scene, _stpB === 2 ? 'critical_hit' : 'hit_spark_heavy', { x: _hbx, y: 1.35, z: _hbz, pal: 'impact_amber', size: _stpB === 2 ? 3.0 : 2.2 }); } } catch (e) {} } else try { if (G.scene) {
     const _pal = (D.Sakuga && D.Sakuga.palForClass) ? D.Sakuga.palForClass(g.cls) : 'azure_steel'; const _dx = Math.sin(ang), _dz = Math.cos(ang);
     const _stp = ((Math.max(1, state.combo || 1)) - 1) % 3;
     const _k = g.cls === 'barbarian' ? (state.combo % 3 === 0 ? 'slash_spin' : 'slash_overhead') : g.cls === 'mage' ? ['slash_rising', 'slash_spin', 'ground_slam'][_stp] : g.cls === 'rogue' ? ['slash_cross', 'slash_horizontal', 'slash_rising'][_stp] : g.cls === 'ranger' ? 'thrust_pierce' : ['slash_horizontal', 'slash_rising', 'slash_spin'][_stp];
     const _stpPal = g.cls === 'knight' ? ['azure_steel', 'impact_amber', 'crimson_fury'][_stp] : _pal;
-    const _s3 = _heroSak3D(G.scene, _k, { x: bx - _dx * 0.6, y: 1.2, z: bz - _dz * 0.6, pal: _stpPal, size: Math.max(2.6, (g.range || 2.6) * [0.92, 1.02, 1.22][_stp]), flip: _dx < -0.08, rot: _dx >= 0 ? 0.08 : -0.08 });
-    if (!_s3 && D.Sakuga && D.Sakuga.play) D.Sakuga.play(G.scene, _k, { x: bx - _dx * 0.6, y: 1.2, z: bz - _dz * 0.6, pal: _stpPal, size: Math.max(2.6, (g.range || 2.6) * [0.92, 1.02, 1.22][_stp]), flip: _dx < -0.08, rot: _dx >= 0 ? 0.08 : -0.08 });
-    if (_stp === 2) {
-      if (_s3) { _heroSak3D(G.scene, 'slash_cross', { x: bx, y: 1.3, z: bz, pal: 'impact_amber', size: Math.max(2.8, (g.range || 2.6) * 1.15), flip: _dx < -0.08 }); _heroSak3D(G.scene, 'ground_slam', { x: bx, y: 0.85, z: bz, pal: 'impact_amber', size: 3.6, flip: _dx < -0.08 }); }
-      else if (D.Sakuga && D.Sakuga.play) { D.Sakuga.play(G.scene, 'slash_cross', { x: bx, y: 1.3, z: bz, pal: 'impact_amber', size: Math.max(2.8, (g.range || 2.6) * 1.15), flip: _dx < -0.08 }); D.Sakuga.play(G.scene, 'ground_slam', { x: bx, y: 0.85, z: bz, pal: 'impact_amber', size: 3.6, flip: _dx < -0.08 }); }
-    }
+    /* v168: D.Sakuga.play 폴백 삭제 — 3D LowPolyVFX(_heroSak3D) 단일 경로(2D 스프라이트 0) */
+    _heroSak3D(G.scene, _k, { x: bx - _dx * 0.6, y: 1.2, z: bz - _dz * 0.6, pal: _stpPal, size: Math.max(2.6, (g.range || 2.6) * [0.92, 1.02, 1.22][_stp]), flip: _dx < -0.08, rot: _dx >= 0 ? 0.08 : -0.08 });
+    if (_stp === 2) { _heroSak3D(G.scene, 'slash_cross', { x: bx, y: 1.3, z: bz, pal: 'impact_amber', size: Math.max(2.8, (g.range || 2.6) * 1.15), flip: _dx < -0.08 }); _heroSak3D(G.scene, 'ground_slam', { x: bx, y: 0.85, z: bz, pal: 'impact_amber', size: 3.6, flip: _dx < -0.08 }); }
     const _hhx = bx + (Math.random() - 0.5) * 0.8, _hhz = bz + (Math.random() - 0.5) * 0.8;
-    if (!_heroSak3D(G.scene, _stp === 2 ? 'critical_hit' : 'hit_spark_heavy', { x: _hhx, y: 1.9, z: _hhz, pal: _stpPal, size: _stp === 2 ? 3.4 : 2.8 })) { if (D.Sakuga && D.Sakuga.hit) D.Sakuga.hit(G.scene, _hhx, 1.9, _hhz, { heavy: true, crit: _stp === 2, pal: _stpPal, size: _stp === 2 ? 3.4 : 2.8 }); }
+    _heroSak3D(G.scene, _stp === 2 ? 'critical_hit' : 'hit_spark_heavy', { x: _hhx, y: 1.9, z: _hhz, pal: _stpPal, size: _stp === 2 ? 3.4 : 2.8 });
   } } catch (e) {}
   if (g.cls === 'barbarian') {
     if (d > g.range + 0.4) return null;
@@ -2085,15 +2096,17 @@ function _heroFieldCommit(Fd, h, g, p){
   const col = g.cls === 'mage' ? 0xb08cff : g.cls === 'ranger' ? 0x7fe0c0 : g.cls === 'barbarian' ? 0xff9a7a : g.cls === 'rogue' ? 0x8ce690 : 0xbfe0ff;
   /* v69(#50299): 맨손 — 검기/마법진 대신 주먹 임팩트만 */
   if (unarmed) {
-    try { if (D.Sakuga && Fd.scene) { const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing); const _hx = _hitAny ? _hitAny.x : p.x + _dx * Math.min(1.4, reach * 0.72), _hz = _hitAny ? _hitAny.z : p.z + _dz * Math.min(1.4, reach * 0.72); D.Sakuga.hit(Fd.scene, _hx, 1.18, _hz, { crit: finisher, pal: 'impact_amber', size: finisher ? 2.4 : 1.25 }); if (fx) { if (D.V143VFX) D.V143VFX.sparks(Fd.scene, _hx, 1.2, _hz, { count: finisher ? 14 : 8, color: 0xffe4a0, dirX: _dx, dirZ: _dz, up: 2.0 }); fx.burst(_hx, 1.2, _hz, { color: 0xffe4a0, count: finisher ? 14 : 8, speed: 2.4, up: 1.6, size: 0.21, life: 0.3, tex: 'star_08' }); } } } catch (e) {}
-  } else try { if (D.Sakuga && Fd.scene) {
-    const _pal = D.Sakuga.palForClass(g.cls); const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing);
+    /* v168: 맨손 주먹 임팩트 — 2D Sakuga.hit 제거 → 3D LowPolyVFX 불티 + 3D 불꽃 파편 */
+    try { if (Fd.scene) { const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing); const _hx = _hitAny ? _hitAny.x : p.x + _dx * Math.min(1.4, reach * 0.72), _hz = _hitAny ? _hitAny.z : p.z + _dz * Math.min(1.4, reach * 0.72); _heroSak3D(Fd.scene, finisher ? 'critical_hit' : 'hit_spark_heavy', { x: _hx, y: 1.18, z: _hz, pal: 'impact_amber', size: finisher ? 2.4 : 1.25 }); if (fx) { if (D.V143VFX) D.V143VFX.sparks(Fd.scene, _hx, 1.2, _hz, { count: finisher ? 14 : 8, color: 0xffe4a0, dirX: _dx, dirZ: _dz, up: 2.0 }); fx.burst(_hx, 1.2, _hz, { color: 0xffe4a0, count: finisher ? 14 : 8, speed: 2.4, up: 1.6, size: 0.21, life: 0.3, tex: 'star_08' }); } } } catch (e) {}
+  } else try { if (Fd.scene) {
+    /* v168: 기본 공격 검기 2D Sakuga.play → 3D LowPolyVFX 초승달 리본(_heroSak3D · 플레이어 방향 dir) */
+    const _pal = (D.Sakuga && D.Sakuga.palForClass) ? D.Sakuga.palForClass(g.cls) : 'azure_steel'; const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing);
     const _stp = (Math.max(1, Fd.combo) - 1) % 3;
     const _kind = isRanged ? (g.cls === 'mage' ? 'slash_rising' : 'thrust_pierce') : (g.cls === 'knight' ? ['slash_horizontal', 'slash_rising', 'slash_spin'][_stp] : g.cls === 'barbarian' ? (finisher ? 'slash_spin' : 'slash_overhead') : g.cls === 'rogue' ? ['slash_cross', 'slash_horizontal', 'slash_rising'][_stp] : 'slash_horizontal');
     const _stpPal = g.cls === 'knight' ? ['azure_steel', 'impact_amber', 'crimson_fury'][_stp] : _pal;
-    D.Sakuga.play(Fd.scene, _kind, { x: fx0 + _dx * (isRanged ? 1.4 : 0.25), y: 1.15, z: fz0 + _dz * (isRanged ? 1.4 : 0.25), pal: _stpPal, size: (g.range || 2.6) * (finisher ? 1.1 : [0.76, 0.88, 0.95][_stp]), flip: _dx < -0.08, rot: _dx >= 0 ? 0.08 : -0.08 });
-    if (finisher) D.Sakuga.play(Fd.scene, 'slash_cross', { x: fx0, y: 1.25, z: fz0, pal: 'impact_amber', size: (g.range || 2.6) * 1.02, flip: _dx < -0.08 });
-    if (_hitAny) D.Sakuga.hit(Fd.scene, _hitAny.x, 1.05, _hitAny.z, { crit: finisher, heavy: !finisher && finisher === false ? false : false, pal: _pal, size: finisher ? 2.6 : 1.25 });
+    _heroSak3D(Fd.scene, _kind, { x: fx0 + _dx * (isRanged ? 1.4 : 0.25), y: 1.15, z: fz0 + _dz * (isRanged ? 1.4 : 0.25), pal: _stpPal, size: (g.range || 2.6) * (finisher ? 1.1 : [0.76, 0.88, 0.95][_stp]), dir: p.facing });
+    if (finisher) _heroSak3D(Fd.scene, 'slash_cross', { x: fx0, y: 1.25, z: fz0, pal: 'impact_amber', size: (g.range || 2.6) * 1.02, dir: p.facing });
+    if (_hitAny) _heroSak3D(Fd.scene, finisher ? 'critical_hit' : 'hit_spark_heavy', { x: _hitAny.x, y: 1.05, z: _hitAny.z, pal: _pal, size: finisher ? 2.6 : 1.25 });
   } } catch (e) {}
   if (fx && !unarmed) {
     if (isRanged && h.nativeRig) {
@@ -2193,19 +2206,20 @@ function starterFieldAction(Fd,h,g,skill){
     if (unarmed) {
       /* v69(#50299): 맨손 — 검기/마법진 없이 주먹 임팩트 스파크 · v161: 평면 별 버스트(star_08) → LowPolyVFX 3D 불티 */
       try { if (D.V143VFX) D.V143VFX.sparks(Fd.scene, _ctX, 1.2, _ctZ, { count: skill ? 16 : fin ? 12 : 8, color: 0xffe4a0, dirX: Math.sin(p.facing), dirZ: Math.cos(p.facing), up: 2.0 }); } catch (e) {}
-    } else try { if (D.Sakuga && Fd.scene) {
-      const _pal = D.Sakuga.palForClass(g.cls); const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing);
+    } else try { if (Fd.scene) {
+      /* v168: 필드 기본 공격 3연타·스킬의 2D Sakuga 플립북 → 3D LowPolyVFX 초승달 리본·스파크·충격파(전부 3D) */
+      const _pal = (D.Sakuga && D.Sakuga.palForClass) ? D.Sakuga.palForClass(g.cls) : 'azure_steel';
       const _melee = g.cls === 'knight' || g.cls === 'barbarian' || g.cls === 'rogue';
       if (_melee) {
         const _k = skill ? (g.cls === 'knight' ? 'slash_spin' : 'slash_cross') : (g.cls === 'knight' ? ['slash_horizontal', 'slash_rising', 'slash_spin'][(Math.max(1, _cstep) - 1) % 3] : g.cls === 'barbarian' ? (fin ? 'slash_spin' : 'slash_overhead') : g.cls === 'rogue' ? ['slash_cross', 'slash_horizontal', 'slash_rising'][(Math.max(1, _cstep) - 1) % 3] : 'slash_cross');
-        /* v114: 3연타 단계마다 다른 Sakuga 시트 + 색 팔레트 + 커지는 스케일 (가로=파랑 → 올려=호박 → 회전 강타=진홍) */
+        /* v114: 3연타 단계마다 다른 검기 + 색 팔레트 + 커지는 스케일 (가로=파랑 → 올려=호박 → 회전 강타=진홍) */
         const _step = skill ? 0 : ((Math.max(1, _cstep) - 1) % 3);
         const _stepPal = g.cls === 'knight' && !skill ? ['azure_steel', 'impact_amber', 'crimson_fury'][_step] : _pal;
         const _stepSize = (skill ? Math.max(g.range, 4.0) * 1.2 : (g.range || 2.6) * [0.78, 0.9, 1.12][_step]);
-        /* v161(#44182): 검기 위치 = 적중 대상 좌표(예전엔 p + facing 방향이라 허공에 터졌다) */
-        D.Sakuga.play(Fd.scene, _k, { x: _ctX, y: 1.15, z: _ctZ, pal: _stepPal, size: _stepSize, flip: _dx < -0.08, rot: _dx >= 0 ? 0.08 : -0.08 });
-        if (skill || fin) D.Sakuga.play(Fd.scene, skill ? 'ground_slam' : 'slash_cross', { x: _ctX, y: skill ? 0.9 : 1.25, z: _ctZ, pal: 'impact_amber', size: (skill ? 4.6 : (g.range || 2.6) * 1.02), flip: _dx < -0.08 });
-      } else if (skill) D.Sakuga.play(Fd.scene, g.cls === 'mage' ? 'charge_aura' : 'thrust_pierce', { x: _ctX, y: 1.2, z: _ctZ, pal: _pal, size: g.cls === 'mage' ? 3.6 : 3.2, dur: 0.7, loop: g.cls === 'mage', fade: true });
+        /* v161(#44182): 검기 위치 = 적중 대상 좌표 · v168: dir = 플레이어가 보는 방향(p.facing) */
+        _heroSak3D(Fd.scene, _k, { x: _ctX, y: 1.15, z: _ctZ, pal: _stepPal, size: _stepSize, dir: p.facing });
+        if (skill || fin) _heroSak3D(Fd.scene, skill ? 'ground_slam' : 'slash_cross', { x: _ctX, y: skill ? 0.9 : 1.25, z: _ctZ, pal: 'impact_amber', size: (skill ? 4.6 : (g.range || 2.6) * 1.02), dir: p.facing });
+      } else if (skill) _heroSak3D(Fd.scene, g.cls === 'mage' ? 'charge_aura' : 'thrust_pierce', { x: _ctX, y: 1.2, z: _ctZ, pal: _pal, size: g.cls === 'mage' ? 3.6 : 3.2, dir: p.facing });
       /* v161(#44182): 평면 별 히트 플래시(Sakuga.hit 스프라이트) 제거 → LowPolyVFX 3D 불티가 타격점에서 터진다 */
     } } catch (e) {}
     if (!(skill || fin)) { try { _lpVfx(Fd.scene, _ctX, unarmed ? 1.15 : 1.05, _ctZ, g.cls, false); } catch (e) {} }
@@ -2276,14 +2290,14 @@ W.heroFieldSkill = function(){
   Fd.skillCd = W.FIELD_SKILL_CD; Fd.skillShotT = 0.35; Fd.skillName = g.skill;
   /* v10.8(#41579): 스킬도 소프트 오토에임 */
   try { W.faceNearestEnemy && W.faceNearestEnemy(5.5); } catch (e) {}
-  /* v51(기준표 §2): 필드 스킬 Sakuga — 회전 베기/X자/그라운드 슬램/차지 오라 */
-  if (g.weaponOn !== false) try { if (D.Sakuga && Fd.scene) {
-    const _pal = g.cls === 'ranger' ? 'azure_steel' : D.Sakuga.palForClass(g.cls); const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing);
-    if (g.cls === 'knight') { D.Sakuga.play(Fd.scene, 'slash_spin', { x: p.x + _dx * 1.6, y: 1.2, z: p.z + _dz * 1.6, pal: 'azure_steel', size: 5.2 }); D.Sakuga.play(Fd.scene, 'slash_cross', { x: p.x + _dx * 2.0, y: 1.3, z: p.z + _dz * 2.0, pal: 'impact_amber', size: 4.4, flip: _dx < -0.08 }); }
-    else if (g.cls === 'barbarian') { D.Sakuga.play(Fd.scene, 'ground_slam', { x: p.x + _dx * 1.6, y: 1.0, z: p.z + _dz * 1.6, pal: 'crimson_fury', size: 6.0 }); D.Sakuga.play(Fd.scene, 'slash_spin', { x: p.x + _dx * 1.2, y: 1.25, z: p.z + _dz * 1.2, pal: 'crimson_fury', size: 4.8 }); }
-    else if (g.cls === 'mage') { D.Sakuga.play(Fd.scene, 'charge_aura', { x: p.x, y: 1.2, z: p.z, pal: 'void_violet', size: 4.4, loop: true, dur: 0.9, fade: true }); for (let k = 0; k < 3; k++) D.Sakuga.play(Fd.scene, 'slash_rising', { x: p.x + _dx * (2.2 + k * 2.0), y: 1.3, z: p.z + _dz * (2.2 + k * 2.0), pal: 'void_violet', size: 3.2 }); }
-    else if (g.cls === 'rogue') { D.Sakuga.play(Fd.scene, 'dash_burst', { x: p.x, y: 0.4, z: p.z, pal: 'stone_dust', size: 2.6, flip: _dx < -0.08 }); D.Sakuga.play(Fd.scene, 'slash_cross', { x: p.x + _dx * 3.2, y: 1.2, z: p.z + _dz * 3.2, pal: 'impact_amber', size: 4.0, flip: _dx < -0.08 }); }
-    else { for (let k = 0; k < 5; k++) D.Sakuga.play(Fd.scene, 'thrust_pierce', { x: p.x + _dx * (1.6 + k * 1.3), y: 1.2, z: p.z + _dz * (1.6 + k * 1.3), pal: 'azure_steel', size: 2.6, flip: _dx < -0.08 }); }
+  /* v168: 필드 스킬 2D Sakuga → 3D LowPolyVFX(회전 베기/X자/그라운드 슬램/차지 오라 3D) */
+  if (g.weaponOn !== false) try { if (Fd.scene) {
+    const _pal = g.cls === 'ranger' ? 'azure_steel' : ((D.Sakuga && D.Sakuga.palForClass) ? D.Sakuga.palForClass(g.cls) : 'azure_steel'); const _dx = Math.sin(p.facing), _dz = Math.cos(p.facing);
+    if (g.cls === 'knight') { _heroSak3D(Fd.scene, 'slash_spin', { x: p.x + _dx * 1.6, y: 1.2, z: p.z + _dz * 1.6, pal: 'azure_steel', size: 5.2, dir: p.facing }); _heroSak3D(Fd.scene, 'slash_cross', { x: p.x + _dx * 2.0, y: 1.3, z: p.z + _dz * 2.0, pal: 'impact_amber', size: 4.4, dir: p.facing }); }
+    else if (g.cls === 'barbarian') { _heroSak3D(Fd.scene, 'ground_slam', { x: p.x + _dx * 1.6, y: 1.0, z: p.z + _dz * 1.6, pal: 'crimson_fury', size: 6.0, dir: p.facing }); _heroSak3D(Fd.scene, 'slash_spin', { x: p.x + _dx * 1.2, y: 1.25, z: p.z + _dz * 1.2, pal: 'crimson_fury', size: 4.8, dir: p.facing }); }
+    else if (g.cls === 'mage') { _heroSak3D(Fd.scene, 'charge_aura', { x: p.x, y: 1.2, z: p.z, pal: 'void_violet', size: 4.4 }); for (let k = 0; k < 3; k++) _heroSak3D(Fd.scene, 'slash_rising', { x: p.x + _dx * (2.2 + k * 2.0), y: 1.3, z: p.z + _dz * (2.2 + k * 2.0), pal: 'void_violet', size: 3.2, dir: p.facing }); }
+    else if (g.cls === 'rogue') { _heroSak3D(Fd.scene, 'dash_burst', { x: p.x, y: 0.4, z: p.z, pal: 'stone_dust', size: 2.6 }); _heroSak3D(Fd.scene, 'slash_cross', { x: p.x + _dx * 3.2, y: 1.2, z: p.z + _dz * 3.2, pal: 'impact_amber', size: 4.0, dir: p.facing }); }
+    else { for (let k = 0; k < 5; k++) _heroSak3D(Fd.scene, 'thrust_pierce', { x: p.x + _dx * (1.6 + k * 1.3), y: 1.2, z: p.z + _dz * (1.6 + k * 1.3), pal: 'azure_steel', size: 2.6, dir: p.facing }); }
   } } catch (e) {}
   const action=h.attack({dur:.65,skill:true}); h._atkT=action?.duration||.55;
   const fwdx = Math.sin(p.facing), fwdz = Math.cos(p.facing);
@@ -2372,7 +2386,7 @@ W.heroFieldDodge = function(){
   /* v52: 360° 공중제비(rotX) 회전·visible/opacity 깜빡임 제거 → 반투명 잔상 고스트 + Sakuga dash_burst */
   try { W.spawnDashGhost('field', 2); } catch (e) {}
   if (Fd.fx) { Fd.fx.burst(p.x, 0.2, p.z, { color: 0xf2e7cf, count: 10, speed: 1.6, up: 0.9, size: 0.3, life: 0.45, tex: 'smoke_03' }); if (D.V143VFX) D.V143VFX.sparks(Fd.scene, p.x, 0.25, p.z, { count: 5, color: 0xffffff, up: 1.2 }); }
-  try { if (D.Sakuga && Fd.scene) D.Sakuga.play(Fd.scene, 'dash_burst', { x: p.x, y: 0.42, z: p.z, pal: 'stone_dust', size: 2.6, flip: dx < -0.08 }); } catch (e) {}
+  try { if (Fd.scene) _heroSak3D(Fd.scene, 'dash_burst', { x: p.x, y: 0.42, z: p.z, pal: 'stone_dust', size: 2.6 }); } catch (e) {}
   try { Sfx && Sfx.roll && Sfx.roll(); } catch (e) {}
   _hapticsPlay('dodge');
   return { ok: true };

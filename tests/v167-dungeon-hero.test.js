@@ -153,33 +153,35 @@ async function villageTest() {
 /* ================================================================ [3] 정적 — hero · v143-vfx · v143-skills · v105 */
 section('[3] 정적 — 히어로/스킬/던전 드랍의 2D Sakuga·Sprite → LowPolyVFX 3D 배선');
 {
-  ok('petland-hero.js — _heroLp3d · _heroSak3D 헬퍼 + heroDungeonStrike 3D 우선',
+  /* v168: hero 의 D.Sakuga 폴백(play/hit)까지 전부 삭제 — _heroSak3D 3D 단일 경로 */
+  ok('petland-hero.js — _heroLp3d · _heroSak3D 헬퍼 + heroDungeonStrike 3D 단일 경로(Sakuga 폴백 0)',
     /function _heroLp3d\(\)/.test(HERO_SRC) && /function _heroSak3D\(scene, effect, o\)/.test(HERO_SRC) &&
-    HERO_SRC.indexOf('const _s3 = _heroSak3D(G.scene, _k, {') >= 0 && HERO_SRC.indexOf('if (!_s3 && D.Sakuga && D.Sakuga.play) D.Sakuga.play(G.scene, _k,') >= 0);
-  ok('petland-hero.js — 맨손·히트 스파크도 _heroSak3D → 미탑재 시에만 Sakuga.hit 폴백',
-    HERO_SRC.indexOf("if (!_heroSak3D(G.scene, _stpB === 2 ? 'critical_hit' : 'hit_spark_heavy',") >= 0 &&
-    HERO_SRC.indexOf("if (!_heroSak3D(G.scene, _stp === 2 ? 'critical_hit' : 'hit_spark_heavy',") >= 0 &&
-    /if \(D\.Sakuga && D\.Sakuga\.hit\) D\.Sakuga\.hit\(G\.scene, _hhx, 1\.9, _hhz,/.test(HERO_SRC));
+    HERO_SRC.indexOf('_heroSak3D(G.scene, _k, {') >= 0 && HERO_SRC.indexOf('if (!_s3 && D.Sakuga && D.Sakuga.play)') < 0);
+  ok('petland-hero.js — 맨손·히트 스파크도 _heroSak3D (Sakuga.hit 호출 0)',
+    HERO_SRC.indexOf("_heroSak3D(G.scene, _stpB === 2 ? 'critical_hit' : 'hit_spark_heavy',") >= 0 &&
+    HERO_SRC.indexOf("_heroSak3D(G.scene, _stp === 2 ? 'critical_hit' : 'hit_spark_heavy',") >= 0 &&
+    !/D\.Sakuga\.hit\(/.test(HERO_SRC));
   ok('petland-hero.js — 던전 3D 대체: slashRibbon + sparks + V144VFX.shockwave(ground_slam/ko_finisher)',
     HERO_SRC.indexOf('LP.slashRibbon({ x: x, y: y - 0.15, z: z }, dir,') >= 0 && HERO_SRC.indexOf('LP.sparks({ x: x, y: y, z: z }, { count: heavy ? 8 : 5') >= 0 && HERO_SRC.indexOf('if (V14 && V14.shockwave) V14.shockwave(scene, x, z,') >= 0);
-  ok('petland-hero.js — 필드 starterFieldAction Sakuga 리터럴 유지(무접촉 계약)', HERO_SRC.indexOf('D.Sakuga.play(Fd.scene, _k, { x: _ctX, y: 1.15, z: _ctZ,') >= 0);
+  ok('petland-hero.js — 필드 starterFieldAction 도 3D(_heroSak3D · 적중 좌표 _ctX/_ctZ · dir=p.facing)',
+    HERO_SRC.indexOf('_heroSak3D(Fd.scene, _k, { x: _ctX, y: 1.15, z: _ctZ,') >= 0 && !/D\.Sakuga\.play\(Fd\.scene/.test(HERO_SRC));
 
-  ok('petland-v143-vfx.js — _lp3d() · 저사양 LP3.slashRibbon + LP3.sparks → { low:true, lp3d:true } · Sakuga 폴백은 뒤에 유지',
+  ok('petland-v143-vfx.js — _lp3d() · 저사양 LP3.slashRibbon + LP3.sparks → { low:true, lp3d:true } · v168 Sakuga 폴백 0(3D 리본으로 계속)',
     /function _lp3d\(\)/.test(VFX_SRC) && VFX_SRC.indexOf('var LP3 = _lp3d();') >= 0 && VFX_SRC.indexOf('LP3.slashRibbon({ x: px3 + dx3 * size * 0.20,') >= 0 &&
     VFX_SRC.indexOf('LP3.sparks({ x: px3 + dx3 * size * 0.4,') >= 0 && VFX_SRC.indexOf('return { low: true, lp3d: true, kind: kind };') >= 0 &&
-    VFX_SRC.indexOf("/* 저사양 · LowPolyVFX 미탑재: Sakuga 검기 스프라이트 3연발 폴백(링 금지) */") >= 0 && VFX_SRC.indexOf('new THREE.Sprite') < 0);
+    VFX_SRC.indexOf('D.Sakuga.play(') < 0 && VFX_SRC.indexOf('new THREE.Sprite') < 0);
 
-  ok('petland-v143-skills.js — sak3d() + sak() 최우선 3D 라우팅 · 미탑재 시 Sakuga 폴백 · QA 훅 V143.sak3d',
-    /function sak3d\(opt\) \{/.test(SK_SRC) && SK_SRC.indexOf('try { if (sak3d(opt)) return; } catch (e) {}') >= 0 && SK_SRC.indexOf('V143.sak3d = sak3d;') >= 0 &&
+  ok('petland-v143-skills.js — sak3d() + sak() 3D 단일 라우팅(v168 Sakuga 폴백 0) · QA 훅 V143.sak3d',
+    /function sak3d\(opt\) \{/.test(SK_SRC) && SK_SRC.indexOf('try { sak3d(opt); } catch (e) {}') >= 0 && SK_SRC.indexOf('D.Sakuga.play(') < 0 && SK_SRC.indexOf('V143.sak3d = sak3d;') >= 0 &&
     SK_SRC.indexOf('const SAK3D_SLASH = { slash_horizontal: 1, slash_cross: 1, slash_rising: 1, slash_overhead: 1, slash_spin: 1, thrust_pierce: 1 };') >= 0 &&
     SK_SRC.indexOf("if (fx === 'ground_slam' || fx === 'ko_finisher') {") >= 0 && SK_SRC.indexOf('if (fx === \'critical_hit\' || fx === \'hit_spark_heavy\'') >= 0);
 
-  ok('petland-v105.js — 던전 드랍 3D: dropGlow3D(NormalBlending 0.5×) · dropMesh3D · dg3d = LOOT.mode === dungeon · glowK',
+  ok('petland-v105.js — 드랍 3D 단일(dg3d = true · dropGlow3D NormalBlending · dropMesh3D · glowK 0.5)',
     /function dropGlow3D\(col, coin\)/.test(V105_SRC) && V105_SRC.indexOf('blending: THREE.NormalBlending, toneMapped: false });\n  return new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), mat);') >= 0 &&
-    /function dropMesh3D\(kind, col\)/.test(V105_SRC) && V105_SRC.indexOf("const dg3d = LOOT.mode === 'dungeon';") >= 0 &&
-    V105_SRC.indexOf('if (dg3d) { glow = dropGlow3D(col, d.kind === \'coin\');') >= 0 && V105_SRC.indexOf('if (dg3d) { spr = dropMesh3D(d.kind, d.kind === \'coin\' ? 0xFFD23A : col);') >= 0 &&
-    V105_SRC.indexOf('glowK: dg3d ? 0.5 : 1,') >= 0);
-  ok('petland-v105.js — 필드 드랍은 기존 2D Sprite 분기 유지(던전만 3D)', V105_SRC.indexOf("else if (gt) { glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: gt, color: col,") >= 0 && V105_SRC.indexOf("else if (it) { spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: it, color: 0xffffff, transparent: true, depthWrite: false }));") >= 0);
+    /function dropMesh3D\(kind, col\)/.test(V105_SRC) && V105_SRC.indexOf('const dg3d = true;') >= 0 &&
+    V105_SRC.indexOf("const glow = dropGlow3D(col, d.kind === 'coin');") >= 0 && V105_SRC.indexOf("const spr = dropMesh3D(d.kind, d.kind === 'coin' ? 0xFFD23A : col);") >= 0 &&
+    V105_SRC.indexOf('glowK: 0.5,') >= 0);
+  ok('petland-v105.js — 필드도 3D 드랍(2D Sprite · iconTex/glowTex 0)', V105_SRC.indexOf('new THREE.Sprite(') < 0 && V105_SRC.indexOf('SpriteMaterial') < 0 && V105_SRC.indexOf('function iconTex(') < 0 && V105_SRC.indexOf('function glowTex(') < 0);
   ok('평면 링·RingGeometry 신규 0 — 수정 파일 금지 토큰 검사(hero/v143-vfx/v163-village-life)', HERO_SRC.indexOf('RingGeometry') < 0 && VFX_SRC.indexOf('RingGeometry') < 0 && VL_SRC.indexOf('RingGeometry') < 0 && VL_SRC.indexOf('new THREE.Sprite') < 0);
 }
 
@@ -211,8 +213,8 @@ function vfxEnv(withLP, low) {
   const env2 = vfxEnv(false, true);
   const scene2 = new THREE.Scene();
   const f = env2.V.slash(scene2, { x: 0, y: 1.04, z: 0, facing: 0, kind: 'cross', color: 0x8fd0ff, size: 2.2, life: 0.26 });
-  ok('저사양 · LowPolyVFX 미탑재 — 기존 Sakuga 3연발 폴백 유지(slash_cross 3회 · lp3d 없음)',
-    f && f.low === true && !f.lp3d && env2.sak.length === 3 && env2.sak.every((k) => k === 'slash_cross'), env2.sak);
+  ok('저사양 · LowPolyVFX 미탑재 — v168: Sakuga 폴백 없이 3D 리본 메시로 진행(Sakuga 0 · Mesh 생성)',
+    f && f.low !== true && f.isMesh === true && env2.sak.length === 0 && scene2.children.some((o) => o.isMesh || o.type === 'Group'), env2.sak);
 
   const env3 = vfxEnv(true, false);
   const scene3 = new THREE.Scene();
@@ -259,8 +261,8 @@ function skillEnv(withLP) {
 
   const env2 = skillEnv(false);
   const r2 = env2.V143.cast(0);
-  ok('LowPolyVFX 미탑재 — 기존 Sakuga 폴백 유지(2회: slash_cross · critical_hit) · sak3d false',
-    r2 && r2.ok === true && env2.V143.sak3d({ fx: 'slash_cross', x: 0, y: 1, z: 0, size: 4 }) === false && env2.log.sak.length >= 2 && env2.log.sak.indexOf('slash_cross') >= 0 && env2.log.sak.indexOf('critical_hit') >= 0, env2.log.sak);
+  ok('LowPolyVFX 미탑재 — v168: Sakuga 폴백 0(no-op) · sak3d false · 씬 Sprite 0',
+    r2 && r2.ok === true && env2.V143.sak3d({ fx: 'slash_cross', x: 0, y: 1, z: 0, size: 4 }) === false && env2.log.sak.length === 0 && env2.scene.children.every((o) => !o.isSprite), env2.log.sak);
 }
 
 /* ================================================================ [6] 런타임 — v105 던전 Loot.drop */
@@ -288,7 +290,7 @@ function lootEnv() {
   env.D.app.mode = 'field';
   const n2 = env.D.W.Loot.drop('field', [{ kind: 'coin', n: 4 }], 1, 1);
   let sp2 = 0; env.fScene.traverse((o) => { if (o.isSprite) sp2++; });
-  ok('필드 Loot.drop — 기존 2D Sprite 유지(글로우 + 아이콘)', n2 >= 1 && sp2 >= 2, { n: n2, sprites: sp2 });
+  ok('필드 Loot.drop — v168: 3D 메시 드랍(2D Sprite 0)', n2 >= 1 && sp2 === 0, { n: n2, sprites: sp2 });
   try { env.win.close(); } catch (e) {}
 }
 

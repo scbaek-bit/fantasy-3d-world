@@ -259,12 +259,9 @@ window.CPL = window.CPL || {};
       return true;
     } catch (e) { return false; }
   }
+  /* v168: D.Sakuga.play 폴백 삭제 — 3D LowPolyVFX 단일 경로(2D 스프라이트 0). 미탑재 시 no-op. */
   function sak(opt) {
-    try { if (sak3d(opt)) return; } catch (e) {}
-    try {
-      const Fd = combatHolder(); if (!D.Sakuga || !Fd || !Fd.scene) return;
-      D.Sakuga.play(Fd.scene, opt.fx, { x: opt.x, y: opt.y == null ? 1.1 : opt.y, z: opt.z, pal: opt.pal, size: opt.size || 3, flip: !!opt.flip, rot: opt.rot || 0, dur: opt.dur, loop: !!opt.loop, fade: opt.fade !== false, follow: opt.follow || null });
-    } catch (e) {}
+    try { sak3d(opt); } catch (e) {}
   }
   function burst(Fd, x, y, z, o) { try { if (Fd && Fd.fx && Fd.fx.burst) Fd.fx.burst(x, y, z, o); } catch (e) {} }
   /* v144 — 궁극기 True-3D 연출(CPL.V144VFX): 3겹 볼륨 빛기둥 + 입체 십자 + 24fps 프랙탈 낙뢰 + 3D 아크 리본 + 사면체 파편 — 0.9~1.15초 선명 · 평면 링 0 */

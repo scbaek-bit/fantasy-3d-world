@@ -251,7 +251,7 @@ function boot(opts) {
     createElement() { const e = fakeEl(''); return e; },
     addEventListener() {}, body: { children: [], appendChild(c) { this.children.push(c); if (c && c.id) els[c.id] = c; return c; } }
   };
-  const played = []; const sakPlayed = []; const toasts = []; const floats = []; const hits = [];
+  const played = []; const sakPlayed = []; const toasts = []; const floats = []; const hits = []; const lpCalls = [];
   const V105 = {
     MP_MAX: 60, SKILL_MP_COST: 20, _mp: opts.mp == null ? 60 : opts.mp,
     mp() { return this._mp; }, maxMp() { return 60; },
@@ -290,9 +290,14 @@ function boot(opts) {
   };
   sandbox.window = sandbox; sandbox.self = sandbox; sandbox.globalThis = sandbox;
   sandbox.CPL = D;
+  /* v168: 2D Sakuga 대신 LowPolyVFX 3D 경로만 — 스텁으로 3D 호출 기록 */
+  sandbox.LowPolyVFX = {
+    attach() {}, slashRibbon() { lpCalls.push('ribbon'); return {}; }, sparks() { lpCalls.push('sparks'); return 1; },
+    smoke() { lpCalls.push('smoke'); return 1; }, burst() {}, spikes() {}, pillar() {}, update() {}, clear() {}
+  };
   const ctx = vm.createContext(sandbox);
   vm.runInContext(JS, ctx, { filename: 'petland-v143-skills.js' });
-  return { sandbox, D, W, Fd, hero, V105, V143: D.V143S, els, doc, played, sakPlayed, toasts, floats, hits };
+  return { sandbox, D, W, Fd, hero, V105, V143: D.V143S, els, doc, played, sakPlayed, toasts, floats, hits, lpCalls };
 }
 {
   const h = boot({});
@@ -305,7 +310,7 @@ function boot(opts) {
   /* ② dash */
   let r = S.cast(1);
   ok('cast ② (질풍 돌진) — ok · MP 60→35 · cd[1]=5 · 모션 Dodge_Forward · 돌진 이동', r.ok && r.skill === '질풍 돌진' && V.mp() === 35 && Fd._v143Cd[1] === 5 && h.hero.cur === 'Dodge_Forward' && (Fd.dodgeVX !== 0 || Fd.dodgeVZ !== 0), { r, mp: V.mp(), cd: Fd._v143Cd, cur: h.hero.cur });
-  ok('dash 피해 배율 2.2× — area 2회(2.6m · 3.4m) · Sakuga dash_burst + slash_cross · 링 호출 0', h.hits.filter((x) => x.shape.kind === 'area').length >= 2 && h.hits[0].dmg === Math.round(12 * 2.2) && h.sakPlayed.some((s) => s.fx === 'dash_burst') && h.sakPlayed.some((s) => s.fx === 'slash_cross'));
+  ok('dash 피해 배율 2.2× — area 2회(2.6m · 3.4m) · v168 3D(dash_burst 연기 + slash_cross 리본) · Sakuga 0 · 링 호출 0', h.hits.filter((x) => x.shape.kind === 'area').length >= 2 && h.hits[0].dmg === Math.round(12 * 2.2) && h.sakPlayed.length === 0 && h.lpCalls.indexOf('ribbon') >= 0 && h.lpCalls.indexOf('sparks') >= 0);
   r = S.cast(1);
   ok('cast ② 재시도 → reason cd (개별 쿨타임)', r.ok === false && r.reason === 'cd' && r.cd === 5);
   r = S.cast(2);
@@ -319,9 +324,9 @@ function boot(opts) {
   V.setMp(60);
   r = S.cast('ult');
   ok('궁극기 cast — ok · MP 60→0 · ultCd 12 · 모션 1H_Melee_Attack_Slice_Horizontal · 슬로우/무적/필살기연출', r.ok && V.mp() === 0 && Fd._v143UltCd === 12 && h.hero.cur === '1H_Melee_Attack_Slice_Horizontal' && Fd.slowmoT > 0 && Fd.invulnT === 0.4 && Fd.hitstop >= 0.08, { r, mp: V.mp(), ucd: Fd._v143UltCd, cur: h.hero.cur });
-  ok('궁극 연출 — 시네마틱 #v143UltFx.on · 이름 "성십자 심판" · 카메라 줌 13.6→11.97(-12%) · ko_finisher/groun_slam Sakuga · 배율 8.0× · 범위 5.5m',
+  ok('궁극 연출 — 시네마틱 #v143UltFx.on · 이름 "성십자 심판" · 카메라 줌 13.6→11.97(-12%) · ko_finisher/ground_slam 3D · 배율 8.0× · 범위 5.5m',
     h.els.v143UltFx.classList.contains('on') && h.els.v143UltName.textContent === '성십자 심판' && Math.abs(Fd.camDist - 13.6 * 0.88) < 1e-6 &&
-    h.sakPlayed.some((s) => s.fx === 'ko_finisher') && h.sakPlayed.some((s) => s.fx === 'ground_slam') && h.hits.some((x) => x.dmg === Math.round(12 * 8) && x.shape.range === 5.5));
+    h.sakPlayed.length === 0 && h.lpCalls.indexOf('ribbon') >= 0 && h.lpCalls.indexOf('sparks') >= 0 && h.hits.some((x) => x.dmg === Math.round(12 * 8) && x.shape.range === 5.5));
   ok('궁극기 공격 동작 중에도 즉시 발동(평타/스킬 모션 캔슬) — busy 무시', (() => { V.setMp(60); Fd._v143UltCd = 0; h.hero._atkT = 0.4; const x = S.cast('ult'); h.hero._atkT = 0; return x.ok === true; })());
   ok('궁극기 재시도 → cd 12', (() => { V.setMp(60); const x = S.cast('ult'); return x.ok === false && x.reason === 'cd' && x.cd === 12; })());
   ok('궁극기 MP 부족(충전 안 됨) → reason mp · 토스트 0', (() => { Fd._v143UltCd = 0; V.setMp(59); const before = h.toasts.length; const x = S.cast('ult'); return x.ok === false && x.reason === 'mp' && x.cost === 60 && h.toasts.length === before; })());

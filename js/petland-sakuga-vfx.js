@@ -1,8 +1,12 @@
-/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v10.20(?v=54) — Sakuga HD 애니 셀 전투 VFX 71종 (Anime Combat VFX — Sakuga Hit & Slash Kit v1.0)
-   17 효과 × 4~5 색 = 71개 스프라이트 시트(24fps 플립북) · 경량 빌보드 재생기
-   API: CPL.Sakuga.play(scene, effect, { x,y,z, pal, size, flip, rot, speed, opacity })
-        CPL.Sakuga.hit(scene, x, y, z, { crit, heavy, pal })  · slash(scene, kind, x, y, z, face, { pal, size })
-    필드 · 던전 · 몬스터 웨이브! · 팡팡 러시!에서 단순 흰 부채꼴/원형 플래시를 1:1 대체한다. */
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) v168 — Sakuga 3D 전용 라우터 (2D 스프라이트시트 렌더러 폐지 · 2D Sprite 0)
+   ────────────────────────────────────────────────────────────────────────────────
+   v168: "왜 2d 효과 안걷어내 ㅡㅡ" — 이 파일은 더 이상 2D 빌보드(THREE.Sprite · SpriteMaterial · 스프라이트시트 텍스처)를
+   한 장도 만들지 않는다. 기존 호출부(D.Sakuga.play / hit / slash)는 그대로 두고, 전부 LowPolyVFX 3D
+   (초승달 리본 slashRibbon · 각진 파편 sparks · 연기 smoke · V144VFX.shockwave 3D 충격파)로 우회시킨다.
+   META(78종 id 표)는 호환 데이터로만 남기며 텍스처 로드 0 · loadedSheets 0.
+   API: CPL.Sakuga.play(scene, effect, {x,y,z,pal,size,dir,flip,rot}) → {played:1, v168:'3d', ...}
+        CPL.Sakuga.hit(scene,x,y,z,{crit,heavy,pal,size}) · slash(...) · palForClass · palForHex · stopAll · remove
+     · play() 반환은 3D 생성 기록 객체 — 화면에 추가된 오브젝트(Sprite)가 아니다. */
 window.CPL = window.CPL || {};
 (function(D){
 'use strict';
@@ -84,15 +88,8 @@ const META = {
 };
 const PAL_ALIAS = { azure:'azure_steel', steel:'azure_steel', blue:'azure_steel', crimson:'crimson_fury', red:'crimson_fury', fire:'crimson_fury', amber:'impact_amber', gold:'impact_amber', yellow:'impact_amber', violet:'void_violet', purple:'void_violet', void:'void_violet', dust:'stone_dust', stone:'stone_dust', stone_dust:'stone_dust' };
 function normPal(p){ p = String(p || 'impact_amber').toLowerCase().replace(/[^a-z_]/g, ''); return PAL_ALIAS[p] || p; }
-const _tex = {};
-function baseTex(sheet){
-  if (_tex[sheet]) return _tex[sheet];
-  const t = new THREE.TextureLoader().load(BASE + sheet); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.encoding = THREE.sRGBEncoding; t.needsUpdate = true;
-  _tex[sheet] = t; return t;
-}
-function metaFor(effect, pal){ const id = effect + '__' + normPal(pal); return META[id] ? { id: id, m: META[id] } : null; }
-const SAK = D.Sakuga = window.Sakuga = { effect: [], cap: 30, loadedSheets: 0, total: Object.keys(META).length, META: META, plays: 0 };
-/* v149: 저사양/저FPS 시 Sakuga 동시 효과 수 상한 50% 캡 (30→15) — 타격 순간의 핵심 이펙트는 그대로 유지 */
+const SAK = D.Sakuga = window.Sakuga = { effect: [], cap: 30, loadedSheets: 0, total: Object.keys(META).length, META: META, plays: 0, played3d: 0 };
+/* v149: 저사양/저FPS 시 Sakuga 동시 효과 수 상한 50% 캡 (30→15) — 카운터 계약 유지 */
 function _sakLow(){
   try {
     const W = D.W || (window.CPL && window.CPL.W) || {};
@@ -106,10 +103,8 @@ function _sakLow(){
 }
 function sakCap(){ return _sakLow() ? Math.max(1, Math.ceil(SAK.cap * 0.5)) : SAK.cap; }
 SAK.sakCap = sakCap; SAK._sakLow = _sakLow;
-/* v59 (?v=59 #51128): 공격 방향 ↔ 이펙트 방향 1:1 — 스프라이트 원화가 향하는 로컬 각도(rad, +X=0, CCW) */
 const AIM = { slash_horizontal: 0, thrust_pierce: 0, slash_cross: Math.PI / 4, slash_rising: Math.PI / 2, slash_overhead: -Math.PI / 2, dash_burst: 0 };
 const _sv0 = new THREE.Vector3(), _sv1 = new THREE.Vector3();
-/* 월드 방향(dx,dz)을 활성 카메라 화면 각도(rad, 오른쪽=0, CCW, NDC y 위)로 투영 */
 function screenAngle(cam, x, y, z, dx, dz){
   try {
     if (!cam || !cam.isCamera) return null;
@@ -120,119 +115,73 @@ function screenAngle(cam, x, y, z, dx, dz){
   } catch (e) { return null; }
 }
 SAK.AIM = AIM; SAK.screenAngle = screenAngle;
-let _raf = null, _last = 0;
-/* v67(#52209): 프레임 UV 오프셋 — 반 텍셀 안쪽 블리드 가드(insetU) 포함 */
-function frameOffset(e, fr){ const base = fr * e.spanU; return e.mirror ? base + e.spanU - e.insetU : base + e.insetU; }
-function kick(){ if (_raf) return; _last = (typeof performance !== 'undefined' ? performance.now() : Date.now()); _raf = requestAnimationFrame(step); }
-function step(ts){
-  /* v149: 백그라운드 탭 — Sakuga rAF 정지(불필요한 플립북·텍스처 갱신 0). 복귀 시 visibilitychange 가 재개 */
-  if (typeof document !== 'undefined' && document.hidden) { _raf = null; return; }
-  const dt = Math.min(0.05, Math.max(0.001, (ts - _last) / 1000)); _last = ts;
-  const arr = SAK.effect; let alive = 0;
-  for (let i = arr.length - 1; i >= 0; i--) {
-    const e = arr[i]; e.t += dt;
-    const fr = Math.floor(e.t * e.fps * e.speed);
-    if (e.loop && e.t < e.dur) { e.map.offset.x = frameOffset(e, fr % e.frames); if (e.glowMap) e.glowMap.offset.x = e.map.offset.x; if (e.rimMap) e.rimMap.offset.x = e.map.offset.x; if (e.follow) { e.sprite.position.set(e.follow.x, e.y, e.follow.z); if (e.glowSp) e.glowSp.position.copy(e.sprite.position); if (e.rimSp) e.rimSp.position.copy(e.sprite.position); } alive++; continue; }
-    if (fr >= e.frames || e.t >= e.dur) {
-      try { if (e.scene) e.scene.remove(e.sprite); e.mat.dispose(); e.map.dispose(); } catch (er) {}
-      try { if (e.glowSp && e.scene) e.scene.remove(e.glowSp); if (e.glowMat) e.glowMat.dispose(); if (e.glowMap) e.glowMap.dispose(); } catch (er) {}
-      try { if (e.rimSp && e.scene) e.scene.remove(e.rimSp); if (e.rimMat) e.rimMat.dispose(); if (e.rimMap) e.rimMap.dispose(); } catch (er) {}
-      arr.splice(i, 1); continue;
-    }
-    alive++;
-    e.map.offset.x = frameOffset(e, fr);
-    const u = e.t / e.dur;
-    if (e.fade && u > 0.6) { const fo = Math.max(0, 1 - (u - 0.6) / 0.4); e.mat.opacity = e.opacity * fo; if (e.glowMat) e.glowMat.opacity = e.glowOp * fo; if (e.rimMat) e.rimMat.opacity = e.rimOp * fo; }
-    if (e.rise) { e.sprite.position.y = e.y + e.rise * u; if (e.glowSp) e.glowSp.position.y = e.sprite.position.y; if (e.rimSp) e.rimSp.position.y = e.sprite.position.y; }
-    if (e.rot) { e.mat.rotation = e.rot0 + e.rot * u; if (e.glowMat) e.glowMat.rotation = e.mat.rotation; if (e.rimMat) e.rimMat.rotation = e.mat.rotation; }
-    if (e.grow) { const s = e.size * (1 + e.grow * u); e.sprite.scale.set(s * e.aspect, s, 1); if (e.glowSp) e.glowSp.scale.set(s * e.aspect * 1.18, s * 1.18, 1); if (e.rimSp) e.rimSp.scale.set(s * e.aspect * 1.12, s * 1.12, 1); }
-    if (e.glowMap) e.glowMap.offset.x = e.map.offset.x;
-    if (e.rimMap) e.rimMap.offset.x = e.map.offset.x;
-  }
-  if (alive > 0) _raf = requestAnimationFrame(step); else _raf = null;
-}
-SAK._step = step; SAK._kick = kick;
-try { if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', function(){ if (!document.hidden && SAK.effect.length) kick(); }); } catch (e) {}
-/* 핵심 재생: scene 에 Sprite(빌보드) 1장을 만들고 24fps 플립북으로 재생 */
+/* v168: 2D 플립북 렌더러·rAF·텍스처 로드 전면 폐지 — 남은 것은 3D 우회뿐이다 */
+SAK._step = function(){}; SAK._kick = function(){};
+const PAL_HEX = { azure_steel: 0x9fe8ff, impact_amber: 0xffd45e, crimson_fury: 0xff6a4a, void_violet: 0xc78bff, stone_dust: 0xd8c2a0 };
+SAK.PAL_HEX = PAL_HEX;
+const SLASH3D = { slash_horizontal: 1, slash_cross: 1, slash_rising: 1, slash_overhead: 1, slash_spin: 1, thrust_pierce: 1 };
+SAK.SLASH3D = SLASH3D;
+SAK.events3d = [];
+function _log3d(effect){ try { SAK.events3d.push(effect); if (SAK.events3d.length > 96) SAK.events3d.shift(); } catch (e) {} }
+function _lp3(){ try { const L = (typeof window !== 'undefined' && window.LowPolyVFX) ? window.LowPolyVFX : (D && D.LowPolyVFX); if (!L || typeof L.slashRibbon !== 'function' || typeof L.sparks !== 'function' || typeof L.attach !== 'function') return null; return L; } catch (e) { return null; } }
+function _v14(){ try { return (D.V144VFX && D.V144VFX.shockwave) ? D.V144VFX : null; } catch (e) { return null; } }
+function _cl(v, a, b){ return v < a ? a : (v > b ? b : v); }
+/* 핵심 재생(v168): 2D Sprite 대신 LowPolyVFX 3D 메시로 재생. 3D 엔진이 없으면 아무것도 그리지 않는다(2D 폴백 금지). */
 SAK.play = function(scene, effect, o){
   try {
-    if (!scene || !window.THREE) return null;
+    if (!scene) return null;
     o = o || {};
-    const pal = o.pal || (effect.indexOf('dust') >= 0 || effect === 'ground_slam' ? 'stone_dust' : 'impact_amber');
-    let hit = metaFor(effect, pal);
-    if (!hit) { hit = metaFor(effect, 'impact_amber') || metaFor(effect, 'stone_dust') || metaFor(effect, 'azure_steel'); }
-    if (!hit) return null;
-    const m = hit.m; const [, , , fw, fh, frames, fps, loop, sheet] = m;
-    while (SAK.effect.length >= sakCap()) {
-      const q = SAK.effect.shift(); try { if (q.scene) q.scene.remove(q.sprite); q.mat.dispose(); q.map.dispose(); } catch (er) {}
-      try { if (q.glowSp && q.scene) q.scene.remove(q.glowSp); if (q.glowMat) q.glowMat.dispose(); if (q.glowMap) q.glowMap.dispose(); } catch (er) {}
-      try { if (q.rimSp && q.scene) q.scene.remove(q.rimSp); if (q.rimMat) q.rimMat.dispose(); if (q.rimMap) q.rimMap.dispose(); } catch (er) {}
+    const pal = normPal(o.pal || (effect.indexOf('dust') >= 0 || effect === 'ground_slam' ? 'stone_dust' : 'impact_amber'));
+    const col = PAL_HEX[pal] != null ? PAL_HEX[pal] : 0xffd45e;
+    const x = +o.x || 0, y = o.y != null ? +o.y : 1.0, z = +o.z || 0;
+    const size = Math.max(0.4, +o.size || 2.4);
+    const LP = _lp3(), V14 = _v14();
+    if (!LP) return null;                       /* 3D 미탑재: 2D 로 대체하지 않고 no-op */
+    try { LP.attach(scene); } catch (e) {}
+    const rec = { played: 1, v168: '3d', effect: effect, pal: pal, x: x, y: y, z: z };
+    const dir = (o.dir != null ? +o.dir : 0) + (o.rot != null ? +o.rot : 0) + (o.flip ? Math.PI : 0);
+    if (SLASH3D[effect]) {
+      LP.slashRibbon({ x: x, y: y - 0.15, z: z }, dir, { radius: _cl(size * 0.42, 0.5, 4.5), width: _cl(size * 0.16, 0.25, 1.2), arc: (effect === 'slash_spin' || effect === 'slash_cross') ? 4.4 : 2.2, life: effect === 'slash_spin' ? 0.34 : 0.26, color: col, color2: 0xffffff, opacity: 0.82, spin: o.spin || 0 });
+      try { LP.sparks({ x: x + Math.sin(dir) * size * 0.22, y: y, z: z + Math.cos(dir) * size * 0.22 }, { count: 4, size: 0.12, power: 0.95, life: 0.32, spread: 0.18, colors: [col, 0xffffff] }); } catch (e) {}
+    } else if (effect === 'critical_hit' || effect === 'hit_spark_heavy' || effect === 'hit_spark_light' || effect === 'impact_splash') {
+      const heavy = effect !== 'hit_spark_light';
+      try { LP.sparks({ x: x, y: y, z: z }, { count: effect === 'impact_splash' ? 7 : (heavy ? 8 : 5), size: 0.16, power: heavy ? 1.2 : 1.05, life: 0.42, spread: 0.22, colors: [col, 0xffffff] }); } catch (e) {}
+    } else if (effect === 'ground_slam' || effect === 'ko_finisher') {
+      if (V14) { try { V14.shockwave(scene, x, z, { color: col, r0: 0.3, r1: Math.max(2.4, Math.min(6.5, size * 0.55)), life: 0.45, opacity: 0.85, y: 0.55 }); } catch (e) {} }
+      try { LP.sparks({ x: x, y: Math.max(0.5, y * 0.5), z: z }, { count: effect === 'ko_finisher' ? 12 : 8, size: 0.17, power: 1.25, life: 0.5, spread: 0.3, colors: [col, 0xffffff] }); } catch (e) {}
+      try { LP.smoke({ x: x, y: 0.25, z: z }, { count: 3, size: 0.34, power: 0.8, life: 0.75, spread: 0.3 }); } catch (e) {}
+    } else if (effect === 'dash_burst' || effect === 'landing_dust' || effect === 'guard_break') {
+      try { LP.smoke({ x: x, y: Math.min(0.3, Math.max(0.12, y * 0.4)), z: z }, { count: effect === 'guard_break' ? 5 : 4, size: 0.34, power: 0.85, life: 0.6, spread: 0.3, colors: [col, 0xf2e7cf] }); } catch (e) {}
+      try { LP.sparks({ x: x, y: y, z: z }, { count: effect === 'guard_break' ? 7 : 4, size: 0.13, power: 0.9, life: 0.34, spread: 0.2, colors: [col, 0xffffff] }); } catch (e) {}
+    } else if (effect === 'charge_aura') {
+      try { LP.sparks({ x: x, y: y, z: z }, { count: 9, size: 0.15, power: 1.0, life: 0.5, spread: _cl(0.2 + size * 0.08, 0.2, 0.6), colors: [col, 0xffffff] }); } catch (e) {}
+    } else {
+      try { LP.sparks({ x: x, y: y, z: z }, { count: 5, size: 0.15, power: 1.05, life: 0.4, spread: 0.2, colors: [col, 0xffffff] }); } catch (e) {}
     }
-    const bt = baseTex(sheet); if (!bt._sakHooked) { bt._sakHooked = true; bt.onUpdate = function(){ SAK.loadedSheets = 0; for (const k in _tex) { const tt = _tex[k]; if (tt.image && tt.image.width) SAK.loadedSheets++; } }; }
-    /* v59: dir(월드 yaw = atan2(dx,dz)) + cam 이 오면 공격 방향을 화면 각도로 투영해 스프라이트를 1:1 회전.
-       r149 Sprite 는 scale 이 length() 라 음수 scale 좌우반전이 먹지 않으므로, 반전은 텍스처 UV(repeat.x<0)로 처리한다. */
-    let _mirror = !!o.flip, _rot0 = o.rot || 0, _phi = null, _aim = null, _wdir = null;
-    if (o.dir != null && o.cam && AIM[effect] != null) {
-      const _cy = o.y != null ? o.y : 1.0; const _cd = +o.dir;
-      const _p = screenAngle(o.cam, o.x || 0, _cy, o.z || 0, Math.sin(_cd), Math.cos(_cd));
-      if (_p != null) { _aim = AIM[effect]; _phi = _p; _wdir = _cd; _mirror = o.flip != null ? !!o.flip : (Math.cos(_p) < 0); _rot0 = _mirror ? (_p - Math.PI + _aim) : (_p - _aim); }
-    }
-    const _spanU = 1 / frames, _insetU = Math.min(0.25 * _spanU, 0.5 / (Math.max(1, fw) * frames)), _stepU = _spanU - 2 * _insetU;
-    const map = bt.clone(); map.needsUpdate = true; map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping; map.repeat.set(_mirror ? -_stepU : _stepU, 1); map.offset.set(_mirror ? _spanU - _insetU : _insetU, 0);
-    const mat = new THREE.SpriteMaterial({ map: map, transparent: true, opacity: o.opacity != null ? o.opacity : 1, depthWrite: false, depthTest: o.depthTest !== false, toneMapped: false, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending });
-    /* v82: 명도 부스트(o.bright) — toneMapped:false 라 1을 넘는 색이 그대로 더 밝게 더해진다 (어두운 바닥 보정) */
-    const _bright = o.bright != null ? Math.max(0.5, Math.min(2.4, +o.bright || 1)) : 1;
-    if (_bright !== 1) mat.color.setRGB(_bright, _bright, _bright);
-    const sp = new THREE.Sprite(mat);
-    const size = o.size || 2.4; const aspect = fw / Math.max(1, fh);
-    sp.scale.set(size * aspect, size, 1);
-    /* v67(#52209): 바닥 파묻힘 가드 — 스프라이트 최하단이 지면(y=0) 아래로 내려가지 않게 최소 Y 보정 */
-    const _rawY = o.y != null ? o.y : 1.0; const _minY = size * 0.5 + 0.04; const _y = Math.max(_rawY, _minY);
-    sp.position.set(o.x || 0, _y, o.z || 0);
-    sp.renderOrder = o.renderOrder != null ? o.renderOrder : 5;
-    mat.rotation = _rot0;
-    scene.add(sp);
-    /* v82: 광휘(o.glow) — 같은 프레임을 1.18배 Additive로 한 겹 더 깔아 어두운 바닥·모래 위에서도 실루엣이 산다 */
-    let _glowSp = null, _glowMat = null, _glowMap = null; const _glowOp = o.glow != null ? Math.max(0, Math.min(1, +o.glow || 0)) : 0;
-    if (_glowOp > 0) {
-      _glowMap = bt.clone(); _glowMap.needsUpdate = true; _glowMap.wrapS = _glowMap.wrapT = THREE.ClampToEdgeWrapping; _glowMap.repeat.copy(map.repeat); _glowMap.offset.copy(map.offset);
-      _glowMat = new THREE.SpriteMaterial({ map: _glowMap, color: o.glowColor != null ? o.glowColor : ((_bright > 1 ? 1.0 : _bright)), transparent: true, opacity: _glowOp * (o.opacity != null ? o.opacity : 1), depthWrite: false, depthTest: o.depthTest !== false, toneMapped: false, blending: THREE.AdditiveBlending });
-      _glowSp = new THREE.Sprite(_glowMat); _glowSp.scale.set(size * aspect * 1.18, size * 1.18, 1); _glowSp.position.copy(sp.position); _glowSp.renderOrder = sp.renderOrder - 0.5; _glowMat.rotation = _rot0; scene.add(_glowSp);
-    }
-    /* v83: 테두리 대비(o.rim) — 같은 프레임을 1.12배로 뒤에 깔아 어두운 외곽선을 만든다. 밝은 바닥(사막·설원·하늘섬)에서 흰 클리핑 없이 실루엣이 살아난다 */
-    let _rimSp = null, _rimMat = null, _rimMap = null; const _rimOp = o.rim != null ? Math.max(0, Math.min(1, +o.rim || 0)) : 0;
-    if (_rimOp > 0) {
-      _rimMap = bt.clone(); _rimMap.needsUpdate = true; _rimMap.wrapS = _rimMap.wrapT = THREE.ClampToEdgeWrapping; _rimMap.repeat.copy(map.repeat); _rimMap.offset.copy(map.offset);
-      const _rc = new THREE.Color(o.rimColor != null ? o.rimColor : 0x0e2a4d);
-      _rimMat = new THREE.SpriteMaterial({ map: _rimMap, color: _rc, transparent: true, opacity: _rimOp * (o.opacity != null ? o.opacity : 1), depthWrite: false, depthTest: o.depthTest !== false, toneMapped: false, blending: THREE.NormalBlending });
-      _rimSp = new THREE.Sprite(_rimMat); _rimSp.scale.set(size * aspect * 1.12, size * 1.12, 1); _rimSp.position.copy(sp.position); _rimSp.renderOrder = sp.renderOrder - 0.75; _rimMat.rotation = _rot0; scene.add(_rimSp);
-    }
-    const dur = o.dur || (loop ? 1.0 : Math.max(0.08, (frames / Math.max(1, fps)) / (o.speed || 1)));
-    SAK.effect.push({ scene: scene, sprite: sp, mat: mat, map: map, glowSp: _glowSp, glowMat: _glowMat, glowMap: _glowMap, glowOp: _glowOp, rimSp: _rimSp, rimMat: _rimMat, rimMap: _rimMap, rimOp: _rimOp, t: 0, fps: fps || 24, speed: o.speed || 1, frames: frames, dur: dur, loop: !!loop && o.loop !== false, opacity: mat.opacity, fade: o.fade !== false, rise: o.rise || 0, rot: o.spin || 0, rot0: _rot0, grow: o.grow || 0, size: size, aspect: aspect, flip: _mirror, mirror: _mirror, spanU: _spanU, insetU: _insetU, dirAngle: _phi, dirWorld: _wdir, aim: _aim, effect: effect, pal: normPal(pal), id: hit.id, x: o.x || 0, y: _y, z: o.z || 0, follow: o.follow || null });
-    SAK.plays++; kick();
-    return sp;
+    SAK.plays++; SAK.played3d++; _log3d(effect);
+    return rec;
   } catch (e) { return null; }
 };
-SAK.remove = function(sprite){ if (!sprite) return false; for (let i = SAK.effect.length - 1; i >= 0; i--) { const e = SAK.effect[i]; if (e.sprite === sprite) { try { e.scene.remove(e.sprite); e.mat.dispose(); e.map.dispose(); } catch (er) {} try { if (e.glowSp && e.scene) e.scene.remove(e.glowSp); if (e.glowMat) e.glowMat.dispose(); if (e.glowMap) e.glowMap.dispose(); } catch (er) {} try { if (e.rimSp && e.scene) e.scene.remove(e.rimSp); if (e.rimMat) e.rimMat.dispose(); if (e.rimMap) e.rimMap.dispose(); } catch (er) {} SAK.effect.splice(i, 1); return true; } } try { if (sprite.parent) sprite.parent.remove(sprite); } catch (er) {} return false; };
-SAK.stopAll = function(scene){ for (let i = SAK.effect.length - 1; i >= 0; i--) { const e = SAK.effect[i]; if (!scene || e.scene === scene) { try { e.scene.remove(e.sprite); e.mat.dispose(); e.map.dispose(); } catch (er) {} try { if (e.glowSp && e.scene) e.scene.remove(e.glowSp); if (e.glowMat) e.glowMat.dispose(); if (e.glowMap) e.glowMap.dispose(); } catch (er) {} try { if (e.rimSp && e.scene) e.scene.remove(e.rimSp); if (e.rimMat) e.rimMat.dispose(); if (e.rimMap) e.rimMap.dispose(); } catch (er) {} SAK.effect.splice(i, 1); } } };
+SAK.remove = function(rec){ return false; };
+SAK.stopAll = function(scene){ try { const LP = _lp3(); if (LP && typeof LP.clear === 'function') LP.clear(scene || undefined); } catch (e) {} };
 /* 팔레트 매핑: 클래스·요소별 색 */
 SAK.palForClass = function(cls){ return cls === 'barbarian' ? 'crimson_fury' : cls === 'mage' || cls === 'witch' ? 'void_violet' : cls === 'rogue' || cls === 'ninja' ? 'impact_amber' : cls === 'ranger' ? 'azure_steel' : cls === 'paladin' || cls === 'cleric' ? 'impact_amber' : cls === 'blackknight' || cls === 'vampire' ? 'void_violet' : 'azure_steel'; };
 SAK.palForHex = function(hex){ try { const h = typeof hex === 'number' ? hex : parseInt(String(hex).replace('#',''), 16); const r = (h >> 16) & 255, g = (h >> 8) & 255, b = h & 255; if (r > 200 && g > 150 && b < 140) return 'impact_amber'; if (r > 170 && g < 140) return 'crimson_fury'; if (b > 170 && r > 120 && g < 160) return 'void_violet'; if (b > 160) return 'azure_steel'; return 'impact_amber'; } catch (e) { return 'impact_amber'; } };
-/* 공통 타격 헬퍼: crit → critical_hit, elite/boss → hit_spark_heavy, 그 외 hit_spark_light */
+/* 공통 타격 헬퍼: crit → critical_hit, elite/boss → hit_spark_heavy, 그 외 hit_spark_light (전부 3D 불티) */
 SAK.hit = function(scene, x, y, z, o){
   o = o || {};
   const pal = o.pal || 'impact_amber';
   const eff = o.crit ? 'critical_hit' : o.heavy ? 'hit_spark_heavy' : 'hit_spark_light';
   const size = o.crit ? (o.size || 2.6) : o.heavy ? (o.size || 2.0) : (o.size || 1.15);
-  return SAK.play(scene, eff, { x: x, y: y != null ? y : 1.0, z: z, pal: pal, size: size, rot: (Math.random() - 0.5) * 0.5, flip: Math.random() < 0.5, bright: o.bright, glow: o.glow, rim: o.rim, rimColor: o.rimColor });
+  return SAK.play(scene, eff, { x: x, y: y != null ? y : 1.0, z: z, pal: pal, size: size });
 };
-/* 검기 헬퍼: 방향(face)에 맞춰 빌보드 크기·좌우 반전 */
+/* 검기 헬퍼: 방향(face)에 맞춰 3D 리본 방향 */
 SAK.slash = function(scene, kind, x, y, z, face, o){
   o = o || {};
   const right = Math.cos(face || 0) >= 0;
   const eff = kind || 'slash_horizontal';
   const size = o.size || 2.6;
-  return SAK.play(scene, eff, { x: x, y: y != null ? y : 1.05, z: z, pal: o.pal || 'azure_steel', size: size, flip: o.flip != null ? o.flip : !right, rot: o.rot || (eff === 'slash_horizontal' || eff === 'thrust_pierce' ? 0 : (right ? 0.12 : -0.12)), opacity: o.opacity, speed: o.speed, spin: o.spin, bright: o.bright, glow: o.glow, rim: o.rim, rimColor: o.rimColor });
+  return SAK.play(scene, eff, { x: x, y: y != null ? y : 1.05, z: z, pal: o.pal || 'azure_steel', size: size, flip: o.flip != null ? o.flip : !right, rot: o.rot != null ? o.rot : (eff === 'slash_horizontal' || eff === 'thrust_pierce' ? 0 : (right ? 0.12 : -0.12)), dir: o.dir != null ? o.dir : (face || 0), spin: o.spin });
 };
-D.FANTASY = D.FANTASY || {}; try { if (window.FANTASY && window.FANTASY.api) window.FANTASY.api.sakugaState = function(){ return { active: SAK.effect.length, plays: SAK.plays, loadedSheets: SAK.loadedSheets, total: SAK.total, ids: SAK.effect.map(function(e){ return e.id; }) }; }; } catch (e) {}
+D.FANTASY = D.FANTASY || {}; try { if (window.FANTASY && window.FANTASY.api) window.FANTASY.api.sakugaState = function(){ return { active: SAK.effect.length, plays: SAK.plays, played3d: SAK.played3d, loadedSheets: 0, total: SAK.total, ids: [] }; }; } catch (e) {}
 })(window.CPL);

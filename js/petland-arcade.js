@@ -6482,7 +6482,7 @@ function svSpawnBoss(S, opt){
   const bhp = Math.max(40, Math.round(_target / Math.max(0.2, S.cfg.hpMul)));
   const b = svSpawnEnemy(clamp(bx, -198, 198), clamp(bz, -198, 198), { hp: bhp, spd: isFinal ? 1.45 : 1.25, boss: true }); // v10.8: 13m 구형 아레나 클램프 → 400m 월드 경계 (먼 곳에서도 플레이어 옆에 등장)
   if (b) { b.bossFinal = isFinal; S.boss = b; S.bossName = isFinal ? '최종 보스 · 수호자 왕' : '중간 보스 · 오크 대장'; if (S.bossGroup) S.bossGroup.visible = false;
-    if (D.Sakuga && S.scene) { W.svSak(S.scene, 'ground_slam', { x: b.x, y: 1.6, z: b.z, pal: 'crimson_fury', size: 14 }); S.bossAuraSp = W.svSak(S.scene, 'charge_aura', { x: b.x, y: 3.5, z: b.z, pal: 'crimson_fury', size: 8.2, loop: true, dur: 600, fade: false, follow: b }); { const _sb = svSakBoost(); D.Sakuga.hit(S.scene, b.x, 3.4, b.z, { crit: true, pal: 'crimson_fury', size: 6.0 * _sb.size, bright: _sb.bright, glow: _sb.glow, rim: _sb.rim, rimColor: _sb.rimColor }); } }
+    if (D.Sakuga && S.scene) { W.svSak(S.scene, 'ground_slam', { x: b.x, y: 1.6, z: b.z, pal: 'crimson_fury', size: 14 }); S.bossAuraSp = W.svSak(S.scene, 'charge_aura', { x: b.x, y: 3.5, z: b.z, pal: 'crimson_fury', size: 8.2, loop: true, dur: 600, fade: false, follow: b }); { const _sb = svSakBoost(); W.svSak(S.scene, 'critical_hit', { x: b.x, y: 3.4, z: b.z, pal: 'crimson_fury', size: 6.0 * _sb.size }); }   /* v168: D.Sakuga.hit → 3D 파편(svSak3D) */ }
     arcadeFloat(isFinal ? '최종 보스 등장!' : (S.bossN > 1 ? '보스 ' + S.bossN + ' 등장!' : '중간 보스 등장!'), isFinal ? '#ff5a3a' : '#ff8a7a', true); try { Sfx().roar && Sfx().roar(); } catch (e) {} }
   return b;
 }

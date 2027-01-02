@@ -415,7 +415,8 @@ function jumpPlayer(){
     const g = W.dungeon; const dp = g && g.player; if (!dp) return;
     if ((dp.jumpY || 0) > 0.05) return;
     dp.jumpVy = 9.6; dp.jumpY = 0.06;
-    if (D.Sakuga && g.scene) D.Sakuga.play(g.scene, 'dash_burst', { x: dp.x, y: 0.35, z: dp.z, pal: 'stone_dust', size: 2.0 });
+    /* v168: 2D Sakuga 대신 3D LowPolyVFX 먼지 퍼프(각진 구름 · NormalBlending) */
+    try { const LP = window.LowPolyVFX; if (LP && g.scene) { LP.attach(g.scene); LP.smoke({ x: dp.x, y: 0.18, z: dp.z }, { count: 3, size: 0.3, power: 0.8, life: 0.42, spread: 0.22, colors: [0xd8c2a0, 0xf2e7cf] }); } } catch (e) {}
     if (g.hero && g.hero.acts && g.hero.acts.Jump) { try { g.hero.play('Jump', 1.25, true); } catch (e) {} }
     try { Sfx && Sfx.jump && Sfx.jump(); } catch (e) {}
     try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(8); } catch (e) {}
@@ -427,7 +428,8 @@ function jumpPlayer(){
   p.jumping = true; p.vy = 6.6;
   W.field.heroSquash = 0.5; W.field.heroSquashDir = -1; W.field.heroRollT = 0;
   if (W.field.fx) W.field.fx.burst(p.x, 0.18, p.z, { color: 0xf2e7cf, count: 8, speed: 1.4, up: 0.7, size: 0.28, life: 0.4, tex: 'smoke_03' });
-  if (D.Sakuga && W.field && W.field.scene) D.Sakuga.play(W.field.scene, 'landing_dust', { x: p.x, y: 0.35, z: p.z, pal: 'stone_dust', size: 1.9, opacity: 0.9 });
+  /* v168: 착지 먼지 2D Sakuga → 3D LowPolyVFX 먼지 퍼프 + 불티 */
+  try { const LP = window.LowPolyVFX; if (LP && W.field && W.field.scene) { LP.attach(W.field.scene); LP.smoke({ x: p.x, y: 0.16, z: p.z }, { count: 3, size: 0.28, power: 0.7, life: 0.4, spread: 0.2, colors: [0xd8c2a0, 0xf2e7cf] }); LP.sparks({ x: p.x, y: 0.2, z: p.z }, { count: 3, size: 0.1, power: 0.8, life: 0.3, spread: 0.16, colors: [0xd8c2a0, 0xffffff] }); } } catch (e) {}
   try { Sfx && Sfx.jump && Sfx.jump(); } catch (e) {}
   try { if (D.game.settings.vibration !== false && navigator.vibrate) navigator.vibrate(8); } catch (e) {}
 }

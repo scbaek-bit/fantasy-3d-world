@@ -132,7 +132,7 @@ ok(dungeonSrc.indexOf('function dgSpawnRockBurst(x, z, radius, opt)') >= 0 && du
 ok(dungeonSrc.indexOf('function dgKenneyFlash(x, z, radius, opt)') >= 0 && dungeonSrc.indexOf("pick(['flame_02', 'flame_05'])") >= 0, '보스 강타: Kenney 불꽃/충격 스파이크');
 ok(dungeonSrc.indexOf('dgSpawnRockBurst(w.x, w.z, w.r') >= 0 && dungeonSrc.indexOf('dgKenneyFlash(w.x, w.z, w.r') >= 0, '분노 폭발: 돌가시 + Kenney 스파이크');
 ok(dungeonSrc.indexOf('G.fx.ring(B.tele.x, B.tele.z') < 0 && dungeonSrc.indexOf('g.fx.ring(w.x, w.z, { color: 0xffffff') < 0, '보스 예고: 흰 링/빨간 스플랫 fx.ring 제거');
-ok(dungeonSrc.indexOf("D.Sakuga.play(g.scene, 'ground_slam'") >= 0 && dungeonSrc.indexOf("D.Sakuga.play(G2.scene, 'ground_slam'") >= 0, '보스 예고: Sakuga 연출 유지');
+ok(dungeonSrc.indexOf("dgSak3D(g.scene, 'ground_slam'") >= 0 && dungeonSrc.indexOf("dgSak3D(G2.scene, 'ground_slam'") >= 0 && dungeonSrc.indexOf('D.Sakuga.play(') < 0, '보스 예고: 3D 그라운드 슬램(dgSak3D) 연출 유지 · Sakuga 2D 0');
 const ringCount = (dungeonSrc.match(/new THREE\.RingGeometry\(/g) || []).length;
 eq(ringCount, 5, 'dungeon: 남은 RingGeometry 는 배경(방 경계·샘·보스 문)·몹 텔레 5개뿐 (예고/함정 0)');
 
@@ -340,7 +340,7 @@ ok(G.dodgeT > 0.2, 'v143 던전 dash → dodgeT 무적');
 ok(aoeCalls.length >= 2, 'v143 던전 dash → 2회 타격 (출발+도착)');
 ok(G.player.z < -60, 'v143 던전 dash → 실제 전방 이동 (z ' + G.player.z.toFixed(1) + ')');
 ok(G.hitstopT > 0 && G.camShake > 0, 'v143 던전 dash → 히트스톱·카메라 쉐이크');
-ok(sakCalls > 0 && floatTxtCalls > 0, 'v143 던전 dash → Sakuga·플로팅 텍스트');
+ok(sakCalls === 0 && floatTxtCalls > 0, 'v143 던전 dash → 3D 전용(Sakuga 0)·플로팅 텍스트');
 const r2b = V143.cast(1);
 ok(r2b.ok === false && r2b.reason === 'cd', 'v143 던전 쿨 중 재시전 거부 reason=cd');
 /* 슬롯③ — knight 기본 슬롯2 = nova */
@@ -400,7 +400,7 @@ ok(fanfare >= 1, '보스 격파: 팡파르 재생');
 ok(m1.alive === false, '보스 격파: 보스 방 남은 졸개 정리');
 ok(m3.alive === true && m3.hp === 100, '보스 격파: 다른 방 몹은 그대로');
 ok(v144Ult >= 2, '보스 격파: 승리 3D 폭발(V144 ultimate)');
-ok(sakNames.indexOf('ko_finisher') >= 0, '보스 격파: Sakuga ko_finisher');
+ok(sakNames.indexOf('ko_finisher') < 0 && v144Ult >= 2, '보스 격파: 2D Sakuga 0 · 3D(V144 ultimate) 연출');
 ok(G.portal === null, '보스 격파 직후: 포탈은 아직 안 열림 (연출 뒤)');
 /* 0.3s 경과 → 아직 victory */
 W.dungeonTickVictory(0.3);

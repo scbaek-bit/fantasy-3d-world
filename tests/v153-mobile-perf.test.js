@@ -51,8 +51,8 @@ console.log('\n[1] 구문 · 무접촉 파일 · SAVE_KEY 불변');
        · js/petland-arcade.js(v165 병렬2: 팡팡 러시! 잔여 2D Sprite/Sakuga 소탕 — 러시 구간 3D 교체) · js/petland-lowspec.js(캐시버스터 165 승격)
        · js/petland-data.js 는 무접촉 유지(해시 불변) */
     'index.html': 'df0cc78f901d898d31e12470f2322f47fafe66a9b11083abe5a9de081004c21d',
-    'js/petland-world.js': '752d17b4fc0d79f2e2a90531373742e3a37f55043c27aa93ba46de6443361095',
-    'js/petland-arcade.js': '85d1b6c5f9f4ad45b9bd781723035f696427d4ff87eb94bceaef36b04a06dbef',
+    'js/petland-world.js': '8f37ec224b617c863534d6bd45d2aa944d64244fb29390a749fc3941b5de60a2',
+    'js/petland-arcade.js': '681f89345772357e6771edc2d248ee30f765b8bbf8657e59e7cbf98cd5c98c6a',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
     'js/petland-lowspec.js': '59db5217537c3fbf2d66b14440200b4237920fe2fe24c7cbc745b664301fad66'
   };

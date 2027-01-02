@@ -230,7 +230,7 @@ function castPoolSkill(Fd, h, g, sk){
   if (sk.kind === 'nova') {
     impact({ kind: 'area', x: p.x, z: p.z, range: 4.4 });
     if (fx) { fx.ring(p.x, p.z, { color: col, r0: 0.5, r1: 4.6, life: 0.5, opacity: 0.95 }); fx.ring(p.x, p.z, { color: 0xffffff, r0: 0.3, r1: 3.0, life: 0.36, opacity: 0.7 }); fx.burst(p.x, 1.0, p.z, { color: col, count: 26, speed: 4.2, up: 2.2, size: 0.34, life: 0.55, tex: 'star_01' }); }
-    try { D.Sakuga && Fd.scene && D.Sakuga.play(Fd.scene, 'ground_slam', { x: p.x, y: 1.0, z: p.z, pal, size: 5.4 }); } catch (e) {}
+    try { if (Fd.scene && W._heroSak3D) W._heroSak3D(Fd.scene, 'ground_slam', { x: p.x, y: 1.0, z: p.z, pal: pal, size: 5.4, dir: p.facing }); } catch (e) {}
     Fd.hitstop = Math.max(Fd.hitstop || 0, 0.06); Fd.heroSquash = 0.6; Fd.heroSquashDir = -1;
   } else if (sk.kind === 'dash') {
     const dist = 4.2, nx = p.x + fwdx * dist, nz = p.z + fwdz * dist;
@@ -238,14 +238,14 @@ function castPoolSkill(Fd, h, g, sk){
     p.vx += fwdx * 16; p.vz += fwdz * 16; Fd.dodgeT = 0.22; Fd.dodgeVX = fwdx * 16; Fd.dodgeVZ = fwdz * 16;
     impact({ kind: 'area', x: nx, z: nz, range: 3.4 });
     if (fx) { fx.ring(p.x + fwdx * 1.5, p.z + fwdz * 1.5, { color: col, r0: 0.4, r1: 3.6, life: 0.4 }); fx.burst(nx, 1.0, nz, { color: col, count: 22, speed: 3.4, up: 2.0, size: 0.3, life: 0.5, tex: 'star_08' }); }
-    try { D.Sakuga && Fd.scene && (D.Sakuga.play(Fd.scene, 'dash_burst', { x: p.x, y: 0.4, z: p.z, pal: 'stone_dust', size: 2.6, flip: fwdx < -0.08 }), D.Sakuga.play(Fd.scene, 'slash_cross', { x: nx, y: 1.2, z: nz, pal, size: 4.2, flip: fwdx < -0.08 })); } catch (e) {}
+    try { if (Fd.scene && W._heroSak3D) { W._heroSak3D(Fd.scene, 'dash_burst', { x: p.x, y: 0.4, z: p.z, pal: 'stone_dust', size: 2.6 }); W._heroSak3D(Fd.scene, 'slash_cross', { x: nx, y: 1.2, z: nz, pal: pal, size: 4.2, dir: p.facing }); } } catch (e) {}
     Fd.hitstop = Math.max(Fd.hitstop || 0, 0.05);
   } else if (sk.kind === 'volley') {
     [2.4, 4.6, 6.8].forEach((d) => {
       const tx = p.x + fwdx * d, tz = p.z + fwdz * d;
       impact({ kind: 'area', x: tx, z: tz, range: 2.6 });
       if (fx) { fx.ring(tx, tz, { color: col, r0: 0.3, r1: 2.6, life: 0.42 }); fx.burst(tx, 1.1, tz, { color: col, count: 14, speed: 2.8, up: 2.4, size: 0.3, life: 0.5, tex: 'star_06' }); }
-      try { D.Sakuga && Fd.scene && D.Sakuga.play(Fd.scene, cls === 'ranger' ? 'thrust_pierce' : 'slash_rising', { x: tx, y: 1.2, z: tz, pal, size: 3.0 }); } catch (e) {}
+      try { if (Fd.scene && W._heroSak3D) W._heroSak3D(Fd.scene, cls === 'ranger' ? 'thrust_pierce' : 'slash_rising', { x: tx, y: 1.2, z: tz, pal: pal, size: 3.0, dir: p.facing }); } catch (e) {}
     });
   } else if (sk.kind === 'heal') {
     const heal = Math.ceil((p.maxHp || 100) * 0.2); p.hp = Math.min(p.maxHp, p.hp + heal);
@@ -360,23 +360,7 @@ const RARITY = {
   epic:   { beam: 3.4,  glow: 1.55, shadow: 0.28 },
   legend: { beam: 7.0,  glow: 2.0,  shadow: 0.30 }
 };
-const TEX = {};
-function iconTex(kind){
-  if (TEX[kind]) return TEX[kind];
-  try { if (!THREE || !THREE.TextureLoader) return null; const t = new THREE.TextureLoader().load(LOOT_DEF[kind].icon); try { t.encoding = THREE.sRGBEncoding; } catch (e) {} TEX[kind] = t; return t; } catch (e) { return null; }
-}
-let _glowT = null;
-function glowTex(){
-  if (_glowT) return _glowT;
-  try {
-    if (!THREE) return null;
-    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
-    const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.32, 'rgba(255,255,255,.62)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
-    _glowT = new THREE.CanvasTexture(c); return _glowT;
-  } catch (e) { return null; }
-}
+/* v168: 2D 아이콘·글로우 스프라이트 텍스처(iconTex·glowTex) 폐지 — 드랍은 전부 3D 로우폴리 메시(dropGlow3D·dropMesh3D) */
 
 const LOOT = { scene: null, holder: null, mode: null, root: null, items: [], spent: 0 };
 V._loot = LOOT;
@@ -418,29 +402,26 @@ function makeDrop(d, x, z, i, n, opt){
   const def = LOOT_DEF[d.kind] || LOOT_DEF.coin; const rar = RARITY[d.rarity || def.rarity] || RARITY.common;
   const col = d.col != null ? d.col : def.col;
   const bigBeam = d.kind === 'dinoegg'; /* v110: 공룡 알 전설 황금 빛기둥 — 흰 설원에서도 또렷한 NormalBlending 굵은 기둥 */
-  const dg3d = LOOT.mode === 'dungeon'; /* v167: 던전 드랍 = 3D 메시(2D Sprite 0) */
+  const dg3d = true; /* v168: 필드·던전 전부 3D 메시 드랍 — 2D Sprite 0 (v167 던전 전용 → 전체 확대) */
   const grp = new THREE.Group(); grp.position.set(x, 0, z);
   const shMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: rar.shadow, depthWrite: false });
   const sh = new THREE.Mesh(new THREE.CircleGeometry(0.2, 14), shMat); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; sh.renderOrder = 3; grp.add(sh);
-  let glow = null; const gt = glowTex();
-  if (dg3d) { glow = dropGlow3D(col, d.kind === 'coin'); glow.scale.setScalar(rar.glow * (d.kind === 'coin' ? 0.62 : 1.0) * 0.22); glow.position.y = 0.18; glow.renderOrder = 4; grp.add(glow); }
-  else if (gt) { glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: gt, color: col, transparent: true, opacity: d.kind === 'coin' ? 0.34 : 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.setScalar(rar.glow * (d.kind === 'coin' ? 0.62 : 1.0)); glow.position.y = 0.18; glow.renderOrder = 4; grp.add(glow); }
-  let spr = null; const it = dg3d ? null : iconTex(d.kind);
-  if (dg3d) { spr = dropMesh3D(d.kind, d.kind === 'coin' ? 0xFFD23A : col); spr.position.y = bigBeam ? 0.62 : 0.48; spr.renderOrder = 5; grp.add(spr); }
-  else if (it) { spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: it, color: 0xffffff, transparent: true, depthWrite: false })); spr.scale.setScalar(d.kind === 'coin' ? 0.42 : (bigBeam ? 0.82 : 0.52)); spr.position.y = bigBeam ? 0.62 : 0.5; spr.renderOrder = 5; grp.add(spr); }
-  else { const m = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshBasicMaterial({ color: col })); m.position.y = 0.4; grp.add(m); spr = m; }
+  /* v168: 글로우 = 소형 3D 팔면체(NormalBlending 저투명) · 아이콘 = 각진 3D 메시 — 2D Sprite 0 */
+  const glow = dropGlow3D(col, d.kind === 'coin'); glow.scale.setScalar(rar.glow * (d.kind === 'coin' ? 0.62 : 1.0) * 0.22); glow.position.y = 0.18; glow.renderOrder = 4; grp.add(glow);
+  const spr = dropMesh3D(d.kind, d.kind === 'coin' ? 0xFFD23A : col); spr.position.y = bigBeam ? 0.62 : 0.48; spr.renderOrder = 5; grp.add(spr);
   /* 등급별 빛기둥 — 일반 0 · 희귀 파랑 글린트(1m) · 영웅 보라 빔(3.4m) · 전설 황금 기둥(7m) */
   let beam = null, beamIn = null;
   if (rar.beam > 0) {
-    const bm = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, blending: bigBeam ? THREE.NormalBlending : THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
+    const bm = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, blending: THREE.NormalBlending, side: THREE.DoubleSide, toneMapped: false });
+    /* v168: 등급 빛기둥도 NormalBlending(화이트아웃 0) — Additive 흰 코어 금지 */
     beam = new THREE.Mesh(new THREE.CylinderGeometry(bigBeam ? 0.22 : 0.11, bigBeam ? 0.40 : 0.2, rar.beam, bigBeam ? 14 : 10, 1, true), bm); beam.position.y = rar.beam / 2; beam.renderOrder = 4; grp.add(beam);
-    const im = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+    const im = new THREE.MeshBasicMaterial({ color: 0xfff4d0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.NormalBlending });
     beamIn = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.06, rar.beam * 0.92, 8, 1, true), im); beamIn.position.y = rar.beam / 2; beamIn.renderOrder = 4; grp.add(beamIn);
   }
   const a = (i / Math.max(1, n)) * Math.PI * 2 + Math.random() * 0.5;
   const sp = 1.5 + Math.random() * 0.9;
   const item = {
-    grp, sh, shMat, glow, spr, beam, beamIn, kind: d.kind, d, def, rar, col, beamK: bigBeam ? 0.66 : 0.34, glowK: dg3d ? 0.5 : 1,
+    grp, sh, shMat, glow, spr, beam, beamIn, kind: d.kind, d, def, rar, col, beamK: bigBeam ? 0.66 : 0.34, glowK: 0.5,
     x, z, y: 0.05, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 3.0 + Math.random() * 0.6,
     bounces: 0, state: 'fly', t: 0, spd: 0, life: 9, ph: Math.random() * 6.28, fade: 1
   };
@@ -591,7 +572,7 @@ function updateLoot(dt){
       const on = it.state === 'settle' || it.state === 'idle' || (it.state === 'home' && it.t < 0.25);
       const a = on ? Math.min(1, it.t / (it.state === 'settle' ? 0.14 : 1)) * it.fade : Math.max(0, (it.beam.material.opacity / 0.34) - dt * 4) * it.fade;
       it.beam.material.opacity = (it.beamK || 0.34) * clamp(a, 0, 1) * (0.86 + 0.14 * Math.sin(t * 5 + it.ph));
-      if (it.beamIn) it.beamIn.material.opacity = 0.5 * clamp(a, 0, 1);
+      if (it.beamIn) it.beamIn.material.opacity = 0.30 * clamp(a, 0, 1);
     }
     if (it.state === 'idle' || it.state === 'settle') { if (it.glow) it.glow.material.opacity = (it.kind === 'coin' ? 0.34 : 0.55) * (it.glowK || 1) * it.fade; }
     if (it.fade < 1) { if (it.spr) it.spr.material.opacity = it.fade; if (it.glow) it.glow.material.opacity *= it.fade; }

@@ -366,48 +366,51 @@ function loadSakuga() {
   sk.W.quality = 'high'; sk.W.lowFps = true;
   ok('지속 저FPS(W.lowFps) — Sakuga 상한 15', sk.SAK.sakCap() === 15);
   sk.W.lowFps = false;
-  const fake = { t: 0, fps: 24, speed: 1, frames: 10, loop: false, dur: 1, map: { offset: { x: 0 } }, mat: { opacity: 1 }, sprite: { position: { y: 0 } }, opacity: 1, fade: false, rise: 0, rot: 0, grow: 0, size: 1, aspect: 1, mirror: false, spanU: 0.1, insetU: 0.01, scene: { remove() { } } };
-  sk.SAK.effect.push(fake);
+  /* v168: Sakuga 2D 플립북·rAF 루프 폐지 — _step/_kick 은 무동작, effect 배열은 항상 비어 있다(3D 우회만) */
   sk.doc.hidden = true;
-  sk.SAK._step(1000);
-  ok('hidden — Sakuga step 진행 0(t 정지) · rAF 예약 0', fake.t === 0 && sk.rafQ.length === 0, { t: fake.t, raf: sk.rafQ.length });
+  let stepOk = true; try { sk.SAK._step(1000); } catch (e) { stepOk = false; }
+  ok('hidden — v168 rAF 루프 폐지: _step 무해 무동작 · rAF 예약 0 · effect 0', stepOk && sk.rafQ.length === 0 && sk.SAK.effect.length === 0, { raf: sk.rafQ.length, eff: sk.SAK.effect.length });
   sk.doc.hidden = false;
   sk.SAK._step(1000);
-  ok('복귀 — 다음 rAF 1건 예약 · 진행 재개', fake.t > 0 && sk.rafQ.length === 1, { t: +fake.t.toFixed(3), raf: sk.rafQ.length });
+  ok('복귀 — v168 은 재개할 2D 플립북이 없다 (rAF 0 · effect 0 · 3D 엔진이 진행)', sk.rafQ.length === 0 && sk.SAK.effect.length === 0, { raf: sk.rafQ.length, eff: sk.SAK.effect.length });
 }
 
 /* ================================================================ [G] world FX 풀·tickShadow · arcade 적응 DPR */
 section('=== [G] petland-world createFX/tickShadow · petland-arcade svAdaptQuality ===');
 {
   const WORLD = read('js/petland-world.js');
-  const cfx = WORLD.slice(WORLD.indexOf('W.createFX = function(scene){'), WORLD.indexOf('function addClouds('));
+  const cfx = WORLD.slice(WORLD.indexOf('const FX3D_BUDGET_HIGH = 5, FX3D_BUDGET_LOW = 3;'), WORLD.indexOf('function addClouds('));
+  /* v168: W.createFX 는 2D 스프라이트 풀 폐지 → 3D 전용(LowPolyVFX 파편 · 3D 충격파). Sprite 생성 0. */
   function runCreateFX(W) {
-    const spriteMat = function (o) { Object.assign(this, o || {}); this.map = null; this.color = { setHex() { } }; this.opacity = 1; this.rotation = 0; };
-    const Sprite = function (mat) { this.material = mat; this.position = { set() { } }; this.scale = { setScalar() { } }; this.visible = true; };
-    const sandbox = { W, D: {}, THREE: { SpriteMaterial: spriteMat, Sprite: Sprite, AdditiveBlending: 2 }, console, Math, TAU: Math.PI * 2, Float32Array };
+    const calls = { sparks: 0, smoke: 0, impact: 0, shock: 0, upd: 0 };
+    const noop = function () {};
+    const THREE = {
+      Mesh: noop, MeshBasicMaterial: noop, MeshLambertMaterial: noop, Group: noop,
+      OctahedronGeometry: noop, OctahedronBufferGeometry: noop, IcosahedronGeometry: noop, TetrahedronGeometry: noop,
+      BoxGeometry: noop, ConeGeometry: noop, TorusGeometry: noop, InstancedMesh: noop, DynamicDrawUsage: 1,
+      Matrix4: noop, Vector3: noop, Quaternion: noop, Euler: noop, Color: noop,
+      NormalBlending: 1, AdditiveBlending: 2, DoubleSide: 2, Sprite: function () { throw new Error('v168: createFX 는 Sprite 를 만들지 않는다'); }, SpriteMaterial: function () { throw new Error('v168: createFX 는 SpriteMaterial 을 쓰지 않는다'); }
+    };
+    const LowPolyVFX = { attach() {}, sparks() { calls.sparks++; return 1; }, smoke() { calls.smoke++; return 1; }, spikes() { return 1; }, pillar() { return {}; }, burst() { calls.sparks++; return { total: 1 }; }, update() {}, clear() {} };
+    const sandbox = { W, D: {}, THREE, console, Math, TAU: Math.PI * 2, Float32Array, LowPolyVFX, performance: { now: () => 0 }, isFinite };
+    sandbox.window = sandbox; sandbox.self = sandbox;
     vm.createContext(sandbox);
     vm.runInContext(cfx, sandbox, { filename: 'world-createFX' });
+    sandbox.D.V143VFX = { update() { calls.upd++; }, impact() { calls.impact++; return { kind: 'crack' }; } };
+    sandbox.D.V144VFX = { shockwave() { calls.shock++; return {}; } };
     const scene = { children: [], add(o) { this.children.push(o); }, remove(o) { const i = this.children.indexOf(o); if (i >= 0) this.children.splice(i, 1); } };
     const fx = W.createFX(scene);
-    return { scene, fx };
+    return { scene, fx, calls, sandbox };
   }
   const WHi = { quality: 'high', particleScale: 1, ASSETS: { vfx: {} }, vfxTex: () => null };
   const hi = runCreateFX(WHi);
   hi.fx.burst(0, 0, 0, { count: 10 });
-  ok('world createFX 고사양 burst(10) → 스프라이트 10', hi.scene.children.length === 10, hi.scene.children.length);
-  for (let i = 0; i < 30; i++) hi.fx.burst(0, 0, 0, { count: 10 });
-  ok('world createFX 고사양 풀 상한 110', hi.scene.children.length === 110, hi.scene.children.length);
-
-  const WLo = { quality: 'low', particleScale: 0.5, ASSETS: { vfx: {} }, vfxTex: () => null };
-  const lo = runCreateFX(WLo);
-  lo.fx.burst(0, 0, 0, { count: 10 });
-  ok('world createFX 저사양 burst(10) → 5개(50% 캡)', lo.scene.children.length === 5, lo.scene.children.length);
-  for (let i = 0; i < 30; i++) lo.fx.burst(0, 0, 0, { count: 10 });
-  ok('world createFX 저사양 풀 상한 55 (110의 50%)', lo.scene.children.length === 55, lo.scene.children.length);
-  const WLo2 = { quality: 'high', particleScale: 1, lowFps: true, ASSETS: { vfx: {} }, vfxTex: () => null };
-  const lo2 = runCreateFX(WLo2);
-  lo2.fx.burst(0, 0, 0, { count: 10 });
-  ok('world createFX 지속 저FPS(W.lowFps) → 5개(50% 캡)', lo2.scene.children.length === 5, lo2.scene.children.length);
+  ok('world createFX 고사양 burst(10) → 3D 파편(LowPolyVFX.sparks) · Sprite 0', hi.calls.sparks >= 1 && hi.scene.children.length === 0, { sparks: hi.calls.sparks, sprites: hi.scene.children.length });
+  hi.fx.ring(0, 0, { color: 0xffd45e, r0: 0.4, r1: 4.2, life: 0.5 });
+  ok('world createFX ring(큰 충격) → 3D 균열 데칼(V143VFX.impact crack)', hi.calls.impact === 1 && hi.scene.children.length === 0, hi.calls);
+  hi.fx.update(0.016);
+  ok('world createFX update → V143VFX.update(dt) 위임 · 예산 리셋', hi.calls.upd === 1);
+  ok('world createFX 지속 저FPS(W.lowFps) 에서도 Sprite 0', (() => { const l = runCreateFX({ quality: 'high', particleScale: 1, lowFps: true }); l.fx.burst(0, 0, 0, { count: 10 }); return l.scene.children.length === 0 && l.calls.sparks >= 1; })());
 
   /* tickShadow 주기 0.11 → 0.25s */
   const tsSrc = WORLD.slice(WORLD.indexOf('W.tickShadow = function(light, dt){'), WORLD.indexOf('/* ================================================================== 공용 FX'));

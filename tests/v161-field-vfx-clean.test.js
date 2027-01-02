@@ -114,7 +114,7 @@ section('[3] 좌표 오차 수정 — 적중 대상 기준 스냅 · 검기/불�
   const sfaStart2 = HERO.indexOf('function starterFieldAction(Fd,h,g,skill){');
   const sfa = HERO.slice(sfaStart2, HERO.indexOf('W.heroFieldAttack = function(){', sfaStart2));
   ok('impact() — _hitAnchor(p.x,p.z,p.facing, contact) 로 접촉 좌표 계산 · 스냅 시 p.facing + h.group.rotation.y 둘 다 보정', /const _ct = _hitAnchor\(p\.x, p\.z, p\.facing, _cp0\);/.test(sfa) && /if \(_ct\.snapped\) \{ p\.facing = _ct\.angle; try \{ h\.group\.rotation\.y = _ct\.angle; \} catch \(e\) \{\} \}/.test(sfa));
-  ok('검기(Sakuga.play) — p.x + _dx 방향이 아니라 적중 좌표 _ctX/_ctZ 에서 터짐 (주 검기·강타·스킬 전부)', /D\.Sakuga\.play\(Fd\.scene, _k, \{ x: _ctX, y: 1\.15, z: _ctZ,/.test(sfa) && /'ground_slam' : 'slash_cross', \{ x: _ctX, y: skill \? 0\.9 : 1\.25, z: _ctZ,/.test(sfa) && /x: _ctX, y: 1\.2, z: _ctZ,/.test(sfa) && !/x: p\.x \+ _dx \* \(skill \? 1\.6 : 1\.0\)/.test(sfa));
+  ok('검기 — p.x + _dx 방향이 아니라 적중 좌표 _ctX/_ctZ 에서 3D 로 터짐 (주 검기·강타·스킬 전부 · v168 _heroSak3D)', /_heroSak3D\(Fd\.scene, _k, \{ x: _ctX, y: 1\.15, z: _ctZ,/.test(sfa) && /'ground_slam' : 'slash_cross', \{ x: _ctX, y: skill \? 0\.9 : 1\.25, z: _ctZ,/.test(sfa) && /_heroSak3D\(Fd\.scene, g\.cls === 'mage' \? 'charge_aura' : 'thrust_pierce', \{ x: _ctX, y: 1\.2, z: _ctZ,/.test(sfa) && !/x: p\.x \+ _dx \* \(skill \? 1\.6 : 1\.0\)/.test(sfa));
   ok('강타·스킬 충격 임팩트 좌표 _rx/_rz = _ctX/_ctZ (허공 금지)', /const _rx = _ctX, _rz = _ctZ;/.test(sfa));
   /* 근접 사거리 안의 적을 조이스틱보다 우선해 바라본다 (검기 리본이 처음부터 적 방향) */
   const aimIdx = sfa.indexOf('meleeSnap: true'); const fneIdx = sfa.indexOf('if (!_aim) _aim = W.faceNearestEnemy');

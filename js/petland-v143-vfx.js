@@ -207,16 +207,7 @@ V.slash = function (scene, o) {
       V.plays.ribbon++; _log('ribbon');
       return { low: true, lp3d: true, kind: kind };
     }
-    /* 저사양 · LowPolyVFX 미탑재: Sakuga 검기 스프라이트 3연발 폴백(링 금지) */
-    try {
-      if (D.Sakuga && D.Sakuga.play) {
-        var eff = (kind === 'cross' || kind === 'spin') ? 'slash_cross' : kind === 'diag' ? 'slash_rising' : kind === 'line' ? 'thrust_pierce' : 'slash_horizontal';
-        var yaw = +o.facing || 0, fx = Math.sin(yaw), fz = Math.cos(yaw);
-        for (var k = 0; k < 3; k++) D.Sakuga.play(scene, eff, { x: (o.x || 0) + fx * (0.5 + k * 0.35) * size * 0.5, y: o.y != null ? o.y : 1.05, z: (o.z || 0) + fz * (0.5 + k * 0.35) * size * 0.5, pal: o.pal || 'azure_steel', size: size * (0.9 + k * 0.12), flip: fx < -0.08, rot: k ? (fx >= 0 ? 0.1 : -0.1) : 0 });
-      }
-    } catch (e) {}
-    V.plays.ribbon++; _log('ribbon');
-    return { low: true, kind: kind };
+    /* v168: 저사양 · LowPolyVFX 미탑재여도 2D Sakuga 폴백 없음 — 아래 3D 리본 메시 경로로 그대로 내려간다(Sprite 0) */
   }
   var strips = [];
   if (kind === 'cross') strips = [_ribbonStrip('h', size, width, 1.0), _ribbonStrip('diag', size * 1.02, width * 0.92, 1.0)];
@@ -373,7 +364,7 @@ function _spawnCrack(scene, x, z, r, color, o) {
   var rec = { kind: 'crack', mesh: m, geo: geo, mat: mat, scene: scene, t: 0, life: o.life != null ? +o.life : 3.6, owner: o.owner || null };
   _pushImpact(rec);
   V.sparks(scene, x, 0.3, z, { count: o.debris != null ? o.debris : 8, color: color, dirX: 0, dirZ: 0, up: 2.6, grav: 11 });
-  try { if (D.Sakuga && D.Sakuga.play && o.sakuga !== false) D.Sakuga.play(scene, 'ground_slam', { x: x, y: 0.85, z: z, pal: o.pal || 'impact_amber', size: Math.max(2.4, r * 1.5) }); } catch (e) {}
+  /* v168: 2D Sakuga ground_slam 제거 — 3D 균열 데칼 + 불티(V.sparks) + 3D 파편으로 충분 */
   return rec;
 }
 
@@ -425,7 +416,7 @@ function _spawnLightning(scene, x, z, color, o) {
   scene.add(m);
   var rec = { kind: 'lightning', mesh: m, geo: geo, mat: mat, scene: scene, t: 0, life: 0.28, x: x, z: z, topY: topY, hw: 0.09, segs: segs, flashed: false, owner: o.owner || null };
   _pushImpact(rec);
-  try { if (D.Sakuga && D.Sakuga.play) D.Sakuga.play(scene, 'parry_clash', { x: x, y: 1.1, z: z, pal: o.pal || 'azure_steel', size: 2.4 }); } catch (e) {}
+  /* v168: 2D Sakuga parry_clash 제거 — 3D 번개 메시 + 불티(V.sparks)만 */
   V.sparks(scene, x, 0.4, z, { count: 8, color: color != null ? color : 0xbfe6ff, up: 2.8, spread: TAU });
   return rec;
 }
