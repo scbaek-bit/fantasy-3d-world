@@ -138,7 +138,16 @@ console.log('\n[0] 문법·파일·보존');
       /* v167 병렬3: 결투장 승리 연출(F1~F3) + 360×640 필드 겹침(F5) — style-v92 배너/상단 HUD · petland-world 폭죽 크기 · petland-ui 모달 동기화/라벨 회피 · fun-loop 미니칩 숨김 + 신규 테스트/문서 */
       'style-v92.css', 'tests/v167-arena-f5.test.js', 'docs/V167-ARENA-F5.md',
       /* v167 병렬4: 360 옷장 잠금 카드(F6) · 몬스터 웨이브 LEVEL UP!(F7) 완치 — 신규 CSS/테스트/문서 */
-      'style-v167-ui-f6f7.css', 'tests/v167-ui-f6f7.test.js', 'docs/V167-UI-F6F7.md']);
+      'style-v167-ui-f6f7.css', 'tests/v167-ui-f6f7.test.js', 'docs/V167-UI-F6F7.md',
+      /* v168 병렬2: 필드·전역 잔여 2D Sprite/Sakuga 진짜 0화 — hero·sakuga-vfx·v105·v101·v143-vfx·dungeon·v143-skills·petland.js·v144 ULT 3D + 신규 테스트/문서 */
+      'js/petland-sakuga-vfx.js', 'js/petland-v144-true3d-vfx.js', 'js/petland-v101.js', 'js/petland-v105.js',
+      'js/petland-hero.js', 'js/petland-v143-vfx.js', 'js/petland-v143-skills.js', 'js/petland-dungeon.js',
+      'js/petland.js', 'index.html', 'tests/v150-zero-2d-remnants.test.js', 'tests/v149-lowspec-phase2.test.js',
+      'tests/v161-field-vfx-clean.test.js', 'tests/v167-dungeon-hero.test.js', 'tests/v165-no2d-dungeon-world.test.js',
+      'tests/v143-3d-slash-vfx.test.js', 'tests/v143-multiskill.test.js', 'tests/v148-hud-ult-cinema.test.js',
+      'tests/v151-combo-ult-vfx.test.js', 'tests/v151-dungeon-overhaul.test.js', 'tests/v152-lowpoly-vfx-wire.test.js',
+      'tests/v149-whip-3d-vfx.test.js', 'tests/v164-perf-no2d.test.js', 'tests/v153-mobile-perf.test.js',
+      'tests/v153-perf-fixes.test.js', 'tests/v168-zero-2d.test.js', 'docs/V168-ZERO-2D-FIELD.md']);
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;

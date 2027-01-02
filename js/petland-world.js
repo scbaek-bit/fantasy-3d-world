@@ -628,6 +628,28 @@ function fx3dLpBudget(fx, scene, x, y, z, color, k, force, sizeOpt){
     return fx3dLpBurst(scene, x, y, z, color, n, sizeOpt);
   } catch (e) { return 0; }
 }
+/* 3D 링/충격파 — makeFx3D 와 createFX 가 공유(평면 링 지오메트리 0 · 3D 균열 데칼/아크 리본/파편) */
+function fx3dRing(fx, scene, x, z, o){
+  o = o || {};
+  const col = o.color != null ? o.color : 0xffe08a; const r1 = Math.max(0.6, +o.r1 || 2.0); const life = o.life || 0.45;
+  try {
+    const V = D.V143VFX;
+    if (V && V.impact && r1 >= 2.8 && life <= 0.72) {
+      if (V.impact(scene, 'crack', x, z, { color: col, r: Math.min(2.2, 0.9 + r1 * 0.24), life: 1.2 + life * 1.6, debris: 6 })) return;
+    }
+  } catch (e) {}
+  if (r1 >= 2.2 && (fx._shockFrameN || 0) < 2) {
+    try {
+      const V14 = D.V144VFX;
+      if (V14 && V14.shockwave) {
+        fx._shockFrameN = (fx._shockFrameN || 0) + 1;
+        if (V14.shockwave(scene, x, z, { color: col, r0: +o.r0 || 0.2, r1: r1, life: life, opacity: o.opacity != null ? o.opacity : 0.95, y: 0.55 })) return fx3dLpBudget(fx, scene, x, 0.45, z, col, 3, false);
+      }
+    } catch (e) {}
+  }
+  return fx3dLpBudget(fx, scene, x, 0.45, z, col, Math.max(1, Math.round((3 + r1 * 2.4) * 0.6)), false);
+}
+W.fx3dRing = fx3dRing;
 /* 스프라이트 풀(W.createFX) 퍼사드 — burst/lure/ring 전부 3D 로만 나가고 Sprite 는 한 장도 만들지 않는다.
    프레임 예산: 고 5 / 저 3회(force 예외) · 충격파 리본은 프레임당 2회 · 큰 충격은 3D 균열(V143VFX.impact) 유지. */
 W.makeFx3D = function(scene, base){
@@ -639,26 +661,7 @@ W.makeFx3D = function(scene, base){
       const k = Math.max(1, Math.round((o.count || 4) * 0.6));
       return fx3dLpBudget(fx, scene, x, y, z, col, k, !!o.force, o.lpSize != null ? o.lpSize : null);
     },
-    ring(x, z, o){
-      o = o || {};
-      const col = o.color != null ? o.color : 0xffe08a; const r1 = Math.max(0.6, +o.r1 || 2.0); const life = o.life || 0.45;
-      try {
-        const V = D.V143VFX;
-        if (V && V.impact && r1 >= 2.8 && life <= 0.72) {
-          if (V.impact(scene, 'crack', x, z, { color: col, r: Math.min(2.2, 0.9 + r1 * 0.24), life: 1.2 + life * 1.6, debris: 6 })) return;
-        }
-      } catch (e) {}
-      if (r1 >= 2.2 && (fx._shockFrameN || 0) < 2) {
-        try {
-          const V14 = D.V144VFX;
-          if (V14 && V14.shockwave) {
-            fx._shockFrameN = (fx._shockFrameN || 0) + 1;
-            if (V14.shockwave(scene, x, z, { color: col, r0: +o.r0 || 0.2, r1: r1, life: life, opacity: o.opacity != null ? o.opacity : 0.95, y: 0.55 })) return fx3dLpBudget(fx, scene, x, 0.45, z, col, 3, false);
-          }
-        } catch (e) {}
-      }
-      return fx3dLpBudget(fx, scene, x, 0.45, z, col, Math.max(1, Math.round((3 + r1 * 2.4) * 0.6)), false);
-    },
+    ring(x, z, o){ return fx3dRing(fx, scene, x, z, o); },
     lure(x, y, z, tx, ty, tz, o){ o = o || {}; return fx3dLpBudget(fx, scene, x, y, z, o.color != null ? o.color : 0x7fd8ff, 2, false); },
     update(dt){
       fx._lpFrameN = 0; fx._shockFrameN = 0;
@@ -672,86 +675,22 @@ W.makeFx3D = function(scene, base){
 const _fx3dThr = {};
 W.fx3dThrottle = function(kind, ms){ const n = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); if (n - (_fx3dThr[kind] || 0) < ms) return false; _fx3dThr[kind] = n; return true; };
 
-/* ================================================================== 공용 FX (스프라이트 버스트 · 링) */
+/* ================================================================== 공용 FX — v168: 스프라이트 풀 폐지, 3D 전용 팩토리
+   W.createFX 는 이제 THREE.Sprite 를 한 장도 만들지 않는다(burst·lure = LowPolyVFX 각진 파편/연기 · ring = 3D 충격파 · update = V143VFX 진행).
+   호출부(아케이드 러시·몬스터 웨이브·던전·광장·카페·결투장)는 시그니처 그대로 쓴다. */
 W.createFX = function(scene){
-  const pool = []; const rings = [];   /* v143: rings 는 호환용 빈 배열 — 평면 링 이펙트는 폐지 */
-  /* v149: 저사양/저FPS → 스프라이트 FX 풀 110→55 (50%) · 생성량 최대 50% (광장·던전·결투장 공통) */
-  const fxLow = () => { try { return (W.quality === 'low' || W.quality === 'ultra') || (W.particleScale != null && W.particleScale <= 0.5) || W.lowFps === true || (W.autoFps != null && W.autoFps > 0 && W.autoFps < 42); } catch (e) { return false; } };
-  const fxPoolMax = () => fxLow() ? 55 : 110;
   const fx = {
+    isFx3D: true, _lpFrameN: 0, _shockFrameN: 0,
     burst(x, y, z, o){
       o = o || {};
-      // v9.5 (#36222): 흰 사각형 금지 — 절차적 소프트 글로우/스타 CanvasTexture 우선 (외부 텍스처 실패해도 모양 보장)
-      const tex = W.vfxTex ? W.vfxTex(o.tex || 'star_01') : (W.ASSETS.vfx[o.tex || 'star_01'] || W.ASSETS.vfx.circle_03);
-      const _psW = Math.min(W.particleScale != null ? W.particleScale : 1, fxLow() ? 0.5 : 1);
-      const n = Math.max(1, Math.round((o.count || 10) * _psW));
-      for (let i = 0; i < n; i++) {
-        let p = pool.find(q => !q.active);
-        if (!p) {
-          if (pool.length >= fxPoolMax()) return;
-          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-          scene.add(sp); p = { sp, active: false }; pool.push(p);
-        }
-        p.active = true; p.mode = 'burst'; p.sp.visible = true;
-        p.sp.material.map = tex; p.sp.material.color.setHex(o.color != null ? o.color : 0xffe08a); p.sp.material.opacity = 1;
-        p.sp.material.rotation = Math.random() * TAU;
-        const a = Math.random() * TAU, sp2 = (o.speed || 2.6) * (0.4 + Math.random() * 0.8);
-        p.vx = Math.cos(a) * sp2; p.vz = Math.sin(a) * sp2; p.vy = (o.up != null ? o.up : 2.2) * (0.5 + Math.random() * 0.8);
-        p.grav = o.grav != null ? o.grav : 5.5; p.life = 0; p.max = (o.life || 0.65) * (0.7 + Math.random() * 0.5);
-        p.size = (o.size || 0.28) * (0.6 + Math.random() * 0.7);
-        p.sp.position.set(x, y, z); p.sp.scale.setScalar(p.size * 0.6);
-        p.spin = (Math.random() - 0.5) * 6;
-      }
+      const col = o.color != null ? o.color : 0xffe08a;
+      const k = Math.max(1, Math.round((o.count || 4) * 0.6));
+      return fx3dLpBurst(scene, x, y, z, col, k, o.lpSize != null ? o.lpSize : null);
     },
-    ring(x, z, o){
-      /* v143: 평면 동그란 링 이펙트 폐지 — 큰 바닥 충격은 3D 균열 데칼(CPL.V143VFX), 작은 충격은 스파크 산개로 대체.
-         호출부(v105 스킬 · 월드 연출)는 그대로 두고 여기서만 링 없는 3D 임팩트로 바꾼다. */
-      o = o || {};
-      const col = o.color != null ? o.color : 0xffe08a; const r1 = o.r1 || 2.0; const life = o.life || 0.45;
-      try {
-        const V = D.V143VFX;
-        if (V && V.impact && r1 >= 2.8 && life <= 0.72) {
-          if (V.impact(scene, 'crack', x, z, { color: col, r: Math.min(2.2, 0.9 + r1 * 0.24), life: 1.2 + life * 1.6, debris: 6 })) return;
-        }
-      } catch (e) {}
-      fx.burst(x, 0.2, z, { color: col, count: Math.max(6, Math.round(6 + r1 * 3)), speed: Math.max(1.4, r1 * 1.05), up: 0.9, size: 0.24, life: life, tex: 'star_08', grav: 3.2 });
-    },
-    /* v80: 자석 스파클 라인 — 보석/코인에서 플레이어로 빨려가는 발광 스프라이트(같은 pool 재사용, 할당 0) */
-    lure(x, y, z, tx, ty, tz, o){
-      o = o || {};
-      const tex = W.vfxTex ? W.vfxTex(o.tex || 'spark_01') : (W.ASSETS.vfx[o.tex || 'spark_01'] || W.ASSETS.vfx.circle_03);
-      let p = pool.find(q => !q.active);
-      if (!p) {
-        if (pool.length >= fxPoolMax()) return;
-        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-        scene.add(sp); p = { sp, active: false }; pool.push(p);
-      }
-      p.active = true; p.mode = 'lure'; p.sp.visible = true;
-      p.sp.material.map = tex; p.sp.material.color.setHex(o.color != null ? o.color : 0xffe08a); p.sp.material.opacity = o.opacity != null ? o.opacity : 1;
-      p.sp.material.rotation = Math.random() * TAU;
-      p.life = 0; p.max = o.life || 0.2; p.sx = x; p.sy = y; p.sz = z; p.tx = tx; p.ty = ty != null ? ty : y; p.tz = tz; p.size = o.size || 0.24;
-      p.vx = 0; p.vy = 0; p.vz = 0; p.grav = 0;
-      p.sp.position.set(x, y, z); p.sp.scale.setScalar(p.size * 0.7);
-    },
+    ring(x, z, o){ return fx3dRing(fx, scene, x, z, o); },
+    lure(x, y, z, tx, ty, tz, o){ o = o || {}; return fx3dLpBurst(scene, x, y, z, o.color != null ? o.color : 0x7fd8ff, 2); },
     update(dt){
-      for (let i = 0; i < pool.length; i++) {
-        const p = pool[i]; if (!p.active) continue;
-        p.life += dt; if (p.life >= p.max) { p.active = false; p.mode = ''; p.sp.visible = false; continue; }
-        if (p.mode === 'lure') {
-          const ul = Math.min(1, p.life / p.max), eu = ul * ul * (3 - 2 * ul);
-          p.sp.position.set(p.sx + (p.tx - p.sx) * eu, p.sy + (p.ty - p.sy) * eu, p.sz + (p.tz - p.sz) * eu);
-          p.sp.material.opacity = Math.min(1, (1 - ul) * 1.7) * 0.95;
-          p.sp.scale.setScalar(p.size * (0.72 + 0.42 * Math.sin(ul * Math.PI)));
-          continue;
-        }
-        p.vy -= p.grav * dt;
-        p.sp.position.x += p.vx * dt; p.sp.position.y += p.vy * dt; p.sp.position.z += p.vz * dt;
-        const u = p.life / p.max;
-        p.sp.material.opacity = Math.max(0, 1 - u * u);
-        p.sp.scale.setScalar(p.size * (0.7 + u * 0.9));
-        p.sp.material.rotation += p.spin * dt;
-      }
-      /* v143: 3D 전투 VFX(검기 리본·스파크·균열/불기둥/번개/유성)도 같은 프레임 dt 로 진행 */
+      fx._lpFrameN = 0; fx._shockFrameN = 0;
       try { if (D.V143VFX && D.V143VFX.update) D.V143VFX.update(dt); } catch (e) {}
     }
   };

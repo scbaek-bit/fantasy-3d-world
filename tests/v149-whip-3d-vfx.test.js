@@ -52,7 +52,7 @@ console.log('\n=== [A] node --check · 정적 게이트 ===');
   ok('v101: 번개 3D 스트립 — CPL.V144VFX.strike 연동', /V\.strike\(S\.scene, \{ x: fx, y: 1\.32, z: fz \}/.test(V101SRC));
   ok('v101: 얼음창·단검 3D 배치 — V.getWeaponBatch 연동 · S._v149NoBox', /V\.getWeaponBatch\(key, 128, S\.scene\)/.test(V101SRC) && V101SRC.indexOf('S._v149NoBox') >= 0);
   ok('v101: 초승달 부메랑 3D 메시(CPL_V149_Boomerang · TorusGeometry)', V101SRC.indexOf('CPL_V149_Boomerang') >= 0 && /new T\.TorusGeometry\(0\.36, 0\.075/.test(V101SRC));
-  ok('v101: 음식 픽업 3종 스프라이트만 유지', V101SRC.indexOf("'food-golden'") >= 0 && V101SRC.indexOf("'food-spicy'") >= 0 && V101SRC.indexOf("'food-soup'") >= 0);
+  ok('v101: 음식 픽업 3종 메타 유지(2D 텍스처 로드 0 · 3D 메시 풀)', V101SRC.indexOf("'food-golden'") >= 0 && V101SRC.indexOf("'food-spicy'") >= 0 && V101SRC.indexOf("'food-soup'") >= 0 && V101SRC.indexOf('TextureLoader') < 0 && V101SRC.indexOf('new THREE.Sprite(') < 0);
 
   ok('arcade.js: 채찍 분기 → W.svWhipLash(S, { x: P.x, z: P.z, ang: baseA, len: _len, side: sgn ... })', /W\.svWhipLash\(S, \{ x: P\.x, z: P\.z, ang: baseA, len: _len, side: sgn, evolved: ev, color: _cols\[1\]/.test(ARC));
   ok('arcade.js: 번개 체인 좌표 — S.zaps.push({ x, z, t: 0.24, fx: _pfx, fz: _pfz, col: def.col })', /S\.zaps\.push\(\{ x: e\.x, z: e\.z, t: 0\.24, fx: _pfx, fz: _pfz, col: def\.col \}\)/.test(ARC));
@@ -242,12 +242,15 @@ function tick(dt) { W.updateArcade(dt, { x: 0, z: 0 }); }
   const allSprites = S.scene.children.filter(o => o.isSprite);
   const sprites = allSprites.filter(o => o.visible);
   ok('v101: 3D 풀(boltPool·axePool·spinOrbs)을 숨기지 않는다', S.boltPool[0].g.visible === true && S.axePool[0].visible === true && S.spinOrbs[0].visible === true);
-  ok('v101: 보이는 2D Sprite 는 음식 픽업 2개뿐 (무기 아이콘 스프라이트 0)', sprites.length === 2, [sprites.length, allSprites.length]);
-  ok('v101: 무기 키 스프라이트 풀 생성 0 — S._v101 키는 food-* 뿐', Object.keys(S._v101 || {}).every(k => k.indexOf('food-') === 0), Object.keys(S._v101 || {}));
-  ok('v101: 음식 픽업은 지상에 표시(object position = food x,z)', sprites.some(sp => near(sp.position.x, 3, 0.01) && near(sp.position.z, 3, 0.01)) && sprites.some(sp => near(sp.position.x, -3, 0.01) && near(sp.position.z, 2, 0.01)));
-  /* 채찍 cdT 가 높아도 더 이상 채찍 아이콘 스프라이트를 만들지 않는다 (보이는 스프라이트 수 불변) */
+  /* v168: 지상 픽업도 3D 메시 — 씬 Sprite 0 */
+  ok('v101: 씬 2D Sprite 0 — 음식 픽업도 3D 메시(v168)', sprites.length === 0 && allSprites.length === 0, [sprites.length, allSprites.length]);
+  ok('v101: 3D 픽업 풀 — S._v101 키는 food-* 뿐이며 값은 THREE.Group', Object.keys(S._v101 || {}).every(k => k.indexOf('food-') === 0) && Object.values(S._v101 || {}).every(arr => arr.every(g => g.isGroup)), Object.keys(S._v101 || {}));
+  const foodGroups = [];
+  S.scene.traverse(o => { if (o.isGroup && /^v101Food3D_/.test(o.name) && o.visible) foodGroups.push(o); });
+  ok('v101: 음식 픽업은 지상에 3D 로 표시(position = food x,z)', foodGroups.some(g => near(g.position.x, 3, 0.01) && near(g.position.z, 3, 0.01)) && foodGroups.some(g => near(g.position.x, -3, 0.01) && near(g.position.z, 2, 0.01)), foodGroups.map(g => [g.name, +g.position.x.toFixed(2), +g.position.z.toFixed(2)]));
+  /* 채찍 cdT 가 높아도 더 이상 채찍 아이콘 스프라이트를 만들지 않는다 (보이는 Sprite 수 불변 = 0) */
   S.t = 4.2; tick(0.016);
-  ok('v101: 채찍 cdT 구간에도 스프라이트 추가 0', S.scene.children.filter(o => o.isSprite && o.visible).length === 2);
+  ok('v101: 채찍 cdT 구간에도 Sprite 추가 0', S.scene.children.filter(o => o.isSprite && o.visible).length === 0);
 }
 
 console.log('\n============================================================');

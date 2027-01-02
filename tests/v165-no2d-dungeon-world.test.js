@@ -48,8 +48,8 @@ section('[0] 문법·불변 — node --check · SAVE 불변 · petland-arcade.js
   const CORE = read('js/petland-v96-core.js');
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY = 'cube-pet-land-v37-save';/.test(CORE) && /D\.SAVE_VERSION = 37;/.test(CORE));
   ok('world · dungeon 에 SAVE_KEY/SAVE_VERSION 대입 0', !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(WORLD) && !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(DUN));
-  ok('petland-arcade.js = v165 병렬2 머지 결과 해시 그대로 (병렬1 수정 0 · 병렬2 러시 3D 소탕분 포함)',
-    sha('js/petland-arcade.js') === '85d1b6c5f9f4ad45b9bd781723035f696427d4ff87eb94bceaef36b04a06dbef');
+  ok('petland-arcade.js = v168 기준 해시 (러시 보스 등장 Sakuga.hit → 3D 파편 1건 수정 외 무접촉)',
+    sha('js/petland-arcade.js') === '681f89345772357e6771edc2d248ee30f765b8bbf8657e59e7cbf98cd5c98c6a');
   ok('index.html 무접촉 — ?v=167 유지', read('index.html').includes('js/petland-v101.js?v=167') && read('index.html').includes('js/petland-v152-lowpoly-vfx.js?v=167'));
 }
 
@@ -58,15 +58,15 @@ section('[1] 정적 — petland-dungeon.js: 2D Sprite 0 · Sakuga 는 3D 우선 
 {
   ok('new THREE.Sprite( 0 · SpriteMaterial 0', (DUN.match(/new THREE\.Sprite\(/g) || []).length === 0 && DUN.indexOf('SpriteMaterial') < 0, (DUN.match(/new THREE\.Sprite\(/g) || []).length);
   const sakPlay = DUN.match(/D\.Sakuga\.play\(/g) || [];
-  ok('D.Sakuga.play 는 3곳뿐 — dgSak 폴백 1 + v151 계약 리터럴(분노 g.scene · 보스 강타 G2.scene) 폴백 2 (전부 LP 미탑재 분기)',
-    sakPlay.length === 3 && DUN.indexOf('D.Sakuga.play(g.scene, \'ground_slam\'') >= 0 && DUN.indexOf('D.Sakuga.play(G2.scene, \'ground_slam\'') >= 0
-    && /function dgSak\(scene, effect, o\)\{\s*if \(dgSak3D\(scene, effect, o\)\) return \{ played: 1, v165: '3d' \};/.test(DUN)
-    && /if \(!dgSak3D\(g\.scene, 'ground_slam'/.test(DUN) && /if \(!dgSak3D\(G2\.scene, 'ground_slam'/.test(DUN), sakPlay.length);
+  /* v168: D.Sakuga 폴백 전면 삭제 — 던전은 3D 단일 경로(LowPolyVFX 미탑재면 no-op) */
+  ok('D.Sakuga.play 0 — v168 3D 단일 경로(dgSak 는 dgSak3D 만 호출 · 미탑재 시 no-op)',
+    sakPlay.length === 0 && /function dgSak\(scene, effect, o\)\{\s*if \(dgSak3D\(scene, effect, o\)\) return \{ played: 1, v165: '3d' \};\s*return null;/.test(DUN)
+    && DUN.indexOf('dgSak3D(g.scene, \'ground_slam\'') >= 0 && DUN.indexOf('dgSak3D(G2.scene, \'ground_slam\'') >= 0, sakPlay.length);
   ok('3D 우선 Sakuga — DG_SLASH_KINDS(6종) → slashRibbon · hit/crit/impact → dgLpBurst3D · ground_slam/ko_finisher → V144VFX.shockwave · charge_aura → 파편',
     DUN.indexOf('function dgSak3D(scene, effect, o)') >= 0 && /slash_horizontal: 1, slash_cross: 1, slash_rising: 1, slash_overhead: 1, slash_spin: 1, thrust_pierce: 1/.test(DUN)
     && DUN.indexOf("DG_SLASH_KINDS[effect]") >= 0 && DUN.indexOf('LP.slashRibbon(') >= 0
     && DUN.indexOf("effect === 'hit_spark_light'") >= 0 && DUN.indexOf("effect === 'ground_slam' || effect === 'ko_finisher'") >= 0 && DUN.indexOf('V.shockwave(scene, x, z') >= 0);
-  ok('D.Sakuga.hit 0 — dgSakHit 경유(3D 파편 → 미탑재 시 폴백)', (DUN.match(/D\.Sakuga\.hit\(/g) || []).length === 1 && DUN.indexOf('function dgSakHit(scene, x, y, z, o)') >= 0);
+  ok('D.Sakuga.hit 0 — dgSakHit 은 3D 파편만(미탑재 시 false · 2D 폴백 0)', (DUN.match(/D\.Sakuga\.hit\(/g) || []).length === 0 && DUN.indexOf('function dgSakHit(scene, x, y, z, o)') >= 0);
   ok('프레임 예산 상수 — DG_FX3D_BUDGET_HIGH = 5 · DG_FX3D_BUDGET_LOW = 3 · 저사양 50% 캡 · updateDungeon 리셋',
     /const DG_FX3D_BUDGET_HIGH = 5, DG_FX3D_BUDGET_LOW = 3;/.test(DUN) && DUN.indexOf('if (dgLowFx()) n = Math.max(1, Math.round(n * 0.5));') >= 0
     && DUN.indexOf('G2._lpFrameN = 0; G2._shockFrameN = 0;') >= 0);
@@ -90,14 +90,9 @@ section('[1] 정적 — petland-dungeon.js: 2D Sprite 0 · Sakuga 는 3D 우선 
 /* ================================================================ [2] 정적 — world */
 section('[2] 정적 — petland-world.js: Sprite 는 호환 팩토리 내부 2곳뿐(런타임 미사용) · fx 3D 퍼사드');
 {
-  const cfxStart = WORLD.indexOf('W.createFX = function(scene){');
-  const cfxEnd = WORLD.indexOf('function addClouds(');
-  const sprites = [];
-  { const re = /new THREE\.Sprite\(/g; let m; while ((m = re.exec(WORLD))) sprites.push(m.index); }
-  ok('new THREE.Sprite( 는 W.createFX 내부 2곳뿐 — 그 밖 0 (글로우·불꽃·별가루·스파클 전부 3D)',
-    sprites.length === 2 && sprites.every(i => i > cfxStart && i < cfxEnd), { n: sprites.length });
-  const outsideMat = stripC(WORLD.slice(0, cfxStart) + WORLD.slice(cfxEnd)).match(/SpriteMaterial/g) || [];
-  ok('W.createFX 밖 SpriteMaterial 0', outsideMat.length === 0, outsideMat.length);
+  { const re = /new THREE\.Sprite\(/g; let m; let n = 0; while ((m = re.exec(WORLD))) n++; }
+  ok('new THREE.Sprite( 0 — v168 createFX 스프라이트 풀까지 폐지(전부 3D 메시·LowPolyVFX)', (WORLD.match(/new THREE\.Sprite\(/g) || []).length === 0, (WORLD.match(/new THREE\.Sprite\(/g) || []).length);
+  ok('SpriteMaterial 0 (주석 제외 · 월드 전체)', stripC(WORLD).match(/SpriteMaterial/g) === null, (stripC(WORLD).match(/SpriteMaterial/g) || []).length);
   ok('v165 3D 헬퍼 — fx3dGlow · fx3dSpark · fx3dFlame · fx3dLpBurst · makeFx3D · fx3dThrottle',
     WORLD.indexOf('W.fx3dGlow = function(x, y, z, color, size, opacity, opt){') >= 0 && WORLD.indexOf('W.fx3dSpark = function(color, size, opt){') >= 0
     && WORLD.indexOf('W.fx3dFlame = function(x, y, z, color, size, opacity, opt){') >= 0 && WORLD.indexOf('W.makeFx3D = function(scene, base){') >= 0
@@ -138,7 +133,7 @@ function makeWorldFxEnv(low){
   const W = win.CPL.W = { _geoCache: {}, _matCache: {}, quality: low ? 'low' : 'high', particleScale: low ? 0.5 : 1 };
   win.CPL.V143VFX = { impact(scene, type, x, z, o){ calls.impact.push({ type: type, x: x, z: z, o: o }); return { kind: 'crack' }; } };
   win.CPL.V144VFX = { shockwave(scene, x, z, o){ calls.shock.push({ x: x, z: z, o: o }); return o.r1 < 12 ? { kind: 'shock' } : null; } };
-  const slice = WORLD.slice(WORLD.indexOf('const FX3D_BUDGET_HIGH = 5, FX3D_BUDGET_LOW = 3;'), WORLD.indexOf('/* ================================================================== 공용 FX (스프라이트 버스트 · 링) */'));
+  const slice = WORLD.slice(WORLD.indexOf('const FX3D_BUDGET_HIGH = 5, FX3D_BUDGET_LOW = 3;'), WORLD.indexOf('/* ================================================================== 공용 FX — v168: 스프라이트 풀 폐지, 3D 전용 팩토리'));
   vm.runInContext('const D = window.CPL, W = window.CPL.W, THREE = window.THREE;\nfunction sharedGeo(k, fn){ return W._geoCache[k] || (W._geoCache[k] = fn()); }\nfunction sharedMat(k, fn){ return W._matCache[k] || (W._matCache[k] = fn()); }\n' + slice + '\nthis.__fx = { makeFx3D: W.makeFx3D, fx3dGlow: W.fx3dGlow, fx3dSpark: W.fx3dSpark, fx3dFlame: W.fx3dFlame, fx3dThrottle: W.fx3dThrottle, fx3dLpBudget: fx3dLpBudget };', sandbox);
   return { win, W, LP, calls, fx: sandbox.__fx };
 }
@@ -308,10 +303,10 @@ function makeDungeonEnv(withLP){
   G.state = 'play'; G.boss.alive = true; G.boss.hp = 5; G.boss.maxHp = 1000; G.boss.x = 0; G.boss.z = -84; G.boss.tele = null;
   log.sakPlay.length = 0;
   const res = W.dungeonHitBoss(30);
-  ok('LowPolyVFX 미탑재 — 보스 격파는 기존 D.Sakuga.play(ko_finisher·ground_slam) 폴백 (예외 0 · v151 계약)', !!res && log.sakPlay.indexOf('ko_finisher') >= 0 && log.sakPlay.indexOf('ground_slam') >= 0, log.sakPlay);
+  ok('LowPolyVFX 미탑재 — 보스 격파는 2D Sakuga 폴백 없이 no-op (v168 · 예외 0)', !!res && log.sakPlay.length === 0, log.sakPlay);
   G._bossAura = { mockAura: 1 }; log.sakRemove = 0;
-  W.dungeonSak(G.scene, 'charge_aura', { x: 0, y: 3, z: -84 });
-  ok('미탑재 — dgSak 은 D.Sakuga.play 폴백 반환', log.sakPlay[log.sakPlay.length - 1] === 'charge_aura');
+  const rSak = W.dungeonSak(G.scene, 'charge_aura', { x: 0, y: 3, z: -84 });
+  ok('미탑재 — dgSak 은 null 반환(2D 스프라이트 0)', rSak === null && log.sakPlay.length === 0, log.sakPlay);
 }
 
 console.log('\n=== v165 no2d dungeon/world 결과: PASS ' + PASS + ' / FAIL ' + FAIL + ' ===');

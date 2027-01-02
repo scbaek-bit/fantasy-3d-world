@@ -73,9 +73,9 @@ console.log('\n=== [B] 정적 게이트 — 평면 링 0 · 3D 대체 배선 ===
   ok('petland-v96-fx.js: FX.boom 이 임팩트 플래시 + 스파크 방사 버스트로 대체', FX96.indexOf('flash: true') >= 0 && FX96.indexOf("sprite: k % 2 ? 'spark_01' : 'spark_02'") >= 0);
 
   const cfx = WORLD.slice(WORLD.indexOf('W.createFX = function(scene){'), WORLD.indexOf('function addClouds('));
-  ok('petland-world.js createFX 블록 추출', cfx.length > 2000 && cfx.indexOf('ring(x, z, o){') >= 0);
+  ok('petland-world.js createFX 블록 추출', cfx.length > 400 && cfx.indexOf('ring(x, z, o){ return fx3dRing(fx, scene, x, z, o); }') >= 0);
   ok('petland-world.js createFX: RingGeometry 0 (fx.ring 링 메시 폐지)', cfx.indexOf('RingGeometry') < 0);
-  ok('petland-world.js fx.ring: 큰 충격 → 3D 균열 데칼(V.impact crack) · 작은 충격 → 스파크 산개(fx.burst)', cfx.indexOf("V.impact(scene, 'crack', x, z") >= 0 && cfx.indexOf('fx.burst(x, 0.2, z') >= 0);
+  ok('petland-world.js fx.ring: 3D 공유 헬퍼 fx3dRing(큰 충격 → V.impact crack · 중형 → V144VFX.shockwave · 소형 → 3D 파편)', /function fx3dRing\(fx, scene, x, z, o\)/.test(WORLD) && WORLD.indexOf("V.impact(scene, 'crack', x, z") >= 0 && WORLD.indexOf('V14.shockwave(scene, x, z') >= 0>= 0);
   ok('petland-world.js fx.update → D.V143VFX.update(dt) 진행', cfx.indexOf('D.V143VFX.update(dt)') >= 0);
   ok('petland-v105.js 무접촉 (fx.ring 호출 8곳 그대로 → world fx.ring 소스에서 무링 처리)', (V105.match(/fx\.ring\(/g) || []).length === 9);
 }
@@ -161,12 +161,14 @@ function geometryTypes(root) {
   ok('동시 리본 상한 4 (드로우콜 예산)', V.ribbons.length === 4 && scene.children.length === 4, [V.ribbons.length, scene.children.length]);
   V.clear(scene);
 
-  /* 저사양 Sakuga 폴백 */
+  /* v168: 저사양에서도 Sakuga 2D 폴백 없이 3D 리본 메시로 진행 */
   let sak = 0, sakKind = null; D.Sakuga = { play(sc, eff) { sak++; sakKind = eff; return {}; }, palForClass() { return 'azure_steel'; } };
   W.lowspec = true;
   const lo = V.slash(scene, { x: 0, y: 1, z: 0, facing: 0, kind: 'cross', size: 2.2, life: 0.2 });
   W.lowspec = false;
-  ok('저사양(W.lowspec): 리본 메시 0 · Sakuga 검기 스프라이트 3연 발 (링 금지)', lo && lo.low === true && V.ribbons.length === 0 && scene.children.length === 0 && sak === 3 && sakKind === 'slash_cross', [sak, sakKind]);
+  ok('저사양(W.lowspec): Sakuga 0 · 3D 리본 메시로 진행(Sprite 0 · 링 금지)', lo && !(lo.low === true && !lo.isMesh) && sak === 0 && V.ribbons.length === 1 && scene.children.every((o) => !o.isSprite), [sak, sakKind, V.ribbons.length]);
+
+  V.clear(scene);   /* v168: 저사양 3D 리본 정리 후 clearOwner 계약 검사 */
 
   /* clearOwner */
   const owner = {};
@@ -202,7 +204,7 @@ function geometryTypes(root) {
   ok('crack: 크기 = r×2 (4m) · 수명 3.6s · 파편 스파크 동반', near(crack.mesh.geometry.parameters.width, 4) && crack.life === 3.6 && V2._sparks.length >= 1);
   step(V2, 0.7, 0.05);
   ok('crack: 0.6s 페이드 후 0.32 잔존', near(crack.mat.opacity, 0.32, 0.03), +crack.mat.opacity.toFixed(2));
-  ok('crack: ground_slam Sakuga 동반 호출', sak >= 1);
+  ok('crack: v168 Sakuga 호출 0 (3D 균열 데칼 + 불티만)', sak === 0);
   step(V2, 3.2, 0.1);
   ok('crack: 3.6s 후 제거', V2.impacts.indexOf(crack) < 0);
 

@@ -168,15 +168,14 @@ function dgSak3D(scene, effect, o){
     return true;
   } catch (e) { return false; }
 }
+/* v168: D.Sakuga 폴백 삭제 — 2D 스프라이트 0. LowPolyVFX 미탑재면 아무것도 그리지 않는다(no-op). */
 function dgSak(scene, effect, o){
   if (dgSak3D(scene, effect, o)) return { played: 1, v165: '3d' };
-  try { if (D.Sakuga && D.Sakuga.play && scene) return D.Sakuga.play(scene, effect, o || {}); } catch (e) {}
   return null;
 }
 function dgSakHit(scene, x, y, z, o){
   o = o || {}; o.x = x; o.y = y; o.z = z;
   if (dgSak3D(scene, o.heavy ? 'hit_spark_heavy' : (o.crit ? 'critical_hit' : 'hit_spark_light'), o)) return true;
-  try { if (D.Sakuga && D.Sakuga.hit) { D.Sakuga.hit(scene, x, y, z, o); return true; } } catch (e) {}
   return false;
 }
 function dgDropAura(h){
@@ -1647,7 +1646,7 @@ function dgUpdateRageWarn(G2, dt){
   /* v152: LowPolyVFX — 분노 폭발에도 각진 3D 파편·가시·연기 */
   try { dgLpGroundBlast(w.x, w.z, w.r, 'rage'); } catch (e) {}
   if (g.fx) { g.fx.burst(w.x, 1.4, w.z, { color: 0xff5a3a, count: 30, speed: 6.2, up: 3.4, size: 0.42, life: 0.7, tex: 'flame' }); }
-  try { if (D.Sakuga && g.scene) { if (!dgSak3D(g.scene, 'ground_slam', { x: w.x, y: 1.4, z: w.z, pal: 'crimson_fury', size: w.r * 2.2 })) D.Sakuga.play(g.scene, 'ground_slam', { x: w.x, y: 1.4, z: w.z, pal: 'crimson_fury', size: w.r * 2.2 }); dgSak(g.scene, 'impact_splash', { x: w.x, y: 1.2, z: w.z, pal: 'crimson_fury', size: w.r * 1.6 }); } } catch (e) {}
+  try { if (g.scene) { dgSak3D(g.scene, 'ground_slam', { x: w.x, y: 1.4, z: w.z, pal: 'crimson_fury', size: w.r * 2.2 }); dgSak(g.scene, 'impact_splash', { x: w.x, y: 1.2, z: w.z, pal: 'crimson_fury', size: w.r * 1.6 }); } } catch (e) {}
   try { window.GameAudio && window.GameAudio.thud && window.GameAudio.thud(); } catch (e) {}
   g.camShake = Math.max(g.camShake || 0, 0.72);
   g.hitstopT = Math.max(g.hitstopT || 0, 0.07);
@@ -2085,7 +2084,7 @@ W.updateDungeon = function(dt, input){
         dgKenneyFlash(B.tele.x, B.tele.z, B.tele.r || 4.6, { color: 0xff8a4a });
         /* v152: LowPolyVFX — 보스 강타 폭발에 각진 3D 파편·가시·연기 합류 (기존 돌가시·불꽃·Sakuga 위에 겹침) */
         try { dgLpGroundBlast(B.tele.x, B.tele.z, B.tele.r || 4.6, 'slam'); } catch (e) {}
-        try { if (D.Sakuga && G2.scene) { if (!dgSak3D(G2.scene, 'ground_slam', { x: B.tele.x, y: 1.4, z: B.tele.z, pal: 'crimson_fury', size: (B.tele.r || 4.6) * 2.1 })) D.Sakuga.play(G2.scene, 'ground_slam', { x: B.tele.x, y: 1.4, z: B.tele.z, pal: 'crimson_fury', size: (B.tele.r || 4.6) * 2.1 }); dgSak(G2.scene, 'impact_splash', { x: B.tele.x, y: 1.1, z: B.tele.z, pal: 'crimson_fury', size: (B.tele.r || 4.6) * 1.4 }); if (G2._bossAura) { dgDropAura(G2._bossAura); G2._bossAura = null; } } } catch (e) {}
+        try { if (G2.scene) { dgSak3D(G2.scene, 'ground_slam', { x: B.tele.x, y: 1.4, z: B.tele.z, pal: 'crimson_fury', size: (B.tele.r || 4.6) * 2.1 }); dgSak(G2.scene, 'impact_splash', { x: B.tele.x, y: 1.1, z: B.tele.z, pal: 'crimson_fury', size: (B.tele.r || 4.6) * 1.4 }); if (G2._bossAura) { dgDropAura(G2._bossAura); G2._bossAura = null; } } } catch (e) {}
         const distance = Math.hypot(p.x - B.tele.x, p.z - B.tele.z);
         const exposed = distance >= (B.tele.inner || 0) && distance < B.tele.r;
         if (!G2.dodgeT && exposed) { const dd = W.heroDamageTaken(p, 22, true); p.hp = Math.max(0, p.hp - dd); G2.hitFx = 0.35; G2.facingLockT = Math.max(G2.facingLockT || 0, 0.9); try { window.GameAudio && window.GameAudio.hurt && window.GameAudio.hurt(); } catch (e) {} }

@@ -164,8 +164,8 @@ console.log('\n=== [D] 2D 아이콘 공중 스프라이트 — True-3D만 남는
   ok('v101: V101_ARTPACK = 지상 픽업 food 3종뿐 (food-golden · food-spicy · food-soup)', keys.length === 3 && keys.includes('food-golden') && keys.includes('food-spicy') && keys.includes('food-soup'), keys);
   ok('v101: 3D 풀(boltPool·axePool·spinOrbs) 숨김 코드 0 · 채찍/번개/얼음창·단검/부메랑 True-3D 배선 유지',
     !V101.includes('S.boltPool.forEach') && !V101.includes('S.axePool.forEach') && V101.includes('CPL_V149_WhipRibbon') && V101.includes('CPL_V149_Boomerang') && V101.includes('V.getWeaponBatch(key, 128, S.scene)'));
-  ok('petland-v143-vfx.js: THREE.Sprite 빌보드 0 · petland-v144-true3d-vfx.js: Sprite 는 v151 병렬3 ULT 버스트 헬퍼 _ultSprite 1곳에서만 (메시 리본·파편·빔·InstancedMesh 배치 유지)',
-    !/new (THREE|T)\.Sprite\(/.test(V143) && (V144.match(/new (THREE|T)\.Sprite\(/g) || []).length === 1 && V144.includes('function _ultSprite(T, scene, x, y, z, texName, color, size, info)'));
+  ok('petland-v143-vfx.js · petland-v144-true3d-vfx.js: THREE.Sprite 빌보드 0 (v168 ULT 버스트 헬퍼도 3D 팔면체 _ultOrb)',
+    !/new (THREE|T)\.Sprite\(/.test(V143) && !/new (THREE|T)\.Sprite\(/.test(V144) && V144.includes('function _ultOrb(T, scene, x, y, z, color, size, info)'));
   ok('petland-v144-true3d-vfx.js: 충격파는 3D 아크 리본(shockwave) · 평면 Circle/Plane/Ring 지오메트리 0',
     V144.includes('V.shockwave = function') && !/new T\.(RingGeometry|CircleGeometry|PlaneGeometry)\(/.test(V144) && !/new THREE\.(RingGeometry|CircleGeometry|PlaneGeometry)\(/.test(V144));
   ok('petland-v143-vfx.js: 3D 리본·스파크·임팩트 5종 · 마커(4코너 브래킷) 유지', V143.includes('V.slash = function') && V143.includes('V.sparks = function') && V143.includes('V.marker = function') && V143.includes('V.impact = function'));

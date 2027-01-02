@@ -192,8 +192,8 @@ function boot(opts) {
   ok('전조 시작 — phase anticipation · t 0 · zoom 13.6→11.968(-12%) · 히어로 모션 = ULT 클립 · 시네마틱 .on + v148-cine · 이름 "성십자 심판"',
     U.status().phase === 'anticipation' && U.status().t === 0 && Math.abs(Fd.camDist - 13.6 * 0.88) < 1e-6 && h.hero.cur === '1H_Melee_Attack_Slice_Horizontal' &&
     h.els.v143UltFx.classList.contains('on') && h.els.v143UltFx.classList.contains('v148-cine') && h.els.v143UltName.textContent === '성십자 심판', U.status());
-  ok('전조 — 수렴 오라(charge_aura loop 0.4s · follow hero) · 1차 파동 즉시(8.0× · 5.5m) · 임팩트 VFX 는 아직 0',
-    h.sakPlayed.some((s) => s.fx === 'charge_aura' && s.o.loop === true && s.o.follow === Fd.player) && h.hits.length === 1 && h.hits[0].dmg === Math.round(12 * 8) && h.hits[0].shape.range === 5.5 && h.v144.calls.ultimate.length === 0 && h.v144.calls.arcs.length === 0);
+  ok('전조 — 1차 파동 즉시(8.0× · 5.5m) · 임팩트 VFX 는 아직 0 · v168 Sakuga 0',
+    h.sakPlayed.length === 0 && h.hits.length === 1 && h.hits[0].dmg === Math.round(12 * 8) && h.hits[0].shape.range === 5.5 && h.v144.calls.ultimate.length === 0 && h.v144.calls.arcs.length === 0);
   ok('전조 — 짧은 차징 사운드(spell) · 3D 수렴 입자 모듈 코드 확인(spawnMotes 18개)', h.snd.indexOf('spell') >= 0 && MOD.indexOf('var MOTE_N = 18;') >= 0 && MOD.indexOf('function spawnMotes(rec)') >= 0);
 
   /* 0.15s — 무기 치켜듦 */
@@ -215,8 +215,8 @@ function boot(opts) {
     h.v144.calls.ultimate.length === 1 && h.v144.calls.ultimate[0].o.cls === 'knight' && h.v144.calls.ultimate[0].o.life === 0.78 && h.v144.calls.ultimate[0].o.x === 2 && h.v144.calls.ultimate[0].o.z === -1 &&
     h.v144.calls.shockwave.length === 1 && h.v144.calls.arcs.length === 3 && h.v144.calls.strikes.length === 2 && h.v144.calls.sparks.length === 2,
     { ult: h.v144.calls.ultimate.length, shock: h.v144.calls.shockwave.length, arcs: h.v144.calls.arcs.length, strikes: h.v144.calls.strikes.length, sparks: h.v144.calls.sparks.length });
-  ok('임팩트 — 모션 = ULT 내려찍기 클립 복귀 · Sakuga(ko_finisher·ground_slam·slash_cross·critical_hit) · 파티클 버스트 · 타격음(hit+thud)',
-    h.hero.cur === '1H_Melee_Attack_Slice_Horizontal' && ['ko_finisher', 'ground_slam', 'slash_cross', 'critical_hit'].every((fx) => h.sakPlayed.some((s) => s.fx === fx)) && h.bursts.length >= 2 && h.snd.indexOf('hit') >= 0 && h.snd.indexOf('thud') >= 0);
+  ok('임팩트 — 모션 = ULT 내려찍기 클립 복귀 · v168 Sakuga 0(3D 파티클·아크·낙뢰) · 파티클 버스트 · 타격음(hit+thud)',
+    h.hero.cur === '1H_Melee_Attack_Slice_Horizontal' && h.sakPlayed.length === 0 && h.bursts.length >= 2 && h.snd.indexOf('hit') >= 0 && h.snd.indexOf('thud') >= 0);
   ok('임팩트 — 적 피격 2·3차 파동(0.32× ×2)이 임팩트 프레임에 발동 · 오버레이 v148-impact 펄스',
     h.els.v143UltFx.classList.contains('v148-impact') && (() => { S.tick(0.05); S.tick(0.05); S.tick(0.05); return h.hits.length === 3 && h.hits.filter((x) => x.dmg === Math.round(12 * 8 * 0.32)).length === 2 && h.hits.every((x) => x.shape.range === 5.5); })(), { hits: h.hits.length });
 

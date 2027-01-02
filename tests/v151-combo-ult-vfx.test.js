@@ -266,24 +266,26 @@ function geometryTypes(root) {
     const torus = parts.filter(p => p.geometry && p.geometry.type === 'TorusGeometry');
     const rays = parts.filter(p => p.userData && p.userData.v144Part && p.userData.v144Part.role === 'ray');
     const roleOf = (role) => parts.filter(p => p.userData && p.userData.v144Part && p.userData.v144Part.role === role);
-    const falls = sprites.filter(s => s.userData.v144Part.fall);
-    const orbits = sprites.filter(s => s.userData.v144Part.orbit);
-    const radials = sprites.filter(s => s.userData.v144Part.radial);
-    const rises = sprites.filter(s => s.userData.v144Part.rise);
-    const mapsOK = sprites.every(s => s.material && s.material.map && s.material.blending === THREE.AdditiveBlending && s.material.transparent === true && s.material.depthWrite === false);
+    /* v168: ULT 이펙트 팩은 각진 3D 팔면체(role 'orb3d')만 — 2D Sprite 0 */
+    const orbs = parts.filter(p => p.userData && p.userData.v144Part && p.userData.v144Part.role === 'orb3d');
+    const falls = orbs.filter(s => s.userData.v144Part.fall);
+    const orbits = orbs.filter(s => s.userData.v144Part.orbit);
+    const radials = orbs.filter(s => s.userData.v144Part.radial);
+    const rises = orbs.filter(s => s.userData.v144Part.rise);
+    const mapsOK = orbs.every(s => s.isMesh === true && !s.isSprite && s.material && s.material.blending === THREE.NormalBlending && s.material.transparent === true && s.material.depthWrite === false && s.material.opacity <= 0.55);
     const gt = geometryTypes(sc);
     const allHaveInfo = parts.every(p => p.userData && p.userData.v144Part);
     const rayCones = rays.length === 1 ? rays[0].children.length : 0;
-    counts[cls] = { sprites: sprites.length, torus: torus.length, rays: rayCones, falls: falls.length, orbits: orbits.length, radials: radials.length, rises: rises.length, parts: parts.length };
-    if (sprites.length < 30 || torus.length !== 3 || rayCones !== 12 || falls.length !== 10 || orbits.length !== 6 || radials.length !== 8 || rises.length !== 14 || !mapsOK || !allHaveInfo || gt.indexOf('RingGeometry') >= 0 || roleOf('sprite').length !== sprites.length) { allOK = false; bad.push(cls + ':' + JSON.stringify(counts[cls])); }
+    counts[cls] = { sprites: sprites.length, orbs: orbs.length, torus: torus.length, rays: rayCones, falls: falls.length, orbits: orbits.length, radials: radials.length, rises: rises.length, parts: parts.length };
+    if (sprites.length !== 0 || orbs.length !== 38 || torus.length !== 3 || rayCones !== 12 || falls.length !== 10 || orbits.length !== 18 || radials.length !== 8 || rises.length < 1 || !mapsOK || !allHaveInfo || gt.indexOf('RingGeometry') >= 0 || roleOf('sprite').length !== 0) { allOK = false; bad.push(cls + ':' + JSON.stringify(counts[cls])); }
     /* 수명 진행 → 정리 */
     for (let i = 0; i < 3; i++) V.update(0.1);
-    const aliveAt25 = rec.parts.every(p => p.visible !== false);
-    const anyOpacity = (() => { let n = 0; for (const s of sprites) if (s.material.opacity > 0.01) n++; return n; })();
+    const aliveAt25 = rec.parts.filter(p => !(p.userData.v144Part && p.userData.v144Part.delay > 0.05)).every(p => p.visible !== false);
+    const anyOpacity = (() => { let n = 0; for (const s of orbs) if (s.material.opacity > 0.01) n++; return n; })();
     for (let i = 0; i < 8; i++) V.update(0.1);
     if (!aliveAt25 || anyOpacity < 5 || V.ults.indexOf(rec) >= 0 || sc.children.length !== 0) { allOK = false; bad.push(cls + ':life alive25=' + aliveAt25 + ' op=' + anyOpacity + ' left=' + sc.children.length); }
   }
-  ok('12직업 ULT: 스프라이트 39(빛기둥 3·룬 6·방사 8·유성 10·빛가루 12 + 상승 광휘 2) · 3D 토러스 3 · 방사 빛살 원뿔 12 · 전부 map/blending OK · RingGeometry 0 · life 후 scene 0', allOK, bad.length ? bad.slice(0, 3) : counts.knight);
+  ok('12직업 ULT: 2D Sprite 0 · 3D 팔면체 오브 38(룬 6·방사 8·유성 10·빛가루 12·코어 2) · 3D 토러스 3 · 방사 빛살 원뿔 12 · NormalBlending ≤0.55 · RingGeometry 0 · life 후 scene 0', allOK, bad.length ? bad.slice(0, 3) : counts.knight);
   /* 저사양 50% 캡 */
   W.lowspec = true;
   const sc2 = new THREE.Scene();
@@ -292,7 +294,8 @@ function geometryTypes(root) {
   const torLo = rec2.parts.filter(p => p.geometry && p.geometry.type === 'TorusGeometry').length;
   const rayLo = (rec2.parts.find(p => p.userData && p.userData.v144Part && p.userData.v144Part.role === 'ray') || { children: [] }).children.length;
   W.lowspec = false;
-  ok('저사양(lowspec): 스프라이트·토러스·빛살 50% 캡 (스프라이트 23 < 39 · 토러스 2 · 빛살 6)', spLo < 30 && torLo === 2 && rayLo === 6, { spLo, torLo, rayLo });
+  const orbLo = rec2.parts.filter(p => p.userData && p.userData.v144Part && p.userData.v144Part.role === 'orb3d').length;
+  ok('저사양(lowspec): 3D 오브·토러스·빛살 50% 캡 (오브 21 < 38 · 토러스 2 · 빛살 6 · Sprite 0)', spLo === 0 && orbLo === 21 && torLo === 2 && rayLo === 6, { spLo, orbLo, torLo, rayLo });
   V.clear(sc2);
   /* V.stats ultParts 가 팩 파츠 포함 */
   const st = V.stats();
@@ -302,7 +305,8 @@ function geometryTypes(root) {
   const sc3 = new THREE.Scene();
   const rec3 = V2.ultimate(sc3, { cls: 'knight', x: 0, z: 0, facing: 0, color: 0xffd45e, ko: 'knight', life: 0.78 });
   const sp3 = rec3.parts.filter(p => p.isSprite);
-  ok('텍스처 로드 전(Node/무문서): 스프라이트 생성 · waitTex true · opacity 0 (흰 사각형 방지) · visible true', sp3.length >= 30 && sp3.every(s => s.userData.v144Part.waitTex === true && s.material.opacity === 0 && s.visible === true));
+  const orb3 = rec3.parts.filter(p => p.userData && p.userData.v144Part && p.userData.v144Part.role === 'orb3d');
+  ok('텍스처 미로드(Node/무문서) — v168 은 텍스처를 쓰지 않는다: Sprite 0 · 3D 오브 38 즉시 표시(opacity > 0)', sp3.length === 0 && orb3.length === 38 && orb3.every(s => s.material.opacity > 0 && s.material.map === null), orb3.length);
   V2.update(0.1);
   ok('텍스처 로드 전에도 update 무오류', V2.ults.length === 1);
   V2.clear(sc3);

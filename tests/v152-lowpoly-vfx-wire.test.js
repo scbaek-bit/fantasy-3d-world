@@ -64,20 +64,20 @@ section('=== [A] 정적 계약 — node --check · SAVE 불변 · 로드 순서 
   ok('v148: 지연 조회 lowPoly() · pillar/spikes/smoke/attach 검사 가드', /function lowPoly\(\)\s*\{[\s\S]{0,520}L\.pillar[\s\S]{0,200}L\.spikes[\s\S]{0,200}L\.smoke[\s\S]{0,200}L\.attach/.test(SRC.v148));
 
   /* 배선 토큰 */
-  ok('v144 배선 — _ultLowPoly(울티메이트) · ULT_LP_THEME(12직업) · LPu.update(dt) 단일 틱 · LPc.clear(scene) · _ultPack lpx 분기',
+  ok('v144 배선 — _ultLowPoly(울티메이트) · ULT_LP_THEME(12직업) · LPu.update(dt) 단일 틱 · LPc.clear(scene) · v168 _ultOrb(2D Sprite 0)',
     SRC.v144.indexOf('function _ultLowPoly(scene, x, z, cls, col, ulife)') >= 0 && SRC.v144.indexOf('var ULT_LP_THEME = V.ULT_LP_THEME = {') >= 0
-    && SRC.v144.indexOf('LPu.update(dt)') >= 0 && SRC.v144.indexOf('LPc.clear(scene)') >= 0 && SRC.v144.indexOf('var lpx = !!_lowPoly();') >= 0
+    && SRC.v144.indexOf('LPu.update(dt)') >= 0 && SRC.v144.indexOf('LPc.clear(scene)') >= 0 && SRC.v144.indexOf('function _ultOrb(T, scene, x, y, z, color, size, info)') >= 0
+    && SRC.v144.indexOf('function _ultSprite(') < 0 && SRC.v144.indexOf('new T.Sprite(') < 0
     && /try \{ lp = _ultLowPoly\(scene, o\.x \|\| 0, o\.z \|\| 0, o\.cls \|\| 'knight'/.test(SRC.v144));
   ok('v144 — ULT 로우폴리: LP.attach(scene) → pillar(7각·프레넬) → burst(theme) → spikes(지면 가시 링) 순서',
     /LP\.attach\(scene\)[\s\S]{0,700}LP\.pillar\([\s\S]{0,400}segments: 7[\s\S]{0,900}LP\.burst\([\s\S]{0,400}LP\.spikes\(/.test(SRC.v144));
-  ok('v144 — 평면 스프라이트 완화: lpx 분기에서 코어 섬광 2장(opacity 0.5·0.38)만, 룬·방사·유성·빛가루는 else 분기(기존 유지)',
-    /if \(lpx\) \{[\s\S]{0,900}opacity: 0\.5[\s\S]{0,500}opacity: 0\.38[\s\S]{0,400}\} else \{/.test(SRC.v144)
-    && /if \(lpx\) \{[\s\S]{0,900}\} else \{[\s\S]{0,1400}var nr = n\(6\);/.test(SRC.v144));
-  ok('v144 — 3D 토러스·방사 빛살은 lpx 에서도 유지 (분기 밖)', (() => {
-    const iL = SRC.v144.indexOf('var lpx = !!_lowPoly();');
-    const iT = SRC.v144.indexOf('3D 토러스 홀 3겹', iL);
-    const iClose = SRC.v144.indexOf('  }\n  /* ⑥', iL);
-    return iL > 0 && iT > 0 && iClose > iL && iClose < iT;
+  ok('v144 — v168 이펙트 팩은 3D 오브(_ultOrb) 38개: 룬 6 · 방사 8 · 유성 10 · 빛가루 12 · 코어 2 (2D Sprite 0)',
+    /var nr = n\(6\);/.test(SRC.v144) && /var ns = n\(8\);/.test(SRC.v144) && /var nm = n\(5\);/.test(SRC.v144) && /var nd = n\(12\);/.test(SRC.v144)
+    && (SRC.v144.match(/_ultOrb\(T, scene,/g) || []).length >= 7 && /role: 'orb3d'/.test(SRC.v144));
+  ok('v144 — 3D 토러스·방사 빛살 유지 (전부 3D 메시)', (() => {
+    const iT = SRC.v144.indexOf('3D 토러스 홀 3겹');
+    const iR = SRC.v144.indexOf('방사형 빛살 — 중심에서 360°');
+    return iT > 0 && iR > iT && /new T\.Mesh\(new T\.TorusGeometry/.test(SRC.v144) && /new T\.ConeGeometry\(0\.12/.test(SRC.v144);
   })());
   ok('v148 배선 — LP_THEME · lowPoly() · 전조 pillar(LPb.pillar) · 폭발 spikes/smoke(LPi) · 착지 smoke(LPl) · status.lp',
     SRC.v148.indexOf('var LP_THEME = U.LP_THEME = {') >= 0 && SRC.v148.indexOf('var pv = LPb.pillar(') >= 0 && SRC.v148.indexOf('var spi = LPi.spikes(') >= 0
@@ -118,7 +118,7 @@ function makeVfxEnv(withLP, Wopt) {
     for (let i = 0; i < 14; i++) env.V.update(0.1);
     env.V.clear(sc);
   } catch (e) { threw = String(e && e.stack || e); }
-  ok('v144 ultimate/update/clear 예외 0 · lowpoly null · 기존 스프라이트 39 그대로(강등)', threw === null && rec && rec.lowpoly === null && spN >= 30, { threw, spN });
+  ok('v144 ultimate/update/clear 예외 0 · lowpoly null · v168 2D Sprite 0(3D 오브만)', threw === null && rec && rec.lowpoly === null && spN === 0, { threw, spN });
   ok('v144 stats().lowpoly — plays 0 · themeMap 13키(12직업+ice)', env.V.stats().lowpoly.plays === 0 && Object.keys(env.V.stats().lowpoly.themeMap).length === 13);
 }
 
@@ -140,18 +140,19 @@ section('=== [C] CPL.V144VFX + LowPolyVFX — 12직업 ULT: pillar + burst + spi
     const rec = V.ultimate(sc, { cls: cls, x: 1.5, z: -2, facing: 0, color: 0xffd45e, ko: cls, life: 0.78 });
     const lp = rec.lowpoly;
     const sprites = rec.parts.filter(p => p.isSprite);
+    const orbs = rec.parts.filter(p => p.userData && p.userData.v144Part && p.userData.v144Part.role === 'orb3d');
     const tori = rec.parts.filter(p => p.geometry && p.geometry.type === 'TorusGeometry');
     const rays = rec.parts.filter(p => p.userData && p.userData.v144Part && p.userData.v144Part.role === 'ray');
     const group = sc.children.find(c => c.name === 'LowPolyVFX');
     const pillar = sc.children.find(c => c.name === 'LowPolyVFX_Pillar');
     const st = LP.stats();
-    rows[cls] = { theme: lp && lp.theme, sprites: sprites.length, tori: tori.length, rays: rays ? rays[0].children.length : 0, pillar: lp && lp.pillar, burst: lp && lp.burst, spikes: lp && lp.spikes, active: st.active.total };
-    const spOK = sprites.length === 2 && sprites.every(s => s.material.opacity > 0 && s.material.opacity <= 0.55 && s.material.map);
+    rows[cls] = { theme: lp && lp.theme, sprites: sprites.length, orbs: orbs.length, tori: tori.length, rays: rays ? rays[0].children.length : 0, pillar: lp && lp.pillar, burst: lp && lp.burst, spikes: lp && lp.spikes, active: st.active.total };
+    const spOK = sprites.length === 0 && orbs.length === 38 && orbs.every(s => s.isMesh && !s.isSprite && s.material.opacity > 0 && s.material.opacity <= 0.55 && s.material.blending === THREE.NormalBlending);
     if (!lp || lp.theme !== THEME_EXPECT[cls] || lp.pillar !== 1 || !(lp.burst > 0) || !(lp.spikes > 0) || !group || !pillar
       || !spOK || tori.length !== 3 || !rays || rays[0].children.length !== 12 || !(st.active.total > 0)) { allOK = false; bad.push(cls + ':' + JSON.stringify(rows[cls])); }
   }
   ok('12직업 ULT — lowpoly.theme 매핑 · pillar 1(7각 빛기둥 그룹) · burst>0 · spikes>0 · scene 에 LowPolyVFX 그룹 부착 · LP 풀 활성', allOK, bad.length ? bad.slice(0, 4) : rows.knight);
-  ok('평면 스프라이트 완화 — 39 → 2(코어 섬광) · 불투명도 ≤ 0.55 · 3D 토러스 3 · 방사 빛살 12 유지', rows.knight.sprites === 2 && rows.knight.tori === 3 && rows.knight.rays === 12, rows.knight);
+  ok('2D Sprite 0 · 3D 오브 38(NormalBlending ≤ 0.55) · 3D 토러스 3 · 방사 빛살 12', rows.knight.sprites === 0 && rows.knight.orbs === 38 && rows.knight.tori === 3 && rows.knight.rays === 12, rows.knight);
 
   /* pillar 지오메트리 — 7각 다면체(비인덱스) · 셰이더 프레넬 */
   {
