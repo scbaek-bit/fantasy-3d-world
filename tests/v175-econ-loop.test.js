@@ -446,8 +446,8 @@ section('[6] CSS 정적 규칙 — 원신 다크 슬레이트 + 골드 림 · z 
     (NC.match(/backdrop-filter\s*:\s*[^;]+/g) || []).length >= 5 && (NC.match(/backdrop-filter\s*:\s*[^;]+/g) || []).every(v => /none\s*!important/.test(v)));
   ok('토큰 — 다크 슬레이트 rgba(16, 24, 38) · 골드 #FFE27A · 크림 #F5ECD6 · 골드 CTA 그라데이션', /rgba\(16, 24, 38/.test(NC) && /--v175-el-gold: #FFE27A/.test(NC) && /--v175-el-cream: #F5ECD6/.test(NC) && /--v175-el-gold-btn/.test(NC));
   ok('평면 원/링 0(border-radius:50% 없음) · 인라인 SVG 0 · 외부 url() 0', !/border-radius:\s*50%/.test(NC) && !/<svg/i.test(CSS) && !/url\(/.test(NC));
-  ok('퀘스트 패널 — #v175AqQuestPanel.open flex · z-index: var(--z-modal, 700) · 카드 max-height 74dvh 스크롤',
-    /#v175AqQuestPanel\.v175-aq-qp\.open\s*\{\s*display: flex !important;/.test(NC) && /#v175AqQuestPanel\.v175-aq-qp[\s\S]*?z-index: var\(--z-modal, 700\) !important;/.test(NC) && /max-height: min\(74dvh, 580px\) !important;/.test(NC));
+  ok('패널 셸(.v175-aq-qp) — .open flex · z-index: var(--z-modal, 700) · 카드 max-height 74dvh 스크롤',
+    /\.v175-aq-qp\.v175-aq-qp\.open\s*\{\s*display: flex !important;/.test(NC) && /\.v175-aq-qp\.v175-aq-qp \{[\s\S]*?z-index: var\(--z-modal, 700\) !important;/.test(NC) && /max-height: min\(74dvh, 580px\) !important;/.test(NC));
   ok('닫기 X 40×40 여백 넉넉(min-width/height 40px · padding 8px) · 수령 버튼 min-height 38px · 골드 CTA .can',
     /\.v175-aq-qp-x \{[\s\S]*?width: 40px !important; height: 40px !important;/.test(NC) && /\.v175-aq-qp-x \{[\s\S]*?padding: 8px !important;/.test(NC) &&
     /\.v175-aq-qbtn \{[\s\S]*?min-height: 38px !important;/.test(NC) && /\.v175-aq-qbtn\.can \{[\s\S]*?background-image: var\(--v175-el-gold-btn\) !important;/.test(NC));
@@ -457,8 +457,8 @@ section('[6] CSS 정적 규칙 — 원신 다크 슬레이트 + 골드 림 · z 
   ok('획득 토스트 — 안전 구역 top safe+204px(가로 max-height 500px → 166px, #toastLayer 와 동일) · z 109 · 최대 1개 pointer-events none · .on inline-flex',
     /--v175-el-toast-top: calc\(env\(safe-area-inset-top, 0px\) \+ 204px\);/.test(NC) && /@media \(orientation: landscape\) and \(max-height: 500px\) \{\s*html body \{ --v175-el-toast-top: calc\(env\(safe-area-inset-top, 0px\) \+ 166px\); \}/.test(NC) &&
     /#v175GrantToast\.v175-gt \{[\s\S]*?z-index: 109 !important;/.test(NC) && /pointer-events: none !important;/.test(NC) && /#v175GrantToast\.v175-gt\.on \{ display: inline-flex !important; opacity: 1 !important; \}/.test(NC));
-  ok('패널 안 토스트 변종 — #v175AqQuestPanel #v175GrantToast static 인라인 · .on flex (모달 위 겹침 0)',
-    /#v175AqQuestPanel #v175GrantToast\.v175-gt \{[\s\S]*?position: static !important;/.test(NC) && /#v175AqQuestPanel #v175GrantToast\.v175-gt\.on \{ display: flex !important; opacity: 1 !important; \}/.test(NC));
+  ok('패널 안 토스트 변종 — .v175-aq-qp #v175GrantToast static 인라인 · .on flex (모달 위 겹침 0)',
+    /\.v175-aq-qp #v175GrantToast\.v175-gt \{[\s\S]*?position: static !important;/.test(NC) && /\.v175-aq-qp #v175GrantToast\.v175-gt\.on \{ display: flex !important; opacity: 1 !important; \}/.test(NC));
   ok('허브 가이드 — #arcadeBody #v175LoopGuide 슬레이트 카드 · 칩 999px 알약 · 골드 이름', /#arcadeBody #v175LoopGuide\.v175-lg \{[\s\S]*?border-radius: 16px !important;/.test(NC) && /\.v175-lg-chip \{[\s\S]*?border-radius: 999px !important;/.test(NC) && /\.v175-lg-chip b \{[\s\S]*?color: var\(--v175-el-gold\) !important;/.test(NC));
 }
 
@@ -477,6 +477,143 @@ section('[7] 무DOM 내성 — VM(문서 0) 에서 전 API 0예외 · 중복 로
   try { vm.runInContext(MOD, env.sandbox, { filename: 'dup' }); } catch (e) {}
   ok('중복 로드 가드 — 같은 version 이면 재등록 0(API 동일 참조 유지)', env.D.V175EconLoop === same && env.D.V175EconLoop.version === 175);
   ok('무DOM errors 0', A.stats().errors === 0, A.stats());
+}
+
+/* ================================================================ [8] 44641 실기기 후속 — 좌측 칩 3종 전용 뷰(로그·상점·퀘스트) + 빨간 배지 0 숨김 */
+section('[8] 44641 — 좌측 칩 3종 각자 전용 패널(물고기 로그·상점·퀘스트) · 빨간 배지 0 숨김 · 칩 안쪽 정돈');
+{
+  const dom = new JSDOM('<!doctype html><html><head><meta name="color-scheme" content="light only"></head><body class="mode-field">' +
+    '<div id="hud"></div>' +
+    '<div id="arcadePlay" class="show" data-game="aqua">' +
+      '<div id="aquaHud" class="v96-hud on">' +
+        '<div class="v96-stage"><canvas class="v108-aq3d" aria-hidden="true"></canvas></div>' +
+        '<div id="aqV168Chips">' +
+          '<button type="button" class="aqv168-chip" data-aq168="log"><b class="aqv168-chip-lb">물고기 로그</b><em class="aqv168-chip-n" data-aq168n="log">0</em></button>' +
+          '<button type="button" class="aqv168-chip" data-aq168="shop"><b class="aqv168-chip-lb">상점</b><em class="aqv168-chip-n" data-aq168n="shop">2</em></button>' +
+          '<button type="button" class="aqv168-chip" data-aq168="quest"><b class="aqv168-chip-lb">퀘스트</b><em class="aqv168-chip-n" data-aq168n="quest">Lv+4</em></button>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div id="v59InfoDrawer"></div>' +
+    '<div id="arcadeBody"></div>' +
+    '<div id="toastLayer"></div>' +
+    '</body></html>', { url: 'https://example.test/', pretendToBeVisual: true, runScripts: 'outside-only' });
+  const win = dom.window, doc = win.document;
+  const aq = { active: true, eats: 7, goldEats: 2, rivalEats: 1, bestCombo: 4, hatchN: 1, lv: 5, rank: 2, score: 120, cm: 78.4, cmTxt: '78.4cm',
+    coins: 12, statLv: { growth: 1, speed: 0, xpMul: 0 }, stats: { growth: 1.1, speed: 1, xpMul: 1 },
+    top5: [{ rank: 1, name: '상어왕', isPlayer: false, cm: 164, lv: 12 }, { rank: 2, name: '나', isPlayer: true, cm: 78.4, lv: 5 }, { rank: 3, name: '참치', isPlayer: false, cm: 60, lv: 6 }, { rank: 4, name: '광어', isPlayer: false, cm: 40, lv: 4 }, { rank: 5, name: '멸치', isPlayer: false, cm: 30, lv: 2 }],
+    frenzy: { count: 0 } };
+  const g = { coins: 0, treats: 1, shop: { tickets: 3 }, dishes: { golden: 0, spicy: 0, moon: 0 }, hero: { lvl: 1, xp: 0 }, questTame: { materials: {} } };
+  let v59Opens = 0, saved = 0; const buyCalls = [];
+  const D = {
+    game: g, save() { saved++; return true; },
+    addHeroXp(n) { g.hero.xp += n; return { lvl: 1, xp: g.hero.xp, ups: 0 }; },
+    v96DefaultShop() { return { tickets: 0, gems: 0 }; },
+    arcadeResult(gameId, res) { return { ok: true, gameId: gameId }; },
+    V59: { openInfo() { v59Opens++; } },
+    V106: {
+      aquaSlim: { statCost(lv) { return 8 + (lv || 0) * 6; }, buyStat(k) { const lv = aq.statLv[k] || 0; const cost = 8 + lv * 6; if (aq.coins < cost) return false; aq.coins -= cost; aq.statLv[k] = Math.min(20, lv + 1); buyCalls.push(k); return true; } },
+      aquaDebug: { collection() { return { total: 204, ownedCount: 3, owned: ['clownfish_common', 'clownfish_rare', 'blue_tang_common'], equipped: 'clownfish_common' }; } },
+      aquaVariants: { label(k) { return '물고기:' + k; } }
+    },
+    UI: { arcade: { renderHub() { doc.getElementById('arcadeBody').innerHTML = '<div class="arc-top"></div>'; } }, toast() {} }
+  };
+  const W = { arcade: { active: 'aqua', paused: false }, aquaState() { return aq; } };
+  D.W = W; win.CPL = D;
+  let loadErr = null; try { win.eval(MOD); } catch (e) { loadErr = e; }
+  const A = D.V175EconLoop;
+  ok('jsdom 로드 — 패널 3종 DOM 생성(모두 닫힘: #v175AqQuestPanel · #v175AqShopPanel · #v175AqLogPanel)', !loadErr && !!A && ['v175AqQuestPanel', 'v175AqShopPanel', 'v175AqLogPanel'].every(id => { const el = doc.getElementById(id); return !!el && !el.classList.contains('open') && el.getAttribute('aria-hidden') === 'true'; }), loadErr && String(loadErr));
+
+  /* 빨간 배지 0 숨김 — tick 이 data-v175zero 를 동기화 */
+  A.tick();
+  const bn = (k) => doc.querySelector('#aqV168Chips [data-aq168n="' + k + '"]');
+  ok('배지 0 → data-v175zero="1"(CSS display:none) · 2 · Lv+4 → "0" 표시', bn('log').getAttribute('data-v175zero') === '1' && bn('shop').getAttribute('data-v175zero') === '0' && bn('quest').getAttribute('data-v175zero') === '0', { log: bn('log').getAttribute('data-v175zero'), shop: bn('shop').getAttribute('data-v175zero'), quest: bn('quest').getAttribute('data-v175zero') });
+  ok('syncChipBadges 직접 — 숫자 생기면 0 · 0 복귀 시 1 (변경 카운트 반환)', (() => { bn('log').textContent = '12'; const c1 = A.syncChipBadges(); const a1 = bn('log').getAttribute('data-v175zero'); bn('log').textContent = '0'; const c2 = A.syncChipBadges(); const a2 = bn('log').getAttribute('data-v175zero'); return c1 === 1 && a1 === '0' && c2 === 1 && a2 === '1'; })());
+
+  /* v168 원래 칩 핸들러(버블) + v59InfoDrawer 차단 확인 */
+  let v168Hit = 0;
+  doc.getElementById('aqV168Chips').addEventListener('click', function () { v168Hit++; });
+  const chip = (k) => doc.querySelector('#aqV168Chips [data-aq168="' + k + '"]');
+
+  /* ① 상점 칩 → 성장 강화 상점 */
+  chip('shop').click();
+  const shop = doc.getElementById('v175AqShopPanel');
+  ok('상점 칩 → #v175AqShopPanel 오픈 · v168 핸들러 0 · V59.openInfo(상세 드로어) 0 · 일시정지', shop.classList.contains('open') && shop.getAttribute('aria-hidden') === 'false' && v168Hit === 0 && v59Opens === 0 && W.arcade.paused === true && A.isShopPanelOpen() === true, { v168Hit, v59Opens });
+  const shHtml = doc.getElementById('v175AqShopList').innerHTML;
+  ok('상점 내용 — 성장/속도/XP 배율 3행 · 레벨 · 배율(×1.10/×1.00) · 고대비 가격 숫자(gold CTA "8")',
+    (shHtml.match(/class="v175-sh-row/g) || []).length === 3 && /v175-sh-name">성장</.test(shHtml) && /v175-sh-name">속도</.test(shHtml) && /v175-sh-name">XP 배율</.test(shHtml) &&
+    /Lv\.1/.test(shHtml) && /×1\.10/.test(shHtml) && /×1\.00/.test(shHtml) && /v175-sh-buy can"[^>]*><img[^>]*coin\.png[^>]*><b>8<\/b>/.test(shHtml), shHtml.slice(0, 260));
+  ok('보유 코인 12 · 성장(Lv.1 가격 14)은 부족(disabled .off) · 속도/XP(Lv.0 가격 8)는 구매 가능(.can) · 상세 드로어가 아닌 전용 모달',
+    /<span>보유 코인<\/span><b id="v175AqShopCoins">12<\/b>/.test(doc.getElementById('v175AqShopWallet').innerHTML) &&
+    doc.querySelector('[data-v175sh-buy="growth"]').disabled === true && /v175-sh-buy off/.test(doc.querySelector('[data-v175sh-buy="growth"]').className) &&
+    doc.querySelector('[data-v175sh-buy="speed"]').disabled === false && doc.querySelector('[data-v175sh-buy="xpMul"]').disabled === false);
+  doc.querySelector('[data-v175sh-buy="speed"]').click();
+  ok('속도 구매 클릭 → aquaSlim.buyStat("speed") 1회 · 코인 4 · Lv.1 · 가격 14 로 재렌더(이제 부족 .off disabled)',
+    buyCalls.join(',') === 'speed' && aq.coins === 4 && aq.statLv.speed === 1 && /v175-sh-lv">Lv\.1</.test(doc.querySelector('[data-v175sh-row="speed"]').innerHTML) &&
+    doc.querySelector('[data-v175sh-buy="speed"]').disabled === true && doc.getElementById('v175AqShopCoins').textContent === '4', { buyCalls, coins: aq.coins });
+
+  /* ② 패널 상호 배타 전환 — 퀘스트 열면 상점 닫힘 · 로그 열면 퀘스트 닫힘 · 일시정지 유지 */
+  ok('openQuestPanel → 상점 닫힘 · 퀘스트 열림 · paused 유지', A.openQuestPanel() === true && !shop.classList.contains('open') && doc.getElementById('v175AqQuestPanel').classList.contains('open') && W.arcade.paused === true && A.isShopPanelOpen() === false);
+
+  /* ③ 물고기 로그 칩 → 물고기 로그 패널 */
+  const logChip = chip('log'); logChip.click();
+  const logP = doc.getElementById('v175AqLogPanel');
+  ok('로그 칩 → #v175AqLogPanel 오픈(퀘스트 닫힘) · v168 핸들러 0 · paused 유지', logP.classList.contains('open') && logP.getAttribute('aria-hidden') === 'false' && !doc.getElementById('v175AqQuestPanel').classList.contains('open') && v168Hit === 0 && W.arcade.paused === true && A.isLogPanelOpen() === true);
+  const lgHtml = doc.getElementById('v175AqLogBody').innerHTML;
+  ok('로그 내용 — 이번 판 어획 6칸(7마리·2마리·1마리·×4·1개·78.4cm) · 실시간 순위 TOP 5 · 나 강조',
+    /이번 판 어획/.test(lgHtml) && /7마리/.test(lgHtml) && /2마리/.test(lgHtml) && /1마리/.test(lgHtml) && /×4/.test(lgHtml) && /1개/.test(lgHtml) && /78\.4cm/.test(lgHtml) &&
+    /실시간 순위 TOP 5/.test(lgHtml) && (lgHtml.match(/class="v175-log-row/g) || []).length === 5 && /v175-log-row me"/.test(lgHtml) && /상어왕/.test(lgHtml) && /나<\/b>/.test(lgHtml), lgHtml.slice(0, 240));
+  ok('내 물고기 도감 — 보유 3 / 204 · 장착 · 물고기:clownfish_common · 보유 태그 3개', /보유 3 \/ 204/.test(lgHtml) && /장착 · 물고기:clownfish_common/.test(lgHtml) && (lgHtml.match(/class="v175-log-tag"/g) || []).length === 3, lgHtml.slice(-240));
+
+  /* ④ 닫기 X(로그) → 복원 + 캔버스 포커스 */
+  const cv = doc.querySelector('#aquaHud canvas.v108-aq3d');
+  logP.querySelector('[data-v175lg-close]').click();
+  ok('로그 X 닫기 → 닫힘 · paused 복원(false) · 캔버스 포커스 복구', !logP.classList.contains('open') && logP.getAttribute('aria-hidden') === 'true' && W.arcade.paused === false && doc.activeElement === cv && !doc.body.classList.contains('v175-aq-qopen'));
+
+  /* ⑤ 상점 — Escape 닫기 · 로그 — 백드롭 닫기 */
+  chip('shop').click();
+  doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  ok('상점 Escape → 닫힘 · paused 복원 · 캔버스 포커스', !shop.classList.contains('open') && W.arcade.paused === false && doc.activeElement === cv);
+  chip('log').click();
+  logP.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  ok('로그 백드롭 클릭 → 닫힘 · paused 복원', !logP.classList.contains('open') && W.arcade.paused === false && doc.activeElement === cv);
+  ok('칩 3회 클릭 중 v168 원래 핸들러는 한 번도 호출되지 않음(전파 차단 100%)', v168Hit === 0 && v59Opens === 0, { v168Hit, v59Opens });
+  ok('tick() 0예외 · stats.errors 0 · buys 1', (() => { A.tick(); return A.stats().errors === 0 && A.stats().buys === 1; })(), A.stats());
+  A.stop(); A.hideGrantToast();
+  try { dom.window.close(); } catch (e) {}
+}
+
+/* ================================================================ [9] 44641·44642·44644 CSS 정적 규칙 */
+section('[9] 44641·44642·44644 CSS — 배지 0 숨김 · 드로어 가격 고대비/하단 여백 · 기록 정산 다크 슬레이트');
+{
+  const NC = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  ok('44641 배지 — 0 숨김([data-v175zero="1"] display:none) · 칩 안쪽(top 3px right 4px · max-width 48px · height 17px)',
+    /#aqV168 #aqV168Chips \.aqv168-chip-n\[data-v175zero="1"\] \{ display: none !important; \}/.test(NC) &&
+    /#aqV168 #aqV168Chips \.aqv168-chip-n \{[\s\S]*?top: 3px !important; right: 4px !important;[\s\S]*?max-width: 48px !important;[\s\S]*?height: 17px !important;/.test(NC));
+  ok('44641 상점 — 부족 가격 #fde68a · 구매 가능 골드 CTA+잉크 · 가격 숫자 18px · 44px 버튼',
+    /\.v175-sh-buy\.off \{[\s\S]*?color: #fde68a !important;/.test(NC) && /\.v175-sh-buy\.can \{[\s\S]*?background-image: var\(--v175-el-gold-btn\) !important;[\s\S]*?color: #2A1D04 !important;/.test(NC) &&
+    /\.v175-sh-buy b \{[\s\S]*?font-size: 18px !important;/.test(NC) && /\.v175-sh-buy \{[\s\S]*?min-height: 44px !important;/.test(NC));
+  ok('44641 물고기 로그 — 3칸 그리드 · 순위 행(나 강조) · 도감 태그 · 전부 다크 슬레이트+골드 림',
+    /\.v175-log-grid \{[\s\S]*?grid-template-columns: repeat\(3, minmax\(0, 1fr\)\) !important;/.test(NC) && /\.v175-log-row\.me \{ background-color: rgba\(60, 46, 16, \.78\)/.test(NC) &&
+    /\.v175-log-tag \{[\s\S]*?border-radius: 999px !important;/.test(NC) && /\.v175-log-cell \{[\s\S]*?rgba\(30, 44, 68, \.78\)/.test(NC));
+  ok('44642 드로어 — .v59m-buy 가격 #fde68a · opacity 1 · :disabled 도 밝은 골드 · .can 골드 CTA',
+    /#v59InfoDrawer#v59InfoDrawer \.v59m-buy \{[\s\S]*?color: #fde68a !important;[\s\S]*?opacity: 1 !important;/.test(NC) &&
+    /#v59InfoDrawer#v59InfoDrawer \.v59m-buy:disabled \{[\s\S]*?opacity: 1 !important;[\s\S]*?color: #fde68a !important;/.test(NC) &&
+    /#v59InfoDrawer#v59InfoDrawer \.v59m-buy\.can \{[\s\S]*?background-image: var\(--v175-el-gold-btn\) !important;[\s\S]*?color: #2A1D04 !important;/.test(NC));
+  ok('44642 드로어 하단 — .v59-info-body padding-bottom 20px(≥16) · .v59-info-foot padding-top 12px · scroll-padding-bottom',
+    /#v59InfoDrawer#v59InfoDrawer \.v59-info-body \{[\s\S]*?padding-bottom: 20px !important;/.test(NC) && /scroll-padding-bottom: 24px !important;/.test(NC) && /#v59InfoDrawer#v59InfoDrawer \.v59-info-foot \{[\s\S]*?padding-top: 12px !important;/.test(NC));
+  ok('44644 기록 정산 — kicker/큰 박스/요약 알약 크림 제거 → 다크 슬레이트 + 아이보리(#f5ecd7)/골드(#fde68a)',
+    /\.res-card\.aqua \.res-kicker \{[\s\S]*?background-color: rgba\(30, 44, 68, \.90\) !important;[\s\S]*?color: #f5ecd7 !important;/.test(NC) &&
+    /\.res-card\.aqua \.res-kicker em \{ color: #fde68a !important; \}/.test(NC) &&
+    /\.res-card\.aqua \.res-aqua-line,[\s\S]*?background-color: rgba\(30, 44, 68, \.86\) !important;/.test(NC) &&
+    /\.res-card\.aqua \.res-aqua-line b[\s\S]*?color: #fde68a !important;/.test(NC) &&
+    /\.res-card\.aqua \.v163-jp-sumitem \{[\s\S]*?rgba\(30, 44, 68, \.86\) !important;[\s\S]*?color: #f5ecd7 !important;/.test(NC) &&
+    /\.res-card\.aqua \.v163-jp-sumitem b \{ color: #fde68a !important; \}/.test(NC));
+  ok('44644 기록 정산 — 점수/신기록 검은 띠 배경 제거(transparent · box-shadow none) · 카드 외곽 금색 글로우 제거(단일 림+어두운 그림자)',
+    /\.res-card\.aqua \.res-score,[\s\S]*?\.res-card\.aqua \.res-record \{[\s\S]*?background-color: transparent !important;[\s\S]*?box-shadow: none !important;/.test(NC) &&
+    /\.res-card\.aqua \.res-score strong \{ color: #fde68a !important; \}/.test(NC) &&
+    /\.res-card\.aqua \{[\s\S]*?box-shadow: inset 0 0 0 1px rgba\(232, 199, 122, \.58\), 0 18px 40px rgba\(4, 8, 16, \.62\) !important;/.test(NC) &&
+    !/\.res-card\.aqua \{[\s\S]{0,400}?0 0 26px rgba\(255, 226, 122/.test(NC));
 }
 
 console.log('\n============================================================');
