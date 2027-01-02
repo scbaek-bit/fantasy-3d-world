@@ -39,7 +39,7 @@ html body #aqV168 #aqV168Chips {
 }
 html body #aqV168 #aqV168Chips .aqv168-chip {
   position: relative; display: flex; align-items: center; gap: 6px; width: 118px; height: 48px; min-height: 38px;
-  margin: 0; padding: 5px 8px 5px 6px; border: 0; border-radius: 14px; cursor: pointer;
+  margin: 0; padding: 5px 10px; border: 0; border-radius: 14px; cursor: pointer; line-height: 1.25;
   /* v109-clean 의 `html body :is(button...){overflow:hidden}` 가 배지를 반토막 냈다 → visible */
   overflow: visible !important;
   background: linear-gradient(180deg, rgba(255, 255, 255, .95) 0%, rgba(228, 246, 255, .9) 100%);
@@ -52,7 +52,7 @@ html body #aqV168 #aqV168Chips .aqv168-chip-ic img { width: 30px; height: 30px; 
 /* 라벨은 칩 아래쪽에 정렬 — 우상단 안쪽 배지(top 4 · right 6)와 세로로 분리되어 겹침 0px² */
 html body #aqV168 #aqV168Chips .aqv168-chip-lb {
   flex: 1 1 auto; min-width: 0; align-self: flex-end; margin-bottom: 3px;
-  font-size: 10px; font-weight: 900; line-height: 1.2; letter-spacing: -0.02em;
+  font-size: 10px; font-weight: 900; line-height: 1.25; letter-spacing: -0.02em;
   white-space: normal; overflow-wrap: anywhere; color: #0E3E56;
 }
 html body #aqV168 #aqV168Chips .aqv168-chip-n {
@@ -285,10 +285,10 @@ html body #aqTraitsFx .aqsb { top: calc(var(--aq168-st) + 406px) !important; }
 
   /* 좌측 칩 3개 — 143~259 (높이 36 · 간격 4 · 한 줄 라벨) */
   html body #aqV168 #aqV168Chips { top: calc(var(--aq168-st) + 117px); gap: 4px; }
-  html body #aqV168 #aqV168Chips .aqv168-chip { width: 112px; height: 36px; min-height: 36px !important; padding: 4px 6px 4px 5px; border-radius: 12px; gap: 6px; }
+  html body #aqV168 #aqV168Chips .aqv168-chip { width: 114px; height: 36px; min-height: 36px !important; padding: 5px 10px; border-radius: 12px; gap: 6px; }
   html body #aqV168 #aqV168Chips .aqv168-chip-ic, html body #aqV168 #aqV168Chips .aqv168-chip-ic img { width: 24px; height: 24px; }
-  html body #aqV168 #aqV168Chips .aqv168-chip-lb { font-size: 10px; line-height: 1.2; margin-bottom: 2px; }
-  html body #aqV168 #aqV168Chips .aqv168-chip-n { top: 1px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 9.5px; border-width: 1.5px; }
+  html body #aqV168 #aqV168Chips .aqv168-chip-lb { font-size: 10px; line-height: 1.25; margin-bottom: 2px; }
+  html body #aqV168 #aqV168Chips .aqv168-chip-n { top: 3px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 9.5px; border-width: 1.5px; }
 
   /* 보물상자 카운트다운 · 황금알 — 하단 좌/우 기존 자리 유지 */
   html body #aqV168 #aqChestTimer { bottom: calc(var(--aq168-sb) + 96px); left: max(10px, env(safe-area-inset-left, 0px)); }
