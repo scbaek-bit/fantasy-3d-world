@@ -225,6 +225,42 @@ const RUSH_V179_PROJ_GAIN = 1.40;      /* 단검·성검·화염·총알·레이
 const RUSH_V179_TWIN_GAIN = 1.45;      /* 쌍검 X자 교차 초승달 +45% */
 const RUSH_V179_COL_DAGGER = 0x38bdf8; /* 진한 시안 본체 */
 const RUSH_V179_COL_DAGGER_HI = 0xe8f4ff; /* 은백 잔상 */
+/* ================================================================ v185 병렬 2 — 팡팡 러시! 적 체력/TTK 교정 + 시원한 폭발·타격감
+   실기기 #73335 "러시는 적 터지는 맛이 없어 왜 안죽어"
+   · 진단: 적 HP 가 '예상 분대 DPS(모든 줄기가 100% 명중한다는 가정)' 위에 역할배율 × 진행계수 ×
+     v163(+40%/S) × v170(긴장 ×1.16~1.6) × v173(S.2+ ×1.5) 가 곱해져 S.2+ 일반 좀비도 실측 3~20초에나 죽었다.
+     실제로 한 마리에 닿는 탄은 전체 줄기의 10~40% 뿐 → 체감 체력이 표시보다 3~10배 단단.
+   · 해법: 적 HP = '지금 탄 1발 피해 × 목표 명중 수(역할별)' — 1~2발에 팡 터지고,
+     스테이지·진행도·줄기 수 보정은 완만하게 둬 게이트 뒤에서 전멸하지는 않게 한다. */
+const RUSH_V185_HIT = {
+  grunt: 1.6, scout: 0.9, caster: 4.5, brute: 15.0,  /* 기본 명중 수 — 일반 2발 · 정찰 1발 · 마법사 4~5발 · 중형 15발(정예 ×2) */
+  eliteK: 2.2,                                        /* 정예(엘리트) 배율 */
+  progA: 0.72, progB: 0.55,                           /* 진행도 0→1: ×0.72 → ×1.27 */
+  stageStep: 0.40,                                    /* 스테이지마다 +40% (S.1 ×1 · S.2 ×1.40 · S.3 ×1.80 · S.4 ×2.20) */
+  streamStep: 0.15                                    /* 탄 줄기 +1 마다 +15% (1줄 ×1 → 12줄 ×2.65) */
+};
+const RUSH_V185_FLASH_COL = 0xffffff;   /* 피격 순백 플래시 — 기존 은은한 연보라(v171) → 확실한 흰 섬광 */
+const RUSH_V185_FLASH_I = 1.3;          /* 순백 발광 세기 */
+const RUSH_V185_FLASH_T = 0.075;        /* 플래시 지속(초) */
+const RUSH_V185_HIT_SQUASH = 0.16;      /* 피격 스쿼시 — 가로 +16% · 세로 −16% 즉시 눌림 */
+const RUSH_V185_DIE_POP = 0.55;         /* 사망 Scale Pop — 1 → 1.55× 로 팡 튀었다가 0.3× 로 오므라든다 */
+const RUSH_V185_STAR_N = 8, RUSH_V185_STAR_BRUTE = 12;  /* 사망 파편·별빛 스파크 수(중형·정예는 더 많이) */
+const RUSH_V185_COIN_MAX = 12, RUSH_V185_COIN_MAX_MOBILE = 6; /* 처치 황금 코인 입자 동시 상한(모바일 6) */
+const RUSH_V185_CHAIN_THR = [3, 5, 10]; /* 연쇄 처치 팝/차임 임계 — 1.0초 안에 이만큼 처치하면 피치 상승 차임 */
+const RUSH_V185_CHAIN_WIN = 1.0;
+function rushV185Vis(R){ return R && R.weapon ? (RUSH_WEAPONS[R.weapon] || RUSH_BVIS._default) : RUSH_BVIS._default; }
+function rushV185ShotDmg(R){
+  /* 지금 발사되는 탄 1발 피해 — 발사 루프의 b.dmg 와 같은 식(OVERDRIVE 1.25 · LW 영구강화 배율 제외) */
+  const vis = rushV185Vis(R); const sp = rushVolleySpec(R, vis, true);
+  return Math.max(0.25, (vis.dmg || 1) * (1 + Math.max(0, ((R && R.lv) || 1) - 1) * 0.05) * (1 + ((R && R.wLv) || 0) * 0.12) * sp.extraDmg);
+}
+function rushV185Hits(R, role, elite){
+  const H = RUSH_V185_HIT; const sp = rushVolleySpec(R, rushV185Vis(R), true);
+  const st = Math.max(1, ((R && R.stage) | 0) || 1), prog = clamp((R && R.progress) || 0, 0, 1);
+  const k = (H[role] || H.grunt) * (H.progA + H.progB * prog) * (1 + H.stageStep * (st - 1)) * (1 + H.streamStep * Math.max(0, sp.streams - 1));
+  return k * (elite ? H.eliteK : 1);
+}
+function rushV185EnemyHp(R, role, elite){ return Math.max(1, Math.round(rushV185ShotDmg(R) * rushV185Hits(R, role, elite))); }
 function rushV173Stage(stage){ return (Math.floor(+stage || 1) || 1) >= 2; }
 /* v162(#68706): 3D 게임(러시·웨이브) 잔여 2D 스프라이트 임팩트 → LowPolyVFX 각진 3D 파편·연기로 교체(미탑재 시 무해 no-op) */
 function arcadeLpBurst(scene, x, y, z, color, k, lvK){
@@ -3023,6 +3059,7 @@ function startRush(stage){
   R.hazards.forEach(h => disposeHazard(h)); R.hazards = [];
   R.enemies.forEach(e => { e.alive = false; if (e.ep) { e.ep.enemyRef = null; e.ep.active = false; e.ep.group.visible = false; } }); R.enemies = [];
   R.bullets = []; R.floaters = []; R.chain = []; R.fireCd = 0; R.spawnT = 0.55; R.gateT = 0.3; R.boss = null; R.bossSpawned = false; R.bossDead = false; R.dragging = 0; R.combo = 0; R.comboT = 0; R.bestCombo = 0; R.weapon = null; R.weaponName = null; R.bulletStreams = 0; R.shotN = 0;
+  R.v185Chain = 0; R.v185ChainT = 0; R.v185ChainLv = 0; /* v185: 연쇄 처치(3/5/10) 피드백 타이머 */
   R.bestSquad = R.squadN;
   /* v143 — 무기 진화 사다리 시작: 모든 판은 Lv1 낡은 단검 고정(초반 약함 → 게이트·보상 통에서 확정 진화) */
   R.weapon = 'dagger'; R.wTier = 1; R.wLv = 0; R.weaponName = RUSH_WEAPONS.dagger.ko;
@@ -4144,9 +4181,15 @@ function updateRushInstances(dt){
     if (!p.active) { if (p.group.visible) p.group.visible = false; continue; }
     if (p.dying) {
       p.dieT -= dt;
+      /* v185: 사망 Scale Pop — 1 → 1.55× 로 팡 튀었다가 0.3× 로 오므라들며 사라진다 */
+      const _dp = 1 - Math.max(0, p.dieT) / RUSH_V177_DIE_T;
+      const _db = p.deathBase || 1;
+      p.group.scale.setScalar(_db * (_dp < 0.28 ? 1 + RUSH_V185_DIE_POP * (_dp / 0.28) : 1.55 - 1.27 * Math.min(1, Math.max(0, (_dp - 0.28) / 0.72))));
+      /* v185: 사망 순간 흰 섬광 — flashT 가 끝나면 원래 발광(정예 금빛/기본)으로 */
+      if (p.flashT > 0) { p.flashT -= dt; if (p.flashT <= 0) for (const mm of p.mats) if (mm.emissive) { if (p.deathElite) { mm.emissive.setHex(0xffa000); mm.emissiveIntensity = 0.8; } else { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 0; } } }
       /* v182: 모바일 사망 모션 mixer 10Hz · 먼 z<-28 적은 정지 자세(스킵) */
       if (p.dieT > 0) { if (_mob182) { if (_animTick182 && p.enemyRef && p.enemyRef.z >= RUSH_V182_FAR_Z) p.mixer.update(_animDt182); } else p.mixer.update(dt); }
-      else { p.dying = false; p.active = false; p.group.visible = false; if (p.enemyRef) p.enemyRef.ep = null; }
+      else { p.dying = false; p.active = false; p.group.visible = false; p.group.scale.setScalar(1); if (p.enemyRef) p.enemyRef.ep = null; }
       continue;
     }
     const e = p.enemyRef; if (!e || !e.alive) { p.active = false; p.group.visible = false; continue; }
@@ -4161,8 +4204,11 @@ function updateRushInstances(dt){
       p.group.rotation.y = (p.dino ? 0 : Math.PI) + (e.chargeT > 0 ? Math.sin(t * 34) * 0.14 : 0);
       p.group.rotation.z = p.dino ? Math.sin(t * (isB ? 8 : 15) + (e.ph || 0)) * (isB ? 0.025 : 0.055) : 0;
     }
-    const pop = e.hitT > 0 ? 1 + e.hitT * 0.55 : 1;
-    p.group.scale.setScalar((e.elite ? (isB ? 1.26 : 1.18) : 1) * pop);
+    const pop = e.hitT > 0 ? Math.min(1, e.hitT / 0.12) : 0;
+    /* v185(#73335): 피격 반응 — 맞는 즉시 스쿼시(가로 +16% · 세로 −16% → 탄성 복귀) */
+    const _eb = (e.elite ? (isB ? 1.26 : 1.18) : 1);
+    if (pop > 0) { const _sq = RUSH_V185_HIT_SQUASH * pop; p.group.scale.set(_eb * (1 + _sq), _eb * (1 - _sq), _eb * (1 + _sq * 0.5)); }
+    else p.group.scale.setScalar(_eb);
     /* v104(#56473): 졸개 LOD — 본 애니메이션 생략(정지 자세) · v182: 모바일은 비졸개도 10Hz 스로틀, 먼 적은 스킵 */
     if (!p.lite || p.dying) { if (_mob182) { if (_animTick182 && !_far182) p.mixer.update(_animDt182); } else p.mixer.update(dt); }
     if (p.glow) p.glow.material.opacity = (isB ? 0.14 : 0.04) + 0.03 * Math.sin(t * (isB ? 7 : 9) + (e.ph || 0));
@@ -4500,11 +4546,9 @@ function rushSpawnEnemy(role, z, x, opt){
   const cfg = R.cfg; const prog = R.progress || 0;
   const e = R.enemies.find(q => !q.alive) || (R.enemies.length < R.enemyCap ? (R.enemies.push({ alive: true }) && R.enemies[R.enemies.length - 1]) : null);
   if (!e) { ep.active = false; ep.group.visible = false; return null; }
-  /* v160(44202): 후반 HP 스케일링 — 적 체력을 '현재 실전 분대 DPS × 역할별 처치 시간'에 묶어 화력 성장과 무관하게 항상 0.2~1.2초 긴장감 유지.
-     기존 하드캡(grunt 30 · brute 70)은 화력 ×300에서 적이 스폰 전에 녹는 원인이었다. */
-  const _hpDps = rushSquadDps(R);
-  const _hpProg = 0.78 + 0.44 * prog;
-  const _hpBase = Math.max(1, _hpDps * _hpProg);
+  /* v185 병렬 2 — 적 HP = '지금 탄 1발 피해 × 목표 명중 수'(역할·진행도·스테이지·줄기 보정).
+     기존 v160~v173 공식(이론 DPS × 역할배율 × 진행 × 스테이지 ×1.4/×1.16/×1.5)은 실제 명중률을 무시해
+     S.2+ 에서 일반 좀비가 3~20초에나 죽는 원인이었다 → 몇 발에 팡 터지는 체력으로 교정. */
   const isB = role === 'brute';
   e.alive = true; e.x = x != null ? x : rnd(-4.2, 4.2); e.z = z; e.role = role; e.ep = ep; e.ph = rnd(0, 6); e.hitT = 0; e.kb = 0; e.chargeT = 0; e.charged = false; e.elite = false;
   /* v100(#55629·#55693): 거대 보스 생존 중에는 보스 몸통 뒤에 가려지는 중앙 대신 좌우 플랭크(|x-B.x| ≥ 2.45m)로 분산 */
@@ -4514,26 +4558,25 @@ function rushSpawnEnemy(role, z, x, opt){
     if (Math.abs(e.x - R.boss.x) < 2.3) e.x = clamp(R.boss.x - _sd * rnd(2.45, 3.4), -4.35, 4.35);
   }
   e.shotCd = 99; e.role = role; e.burnT = 0; e.burnDmg = 0; e.burnTick = 0.5; e.waveId = 0; e.waveRow = -1;
-  const _ehpK = (cfg.enemyHp || 1) * rushStageEnemyHpK(R.stage); /* v163(44263): 스테이지별 적 HP +40%/S — S.1 은 ×1(기존 v160 공식 그대로) */
   if (isB) {
-    e.maxHp = Math.max(4, Math.round(_hpBase * 1.15 * _ehpK));
+    e.maxHp = rushV185EnemyHp(R, role, false);
     e.spd = rnd(1.3, 1.7) + R.stage * 0.01; e.steal = 2.5; /* v117: 2.5×9% ≈ 22.5% */
-    if (opt.elite || Math.random() < Math.min(0.3, 0.1 + R.stage * 0.01)) { e.elite = true; e.maxHp = Math.round(e.maxHp * 1.8); e.steal = 3.5; } /* v117: 정예 ≈ 31.5% */
+    if (opt.elite || Math.random() < Math.min(0.3, 0.1 + R.stage * 0.01)) { e.elite = true; e.maxHp = rushV185EnemyHp(R, role, true); e.steal = 3.5; } /* v117: 정예 ≈ 31.5% */
   } else if (role === 'scout') {
-    e.maxHp = Math.max(1, Math.round(_hpBase * 0.16 * _ehpK));
+    e.maxHp = rushV185EnemyHp(R, role, false);
     e.spd = rnd(3.35, 4.15) + R.stage * 0.03; e.steal = 1;
   } else if (role === 'caster') {
-    e.maxHp = Math.max(2, Math.round(_hpBase * 0.42 * _ehpK));
+    e.maxHp = rushV185EnemyHp(R, role, false);
     e.spd = rnd(1.05, 1.35); e.steal = 2; e.shotCd = R.stage <= 1 ? rnd(2.0, 3.2) : R.stage === 2 ? rnd(1.5, 2.6) : rnd(1.05, 2.1); /* v79(#54052·43451): S.1 초반 첫 발사 완화 */
   } else {
-    e.maxHp = Math.max(1, Math.round(_hpBase * 0.30 * _ehpK));
+    e.maxHp = rushV185EnemyHp(R, role, false);
     e.spd = rnd(2.05, 2.85) + R.stage * 0.02; e.steal = 1;
   }
-  /* v170(44523): S.2+ 적 HP·이동 속도 동반 상승 — 분대 화력이 넘쳐도 적이 다가와 긴장감이 유지된다 */
+  /* v170(44523): S.2+ 이동 속도 동반 상승 — 체력은 v185 명중 수 모델이 스테이지·진행도를 이미 반영한다 */
   const _ten = rushStageTension(R.stage);
-  if (_ten > 1) { e.maxHp = Math.max(1, Math.round(e.maxHp * _ten)); e.spd *= 1 + Math.min(0.32, (R.stage - 1) * 0.07); }
-  /* v173(#71518): S.2+ 라스트워 정석 압박 — 기본 HP ×1.5 · 이동·접근 속도 ×1.25 (게이트 뒤에서 녹기 전에 분대 코앞까지 다가온다) */
-  if (rushV173Stage(R.stage)) { e.maxHp = Math.max(1, Math.round(e.maxHp * RUSH_V173_STAGE_ENEMY_HP_K)); e.spd *= RUSH_V173_STAGE_ENEMY_SPD_K; }
+  if (_ten > 1) { e.spd *= 1 + Math.min(0.32, (R.stage - 1) * 0.07); }
+  /* v173(#71518): S.2+ 이동·접근 속도 ×1.25 — 분대 코앞까지 다가와 긴장감 유지 (HP ×1.5 는 v185 명중 수 모델이 대신한다) */
+  if (rushV173Stage(R.stage)) { e.spd *= RUSH_V173_STAGE_ENEMY_SPD_K; }
   e.hp = e.maxHp;
   ep.enemyRef = e; ep.group.position.set(e.x, 0, e.z); ep.group.scale.setScalar(e.elite ? (isB ? 1.34 : 1.2) : 1);
   if (ep.mats) for (const mm of ep.mats) { if (mm && mm.emissive) { if (e.elite) { mm.emissive.setHex(0xffa000); mm.emissiveIntensity = 0.8; } else { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 0; } } }
@@ -4550,7 +4593,7 @@ function rushHitEnemy(e, b){
   if (b.burn) { e.burnT = Math.max(e.burnT || 0, b.burn); e.burnDmg = b.burnDmg || Math.max(0.3, (b.dmg || 1) * (b.burnDps || 0.3)); e.burnTick = Math.min(e.burnTick == null ? 0.5 : e.burnTick, 0.25); }
   if (b.chain && !b._chained) { b._chained = true; let cn = 0; for (const o of R.enemies) { if (o === e || !o.alive || cn >= b.chain) continue; if (Math.hypot(o.x - e.x, o.z - e.z) <= (b.chainR || 3.6)) { cn++; o.hp -= dmg * 0.65; o.hitT = 0.12; if (R.fx) { R.fx.burst(o.x, 1.0, o.z, { color: b.col || 0xffe84a, count: 5, speed: 2.6, up: 1.8, size: 0.24, life: 0.24, tex: 'star_01' }); rush144Shock(R, o.x, o.z, { color: 0xffe84a, r0: 0.1, r1: 0.9, life: 0.16, opacity: 0.85 }); } if (o.hp <= 0) rushKillEnemy(o, 0, b.col); } } }
   e.kb = Math.max(-4.4, (e.kb || 0) - (isB ? 0.55 : 1.8) * RUSH_V177_KB_K * (b.kbK || 1));
-  if (e.ep) { e.ep.flashT = 0.09; for (const mm of e.ep.mats) if (mm.emissive) { mm.emissive.setHex(RUSH_V171_FLASH_COL); mm.emissiveIntensity = RUSH_V171_FLASH_I; } if (e.ep.cur !== e.ep.acts.atk) svPlay(e.ep, 'atk', 1.7, true); } /* v171(44597): 흰 화이트아웃 플래시 → 은은한 연보라 피격 틴트 */
+  if (e.ep) { e.ep.flashT = RUSH_V185_FLASH_T; for (const mm of e.ep.mats) if (mm.emissive) { mm.emissive.setHex(RUSH_V185_FLASH_COL); mm.emissiveIntensity = RUSH_V185_FLASH_I; } if (e.ep.cur !== e.ep.acts.atk) svPlay(e.ep, 'atk', 1.7, true); } /* v185(#73335): 맞을 때마다 순백 플래시 — 스쿼시는 updateRushInstances 가 hitT 로 즉시 반응 */
   /* v96(#55380·43578): 착탄 스파크 — 소형 흰 코어 1~2 + 무기색 파편 3~4개(깔끔한 소형), 레이저·성검·화염·쌍도끼는 링까지 · v120(#59502): 인스턴스 스파크(흰 십자 섬광 + 무기색 파편) 추가 */
   const _bcol = (b && b.col != null) ? b.col : 0xfff0d8;
   const _bhi = (b && b.hi != null) ? b.hi : 0xffffff;
@@ -4567,6 +4610,44 @@ function rushHitEnemy(e, b){
   if ((R._popT || 0) <= 0) { R._popT = 0.07; try { if (D.UI && D.UI.floatTextWorld && R.cam) D.UI.floatTextWorld('-' + Math.round(dmg), e.x + rnd(-0.2, 0.2), isB ? 3.1 : 1.85, e.z, b.col ? '#' + ('000000' + b.col.toString(16)).slice(-6) : '#fff3c4', R.cam, { dur: 0.42 }); } catch (er) {} }
   if (e.hp <= 0) rushKillEnemy(e, 0, b.col);
 }
+/* v185 — 처치 폭발용 스크래치(킬마다 객체 할당 0) */
+const _V185_BURST = { color: 0, count: 0, speed: 2.4, up: 2.0, size: 0.26, life: 0.42, tex: 'smoke_03' };
+const _V185_SHOCK = { color: 0, r0: 0.2, r1: 1.55, life: 0.26, opacity: 0.9 };
+const _V185_POS = { x: 0, y: 0.85, z: 0, scene: null };
+/* v185: 처치 황금 코인 입자 — 보스 격파 코인 분수 풀(R.coinPool 40개) 재사용, 상한(모바일 6·데스크톱 12) 넘으면 생략 */
+function rushV185KillCoin(R, x, z, n){
+  const pool = R && R.coinPool; if (!pool || !(n > 0)) return 0;
+  const cap = rush182Mobile() ? RUSH_V185_COIN_MAX_MOBILE : RUSH_V185_COIN_MAX;
+  let alive = 0; for (let i = 0; i < pool.length; i++) if (pool[i].alive) alive++;
+  const pk = rush182ParticleK(); let want = Math.round(n * pk);
+  if (want < 1 && pk > 0 && Math.random() < Math.min(1, pk * n)) want = 1;
+  let made = 0;
+  for (let i = 0; i < pool.length && made < want && alive < cap; i++) {
+    const c = pool[i]; if (c.alive) continue;
+    c.alive = true; c.t = 0; c.life = rnd(0.52, 0.8);
+    c.x = x + rnd(-0.28, 0.28); c.y = rnd(0.55, 0.95); c.z = z + rnd(-0.18, 0.18);
+    c.vx = rnd(-1.9, 1.9); c.vy = rnd(5.4, 8.4); c.vz = rnd(1.0, 3.0);
+    c.spin = rnd(6, 12); c.ph = rnd(0, 6.28); c.sc = rnd(0.5, 0.8);
+    c.m.visible = true; c.m.position.set(c.x, c.y, c.z);
+    alive++; made++;
+  }
+  return made;
+}
+/* v185: 연쇄 처치 피드백 — 1.0초 안에 3 / 5 / 10 처치마다 피치 상승 팝 차임 + CPL.Feel 미세 진동 + CHAIN 팝 */
+function rushV185Chain(R, x, z){
+  if (!R) return 0;
+  const c = (R.v185ChainT > 0) ? ((R.v185Chain | 0) + 1) : 1;
+  R.v185Chain = c; R.v185ChainT = RUSH_V185_CHAIN_WIN;
+  const TH = RUSH_V185_CHAIN_THR;
+  const lv = c >= TH[2] ? 3 : c >= TH[1] ? 2 : c >= TH[0] ? 1 : 0;
+  if (lv > (R.v185ChainLv | 0)) {
+    R.v185ChainLv = lv;
+    try { const S = Sfx(); if (S.m3Pop) S.m3Pop(lv === 1 ? 3 : lv === 2 ? 5 : 10, 0); else if (S.m3Combo) S.m3Combo(lv + 2); } catch (er) {}
+    try { if (window.CPL && window.CPL.Feel && window.CPL.Feel.pulse) window.CPL.Feel.pulse('combo', { src: 'rush.chain', shake: 1.2, shakeMs: 60, flash: null }); else if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate([14, 12, 20]); } catch (er) {}
+    try { rushPop(lv === 1 ? '3 CHAIN!' : lv === 2 ? '5 CHAIN!' : '10 CHAIN!', lv === 3 ? '미친 연쇄 처치!!' : '연속 처치!', 'combo', x, 1.9, z); } catch (er) {}
+  }
+  return lv;
+}
 function rushKillEnemy(e, pts, col){
   const R = AR.rush; if (!e.alive) return;
   e.alive = false; R.kills++; R.combo = (R.combo || 0) + 1; R.comboT = 2.4; R.bestCombo = Math.max(R.bestCombo || 0, R.combo);
@@ -4577,10 +4658,20 @@ function rushKillEnemy(e, pts, col){
   if (R.odT > 0) R.odCoins = (R.odCoins || 0) + (isB ? 6 : e.role === 'caster' ? 4 : 2); else rushAddOd(R, crit ? 16 : isB ? 10 : 3); const add = pts || ((isB ? 35 : 10) + Math.min(20, R.combo)); R.score += add;
   if (add >= 30 || crit) arcadeFloat((crit ? 'CRITICAL! ' : '') + '+' + add + (R.combo >= 5 ? ' ×' + Math.min(3, 1 + Math.floor(R.combo / 8)) : ''), crit ? '#ffb24a' : '#ffe066', crit);
   if (crit) rushPop('CRIT!', '+' + add, 'crit', e.x, 1.9, e.z);
-  if (e.ep) { const pl = e.ep; pl.dying = true; pl.dieT = RUSH_V177_DIE_T; pl.flashT = 0; for (const mm of pl.mats) if (mm.emissive) { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 0; } svPlay(pl, 'die', RUSH_V177_DIE_TS, true); }
-  /* v170(44476): 처치마다 4중 버스트 → 소프트 먼지 1퍼프 + 작은 충격파·파편만 (성능·시야) */
-  if (R.fx) { R.fx.burst(e.x, 0.85, e.z, { color: isB ? 0xffb27a : 0xf2ead8, count: isB ? 8 : 5, speed: 2.2, up: 1.8, size: 0.26, life: 0.42, tex: 'smoke_03' }); rush144Shock(R, e.x, e.z, { color: crit ? 0xffb24a : (col || 0xffe9a8), r0: 0.2, r1: isB ? 1.9 : 1.2, life: 0.26, opacity: 0.8 }); }
-  try { const VV = D.V144VFX; if (VV && VV.createSparkBurst && R.scene) VV.createSparkBurst({ x: e.x, y: 0.85, z: e.z, scene: R.scene }, crit ? 0xffb24a : (col || 0xffe9a8), isB ? 6 : 4); } catch (er) {}
+  /* v185: 사망 Scale Pop + 죽는 순간 하얗게 번쩍 + 선명한 파편·별빛 + 발밑 충격파 + 황금 코인 입자 */
+  if (e.ep) { const pl = e.ep; pl.dying = true; pl.dieT = RUSH_V177_DIE_T; pl.flashT = RUSH_V185_FLASH_T; pl.deathBase = e.elite ? (isB ? 1.26 : 1.18) : 1; pl.deathElite = !!e.elite;
+    for (const mm of pl.mats) if (mm.emissive) { mm.emissive.setHex(RUSH_V185_FLASH_COL); mm.emissiveIntensity = RUSH_V185_FLASH_I; }
+    svPlay(pl, 'die', RUSH_V177_DIE_TS, true); }
+  if (R.fx) {
+    _V185_BURST.color = isB ? 0xffb27a : 0xf2ead8; _V185_BURST.count = isB ? 11 : 8;
+    R.fx.burst(e.x, 0.85, e.z, _V185_BURST);
+    _V185_SHOCK.color = crit ? 0xffb24a : (col || 0xffe9a8); _V185_SHOCK.r1 = isB ? 2.3 : 1.55; _V185_SHOCK.life = isB ? 0.32 : 0.26;
+    const _sh = rush144Shock(R, e.x, e.z, _V185_SHOCK);
+    if (!_sh) { _V185_BURST.color = 0xffe9a8; _V185_BURST.count = 4; R.fx.burst(e.x, 0.9, e.z, _V185_BURST); } /* 충격파 캡(6개)이 차 있으면 값싼 파편으로 대체 */
+  }
+  try { const VV = D.V144VFX; if (VV && VV.createSparkBurst && R.scene) { _V185_POS.x = e.x; _V185_POS.z = e.z; _V185_POS.scene = R.scene; VV.createSparkBurst(_V185_POS, crit ? 0xffb24a : (col || 0xffe9a8), isB ? RUSH_V185_STAR_BRUTE : RUSH_V185_STAR_N); } } catch (er) {}
+  rushV185KillCoin(R, e.x, e.z, crit ? 2 : (isB ? 3 : 1));
+  rushV185Chain(R, e.x, e.z);
   if (crit || isB) { try { Sfx().m3Combo && Sfx().m3Combo(3); } catch (er) {} }
   try { Sfx().thud && Sfx().thud(); } catch (er) {}
   try { if (navigator.vibrate && D.game.settings.vibration !== false) navigator.vibrate(crit ? 16 : 8); } catch (er) {}
@@ -4589,7 +4680,7 @@ function rushSplash(b){
   const R = AR.rush; const rad = b.splash || 2.0;
   if (R.fx) { rush144Shock(R, b.x, b.z, { color: 0xff8a3c, r0: 0.3, r1: rad + 0.6, life: 0.28, opacity: 0.95 }); R.fx.burst(b.x, 1.0, b.z, { color: 0xff9a3c, count: 14, speed: 3.2, up: 2.0, size: 0.3, life: 0.36, tex: 'flame_02' }); }
   try { const VV = D.V144VFX; if (VV && VV.createSparkBurst && R.scene) VV.createSparkBurst({ x: b.x, y: 0.9, z: b.z, scene: R.scene }, 0xff9a3c, 12); } catch (er) {}
-  for (const o of R.enemies) { if (!o.alive || o === b._firstHit) continue; if (Math.hypot(o.x - b.x, o.z - b.z) <= rad) { o.hp -= 1; o.hitT = 0.12; if (o.hp <= 0) rushKillEnemy(o, 0, 0xff9a3c); else if (o.ep) { o.ep.flashT = 0.08; for (const mm of o.ep.mats) if (mm.emissive) { mm.emissive.setHex(RUSH_V171_FLASH_COL); mm.emissiveIntensity = 0.4; } } } } /* v171(44597): 범위 피해 플래시도 은은한 연보라로 */
+  for (const o of R.enemies) { if (!o.alive || o === b._firstHit) continue; if (Math.hypot(o.x - b.x, o.z - b.z) <= rad) { o.hp -= 1; o.hitT = 0.12; if (o.hp <= 0) rushKillEnemy(o, 0, 0xff9a3c); else if (o.ep) { o.ep.flashT = RUSH_V185_FLASH_T; for (const mm of o.ep.mats) if (mm.emissive) { mm.emissive.setHex(RUSH_V185_FLASH_COL); mm.emissiveIntensity = 1.0; } } } } /* v185(#73335): 범위 피해도 순백 플래시 */
   for (const h of R.hazards) { if (h.alive && h.kind === 'barrel' && Math.hypot(h.x - b.x, h.z - b.z) <= rad) explodeBarrel(h); }
   if (R.boss && R.boss.alive && Math.hypot(R.boss.x - b.x, R.boss.z - b.z) <= rad + 0.8) rushHitBoss({ dmg: 1, col: 0xff9a3c, x: b.x, z: b.z });
 }
@@ -4936,6 +5027,8 @@ function updateRush(dt, input){
   if (R.rushRateT > 0) R.rushRateT = Math.max(0, R.rushRateT - dt); /* v127: ×게이트 연사 펄스 감쇠 */
   if (R.gateGuardT > 0) R.gateGuardT = Math.max(0, R.gateGuardT - dt);
   if (R.comboT > 0) { R.comboT -= dt; if (R.comboT <= 0) R.combo = 0; }
+  /* v185: 연쇄 처치 창(1.0초) 만료 → 카운터·단계 초기화 */
+  if (R.v185ChainT > 0) { R.v185ChainT -= dt; if (R.v185ChainT <= 0) { R.v185Chain = 0; R.v185ChainLv = 0; } }
   if (R.bombSeqT > 0) { R.bombSeqT -= rdt; if (R.bombSeqT <= 0) { R.bombSeqT = 0; R.bombSeqN = 0; } } /* v108: 연쇄 시퀀스 창 닫힘 */
   /* v88: OVERDRIVE 지속 · 황금 오라 */
   if (R.odT > 0) { R.odT -= dt; if (R.odT <= 0) R.odT = 0; }
@@ -9053,6 +9146,14 @@ W.arcadeDebug = {
     plateCacheSize(){ return _RUSH181_PLATE_CACHE.size; },
     plateCacheHolders(){ let n = 0; _RUSH181_PLATE_CACHE.forEach(function (e) { n += (e.holders || 0); }); return n; },
     instInfo(){ const R = AR.rush; if (!R) return null; const o = {}; for (const k in R) { if (/^v181/.test(k) && R[k] && R[k].isInstancedMesh) o[k] = { count: R[k].count, cap: R[k].instanceMatrix.count, visible: R[k].visible, mat: R[k].material.type, transparent: !!R[k].material.transparent }; } return o; }
+  },
+  /* v185 병렬 2 (#73335) — 팡팡 러시! 명중 수 모델 · 순백 플래시·스쿼시·Scale Pop · 처치 코인·연쇄 처치 검증 훅 */
+  v185: {
+    hit: RUSH_V185_HIT, flashCol: RUSH_V185_FLASH_COL, flashI: RUSH_V185_FLASH_I, flashT: RUSH_V185_FLASH_T,
+    hitSquash: RUSH_V185_HIT_SQUASH, diePop: RUSH_V185_DIE_POP, starN: RUSH_V185_STAR_N, starBrute: RUSH_V185_STAR_BRUTE,
+    coinMax: RUSH_V185_COIN_MAX, coinMaxMobile: RUSH_V185_COIN_MAX_MOBILE, chainThr: RUSH_V185_CHAIN_THR.slice(), chainWin: RUSH_V185_CHAIN_WIN,
+    shotDmg(){ return rushV185ShotDmg(AR.rush); }, hits(role, elite){ return rushV185Hits(AR.rush, role || 'grunt', !!elite); }, hp(role, elite){ return rushV185EnemyHp(AR.rush, role || 'grunt', !!elite); },
+    chain(){ const R = AR.rush; return R ? { n: R.v185Chain | 0, lv: R.v185ChainLv | 0, t: +(R.v185ChainT || 0).toFixed(2) } : null; }
   },
   v173: {
     minDpr: RUSH_V173_MIN_DPR, hStreamExp: RUSH_V173_H_STREAM_EXP, hWeapExp: RUSH_V173_H_WEAP_EXP, hWeapCap: RUSH_V173_H_WEAP_CAP, hLvK: RUSH_V173_H_LV_K,

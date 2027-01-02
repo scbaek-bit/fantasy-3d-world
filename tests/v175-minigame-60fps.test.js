@@ -283,7 +283,8 @@ else {
 section('[7] 피격 화이트 플래시 펀치 · 발사 age 추적 · 납작한 칼 그림 제거');
 {
   ok('피격 스파크 — 흰 십자 플래시 강화(0xffffff · life 0.09→0.115 · s1 0.58→0.84) · 기존 48풀 그대로', /push\(\{ kind: 0,[^}]*life: 0\.115, s0: 0\.34, s1: 0\.84, col: 0xffffff/.test(SARC) && /R\.hitCap = 48/.test(SARC));
-  ok('피격 순간 스케일 펀치 — e.hitT 0.12 → pop = 1 + e.hitT*0.55 유지', /e\.hitT = 0\.12/.test(SARC) && /const pop = e\.hitT > 0 \? 1 \+ e\.hitT \* 0\.55 : 1;/.test(SARC));
+  /* v185 병렬 2(#73335): 구 pop = 1 + e.hitT*0.55 → 가로 +16%·세로 −16% 스쿼시(RUSH_V185_HIT_SQUASH)로 대체 */
+  ok('피격 순간 스쿼시 — e.hitT 0.12 → pop = min(1, hitT/0.12) · v185 가로 +16%·세로 −16% 눌림', /e\.hitT = 0\.12/.test(SARC) && /const pop = e\.hitT > 0 \? Math\.min\(1, e\.hitT \/ 0\.12\) : 0;/.test(SARC) && /const _sq = RUSH_V185_HIT_SQUASH \* pop;/.test(SARC));
   ok('발사 손맛 — 총구 불꽃 풀 확대(1.25→1.48 · 1.5→1.72, 기존 풀 재사용)', /\(big \? 1\.72 : 1\.48\)/.test(SARC));
   ok('bullet.age — 발사 시 0 리셋 · 이동 루프에서 dt 누적', /b\.alive = true; b\.age = 0;/.test(SARC) && /b\.age = \(b\.age \|\| 0\) \+ dt;/.test(SARC));
   ok('납작한 8면체 다트 폐지 — RUSH_V171_PROJ_KIND.dagger = slash · dagger 를 bullet 으로 보내는 코드 0', /dagger: 'slash'/.test(SARC) && !/dagger: 'bullet'/.test(SARC));

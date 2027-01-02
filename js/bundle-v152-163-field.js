@@ -4542,6 +4542,8 @@ var FIRECD_FLOOR = 0.022;
 var LW_BREAK_COMBO_WINDOW = 2.6;   /* 초 안에 다음 장벽을 부수면 연속 격파 */
 var LW_BREAK_SHAKE = 0.02;         /* 미세 흔들림(≤0.03) — 일반 피격 0.03 보다 약하게 */
 var LW_BREAK_SHAKE_CD = 0.16;      /* 연속 격파가 겹쳐도 셰이크는 0.16초에 1회만(과도한 진동 0) */
+/* v185 병렬 2(#73335) — 타이어·배럴 장벽 피격 피해 배율: 초반 낱개 분대(0.5 피해)로도 다가오는 동안 시원하게 부서진다 */
+var BARRIER_DMG_K = 4;
 
 /* ================================================================ 2) 순수 로직 (업그레이드 · 장벽 · 진행도 · 별) */
 function cost(id, lv) {
@@ -5308,7 +5310,7 @@ function bulletsVsWorld(R) {
       bar = run.barriers[k]; if (bar.broken || bar.expired) continue;
       if (bz > bar.z + 0.5 || pz < bar.z - 0.5) continue;
       if (Math.abs(num(b.x, 0) - bar.x) > bar.halfW + 0.3) continue;
-      var dmg = num(b.dmg, 1);
+      var dmg = num(b.dmg, 1) * BARRIER_DMG_K; /* v185: 장벽 피해 ×4 — 초반에도 다가오는 동안 부서진다 */
       if (b.pierce > 0) b.pierce--; else b.alive = false;
       hitBarrier(R, bar, dmg, b);
       if (!b.alive) break;
@@ -5518,6 +5520,8 @@ function updateBoss(R, dt) {
   try { R.bossSpawned = true; } catch (e) {}
   if (B.mixer) { try { B.mixer.update(dt); } catch (eMx) {} } /* v163: 리깅 GLB 보스 애니메이션 */
   if (B.hitT > 0) B.hitT = Math.max(0, B.hitT - dt);
+  /* v185: 보스 붉은 피격 플래시 복원 — hitT 가 끝나면 원래 발광으로 */
+  if (B._v185lit && B.hitT <= 0) { _bossFlashOff(B); }
   if (B.knockT > 0) B.knockT = Math.max(0, B.knockT - dt);   /* v180: 짧은 넉백 플래시 */
   var sx = num(R.squadX, 0);
   if (B.state === 'hold') {
@@ -5580,9 +5584,30 @@ function trampleCheck(R, B) {
   }
   return true;
 }
+/* v185 병렬 2: 보스 피격 붉은 플래시 — 보스 메시의 emissive 재질을 모아 두고 맞는 순간 붉게(0xff3a1a) */
+function _bossFlashOn(B) {
+  try {
+    if (!B._v185mats) {
+      var ms = []; var g = B.group;
+      if (g && g.traverse) g.traverse(function (o) { var m = o.material; if (!m) return; if (Array.isArray(m)) m = m[0]; if (m && m.emissive && ms.indexOf(m) < 0) { if (m.userData._v185e0 == null) { m.userData._v185e0 = m.emissive.getHex(); m.userData._v185e0i = m.emissiveIntensity; } ms.push(m); } });
+      B._v185mats = ms;
+    }
+    for (var i = 0; i < B._v185mats.length; i++) { var mm = B._v185mats[i]; mm.emissive.setHex(0xff3a1a); mm.emissiveIntensity = Math.max(0.9, (mm.userData._v185e0i || 0) * 2.2); }
+    B._v185lit = true;
+  } catch (e) {}
+}
+function _bossFlashOff(B) {
+  try {
+    var ms = B._v185mats || [];
+    for (var i = 0; i < ms.length; i++) { var mm = ms[i]; mm.emissive.setHex(mm.userData._v185e0 != null ? mm.userData._v185e0 : 0); mm.emissiveIntensity = mm.userData._v185e0i != null ? mm.userData._v185e0i : 0; }
+    B._v185lit = false;
+  } catch (e) {}
+}
 function hitBoss(R, B, dmg) {
   if (!B || B.dead) return;
   B.hp = Math.max(0, B.hp - dmg); B.hitT = 0.12; B.knockT = 0.14;
+  /* v185 병렬 2(#73335): 때리는 맛 — 맞을 때마다 보스 몸 전체 붉은 피격 플래시(0.12초) */
+  _bossFlashOn(B);
   var t = nowMs(); if (t - (run.lastHitSfx || 0) >= 60) { run.lastHitSfx = t; lwSfx.barrelHit(); }
   /* v180: 보스 타격 햅틱 — 140ms 이상 간격으로만 [10] */
   if (t - (run.lastBossHitHaptic == null ? -999 : run.lastBossHitHaptic) >= BOSS_HIT_HAPTIC_MS) { run.lastBossHitHaptic = t; rushHaptic(HAPTIC.bossHit); }

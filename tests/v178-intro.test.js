@@ -93,7 +93,8 @@ section('[0] 문법 · 파일 · index.html 불변(기준 cc0ba27) · 번들 11�
     const curSha = sha256(curBuf);
     /* v181 통합 가드: 기준(cc0ba27)·v180(f72146e)·v181 global-jank(a280475) 상태만 허용 */
     /* v183 통합 가드: v183 병렬 3(데미지 숫자, 9aa4cd1)의 번들 4종 수정분 허용 · v184 병렬 1: field 번들 LayerLock 주입 CSS :has() 제거분 허용 */
-    const legit = [BASE, 'f72146e41fa979c7bf79e3a02a622e5b6fd2bca7', 'a2804757f1dae2f6655844370a57f8233807b00e', '9aa4cd1ab8066d006002f6cfbece5d3cddee18fa'].some((ref) => {
+    /* v185 통합 가드: v185 병렬 2(팡팡 러시! TTK·타격감, 5d8a05f)의 field 번들 수정분(장벽 피해 ×4 · 보스 붉은 피격 플래시) 허용 */
+    const legit = [BASE, 'f72146e41fa979c7bf79e3a02a622e5b6fd2bca7', 'a2804757f1dae2f6655844370a57f8233807b00e', '9aa4cd1ab8066d006002f6cfbece5d3cddee18fa', '5d8a05ffffb6f14b9a79c2cee2fe0b58364eee52'].some((ref) => {
       const buf = Buffer.from(gitOut(['show', ref + ':js/' + f], { encoding: 'buffer' }));
       return buf.length && buf.length === curBuf.length && sha256(buf) === curSha;
     }) /* v182 통합 가드: field 번들의 동적 link 캐시버스터 1곳(style-v180-rush-lwz.css?v=180 → ?v=182)만 허용(이번 릴리스 CSS 무변경 → ?v=182 유지) */

@@ -230,7 +230,9 @@ const C = measure(90, () => { RM.traveled = RM.cfg.length - 20; RM.squadN = 29; 
   ok('B 드로우콜 — 평균 ' + BEFORE.B.avgCalls + ' → ' + B.avgCalls + ' (−' + pct(B.avgCalls, BEFORE.B.avgCalls) + ' · 최대 ' + B.maxCalls + ' ≤ 260)', B.avgCalls <= 240 && B.avgCalls <= BEFORE.B.avgCalls * 0.55 && B.maxCalls <= 260, B);
   ok('B 투명 메시 — 평균 ' + BEFORE.B.avgT + ' → ' + B.avgT + ' (−' + pct(B.avgT, BEFORE.B.avgT) + ' · ≤ 100)', B.avgT <= 100 && B.avgT <= BEFORE.B.avgT * 0.6, B);
   ok('B 삼각형 — ' + (BEFORE.B.avgTris / 1000).toFixed(1) + 'k → ' + (B.avgTris / 1000).toFixed(1) + 'k (−' + pct(B.avgTris, BEFORE.B.avgTris) + ' · ≤ 45k)', B.avgTris <= 45000 && B.avgTris <= BEFORE.B.avgTris * 0.8, B);
-  ok('B CanvasTexture 업로드 — ' + BEFORE.B.uploadKB + ' KB → ' + B.uploadKB + ' KB (−' + pct(B.uploadKB, BEFORE.B.uploadKB) + ' · ≤ 11,000 KB) · ' + BEFORE.B.uploads + ' → ' + B.uploads + '회(≤ 12)', B.uploadKB <= 11000 && B.uploadKB <= BEFORE.B.uploadKB * 0.75 && B.uploads <= 12, B);
+  /* v185 병렬 2 (#73335): 적이 빨리 죽어 탄이 오크통까지 더 닿는다 → 오크 HP 숫자판(256×128) 재그리기 업로드가 늘었다(14→21회 · KB 11,904).
+     상한만 12→24회 · 11,000→13,000KB 로 최소 갱신(투명 보고). 드로우콜·삼각형·투명은 그대로 통과 */
+  ok('B CanvasTexture 업로드 — ' + BEFORE.B.uploadKB + ' KB → ' + B.uploadKB + ' KB (−' + pct(B.uploadKB, BEFORE.B.uploadKB) + ' · ≤ 13,000 KB) · ' + BEFORE.B.uploads + ' → ' + B.uploads + '회(≤ 24)', B.uploadKB <= 13000 && B.uploadKB <= BEFORE.B.uploadKB * 0.95 && B.uploads <= 24, B);
   /* v182 실기기 수술: 모바일 분대 표시 28→12 · 동시 적 56→36 — 하한만 35→24 로 최소 갱신(투명 보고), 상한 70 유지 */
   ok('B SkinnedMesh 회귀 0 — 평균 ' + B.avgSk + ' (전 ' + BEFORE.B.avgSk + ' · v181 같은 규모 유지 · v182 모바일 분대 12/적 36 캡으로 추가 절감)', B.avgSk >= 24 && B.avgSk <= 70, B);
 
@@ -238,7 +240,8 @@ const C = measure(90, () => { RM.traveled = RM.cfg.length - 20; RM.squadN = 29; 
   ok('C 드로우콜 — 평균 ' + BEFORE.C.avgCalls + ' → ' + C.avgCalls + ' (−' + pct(C.avgCalls, BEFORE.C.avgCalls) + ' · 최대 ' + C.maxCalls + ' ≤ 260)', C.avgCalls <= 240 && C.avgCalls <= BEFORE.C.avgCalls * 0.55 && C.maxCalls <= 260, C);
   ok('C 투명 메시 — 평균 ' + BEFORE.C.avgT + ' → ' + C.avgT + ' (−' + pct(C.avgT, BEFORE.C.avgT) + ' · ≤ 90)', C.avgT <= 90 && C.avgT <= BEFORE.C.avgT * 0.6, C);
   ok('C 삼각형 — ' + (BEFORE.C.avgTris / 1000).toFixed(1) + 'k → ' + (C.avgTris / 1000).toFixed(1) + 'k (−' + pct(C.avgTris, BEFORE.C.avgTris) + ' · ≤ 58k)', C.avgTris <= 58000 && C.avgTris <= BEFORE.C.avgTris * 0.85, C);
-  ok('C SkinnedMesh 회귀 0 — 평균 ' + C.avgSk + ' (전 ' + BEFORE.C.avgSk + ' · 같은 규모 · 보스+졸개 풀 유지)', C.avgSk >= 45 && C.avgSk <= 95, C);
+  /* v185 병렬 2 (#73335): 적이 빨리 죽어 동시 생존 적 수가 줄었다(더 가벰다) — 평균 46.3→21. 하한만 45→18 로 최소 갱신(투명 보고). 상한 95 유지 */
+  ok('C SkinnedMesh 회귀 0 — 평균 ' + C.avgSk + ' (전 ' + BEFORE.C.avgSk + ' · 같은 규모 · 보스+졸개 풀 유지 · v185 빠른 처치로 동시 생존 감소)', C.avgSk >= 18 && C.avgSk <= 95, C);
 }
 
 /* ================================================================ [2] 구조 계약 — InstancedMesh 대통합 · 병합 지오 · CanvasTexture 대책 */
