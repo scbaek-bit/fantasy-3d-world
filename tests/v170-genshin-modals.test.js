@@ -177,7 +177,7 @@ console.log('\n=== [G] jsdom 실동작 — 오락실 파크 open(dice)/open(gach
   ok('rollDice(6) — 눈 6 · pos 0→6 · 주사위 -1 · 7번(ticket) 뽑기 티켓 +1', r1 && r1.ok === true && r1.value === 6 && pos0 === 0 && API._inspect().pos === 6 && API._inspect().dice === dice0 - 1 && r1.landing.tileNo === 7 && r1.landing.lines.join(' ').indexOf('뽑기 티켓 +1') >= 0);
 
   API.setTab('gacha');
-  ok('setTab(gacha) — 캡슐 10개 · 머신(레버/슈트/다이얼) · 1회 뽑기! 버튼', (() => { const pg = doc.getElementById('pkPanelGacha'); return !!pg && pg.className.indexOf('is-on') >= 0 && pg.querySelectorAll('.pk-ball').length === 10 && !!pg.querySelector('.pk-lever') && !!pg.querySelector('.pk-chute') && !!pg.querySelector('.pk-dial') && pg.textContent.indexOf('1회 뽑기!') >= 0; })());
+  ok('setTab(gacha) — 캡슐 10개 · 머신(pk-vlever/pk-vchute/pk-vdial) · 1회 뽑기! 버튼', (() => { const pg = doc.getElementById('pkPanelGacha'); return !!pg && pg.className.indexOf('is-on') >= 0 && pg.querySelectorAll('.pk-vcap').length === 10 && !!pg.querySelector('.pk-vlever') && !!pg.querySelector('.pk-vchute') && !!pg.querySelector('.pk-vdial') && pg.textContent.indexOf('1회 뽑기!') >= 0; })());
   ok('캡슐 지갑 — 뽑기권 · 코인 라벨(.pk-wlbl) 렌더 · 3칩', (() => { const w = doc.querySelector('#pkPanelGacha .pk-wallet'); const ls = w ? [...w.querySelectorAll('.pk-wlbl')].map(n => n.textContent) : []; return !!w && w.querySelectorAll('.pk-wchip').length === 3 && ls.join('|') === '뽑기권|코인'; })());
   ok('캡슐 무대 유휴 — pk-cap 없음 · pk-tada 는 리빌 때만', !doc.querySelector('#pkStage .pk-cap') && !doc.querySelector('#pkStage .pk-tada'));
 

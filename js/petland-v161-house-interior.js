@@ -9,6 +9,7 @@
      스탠드 · 주인 펫 인형)를 독립 캔버스로 띄운다. 위쪽 `🚪 집 밖으로 나가기` · Escape 로 안전 종료.
    · 주민별 고유 테마 8종(집 터 roof/accent/wall 색과 연동 · 내 집 지붕/보석 색 변경도 즉시 반영)
    · 카메라 둘러보기 — 화면 드래그(좌우 회전 · 상하 시선) · 휠(확대/축소) · ⟲/⟳ 버튼 · 가만히 두면 천천히 자동 회전.
+     · v172 (44616): 확대·축소 — 두 손가락 핀치(pointer 거리 변화) + 마우스 휠 + 우하단 +/− 버튼(.v161hi-cbtn 재사용 · camera dist 7.6~19.5 clamp)
      벽 3면은 카메라가 바깥으로 돌아가면 자동으로 숨겨지는 돌하우스 컷어웨이(집 안이 가리지 않는다).
    · Three.js 프로시저럴 저폴리 3D — Box · Cylinder · Cone · Icosahedron · Sphere 5종 공유 지오메트리 + 공유 Lambert 재질.
      평면 링/스프라이트/캔버스 텍스처 0 · 무작위 난수 0(결정적).
@@ -19,7 +20,7 @@
    ■ 공개 API — window.HouseInterior (별칭 CPL.HouseInterior · CPL.V161HouseInterior)
         open(target) · close() · isOpen() · stats() · resolveView(target) · themeFor(view)
         buildInterior(THREE, view, theme?) → { group, geos, mats, meshes, kinds, doll, walls, theme, pet }
-        setOrbit(az, el, dist) · orbitDelta(dx, dy) · zoomBy(dy) · rotateBy(daz)
+        setOrbit(az, el, dist) · orbitDelta(dx, dy) · zoomBy(dy) · rotateBy(daz) · zoomFactor(f) · zoomIn() · zoomOut()
         installCss() · ensureDom() · boot() · _state
    ■ CSS — js 가 <link id="v161-house-interior-css"> 를 자동 주입(index.html <link> 미추가 · ?v=171)
    ──────────────────────────────────────────────────────────────────────────────────────────── */
@@ -61,6 +62,8 @@ var PET_STYLE = {
   rabbit:  { body: '#F3E3D2', belly: '#FFFFFF', ear: '#E6BDB4', earType: 'long' }
 };
 var KIND_KO = { me: '내 집', peer: '친구 집', villager: '마을 주민', empty: '빈 집' };
+/* v172 (44616): 확대·축소 거리 한계 — setOrbit 클램프와 동일 */
+var ZOOM_MIN = 7.6, ZOOM_MAX = 19.5, ZOOM_STEP = 1.18;
 
 var state = {
   booted: false, css: false, dom: false, open: false, id: null, view: null, theme: null,
@@ -68,6 +71,7 @@ var state = {
   renderer: null, scene: null, cam: null, res: null, gl: false,
   raf: 0, lastT: 0, t: 0, frames: 0, renders: 0,
   az: 0.32, el: 0.92, dist: 10.6, dragging: false, dragId: null, lastX: 0, lastY: 0, manualAt: -1e9,
+  ptrs: {}, pinch: null, pinches: 0, zooms: 0,
   size: { w: 0, h: 0 },
   builds: 0, opens: 0, closes: 0, disposes: 0,
   geosCreated: 0, geosDisposed: 0, matsCreated: 0, matsDisposed: 0,
@@ -489,10 +493,14 @@ function overlayMarkup() {
       '<span class="v161hi-badge"><span class="v161hi-badge-ico" aria-hidden="true">🏠</span><b id="v161hiName">우리 집</b><em id="v161hiSub"></em></span>' +
       '<button type="button" class="v161hi-exit" id="v161hiExit" data-v161hi-act="exit" aria-label="집 밖으로 나가기">' + EXIT_LABEL + '</button>' +
     '</header>' +
-    '<div class="v161hi-hint" aria-hidden="true">드래그해서 집 안을 빙글빙글 둘러보세요!</div>' +
+    '<div class="v161hi-hint" aria-hidden="true">드래그 회전 · 두 손가락·휠로 확대/축소!</div>' +
     '<div class="v161hi-ctrl">' +
       '<button type="button" class="v161hi-cbtn" data-v161hi-act="rot-l" aria-label="왼쪽으로 돌기">⟲</button>' +
       '<button type="button" class="v161hi-cbtn" data-v161hi-act="rot-r" aria-label="오른쪽으로 돌기">⟳</button>' +
+    '</div>' +
+    '<div class="v161hi-zoom" role="group" aria-label="확대 · 축소">' +
+      '<button type="button" class="v161hi-cbtn v161hi-zoom-in" data-v161hi-act="zoom-in" aria-label="확대">+</button>' +
+      '<button type="button" class="v161hi-cbtn v161hi-zoom-out" data-v161hi-act="zoom-out" aria-label="축소">−</button>' +
     '</div>' +
     '<div class="v161hi-fallback" id="v161hiFallback">이 기기에서는 3D 실내를 표시할 수 없어요. 🚪 집 밖으로 나가기로 돌아가세요.</div>' +
   '</div>';
@@ -541,6 +549,8 @@ function onOverlayClick(e) {
   if (act === 'exit') { close(); return; }
   if (act === 'rot-l') rotateBy(0.72);
   else if (act === 'rot-r') rotateBy(-0.72);
+  else if (act === 'zoom-in') zoomIn();
+  else if (act === 'zoom-out') zoomOut();
 }
 function onKey(e) {
   if (!state.open) return;
@@ -548,29 +558,88 @@ function onKey(e) {
     if (e.preventDefault) e.preventDefault();
     if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
     close();
+    return;
   }
+  /* v172 (44616): 키보드 + / − 도 확대·축소 */
+  if (e && (e.key === '+' || e.key === '=')) { if (e.preventDefault) e.preventDefault(); zoomIn(); return; }
+  if (e && (e.key === '-' || e.key === '_')) { if (e.preventDefault) e.preventDefault(); zoomOut(); return; }
 }
 function onResize() { if (state.open) { resize(); render(); } }
+function ptrKey(e) { return (e && e.pointerId != null) ? ('p' + e.pointerId) : 'm'; }
+function ptrKeys() { var out = [], k; for (k in state.ptrs) if (Object.prototype.hasOwnProperty.call(state.ptrs, k)) out.push(k); return out; }
+function ptrDist(a, b) { var dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx * dx + dy * dy); }
+function beginPinch(keys) {
+  var a = state.ptrs[keys[0]], b = state.ptrs[keys[1]];
+  if (!a || !b) return false;
+  var d = ptrDist(a, b);
+  if (!(d > 0)) return false;
+  state.pinch = { d0: d, dist0: state.dist };
+  state.pinches++;
+  return true;
+}
+function updatePinch(keys) {
+  var a = state.ptrs[keys[0]], b = state.ptrs[keys[1]];
+  if (!a || !b || !state.pinch) return false;
+  var d = ptrDist(a, b);
+  if (!(d > 0) || !(state.pinch.d0 > 0)) return false;
+  /* 손가락을 벌리면(d↑) 카메라가 가까이(dist↓) — dist = dist0 × d0 / d, 7.6~19.5 클램프 */
+  return setOrbit(state.az, state.el, state.pinch.dist0 * (state.pinch.d0 / d));
+}
 function onPointerDown(e) {
   if (!state.open) return;
-  state.dragging = true;
-  try { state.dragId = e.pointerId; } catch (er) {}
-  state.lastX = e.clientX || 0; state.lastY = e.clientY || 0;
+  var key = ptrKey(e);
+  state.ptrs[key] = { x: (e && e.clientX) || 0, y: (e && e.clientY) || 0 };
+  var keys = ptrKeys();
+  if (keys.length >= 2) {
+    /* 두 손가락 = 핀치 확대·축소 (회전 아님) */
+    state.dragging = false; state.dragId = null;
+    beginPinch(keys);
+  } else {
+    state.dragging = true;
+    state.dragId = (e && e.pointerId != null) ? e.pointerId : null;
+    state.lastX = (e && e.clientX) || 0; state.lastY = (e && e.clientY) || 0;
+  }
   state.manualAt = nowMs();
-  try { if (state.canvas && state.canvas.setPointerCapture && e.pointerId != null) state.canvas.setPointerCapture(e.pointerId); } catch (er) {}
+  try { if (state.canvas && state.canvas.setPointerCapture && e && e.pointerId != null) state.canvas.setPointerCapture(e.pointerId); } catch (er) {}
 }
 function onPointerMove(e) {
-  if (!state.dragging || !state.open) return;
-  var x = e.clientX || 0, y = e.clientY || 0;
+  if (!state.open) return;
+  var key = ptrKey(e), x = (e && e.clientX) || 0, y = (e && e.clientY) || 0;
+  if (state.ptrs[key]) { state.ptrs[key].x = x; state.ptrs[key].y = y; }
+  var keys = ptrKeys();
+  if (keys.length >= 2) {
+    if (!state.pinch) beginPinch(keys);
+    updatePinch(keys);
+    state.manualAt = nowMs();
+    if (e && e.preventDefault) e.preventDefault();
+    return;
+  }
+  if (!state.dragging) return;
   orbitDelta(x - state.lastX, y - state.lastY);
   state.lastX = x; state.lastY = y;
-  if (e.preventDefault) e.preventDefault();
+  if (e && e.preventDefault) e.preventDefault();
 }
-function onPointerUp() { state.dragging = false; state.manualAt = nowMs(); }
+function onPointerUp(e) {
+  var key = ptrKey(e);
+  if (state.ptrs[key]) delete state.ptrs[key];
+  state.pinch = null;
+  var keys = ptrKeys();
+  if (keys.length === 1) {
+    /* 핀치 중 한 손가락만 남으면 그 손가락으로 이어서 회전 */
+    var p = state.ptrs[keys[0]];
+    state.dragging = true;
+    state.dragId = (e && e.pointerId != null && ('p' + e.pointerId) === keys[0]) ? e.pointerId : null;
+    state.lastX = p.x; state.lastY = p.y;
+  } else if (!keys.length) {
+    state.dragging = false; state.dragId = null;
+  }
+  state.manualAt = nowMs();
+}
 function onWheel(e) {
   if (!state.open) return;
   if (e.preventDefault) e.preventDefault();
-  zoomBy((e.deltaY || 0) * 0.6);
+  /* v172 (44616): 트랙패드 핀치(ctrlKey wheel)는 더 민감하게 */
+  zoomBy((e.deltaY || 0) * (e.ctrlKey ? 2.6 : 0.6));
   state.manualAt = nowMs();
 }
 function applyOrbit() {
@@ -589,15 +658,33 @@ function applyOrbit() {
 function setOrbit(az, el, dist) {
   if (typeof az === 'number' && isFinite(az)) state.az = az;
   if (typeof el === 'number' && isFinite(el)) state.el = Math.max(0.42, Math.min(1.34, el));
-  if (typeof dist === 'number' && isFinite(dist)) state.dist = Math.max(7.6, Math.min(19.5, dist));
+  if (typeof dist === 'number' && isFinite(dist)) state.dist = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, dist));
   state.manualAt = nowMs();
   applyOrbit(); render();
+  syncZoomButtons();
   return { az: state.az, el: state.el, dist: state.dist };
 }
 function orbitDelta(dx, dy) {
   return setOrbit(state.az - (+dx || 0) * 0.0055, state.el + (+dy || 0) * 0.0035, state.dist);
 }
 function zoomBy(dy) { return setOrbit(state.az, state.el, state.dist + (+dy || 0) * 0.01); }
+/* v172 (44616): 확대·축소 — +/− 버튼(1.18배 단계) · 핀치(거리 비율) · 휠 공통 진입점 */
+function zoomFactor(f) {
+  var k = +f; if (!isFinite(k) || k <= 0) k = 1;
+  if (k !== 1) state.zooms++;
+  return setOrbit(state.az, state.el, state.dist * k);
+}
+function zoomIn() { return zoomFactor(1 / ZOOM_STEP); }
+function zoomOut() { return zoomFactor(ZOOM_STEP); }
+function zoomAtLimit(dir) { return dir < 0 ? state.dist <= ZOOM_MIN + 1e-6 : state.dist >= ZOOM_MAX - 1e-6; }
+function syncZoomButtons() {
+  try {
+    var ov = state.overlay; if (!ov || !ov.querySelector) return;
+    var bi = ov.querySelector('[data-v161hi-act="zoom-in"]'), bo = ov.querySelector('[data-v161hi-act="zoom-out"]');
+    if (bi) { if (zoomAtLimit(-1)) bi.classList.add('is-limit'); else bi.classList.remove('is-limit'); }
+    if (bo) { if (zoomAtLimit(1)) bo.classList.add('is-limit'); else bo.classList.remove('is-limit'); }
+  } catch (e) {}
+}
 function rotateBy(r) { return setOrbit(state.az + (+r || 0), state.el, state.dist); }
 
 /* ================================================================ 6) 렌더러 · 루프 · 정리 */
@@ -759,6 +846,7 @@ function open(target) {
   state.view = view; state.id = view.id; state.theme = themeFor(view);
   state.res = null; state.gl = false; state.errors = [];
   state.az = 0.32; state.el = 0.92; state.dist = 10.6; state.t = 0; state.frames = 0;
+  state.ptrs = {}; state.pinch = null; state.dragging = false; state.dragId = null;
   if (T) {
     try {
       var res = buildInterior(T, view, state.theme);
@@ -812,6 +900,7 @@ function open(target) {
   resize();
   if (state.cam) frameDefault();
   applyOrbit();
+  syncZoomButtons();
   render();
   startLoop();
   state.opens++;
@@ -827,6 +916,7 @@ function close(silent) {
   var disposed = disposeRes();
   disposeGL();
   state.open = false; state.id = null; state.view = null; state.dragging = false;
+  state.ptrs = {}; state.pinch = null; state.dragId = null;
   hideOverlay();
   if (was != null) { state.closes++; state.disposes++; if (!silent) { try { sfx('uiClick'); } catch (e) {} } }
   return { ok: true, was: was, disposed: disposed };
@@ -845,6 +935,7 @@ function stats() {
     matsCreated: state.matsCreated, matsDisposed: state.matsDisposed,
     leakedGeos: state.geosCreated - state.geosDisposed, leakedMats: state.matsCreated - state.matsDisposed,
     az: +state.az.toFixed(3), el: +state.el.toFixed(3), dist: +state.dist.toFixed(2),
+    pinches: state.pinches, zooms: state.zooms, zoomRange: [ZOOM_MIN, ZOOM_MAX],
     size: { w: state.size.w, h: state.size.h }, errors: state.errors.slice(0, 4),
     theme: state.theme, label: { open: OPEN_LABEL, exit: EXIT_LABEL }, zIndex: Z_INDEX
   };
@@ -867,6 +958,7 @@ var API = {
   themeFor: themeFor, resolveView: resolveView, buildInterior: buildInterior,
   open: open, close: close, isOpen: isOpen,
   setOrbit: setOrbit, orbitDelta: orbitDelta, zoomBy: zoomBy, rotateBy: rotateBy,
+  zoomFactor: zoomFactor, zoomIn: zoomIn, zoomOut: zoomOut, ZOOM: { min: ZOOM_MIN, max: ZOOM_MAX, step: ZOOM_STEP },
   installCss: installCss, ensureDom: ensureDom, boot: boot, stats: stats,
   _state: state
 };

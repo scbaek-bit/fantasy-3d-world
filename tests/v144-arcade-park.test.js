@@ -107,8 +107,8 @@ console.log('\n=== [C] 3D 정육면체 주사위 — 6면 · 포물선 · 3축 �
 /* ================================================================ D) 캡슐 뽑기 43935 */
 console.log('\n=== [D] 캡슐 뽑기 43935 — 입체 머신 · 3D 캡슐 10개 · 레버 · 3단계 개봉 · 평면 링 0 ===');
 {
-  ok('DOME_BALLS 10개 + 6색 3D 그라데이션 팔레트', (() => { const m = JS.match(/var DOME_BALLS = \[([\s\S]*?)\];/); return !!m && (m[1].match(/\{ x:/g) || []).length === 10; })() && JS.indexOf('var BALL_COLORS = [') > 0);
-  ok('machineHTML — 유리 돔 + shine + pk-ball 10 + base(slot·chute·lever)', JS.indexOf('class="pk-dome') > 0 && JS.indexOf('pk-dome-shine') > 0 && JS.indexOf('<span class="pk-ball" style=') > 0 && JS.indexOf('class="pk-slot"') > 0 && JS.indexOf('class="pk-chute"') > 0 && JS.indexOf('class="pk-lever') > 0);
+  ok('MACH_CAPS 10개(v172 SVG 머신) + 등급별 보석 캡슐 그라데이션 4종(common·rare·epic·legend)', (() => { const m = JS.match(/var MACH_CAPS = \[([\s\S]*?)\];/); return !!m && (m[1].match(/\{ cx:/g) || []).length === 10; })() && JS.indexOf('var MACH_GRAD = {') > 0 && (JS.match(/id="v172pkCap/g) || []).length >= 4);
+  ok('machineHTML — 딥 사파이어 & 브러시드 골드 SVG 머신(유리 돔 + 보석 캡슐 10 + 골드 슬롯·슈트·다이얼·핸들)', JS.indexOf('class="pk-mach-svg"') > 0 && JS.indexOf('id="pkDome"') > 0 && JS.indexOf('class="pk-vcap pk-vcap-') > 0 && JS.indexOf('class="pk-vslot"') > 0 && JS.indexOf('class="pk-vchute"') > 0 && JS.indexOf('id="pkDial"') > 0 && JS.indexOf('id="pkLever"') > 0 && JS.indexOf('pk-vspark') > 0);
   ok('CSS — 3D 구체 캡슐 radial-gradient(circle at 34% 26% …) + inset 그림자', CSS.indexOf('.pk-ball{position:absolute;border-radius:50%;display:block;background:radial-gradient(circle at 34% 26%, #FFFFFF 0%, #FFFFFF 8%, var(--c1,#FF6B6B) 24%, var(--c2,#FFB8B8) 62%, var(--c3,#C94848) 100%)') > 0);
   ok('CSS — 유리 돔 광택 + 하이라이트(pk-dome-shine) + 테두리 반사', CSS.indexOf('.pk-dome-shine{') > 0 && CSS.indexOf('.pk-dome{position:relative;width:146px;height:146px;border-radius:50%;') > 0);
   ok('CSS — 회전 레버(pk-lever · is-pull pkLever 0→46°→-8°→0) + 슈트(pk-chute)', CSS.indexOf('.pk-lever.is-pull{animation:pkLever .52s') > 0 && CSS.indexOf('@keyframes pkLever{') > 0 && CSS.indexOf('.pk-chute{') > 0);
@@ -142,9 +142,9 @@ console.log('\n=== [G] v144 병렬 9 — 버튼 차별화(골드 CTA ↔ 크림�
   ok('코인(서브) = 웜크림 바탕 #FFFDF7 + 1.5px 딥틸 아웃라인 #0F766E + 딥틸 글씨', CSS.indexOf('.pk-pull-alt{min-height:48px;border-radius:15px;background:#FFFDF7;color:#0F766E;') > 0 && CSS.indexOf('inset 0 0 0 1.5px #0F766E') > 0);
   ok('두 버튼이 같은 딥틸(#1E5B52) 배경을 쓰지 않음 — 차별화 확인', CSS.indexOf('.pk-pull-main{') > 0 && !/\.pk-pull-main\{[^}]*background:#1E5B52/.test(CSS) && !/\.pk-pull-alt\{[^}]*background:#1E5B52/.test(CSS));
   ok('티켓 0장 → 코인 버튼 메인 승격(.pk-pull-alt.is-lead 골드) + 추천 뱃지(.pk-pull-flag)', CSS.indexOf('.pk-pull-alt.is-lead{min-height:54px;background:linear-gradient(180deg,#FCD34D 0%,#F59E0B 46%,#D97706 100%)') > 0 && CSS.indexOf('.pk-pull-flag{') > 0 && JS.indexOf('var coinLead = !canTicket && canCoin;') > 0 && JS.indexOf("(canTicket ? ' is-lead' : ' is-off')") > 0);
-  ok('자판기 본체 — 투톤 지붕 캡(pk-roof) · 크림/골드 림(pk-rim) · PLAY! 뱃지 · 코인 슬릿(pk-slot::after)', JS.indexOf('class="pk-roof"') > 0 && JS.indexOf('class="pk-rim"') > 0 && JS.indexOf('class="pk-badge" aria-hidden="true">PLAY!</span>') > 0 && CSS.indexOf('.pk-roof{') > 0 && CSS.indexOf('.pk-rim{') > 0 && CSS.indexOf('.pk-slot::after{') > 0);
-  ok('입체 회전 다이얼(pk-dial + repeating-conic-gradient 너클 + hub) + 레버 연결(is-pull → pkDial)', JS.indexOf('class="pk-dial') > 0 && JS.indexOf('pk-dial-hub') > 0 && CSS.indexOf('.pk-dial{position:absolute;right:10px;top:12px;width:42px;height:42px;border-radius:50%;') > 0 && CSS.indexOf('repeating-conic-gradient') > 0 && CSS.indexOf('.pk-dial.is-spin{animation:pkDial .52s') > 0 && CSS.indexOf('@keyframes pkDial{') > 0);
-  ok('투명 출구 슈트 덮개(pk-chute-glass) — 유리 광택 그라데이션', JS.indexOf('pk-chute-glass') > 0 && CSS.indexOf('.pk-chute-glass{') > 0 && CSS.indexOf('rgba(255,255,255,.58) 40%') > 0);
+  ok('자판기 본체 — 딥 사파이어 그라데이션(v172pkSap) + 브러시드 골드(v172pkGold) 돔 칼라 + PLAY! 골드 리본 뱃지(pk-vbadge)', JS.indexOf('id="v172pkSap"') > 0 && JS.indexOf('id="v172pkGold"') > 0 && JS.indexOf('id="v172pkGlass"') > 0 && JS.indexOf('class="pk-vbadge"') > 0 && JS.indexOf('>PLAY!</text>') > 0 && JS.indexOf('url(#v172pkGold)') > 0);
+  ok('입체 회전 다이얼(pkDial — 골드 판·6스포크·허브 pk-vdial-hub) + 당기는 골드 핸들(pkLever)', JS.indexOf('id="pkDial"') > 0 && JS.indexOf('class="pk-vdial-hub"') > 0 && JS.indexOf('id="pkLever"') > 0 && CSS.indexOf('.pk-dial{position:absolute;right:10px;top:12px;width:42px;height:42px;border-radius:50%;') > 0 && CSS.indexOf('repeating-conic-gradient') > 0 && CSS.indexOf('.pk-dial.is-spin{animation:pkDial .52s') > 0 && CSS.indexOf('@keyframes pkDial{') > 0);
+  ok('투명 출구 슈트 덮개(pk-vchute-glass) — 유리 광택 그라데이션 v172pkChuteGlass', JS.indexOf('class="pk-vchute-glass"') > 0 && JS.indexOf('id="v172pkChuteGlass"') > 0 && CSS.indexOf('.pk-chute-glass{') > 0 && CSS.indexOf('rgba(255,255,255,.58) 40%') > 0);
   ok('평면 링 0 유지 — pk-burst 없음 · 돔/다이얼은 입체 그라데이션 반경', JS.indexOf('pk-burst') < 0 && CSS.indexOf('pk-burst') < 0);
   ok('하단 safe-area — #pkBody·.pk-sheet padding-bottom calc(28px + env(safe-area-inset-bottom, 0px))', /#cplArcadePark \.pk-sheet\{[^}]*padding-bottom:calc\(28px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(CSS) && /#cplArcadePark \.pk-body\{[^}]*padding:4px 16px calc\(28px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(CSS));
   ok('정직 확률표 행 슬림화 — pk-rate padding 6px 10px · min-height 40px', CSS.indexOf('.pk-rate{display:flex;align-items:center;gap:8px;background:#FAF8F4;border-radius:12px;padding:6px 10px;margin-top:5px;min-height:40px;}') > 0);
@@ -188,7 +188,7 @@ console.log('\n=== [F] jsdom 실동작 — open(dice)/open(gacha) 렌더 · 코�
 
   /* 캡슐 뽑기 */
   PARK.setTab('gacha');
-  ok('setTab(gacha) — #pkPanelGacha is-on · .pk-ball 10개 · 레버 · 슈트 · 1회 뽑기! 버튼', (() => { const pg = doc.getElementById('pkPanelGacha'); return !!pg && pg.className.indexOf('is-on') >= 0 && pg.querySelectorAll('.pk-ball').length === 10 && !!pg.querySelector('.pk-lever') && !!pg.querySelector('.pk-chute') && pg.textContent.indexOf('1회 뽑기!') >= 0; })());
+  ok('setTab(gacha) — #pkPanelGacha is-on · .pk-vcap 10개 · 핸들 · 슈트 · 1회 뽑기! 버튼', (() => { const pg = doc.getElementById('pkPanelGacha'); return !!pg && pg.className.indexOf('is-on') >= 0 && pg.querySelectorAll('.pk-vcap').length === 10 && !!pg.querySelector('.pk-vlever') && !!pg.querySelector('.pk-vchute') && pg.textContent.indexOf('1회 뽑기!') >= 0; })());
   ok('캡슐 무대 유휴 상태 — pk-cap 없음 (평면 동그라미 0)', !doc.querySelector('#pkStage .pk-cap') && !doc.querySelector('.pk-burst'));
   const st = PARK._inspect();
   st.wallet.tickets = 2; st.wallet.coins = 500;
@@ -197,9 +197,9 @@ console.log('\n=== [F] jsdom 실동작 — open(dice)/open(gacha) 렌더 · 코�
     const t = doc.querySelector('[data-pk="pull"][data-pay="ticket"]'), c = doc.querySelector('[data-pk="pull"][data-pay="coin"]');
     return !!t && !!c && t.className.indexOf('is-lead') >= 0 && !!t.querySelector('.pk-pull-flag') && c.className.indexOf('is-sub') >= 0 && !c.querySelector('.pk-pull-flag');
   })());
-  ok('자판기 실렌더 — pk-roof·pk-rim·pk-badge(PLAY!)·pk-slot::after·pk-dial·pk-chute-glass·pk-lever', (() => {
+  ok('자판기 실렌더 — pk-mach-svg · #pkDome · .pk-vcap 10 · pk-vbadge(PLAY!) · pk-vslot · pk-vdial/hub · pk-vchute-glass · pk-vlever', (() => {
     const m = doc.getElementById('pkMachine');
-    return !!m && !!m.querySelector('.pk-roof') && !!m.querySelector('.pk-rim') && m.querySelector('.pk-badge').textContent === 'PLAY!' && !!m.querySelector('.pk-slot') && !!m.querySelector('.pk-dial') && !!m.querySelector('.pk-dial-hub') && !!m.querySelector('.pk-chute .pk-chute-glass') && !!m.querySelector('.pk-lever');
+    return !!m && !!m.querySelector('.pk-mach-svg') && !!m.querySelector('#pkDome') && m.querySelectorAll('.pk-vcap').length === 10 && m.querySelector('.pk-vbadge').textContent === 'PLAY!' && !!m.querySelector('.pk-vslot') && !!m.querySelector('.pk-vdial') && !!m.querySelector('.pk-vdial-hub') && !!m.querySelector('.pk-vchute .pk-vchute-glass') && !!m.querySelector('.pk-vlever');
   })());
   PARK._setRng(function () { return 0.99; });   /* 전설(3%) 확정 */
   const g1 = PARK.pullGacha('ticket');

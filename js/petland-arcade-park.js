@@ -1,4 +1,7 @@
 /* 🎪 팡팡 펫 월드 (PANGPANG PET WORLD) v14.4 — 오락실 파크 (window.CPL_PARK)
+   · v172 (44605): 캡슐 머신 = 럭셔리 딥 사파이어 & 브러시드 골드 SVG — 투명 유리 돔 + 하이라이트 반사 + 등급별 보석 캡슐 10개(실버·블루·퍼플·골드) + 골드 코인 투입구 + 회전 다이얼·핸들
+     · 캡슐 오픈 등급별 빛 폭발 컬러(일반 실버 #D0D8E8 · 희귀 블루 #5BB4FF · 영웅 퍼플 #C07EFF · 전설 골드 무지개 #FFE27A) + "짜잔!" 리빌 + 실제 획득 보상 치비 아이콘 1:1 (GACHA_ICON)
+     · 비활성 뽑기 버튼 글씨 밝은 실버/크림(#D4DEEC · #A8B7CC) + 얇은 골드 림 — 다크 슬레이트 위 WCAG AA ≥ 4.5:1 (style-v170-genshin-modals.css 8-B)
    · v144: 5×3 슬림 보드(1화면 고정 수납) + CSS 3D 정육면체 주사위 던지기 + 입체 캡슐 머신 3단계 개봉
    · 스타일은 style-v144-park.css (index.html 링크) — JS 인라인 CSS 주입 없음
    ---------------------------------------------------------------------------------------
@@ -75,6 +78,7 @@ var ASSET = {
   clover:      'assets/artpack/extras/clover.webp',
   reverse:     'assets/artpack/boosters-b/reverse.webp',
   ticket:      'assets/icons/chibi/128/gacha_ticket.png?v=171',
+  amulet:      'assets/icons/chibi/128/amulet.png?v=171',
   chance:      'assets/artpack/boosters-a/wild_cube.webp',
   bomb:        'assets/artpack/mechanics/bomb_skull.webp',
   shield:      'assets/icons/chibi/128/barrier_shield.png?v=171',
@@ -150,15 +154,18 @@ var CHANCE_TABLE = [
 ];
 
 /* ---- 캡슐 뽑기(가챠) 등급 · 정직 확률표 ---- */
+/* v172 (44605): glow = 캡슐 오픈 등급별 빛 폭발 컬러 (일반 실버 · 희귀 블루 · 영웅 퍼플 · 전설 골드 무지개) */
 var GACHA_RATES = [
-  { tier: 'common', ko: '일반', pct: 55, color: '#7B8890', ink: '#4A5559', light: '#E9E4DA', short: '코인 · 간식 · 물약' },
-  { tier: 'rare',   ko: '희귀', pct: 30, color: '#3B82E6', ink: '#1F5FBF', light: '#DCEBFB', short: '코인 · 진화 사탕 · 부적 · 2배 카드 · 간식' },
-  { tier: 'epic',   ko: '영웅', pct: 12, color: '#8A5CE0', ink: '#5B34B8', light: '#EAE0FB', short: '진화 사탕 · 황금 주사위 · 황금 사탕 · 희귀 펫 알' },
-  { tier: 'legend', ko: '전설', pct: 3,  color: '#E3A008', ink: '#8A5A00', light: '#FBEFCF', short: '희귀 펫 알 · 황금 진화 사탕 +3 · 진화 사탕 +5' }
+  { tier: 'common', ko: '일반', pct: 55, color: '#7B8890', ink: '#4A5559', light: '#E9E4DA', glow: '#D0D8E8', glowRgba: 'rgba(208,216,232,.52)', short: '코인 · 간식 · 물약' },
+  { tier: 'rare',   ko: '희귀', pct: 30, color: '#3B82E6', ink: '#1F5FBF', light: '#DCEBFB', glow: '#5BB4FF', glowRgba: 'rgba(91,180,255,.58)', short: '코인 · 진화 사탕 · 부적 · 2배 카드 · 간식' },
+  { tier: 'epic',   ko: '영웅', pct: 12, color: '#8A5CE0', ink: '#5B34B8', light: '#EAE0FB', glow: '#C07EFF', glowRgba: 'rgba(192,126,255,.58)', short: '진화 사탕 · 황금 주사위 · 황금 사탕 · 희귀 펫 알' },
+  { tier: 'legend', ko: '전설', pct: 3,  color: '#E3A008', ink: '#8A5A00', light: '#FBEFCF', glow: '#FFE27A', glowRgba: 'rgba(255,226,122,.62)', short: '희귀 펫 알 · 황금 진화 사탕 +3 · 진화 사탕 +5' }
 ];
 var TIER_RANK = { common: 1, rare: 2, epic: 3, legend: 4 };
 var TIER_BY_NAME = {};
 (function () { for (var i = 0; i < GACHA_RATES.length; i++) TIER_BY_NAME[GACHA_RATES[i].tier] = GACHA_RATES[i]; })();
+function tierGlow(tier) { var m = TIER_BY_NAME[tier] || GACHA_RATES[0]; return m.glow; }
+function tierGlowRgba(tier) { var m = TIER_BY_NAME[tier] || GACHA_RATES[0]; return m.glowRgba; }
 
 /* 등급별 보상 풀 — 확률(가중치)과 수량 범위를 고정한다 (표기 확률 55/30/12/3 과 1:1) */
 var GACHA_POOLS = {
@@ -201,11 +208,23 @@ var CAP_COLORS = [
   ['#FF6B6B', '#FFB8B8'], ['#FFB703', '#FFE08A'], ['#4CC9F0', '#B8ECFB'],
   ['#52B788', '#B7E7CE'], ['#B388EB', '#DCCBFA'], ['#FF8FAB', '#FFC6D5']
 ];
+/* v172 (44605): 등급별 보석 캡슐 — 일반 실버 · 희귀 블루 · 영웅 퍼플 · 전설 골드 (돔 안 캡슐·굴러 나오는 캡슐 동일) */
 var CAP_BY_TIER = {
-  common: null,                       /* 일반은 6색 중 무작위 */
-  rare:   ['#4CC9F0', '#B8ECFB'],
-  epic:   ['#B388EB', '#DCCBFA'],
-  legend: ['#FFC83D', '#FFF0B8']
+  common: ['#C9D4E6', '#EEF3FB'],
+  rare:   ['#4FA8FF', '#BFE3FF'],
+  epic:   ['#B477FF', '#E6D1FF'],
+  legend: ['#FFD75E', '#FFF2B8']
+};
+/* v172 (44605): 뽑기 보상 → 실제 획득 아이템의 정확한 치비 아이콘 1:1 매칭 (기존 ASSET[pick.id] 조회는 coins/snacks/potions 가 없어 전부 코인으로 떨어지던 버그) */
+var GACHA_ICON = {
+  coins:       ASSET.coin,
+  snacks:      ASSET.snack,
+  potions:     ASSET.potion,
+  treats:      ASSET.candy,
+  evoGold:     ASSET.evoGold,
+  charms:      ASSET.amulet,
+  doubleCards: ASSET.double,
+  egg:         ASSET.egg
 };
 
 /* ================================================================ 0) 유틸 */
@@ -721,10 +740,10 @@ function rollGachaTier(tier) {
   var pool = GACHA_POOLS[tier] || GACHA_POOLS.common;
   var pick = weightedPick(pool, 'w');
   var meta = tierMeta(tier);
-  var out = { tier: tier, tierKo: meta.ko, tierColor: meta.color, tierInk: meta.ink, tierLight: meta.light, id: pick.id, amount: 0, label: '', lines: [], icon: '', cssDie: false, gold: false, egg: false, pet: '' };
+  var out = { tier: tier, tierKo: meta.ko, tierColor: meta.color, tierInk: meta.ink, tierLight: meta.light, tierGlow: meta.glow, id: pick.id, reward: pick.id, amount: 0, label: '', lines: [], icon: '', cssDie: false, gold: false, egg: false, pet: '' };
   if (pick.id === 'egg') {
     var eg = grantRareEgg();
-    out.egg = true; out.label = eg.label; out.lines = [eg.label]; out.icon = ASSET.egg; out.pet = eg.pet || ''; out.fallback = !!eg.fallback;
+    out.egg = true; out.label = eg.label; out.lines = [eg.label]; out.icon = GACHA_ICON.egg; out.pet = eg.pet || ''; out.fallback = !!eg.fallback;
   } else {
     var n = randInt(pick.min, pick.max);
     var grant = {}; grant[pick.key] = n;
@@ -732,7 +751,7 @@ function rollGachaTier(tier) {
     out.lines = applyGrant(grant, 1);
     out.label = out.lines.length ? out.lines[0] : (LABEL[pick.key] + ' +' + n);
     if (pick.id === 'goldenDice') { out.cssDie = true; out.gold = true; out.icon = ''; }
-    else out.icon = ASSET[pick.id] || '';
+    else out.icon = GACHA_ICON[pick.id] || ASSET.coin;   /* v172: 실제 획득 보상 아이콘 1:1 (coins·snacks·potions·treats·charms·doubleCards) */
   }
   return out;
 }
@@ -1005,42 +1024,146 @@ function canBuyDice() {
   if (walletGet('coins') < DICE_BUY_COST) return { ok: false, reason: 'coins' };
   return { ok: true };
 }
-var DOME_BALLS = [
-  { x: 42,  y: 34,  s: 38, c: 0 }, { x: 92,  y: 36,  s: 34, c: 1 }, { x: 64,  y: 26,  s: 28, c: 2 },
-  { x: 24,  y: 72,  s: 34, c: 3 }, { x: 108, y: 66,  s: 33, c: 4 }, { x: 50,  y: 92,  s: 35, c: 5 },
-  { x: 88,  y: 90,  s: 36, c: 0 }, { x: 62,  y: 62,  s: 38, c: 3 }, { x: 100, y: 94,  s: 28, c: 1 },
-  { x: 40,  y: 106, s: 28, c: 2 }
+/* ---- v172 (44605): 럭셔리 딥 사파이어 & 브러시드 골드 캡슐 머신 SVG ----
+   투명 유리 돔 + 하이라이트 반사 + 등급별 보석 캡슐 10개(실버·블루·퍼플·골드) + 골드 코인 투입구 + 회전 핸들.
+   기존 초록-크림 CSS 머신(돔 span + 캡슐 span + teal base)을 대체 — 원신 다크 슬레이트 + 골드 톤 1:1. */
+var MACH_CAPS = [
+  { cx: 84,  cy: 58,  r: 15, tier: 'rare' },
+  { cx: 118, cy: 50,  r: 14, tier: 'epic' },
+  { cx: 140, cy: 70,  r: 13, tier: 'legend' },
+  { cx: 70,  cy: 84,  r: 14, tier: 'common' },
+  { cx: 96,  cy: 83,  r: 16, tier: 'rare' },
+  { cx: 128, cy: 90,  r: 15, tier: 'epic' },
+  { cx: 86,  cy: 106, r: 13, tier: 'epic' },
+  { cx: 111, cy: 110, r: 15, tier: 'rare' },
+  { cx: 142, cy: 103, r: 12, tier: 'common' },
+  { cx: 64,  cy: 104, r: 11, tier: 'common' }
 ];
-var BALL_COLORS = [
-  ['#FF7B7B', '#FFC1C1', '#C94A4A'], ['#FFC83D', '#FFEBA6', '#C98A14'], ['#5BC8F2', '#C4EEFB', '#2A86B5'],
-  ['#5CC98A', '#BEEBCF', '#2E8B57'], ['#B58CF0', '#E2D2FB', '#7A4BC4'], ['#FF8FB1', '#FFD0DE', '#C94A78']
-];
+var MACH_GRAD = { common: 'v172pkCapCommon', rare: 'v172pkCapRare', epic: 'v172pkCapEpic', legend: 'v172pkCapLegend' };
+var MACH_DEFS = '<defs>' +
+  '<linearGradient id="v172pkSap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E5596"/><stop offset=".42" stop-color="#152B54"/><stop offset="1" stop-color="#070F22"/></linearGradient>' +
+  '<linearGradient id="v172pkSapHi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B8EDC" stop-opacity=".42"/><stop offset=".46" stop-color="#1B325C" stop-opacity="0"/><stop offset="1" stop-color="#040A16" stop-opacity=".35"/></linearGradient>' +
+  '<linearGradient id="v172pkGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6D2"/><stop offset=".34" stop-color="#F0CC72"/><stop offset=".68" stop-color="#C79235"/><stop offset="1" stop-color="#845816"/></linearGradient>' +
+  '<linearGradient id="v172pkGoldHi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFCEC"/><stop offset=".45" stop-color="#F4D789"/><stop offset="1" stop-color="#B8862C"/></linearGradient>' +
+  '<radialGradient id="v172pkGoldRad" cx=".34" cy=".28" r=".86"><stop offset="0" stop-color="#FFFAE0"/><stop offset=".3" stop-color="#F7D986"/><stop offset=".64" stop-color="#C8953A"/><stop offset="1" stop-color="#7A5010"/></radialGradient>' +
+  '<radialGradient id="v172pkGlass" cx=".34" cy=".24" r=".84"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".40"/><stop offset=".26" stop-color="#BFE0FF" stop-opacity=".16"/><stop offset=".62" stop-color="#2E4C82" stop-opacity=".20"/><stop offset="1" stop-color="#040B1B" stop-opacity=".66"/></radialGradient>' +
+  '<radialGradient id="v172pkShine" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".88"/><stop offset=".58" stop-color="#FFFFFF" stop-opacity=".30"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>' +
+  '<radialGradient id="v172pkDomeFloor" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#040A18" stop-opacity=".55"/><stop offset="1" stop-color="#040A18" stop-opacity="0"/></radialGradient>' +
+  '<radialGradient id="v172pkFloorGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFE27A" stop-opacity=".22"/><stop offset="1" stop-color="#FFE27A" stop-opacity="0"/></radialGradient>' +
+  '<linearGradient id="v172pkChuteGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".46"/><stop offset=".36" stop-color="#9CD6FF" stop-opacity=".14"/><stop offset=".55" stop-color="#FFFFFF" stop-opacity=".34"/><stop offset="1" stop-color="#0B1A34" stop-opacity=".30"/></linearGradient>' +
+  '<radialGradient id="v172pkCapCommon" cx=".34" cy=".26" r=".86"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".28" stop-color="#E2E9F5"/><stop offset=".68" stop-color="#9EADC8"/><stop offset="1" stop-color="#5E6E8E"/></radialGradient>' +
+  '<radialGradient id="v172pkCapRare" cx=".34" cy=".26" r=".86"><stop offset="0" stop-color="#F4FBFF"/><stop offset=".28" stop-color="#93D2FF"/><stop offset=".68" stop-color="#3A8FEF"/><stop offset="1" stop-color="#13459C"/></radialGradient>' +
+  '<radialGradient id="v172pkCapEpic" cx=".34" cy=".26" r=".86"><stop offset="0" stop-color="#FCF4FF"/><stop offset=".28" stop-color="#D6AEFF"/><stop offset=".68" stop-color="#9A5BEC"/><stop offset="1" stop-color="#4F22A4"/></radialGradient>' +
+  '<radialGradient id="v172pkCapLegend" cx=".34" cy=".26" r=".86"><stop offset="0" stop-color="#FFFDE6"/><stop offset=".28" stop-color="#FFE680"/><stop offset=".68" stop-color="#F2AE28"/><stop offset="1" stop-color="#A26406"/></radialGradient>' +
+  '<linearGradient id="v172pkPrism" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF6B9A"/><stop offset=".25" stop-color="#FFE27A"/><stop offset=".5" stop-color="#7CF2C2"/><stop offset=".75" stop-color="#7AC8FF"/><stop offset="1" stop-color="#C07EFF"/></linearGradient>' +
+  '<clipPath id="v172pkDomeClip"><circle cx="110" cy="78" r="55.2"/></clipPath>' +
+  '</defs>';
+function machStarPath(cx, cy, r) {
+  var k = +(r * 0.26).toFixed(2);
+  return 'M' + cx + ' ' + (cy - r) + 'L' + (cx + k) + ' ' + (cy - k) + 'L' + (cx + r) + ' ' + cy + 'L' + (cx + k) + ' ' + (cy + k) + 'L' + cx + ' ' + (cy + r) + 'L' + (cx - k) + ' ' + (cy + k) + 'L' + (cx - r) + ' ' + cy + 'L' + (cx - k) + ' ' + (cy - k) + 'Z';
+}
+function machCapSVG(c, i) {
+  var gid = MACH_GRAD[c.tier] || MACH_GRAD.common;
+  var x = c.cx, y = c.cy, r = c.r;
+  var hx = +(x - r * 0.38).toFixed(1), hy = +(y - r * 0.42).toFixed(1);
+  var s = '<g class="pk-vcap pk-vcap-' + c.tier + '" style="--jx:' + (i % 2 ? 3.5 : -3.5) + 'px;--jy:' + (i % 3 ? -4 : -2.5) + 'px;animation-delay:' + (i * 0.045).toFixed(2) + 's">';
+  s += '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="url(#' + gid + ')"/>';
+  /* 아래 반구 그늘 */
+  s += '<path d="M' + (x - r) + ' ' + y + 'a' + r + ' ' + r + ' 0 0 0 ' + (r * 2) + ' 0z" fill="#050C1A" opacity=".22"/>';
+  /* 캡슐 접합선 */
+  s += '<path d="M' + (x - r) + ' ' + y + 'q' + r + ' ' + +(r * 0.34).toFixed(1) + ' ' + (r * 2) + ' 0" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="1.2"/>';
+  /* 유리 하이라이트 반사 */
+  s += '<ellipse cx="' + hx + '" cy="' + hy + '" rx="' + +(r * 0.36).toFixed(1) + '" ry="' + +(r * 0.2).toFixed(1) + '" fill="#FFFFFF" opacity=".84" transform="rotate(-30 ' + hx + ' ' + hy + ')"/>';
+  if (c.tier === 'legend') s += '<circle cx="' + x + '" cy="' + y + '" r="' + (r - 0.5) + '" fill="url(#v172pkPrism)" opacity=".32"/>';
+  if (c.tier === 'epic') s += '<circle cx="' + +(x + r * 0.34).toFixed(1) + '" cy="' + +(y - r * 0.12).toFixed(1) + '" r="1.5" fill="#FFFFFF" opacity=".7"/>';
+  s += '</g>';
+  return s;
+}
+function machineSVG(busyNow) {
+  var s = '<svg class="pk-mach-svg" viewBox="0 0 220 224" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">';
+  s += MACH_DEFS;
+  s += '<ellipse cx="110" cy="214" rx="96" ry="9" fill="url(#v172pkFloorGlow)"/>';
+  /* ① 투명 유리 돔 + 등급별 보석 캡슐 10 */
+  s += '<g id="pkDome" class="pk-vdome' + (busyNow ? ' is-shuffle' : '') + '">';
+  s += '<circle cx="110" cy="78" r="58" fill="url(#v172pkGlass)"/>';
+  s += '<g clip-path="url(#v172pkDomeClip)">';
+  for (var i = 0; i < MACH_CAPS.length; i++) s += machCapSVG(MACH_CAPS[i], i);
+  s += '<ellipse cx="110" cy="130" rx="58" ry="20" fill="url(#v172pkDomeFloor)"/>';
+  s += '</g>';
+  /* 유리 테두리 + 하이라이트 반사 */
+  s += '<circle cx="110" cy="78" r="58" fill="none" stroke="url(#v172pkGold)" stroke-width="2.4"/>';
+  s += '<circle cx="110" cy="78" r="55.2" fill="none" stroke="#FFE9B0" stroke-opacity=".34" stroke-width=".9"/>';
+  s += '<ellipse cx="86" cy="52" rx="22" ry="10" fill="url(#v172pkShine)" transform="rotate(-34 86 52)"/>';
+  s += '<ellipse cx="75" cy="68" rx="6" ry="3.6" fill="#FFFFFF" opacity=".55" transform="rotate(-34 75 68)"/>';
+  s += '<path d="M151 50A58 58 0 0 1 163 84" fill="none" stroke="#FFFFFF" stroke-opacity=".42" stroke-width="3" stroke-linecap="round"/>';
+  s += '<path d="M60 102A58 58 0 0 0 84 131" fill="none" stroke="#7DD3FC" stroke-opacity=".30" stroke-width="2.4" stroke-linecap="round"/>';
+  /* 돔 꼭지 (브러시드 골드 캡) */
+  s += '<ellipse cx="110" cy="19" rx="14" ry="5.5" fill="url(#v172pkGold)"/>';
+  s += '<circle cx="110" cy="13" r="6" fill="url(#v172pkGoldRad)"/>';
+  s += '<ellipse cx="108" cy="11" rx="2.2" ry="1.3" fill="#FFFFFF" opacity=".85"/>';
+  s += '</g>';
+  /* ② 딥 사파이어 본체 + 골드 패널 라인 */
+  s += '<rect x="12" y="132" width="196" height="84" rx="20" fill="url(#v172pkSap)"/>';
+  s += '<rect x="12" y="132" width="196" height="84" rx="20" fill="url(#v172pkSapHi)"/>';
+  s += '<rect x="20" y="148" width="180" height="60" rx="14" fill="none" stroke="#E8C77A" stroke-opacity=".34" stroke-width="1"/>';
+  /* 돔 받침 브러시드 골드 칼라 (돔 아래·본체 위) */
+  s += '<ellipse cx="110" cy="134" rx="74" ry="12.5" fill="#6E480E"/>';
+  s += '<ellipse cx="110" cy="131.5" rx="74" ry="12.5" fill="url(#v172pkGold)"/>';
+  s += '<ellipse cx="110" cy="129.6" rx="67" ry="9" fill="url(#v172pkGoldHi)"/>';
+  s += '<ellipse cx="110" cy="131" rx="58" ry="7.2" fill="#0A1730"/>';
+  /* PLAY! 골드 리본 뱃지 */
+  s += '<g transform="rotate(-6 51 158)"><rect x="27" y="149" width="48" height="18" rx="7" fill="url(#v172pkGold)"/><rect x="27" y="149" width="48" height="18" rx="7" fill="none" stroke="#FFF7DC" stroke-opacity=".55" stroke-width="1"/><text class="pk-vbadge" x="51" y="162.2" text-anchor="middle" font-size="11" font-weight="900" letter-spacing=".6" fill="#2A1D04">PLAY!</text></g>';
+  /* 골드 코인 투입구 */
+  s += '<g class="pk-vslot">';
+  s += '<circle cx="119" cy="157" r="6.6" fill="url(#v172pkGoldRad)" stroke="#6E480E" stroke-width="1.2"/><circle cx="119" cy="157" r="3.4" fill="none" stroke="#5A3708" stroke-opacity=".7" stroke-width="1.2"/><circle cx="117.2" cy="155.2" r="1.2" fill="#FFFFFF" opacity=".85"/>';
+  s += '<rect x="108" y="169" width="22" height="34" rx="8" fill="url(#v172pkGold)"/><rect x="108" y="169" width="22" height="34" rx="8" fill="none" stroke="#6E480E" stroke-opacity=".7" stroke-width="1"/><rect x="114" y="175" width="10" height="22" rx="5" fill="#050C18"/><rect x="116.6" y="177.5" width="2" height="11" rx="1" fill="#FFFFFF" opacity=".22"/>';
+  s += '</g>';
+  /* 투명 유리 출구 슈트 */
+  s += '<g class="pk-vchute">';
+  s += '<rect x="28" y="176" width="70" height="28" rx="10" fill="#050D1C" stroke="url(#v172pkGold)" stroke-width="2.4"/>';
+  s += '<rect class="pk-vchute-glass" x="31.5" y="179.5" width="63" height="21" rx="7.5" fill="url(#v172pkChuteGlass)"/>';
+  s += '</g>';
+  /* 회전 다이얼 — 골드 판 + 6스포크 + 허브 */
+  s += '<circle cx="171" cy="184" r="27" fill="#08152C" stroke="url(#v172pkGold)" stroke-width="2.6"/>';
+  s += '<g id="pkDial" class="pk-vdial' + (busyNow ? ' is-spin' : '') + '">';
+  s += '<circle cx="171" cy="184" r="22" fill="url(#v172pkGoldRad)"/>';
+  s += '<circle cx="171" cy="184" r="22" fill="none" stroke="#5A3708" stroke-opacity=".55" stroke-width="1.4"/>';
+  var spokes = '';
+  for (var k = 0; k < 6; k++) {
+    var a = Math.PI * k / 3 + Math.PI / 6;
+    spokes += 'M' + +(171 + Math.cos(a) * 9.5).toFixed(1) + ' ' + +(184 + Math.sin(a) * 9.5).toFixed(1) + 'L' + +(171 + Math.cos(a) * 18.5).toFixed(1) + ' ' + +(184 + Math.sin(a) * 18.5).toFixed(1);
+  }
+  s += '<path d="' + spokes + '" stroke="#5A3708" stroke-opacity=".55" stroke-width="2.6" stroke-linecap="round" fill="none"/>';
+  s += '<circle class="pk-vdial-hub" cx="171" cy="184" r="8" fill="url(#v172pkGoldHi)" stroke="#5A3708" stroke-opacity=".6" stroke-width="1.2"/>';
+  s += '<circle cx="168.8" cy="181.8" r="2.2" fill="#FFFFFF" opacity=".8"/>';
+  s += '</g>';
+  /* 당기는 골드 핸들 (회전 다이얼 중심에서 위-오른쪽으로 뻗은 손잡이) */
+  s += '<g id="pkLever" class="pk-vlever' + (busyNow ? ' is-pull' : '') + '">';
+  s += '<line x1="171" y1="184" x2="187" y2="161" stroke="#6E480E" stroke-width="6.6" stroke-linecap="round"/>';
+  s += '<line x1="171" y1="184" x2="187" y2="161" stroke="url(#v172pkGold)" stroke-width="4" stroke-linecap="round"/>';
+  s += '<circle cx="188" cy="158.5" r="9.6" fill="url(#v172pkGoldRad)" stroke="#6E480E" stroke-width="1.2"/>';
+  s += '<ellipse cx="185" cy="155" rx="3.1" ry="2" fill="#FFFFFF" opacity=".82" transform="rotate(-30 185 155)"/>';
+  s += '</g>';
+  /* 반짝임 스파클 */
+  s += '<path class="pk-vspark" d="' + machStarPath(34, 34, 7) + '" fill="#FFE27A" opacity=".85"/>';
+  s += '<path class="pk-vspark pk-vspark-b" d="' + machStarPath(192, 46, 6) + '" fill="#FFE27A" opacity=".8"/>';
+  s += '<path class="pk-vspark pk-vspark-c" d="' + machStarPath(198, 108, 4.5) + '" fill="#BFE3FF" opacity=".8"/>';
+  s += '<path class="pk-vspark pk-vspark-b" d="' + machStarPath(20, 98, 4) + '" fill="#BFE3FF" opacity=".7"/>';
+  s += '</svg>';
+  return s;
+}
 function machineHTML() {
   var busyNow = (uiBusy && uiMode === 'gacha');
-  var s = '<div class="pk-machine' + (busyNow ? ' is-shake' : '') + '" id="pkMachine" aria-hidden="true"><div class="pk-dome' + (busyNow ? ' is-shuffle' : '') + '" id="pkDome"><span class="pk-dome-shine"></span>';
-  for (var i = 0; i < DOME_BALLS.length; i++) {
-    var b = DOME_BALLS[i], cc = BALL_COLORS[b.c];
-    s += '<span class="pk-ball" style="left:' + b.x + 'px;top:' + b.y + 'px;width:' + b.s + 'px;height:' + b.s + 'px;--c1:' + cc[0] + ';--c2:' + cc[1] + ';--c3:' + cc[2] + ';--jx:' + (i % 2 ? 4 : -4) + 'px;--jy:' + (i % 3 ? -5 : -3) + 'px;animation-delay:' + (i * 0.045).toFixed(2) + 's;"></span>';
-  }
-  s += '</div><div class="pk-base">' +
-    '<span class="pk-roof" aria-hidden="true"></span>' +
-    '<span class="pk-rim" aria-hidden="true"></span>' +
-    '<span class="pk-badge" aria-hidden="true">PLAY!</span>' +
-    '<span class="pk-slot" aria-hidden="true"></span>' +
-    '<span class="pk-chute" aria-hidden="true"><i class="pk-chute-glass"></i></span>' +
-    '<span class="pk-dial' + (busyNow ? ' is-spin' : '') + '" id="pkDial" aria-hidden="true"><i class="pk-dial-hub"></i></span>' +
-    '<span class="pk-lever' + (busyNow ? ' is-pull' : '') + '" id="pkLever"><i class="pk-lever-arm"></i><i class="pk-lever-knob"></i></span>' +
-    '</div></div>';
-  return s;
+  return '<div class="pk-machine' + (busyNow ? ' is-shake' : '') + '" id="pkMachine" aria-hidden="true">' + machineSVG(busyNow) + '</div>';
 }
 function revealIconHTML(res) {
   if (res.cssDie) return dieHTML(5, 'lg', true);
-  if (res.icon) return imgTag(res.icon);
-  return imgTag(ASSET.coin);
+  if (res.icon) return imgTag(res.icon, 'pk-reward-ico');
+  return imgTag(ASSET.coin, 'pk-reward-ico');
 }
 function revealHTML(res) {
   var meta = tierMeta(res.tier);
-  return '<div class="pk-reveal">' +
+  return '<div class="pk-reveal is-tier-' + res.tier + '" data-tier="' + esc(res.tier) + '" data-reward="' + esc(res.reward || res.id || '') + '" style="--rg:' + tierGlowRgba(res.tier) + ';--rglow:' + tierGlow(res.tier) + '">' +
     '<span class="pk-tada" aria-hidden="true">짜잔!</span>' +
     '<span class="pk-reveal-ico" style="--rl:' + meta.light + '">' + revealIconHTML(res) + '</span>' +
     '<span class="pk-reveal-txt">' +
@@ -1624,11 +1747,14 @@ function startGachaAnim(res) {
       var stage = doc.getElementById('pkStage');
       if (stage) {
         var cc = gachaAnimColor || CAP_COLORS[0];
-        var fx = '<i class="pk-flash"></i><i class="pk-beam" style="--bc:' + cc[1] + ';"></i>';
+        var fxc = tierGlow(res.tier);
+        /* v172 (44605): 등급별 빛 폭발 컬러 — 스테이지 is-fx-<tier> 클래스가 pk-flash 색을 결정 (일반 실버 · 희귀 블루 · 영웅 퍼플 · 전설 골드 무지개) */
+        stage.className = 'pk-capsule-stage is-fx-' + res.tier;
+        var fx = '<i class="pk-flash"></i><i class="pk-beam" style="--bc:' + fxc + ';"></i>';
         for (var i = 0; i < 10; i++) {
           var ang = (Math.PI * 2 * i / 10) + 0.2;
           var dist = 30 + (i % 3) * 10;
-          fx += '<i class="pk-shard" style="--dx:' + (Math.cos(ang) * dist).toFixed(1) + 'px;--dy:' + (Math.sin(ang) * dist - 8).toFixed(1) + 'px;--sr:' + (120 + i * 40) + 'deg;--sc:' + (i % 2 ? cc[0] : '#FFE066') + ';animation-delay:' + (i * 0.012).toFixed(3) + 's;"></i>';
+          fx += '<i class="pk-shard" style="--dx:' + (Math.cos(ang) * dist).toFixed(1) + 'px;--dy:' + (Math.sin(ang) * dist - 8).toFixed(1) + 'px;--sr:' + (120 + i * 40) + 'deg;--sc:' + (i % 2 ? fxc : '#FFFFFF') + ';animation-delay:' + (i * 0.012).toFixed(3) + 's;"></i>';
         }
         stage.insertAdjacentHTML('beforeend', fx + revealHTML(res));
       }
@@ -1716,6 +1842,8 @@ var api = {
   CHANCE_TABLE: CHANCE_TABLE,
   GACHA_RATES: GACHA_RATES,
   GACHA_POOLS: GACHA_POOLS,
+  GACHA_ICONS: GACHA_ICON,     /* v172 (44605): 보상 id → 실제 획득 아이콘 1:1 */
+  tierGlow: tierGlow,          /* v172 (44605): 등급별 빛 폭발 컬러 */
   ITEMS: { goldenDice: '황금 주사위', shields: '함정 방패', doubleCards: '2배 카드' },
   BALANCE: {
     DAILY_DICE: DAILY_DICE, DICE_STOCK_CAP: DICE_STOCK_CAP,
