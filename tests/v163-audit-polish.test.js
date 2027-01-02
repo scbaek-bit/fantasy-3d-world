@@ -44,7 +44,7 @@ section('[0] 파일 · 문법 · index.html 로드(최후순위 1회) · 불변'
     return lock > 0 && me > lock && me < headEnd && (HTML.match(/style-v163-audit-polish\.css/g) || []).length === 1
       && HTML.slice(lock, me).indexOf('<link') === HTML.slice(lock, me).length - HTML.slice(lock, me).length /* noop */;
   })());
-  ok('index.html — layer-lock link 다음 줄이 정확히 v163 link 1줄 (사이 다른 태그 0)', HTML.indexOf('<link rel="stylesheet" href="style-v161-layer-lock.css?v=167">\n<link rel="stylesheet" href="style-v163-audit-polish.css?v=167">\n<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=167">\n</head>') > 0);
+  ok('index.html — layer-lock link 다음 줄이 정확히 v163 link 1줄 (사이 다른 태그 0)', HTML.indexOf('<link rel="stylesheet" href="style-v161-layer-lock.css?v=167">\n<link rel="stylesheet" href="style-v163-audit-polish.css?v=167">\n<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=167">\n<link rel="stylesheet" href="style-v168-worldhub-44425.css?v=167">\n</head>') > 0);
   ok('기존 게임 JS/CSS 파일 무수정 — 이번 변경은 신규 CSS+테스트와 index.html 1줄·gate 뿐', !/v163/.test(read('js/petland-v96-core.js')));
   const CORE = read('js/petland-v96-core.js');
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE));

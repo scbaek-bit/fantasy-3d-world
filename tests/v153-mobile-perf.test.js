@@ -50,7 +50,7 @@ console.log('\n[1] 구문 · 무접촉 파일 · SAVE_KEY 불변');
     /* v165 통합 기준 — index.html(캐시버스터 165 승격) · js/petland-world.js(v165 병렬1 잔여 2D Sprite → 로우폴리 3D + fx 3D 퍼사드)
        · js/petland-arcade.js(v165 병렬2: 팡팡 러시! 잔여 2D Sprite/Sakuga 소탕 — 러시 구간 3D 교체) · js/petland-lowspec.js(캐시버스터 165 승격)
        · js/petland-data.js 는 무접촉 유지(해시 불변) */
-    'index.html': 'df0cc78f901d898d31e12470f2322f47fafe66a9b11083abe5a9de081004c21d',
+    'index.html': 'c00e50d841996f2349e6f66454d681ad4e0265306c3501ec14ce376dcd0a0d5e',
     'js/petland-world.js': '752d17b4fc0d79f2e2a90531373742e3a37f55043c27aa93ba46de6443361095',
     'js/petland-arcade.js': '85d1b6c5f9f4ad45b9bd781723035f696427d4ff87eb94bceaef36b04a06dbef',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',

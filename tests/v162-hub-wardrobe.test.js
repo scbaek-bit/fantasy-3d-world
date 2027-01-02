@@ -133,7 +133,8 @@ console.log('\n[0] 문법·파일·보존');
   try { st = execFileSync('git', ['-C', ROOT, 'status', '--porcelain'], { stdio: 'pipe' }).toString(); }
   catch (e) { st = 'ERR ' + e.message; }
   const changed = st.split('\n').filter(Boolean).map(l => l.replace(/^\s*\S+\s+/, '').trim()).filter(Boolean);
-  const allowed = new Set([HUB_PATH, HUB_CSS_PATH, KK_PATH, WD_PATH, WD_CSS_PATH, 'tests/v153-world-hub.test.js', 'tests/v153-wardrobe.test.js', 'tests/v153-kaykit-worlds.test.js', 'tests/v155-wardrobe-attach.test.js', 'tests/v155-world-audit.test.js', 'tests/v158-world-mood.test.js', 'tests/v161-char-anims-icons.test.js', TEST_PATH]);
+  /* v168 병렬 4(#44425): 카드 풀블리드 리뉴얼 — 신규 CSS/테스트/문서 허용 */
+  const allowed = new Set([HUB_PATH, HUB_CSS_PATH, KK_PATH, WD_PATH, WD_CSS_PATH, 'tests/v153-world-hub.test.js', 'tests/v153-wardrobe.test.js', 'tests/v153-kaykit-worlds.test.js', 'tests/v155-wardrobe-attach.test.js', 'tests/v155-world-audit.test.js', 'tests/v158-world-mood.test.js', 'tests/v161-char-anims-icons.test.js', TEST_PATH, 'index.html', 'style-v168-worldhub-44425.css', 'tests/v168-worldhub-44425.test.js', 'docs/V168-WORLDHUB-44425.md', 'tests/v153-mobile-perf.test.js', 'tests/v162-hub-wardrobe.test.js', 'tests/v163-audit-polish.test.js', 'tests/v163-battle-worldbtn.test.js', 'tests/v164-perf-no2d.test.js', 'tests/v165-no2d-rush-aqua.test.js', 'tests/v167-arena-f5.test.js', 'tests/v148-sv-horde-60fps.test.js']);
   ok('v162 소유 파일만 변경 (다른 파일 침범 0)', changed.every(f => allowed.has(f)), changed);
   ok('SAVE_KEY/SAVE_VERSION 불변 — v24/24 (petland-data.js) · 새 저장 키 생성 0', /D\.SAVE_KEY = 'cube-pet-land-v24-save';/.test(DATA) && /D\.SAVE_VERSION = 24;/.test(DATA) && !/localStorage/.test(HUB_CODE) && !/localStorage/.test(WD_CODE) && !/localStorage/.test(KK_CODE));
   ok('index.html — ?v=167 캐시버스터 3모듈 그대로 · 이전 버전(?v=162) 잔여 0', (HTML.match(/petland-v153-world-hub\.js\?v=167/g) || []).length === 1 && (HTML.match(/petland-v153-kaykit-worlds\.js\?v=167/g) || []).length === 1 && (HTML.match(/petland-v153-wardrobe\.js\?v=167/g) || []).length === 1 && !/\?v=162/.test(HTML));
@@ -155,9 +156,10 @@ console.log('\n[1] WorldHub 카드 리뉴얼 — 16:10 썸네일 엠블럼 + 상
 
   const thumbs = cards.map(c => c.querySelector('.v153-wh-thumb'));
   ok('카드 헤더 — 16:10 썸네일(.v153-wh-thumb) 6장 · 카드 첫 자식 = 썸네일(세로 카드: 헤더 위 → 본문 아래)', cards.every(c => c.firstElementChild.classList.contains('v153-wh-thumb')) && thumbs.every(t => !!t));
-  ok('썸네일 — 미니 SVG 실루엣 엠블럼(.v153-wh-emblem) · viewBox 0 0 64 40 · preserveAspectRatio xMidYMid meet', cards.every(c => {
+  /* v168(#44425): 밋밋한 단색 그라디언트 + 흰 실루엣 → 멀티 레이어 컬러 월드 일러스트(160×100 · slice 풀블리드) */
+  ok('썸네일 — 월드 일러스트(.v153-wh-emblem) · viewBox 0 0 160 100 · preserveAspectRatio xMidYMid slice · <circle> 0', cards.every(c => {
     const s = c.querySelector('.v153-wh-thumb .v153-wh-emblem');
-    return !!s && s.tagName.toLowerCase() === 'svg' && s.getAttribute('viewBox') === '0 0 64 40' && s.getAttribute('preserveAspectRatio') === 'xMidYMid meet' && s.children.length >= 1 && !c.querySelector('.v153-wh-emblem circle');
+    return !!s && s.tagName.toLowerCase() === 'svg' && s.getAttribute('viewBox') === '0 0 160 100' && s.getAttribute('preserveAspectRatio') === 'xMidYMid slice' && s.children.length >= 1 && !c.querySelector('.v153-wh-emblem circle');
   }));
   ok('썸네일 그라디언트 변수 — 카드마다 --v153-g1·--v153-g2 인라인(6종 서로 다른 색)', (() => {
     const pairs = cards.map(c => { const st = c.getAttribute('style') || ''; const a = /--v153-g1:(#[0-9A-Fa-f]{6})/.exec(st); const b = /--v153-g2:(#[0-9A-Fa-f]{6})/.exec(st); return a && b ? [a[1], b[1]] : null; });
@@ -165,7 +167,8 @@ console.log('\n[1] WorldHub 카드 리뉴얼 — 16:10 썸네일 엠블럼 + 상
   })());
   ok('카드 이모지 0 — .v153-wh-ico 없음 · 카드 innerHTML 이모지 0', !modal.querySelector('.v153-wh-ico') && cards.every(c => !EMOJI_RE.test(c.innerHTML)));
   ok('좌측 색띠 0 — .v153-wh-kk 없음 · 개발자 문구 0 (3D 에셋·KayKit·CC0·미리보기·준비됨·자연 팩)', !modal.querySelector('.v153-wh-kk') && !/3D 에셋|KayKit|CC0|미리보기|준비됨|자연 팩/.test(modal.innerHTML) && !/3D 에셋|준비됨/.test(HUB_CODE));
-  ok('상태 배지 딱 1개 — 카드마다 .v153-wh-tag 1개 · 썸네일 안쪽(overflow 0) · 배지 총 6개', cards.every(c => c.querySelectorAll('.v153-wh-tag').length === 1 && c.querySelector('.v153-wh-tag').parentElement.classList.contains('v153-wh-thumb')) && modal.querySelectorAll('.v153-wh-tag').length === 6);
+  /* v168(#44425): 배지는 썸네일을 덮지 않는다 — 이름 위 칩 줄(.v153-wh-namerow)로 이동 */
+  ok('상태 배지 딱 1개 — 카드마다 .v153-wh-tag 1개 · 이름 위 칩 줄(썸네일 밖 · 그림 가림 0) · 배지 총 6개', cards.every(c => c.querySelectorAll('.v153-wh-tag').length === 1 && c.querySelector('.v153-wh-tag').parentElement.classList.contains('v153-wh-namerow') && !c.querySelector('.v153-wh-thumb .v153-wh-tag')) && modal.querySelectorAll('.v153-wh-tag').length === 6);
   const BADGE = { plaza: '기본 홈', forest: '숲 테마', medieval: '중세 테마', city: '도시 테마', arcade: '미니게임 허브', aqua: '심해 아쿠아' };
   ok('배지 문구 — 기본 홈/숲 테마/중세 테마/도시 테마/미니게임 허브/심해 아쿠아 (미리보기 배지 0 · 중복 0)', WORLD_IDS.every(id => byId[id].querySelector('.v153-wh-tag').textContent === BADGE[id]) && new Set(Object.values(BADGE)).size === 6 && modal.textContent.indexOf('미리보기') < 0);
   ok('배지 클래스 — ready(plaza·arcade·aqua) / preview(forest·medieval·city)', ['plaza', 'arcade', 'aqua'].every(id => byId[id].querySelector('.v153-wh-tag').classList.contains('ready')) && ['forest', 'medieval', 'city'].every(id => byId[id].querySelector('.v153-wh-tag').classList.contains('preview')));

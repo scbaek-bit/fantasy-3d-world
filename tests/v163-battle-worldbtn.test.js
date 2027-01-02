@@ -57,13 +57,14 @@ section('[0] 문법·파일·보존');
   let st = '';
   try { st = execFileSync('git', ['-C', ROOT, 'status', '--porcelain'], { stdio: 'pipe' }).toString(); } catch (e) { st = 'ERR'; }
   const changed = st.split('\n').filter(Boolean).map(l => l.replace(/^\s*\S+\s+/, '').trim()).filter(Boolean);
-  const allowed = new Set(['js/petland-world.js', 'js/petland-ui.js', 'js/petland.js', 'js/petland-arcade-ui.js', 'js/petland-v153-world-hub.js', 'style-v153-world-hub.css', 'tests/v153-world-hub.test.js', 'tests/v163-battle-worldbtn.test.js']);
+  /* v168 병렬 4(#44425): 월드 허브 카드/배지/헤더 리뉴얼 소유 파일 허용 (world-hub.js · 신규 CSS · 테스트 · 문서 · index link 1줄) */
+  const allowed = new Set(['js/petland-world.js', 'js/petland-ui.js', 'js/petland.js', 'js/petland-arcade-ui.js', 'js/petland-v153-world-hub.js', 'style-v153-world-hub.css', 'tests/v153-world-hub.test.js', 'tests/v163-battle-worldbtn.test.js', 'index.html', 'style-v168-worldhub-44425.css', 'tests/v168-worldhub-44425.test.js', 'docs/V168-WORLDHUB-44425.md', 'tests/v153-mobile-perf.test.js', 'tests/v162-hub-wardrobe.test.js', 'tests/v163-audit-polish.test.js', 'tests/v163-battle-worldbtn.test.js', 'tests/v164-perf-no2d.test.js', 'tests/v165-no2d-rush-aqua.test.js', 'tests/v167-arena-f5.test.js', 'tests/v148-sv-horde-60fps.test.js']);
   ok('변경 파일 허용 목록 — 승리 연출(2) · 합류 썸네일(2) · 월드 버튼(2) · 테스트(2) 외 0 (커밋 후 clean 포함)', changed.every(f => allowed.has(f)) && (changed.length === 0 || changed.length <= allowed.size), changed.length ? changed : 'clean');
 
   ok('SAVE_KEY / SAVE_VERSION 불변 — cube-pet-land-v24-save · 24 (petland-data.js 무접촉)', /D\.SAVE_KEY = 'cube-pet-land-v24-save';/.test(DATA) && /D\.SAVE_VERSION = 24;/.test(DATA));
-  ok('index.html 무접촉 — v153-world-hub.js?v=167 1줄 유지 · 새 스크립트/링크 0', (HTML.match(/petland-v153-world-hub\.js\?v=167/g) || []).length === 1 && !changed.includes('index.html'));
+  ok('index.html — v153-world-hub.js?v=167 1줄 유지 · 새 스크립트 0 (v168 은 link 1줄만 추가)', (HTML.match(/petland-v153-world-hub\.js\?v=167/g) || []).length === 1 && (HTML.match(/<script src="js\/petland-v153-world-hub\.js/g) || []).length === 1);
   ok('petland-data.js 무접촉 — 펫 저장 구조·모델 매핑 변경 0', !changed.includes('js/petland-data.js'));
-  ok('CSS 파일은 style-v153-world-hub.css 하나만 변경', changed.filter(f => /\.css$/.test(f)).every(f => f === 'style-v153-world-hub.css'));
+  ok('CSS 파일은 style-v153-world-hub.css · style-v168-worldhub-44425.css 만 변경', changed.filter(f => /\.css$/.test(f)).every(f => f === 'style-v153-world-hub.css' || f === 'style-v168-worldhub-44425.css'));
 }
 
 /* ================================================================ [1] 승리 연출 — 정적 */
