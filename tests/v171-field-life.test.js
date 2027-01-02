@@ -56,9 +56,9 @@ section('[0] 문법 · index.html 로드 1줄 · 2D Sprite 0');
   ok('2D Sprite/SpriteMaterial/Sakuga 0 · InstancedMesh 사용 · KayKit(W.ASSETS.kk + W.cloneGltf) 랜드마크',
     !/new\s+THREE\.Sprite\s*\(/.test(CODE) && !/SpriteMaterial/.test(CODE) && !/Sakuga/.test(CODE) &&
     /InstancedMesh/.test(CODE) && /W\.ASSETS.*kk/.test(CODE) && /W\.cloneGltf/.test(CODE));
-  ok('기존 파일 무접촉 — petland-world.js · petland-wild-v93.js 수정 0 (래핑만)', (() => {
+  ok('기존 파일 규약 — petland-wild-v93.js 수정 0 (래핑만) · petland-world.js 는 v172 유적 기둥 블록만 개정 · 들판 프롭은 여전히 field-life 전담', (() => {
     const gd = execFileSync('git', ['diff', '--name-only'], { cwd: ROOT, stdio: 'pipe' }).toString().trim().split('\n').filter(Boolean);
-    return !gd.includes('js/petland-world.js') && !gd.includes('js/petland-wild-v93.js') && fs.existsSync(P('js/petland-v171-field-life.js'));
+    return !gd.includes('js/petland-wild-v93.js') && fs.existsSync(P('js/petland-v171-field-life.js')) && /fieldPineTrunk/.test(SRC);
   })());
 }
 
@@ -71,8 +71,9 @@ const PLAN = FL.planOuterField({ low: false });
   const C = PLAN.counts;
   ok('버전 · 상수 — version 171 · SAFE_R 49 · FIELD_MIN_R 52 · PACK_CAP 3 · PACK_MAX_MOBS 12',
     FL.version === 171 && FL.SAFE_R === 49 && FL.FIELD_MIN_R === 52 && FL.PACK_CAP === 3 && FL.PACK_MAX_MOBS === 12 && FL.PACK_SIZES.join(',') === '4,4,3');
-  ok('프롭 수량 — 나무 207(가까운 125+82 · 수평선 76) · 관목 250 · 풀 1400 · 들꽃 525 · 바위 178+30 · 언덕 13',
-    C.pine + C.broad === 207 && C.farTrees === 76 && C.bush === 250 && C.grass === 1400 && C.flower === 525 && C.rockB === 30 && C.rockS >= 150 && C.mound === 13, C);
+  ok('프롭 수량(v172 클러스터 구도) — 근접 나무 38(군락 35 + 외딴 3 · 소나무 27·활엽수 11) · 수평선 48 · 관목 120 · 풀 640 · 들꽃 246(72무리) · 바위 77+14 · 언덕 8',
+    C.treeNear === 38 && C.clusters === 7 && C.clusterTrees === 35 && C.accents === 3 && C.pine === 27 && C.broad === 11 && C.farTrees === 48 &&
+    C.bush === 120 && C.grass === 640 && C.flower === 246 && C.flowerClusters === 72 && C.rockB === 14 && C.rockS === 77 && C.mound === 8, C);
   ok('랜드마크 — 울타리 기둥 66·가로대 118 · 이정표 6 · 캠프파이어 4 · KayKit 클론 16',
     C.fencePosts >= 50 && C.fenceRails >= 90 && C.signs === 6 && C.fires === 4 && C.landmark === 16, C);
   /* 전수 예약구역 회피 — 들판 전용 레이어 전부 */
@@ -84,14 +85,17 @@ const PLAN = FL.planOuterField({ low: false });
   ok('들판 프롭 전수 — 마을(r<52)·명소(설원/호수/언덕/성채/깊은숲)·캠프 7m·상자/우리·길 2.6m 회피 (위반 0)', bad.length === 0, bad.slice(0, 6));
   ok('마을 안(r < 51) 프롭 0 · 맵 밖(|x|>97.5 또는 |z|>97.5) 0',
     [].concat(PLAN.pine, PLAN.broad, PLAN.bush, PLAN.grass, PLAN.flower, PLAN.rockB, PLAN.rockS, PLAN.mound, PLAN.fencePosts, PLAN.signPost).every((it) => Math.hypot(it.x, it.z) >= 51 && Math.abs(it.x) <= 97.5 && Math.abs(it.z) <= 97.5));
-  ok('수평선 실루엣 나무 76 — r 101~122 · |x|,|z| ≤ 124 (충돌 없음)', (() => {
+  ok('수평선 실루엣 나무 48 — r 101~122 · |x|,|z| ≤ 124 (충돌 없음)', (() => {
     const far = PLAN.farPine.concat(PLAN.farBroad);
-    return far.length === 76 && far.every((it) => { const r = Math.hypot(it.x, it.z); return r >= 100.9 && r <= 122.2 && Math.abs(it.x) <= 124 && Math.abs(it.z) <= 124; });
+    return far.length === 48 && far.every((it) => { const r = Math.hypot(it.x, it.z); return r >= 100.9 && r <= 122.2 && Math.abs(it.x) <= 124 && Math.abs(it.z) <= 124; });
   })());
-  ok('나무 간격 — 가까운 나무끼리 ≥ 2.15m (울타리 가장자리·군락 포함)', (() => {
+  ok('나무 간격 — 가까운 나무끼리 ≥ 1.45m (군락 돔) · 군락 중심끼리 ≥ 24m · 군락마다 빅 1 + 미디엄 2 + 스몰 2 (크기 1.35~1.6 / 0.95~1.1 / 0.68~0.8)', (() => {
     const all = PLAN.pine.concat(PLAN.broad); let min = 1e9;
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) min = Math.min(min, Math.hypot(all[i].x - all[j].x, all[i].z - all[j].z));
-    return min >= 2.15;
+    let cgap = 1e9;
+    for (let i = 0; i < PLAN.clusters.length; i++) for (let j = i + 1; j < PLAN.clusters.length; j++) cgap = Math.min(cgap, Math.hypot(PLAN.clusters[i].x - PLAN.clusters[j].x, PLAN.clusters[i].z - PLAN.clusters[j].z));
+    const shape = PLAN.clusters.every((c) => { const t = c.members.map((m) => m.tier); return c.members.length === 5 && t.filter((x) => x === 'big').length === 1 && t.filter((x) => x === 'mid').length === 2 && t.filter((x) => x === 'small').length === 2 && c.members.every((m) => m.tier === 'big' ? m.s >= 1.35 && m.s <= 1.6 : m.tier === 'mid' ? m.s >= 0.95 && m.s <= 1.1 : m.s >= 0.68 && m.s <= 0.8); });
+    return min >= 1.45 && cgap >= 24 && shape;
   })());
   ok('들판 가장자리(52~68m) 밀도 — 풀 ≥ 500 · 들꽃 ≥ 200 · 관목 ≥ 90 · 나무 ≥ 35 · 작은 돌 ≥ 40', (() => {
     const ring = (arr) => arr.filter((it) => { const r = Math.hypot(it.x, it.z); return r >= 52 && r <= 68; }).length;
@@ -102,8 +106,8 @@ const PLAN = FL.planOuterField({ low: false });
   const P2 = FL.planOuterField({ low: false });
   ok('결정성 — 같은 시드 두 번 = 위치·수량 동일', JSON.stringify(P2.counts) === JSON.stringify(PLAN.counts) && P2.pine[0].x === PLAN.pine[0].x && P2.grass[5].z === PLAN.grass[5].z);
   const LOW = FL.planOuterField({ low: true });
-  ok('저사양(low) — 풀·관목·꽃·나무 55% 캡 (1400→770 · 250→138 · 30→17)',
-    LOW.counts.grass <= 800 && LOW.counts.grass >= 740 && LOW.counts.bush <= 150 && LOW.counts.rockB <= 20 && LOW.counts.pine < PLAN.counts.pine);
+  ok('저사양(low) — 55% 캡: 풀 640→352 · 관목 120→66 · 큰바위 14→8 · 군락 7→4 · 수평선 48→26',
+    LOW.counts.grass <= 380 && LOW.counts.grass >= 300 && LOW.counts.bush <= 75 && LOW.counts.rockB <= 9 && LOW.counts.clusters <= 4 && LOW.counts.farTrees === 26 && LOW.counts.pine + LOW.counts.broad < PLAN.counts.pine + PLAN.counts.broad, LOW.counts);
   ok('레이어 16배열 + 나무 3묶음(수평선 합침) = InstancedMesh 18콜 — 전부 비어있지 않음', (() => {
     const layers = [PLAN.pine, PLAN.broad, PLAN.bush, PLAN.grass, PLAN.flower, PLAN.flowerStem, PLAN.rockS, PLAN.rockB, PLAN.mound, PLAN.fencePosts, PLAN.fenceRails, PLAN.signPost, PLAN.signBoard, PLAN.fireStone, PLAN.fireLog, PLAN.fireFlame];
     return layers.filter((l) => l.length > 0).length === 16 && PLAN.landmark.length === 16;   /* 나무 4(소나무·활엽수 각 줄기/잎) + 나머지 14 = 18 */
@@ -135,20 +139,20 @@ let BUILT = null;
   const meshes = []; scene.traverse((o) => { if (o.isInstancedMesh) meshes.push(o); });
   ok('InstancedMesh 18개(그리기 호출 18) · 전부 count>0 · frustumCulled=false · instanceMatrix 갱신',
     meshes.length === 18 && meshes.every((m) => m.count > 0 && m.frustumCulled === false), { meshes: meshes.length, names: meshes.map((m) => m.name + ':' + m.count) });
-  ok('인스턴스 합계 — 소나무 169(가까운 125+수평선 44) · 활엽수 114(82+32) = 나무 283 · 메쉬 이름 필드 전용(field*)',
-    res.counts.pine === 169 && res.counts.broad === 114 && res.counts.farTrees === 76 && res.counts.pine + res.counts.broad === 283 && meshes.every((m) => /^field/.test(m.name)),
+  ok('인스턴스 합계 — 소나무 59 + 활엽수 27 = 나무 86(근접 38 + 수평선 48) · 메쉬 이름 필드 전용(field*)',
+    res.counts.pine === 59 && res.counts.broad === 27 && res.counts.farTrees === 48 && res.counts.pine + res.counts.broad === 86 && meshes.every((m) => /^field/.test(m.name)),
     { instances: res.counts.instances, tris: res.counts.estTris, pine: res.counts.pine, broad: res.counts.broad });
   ok('삼각형 예산 — 추정 ≤ 90,000 (모바일 60fps 안전)', res.counts.estTris <= 90000, res.counts.estTris);
   ok('KayKit 클론 — 16개 배치 · 1메시=1드로우콜, 합성 scene 에 추가 16', cloneCalls === 16 && res.counts.clones === 16, { cloneCalls: cloneCalls, clones: res.counts.clones });
   const solids = Fd.solids.filter((s) => s.x !== 10 || s.z !== -10);
   const lowH = solids.filter((s) => s.h <= 1.1), tallH = solids.filter((s) => s.h > 1.1);
-  ok('충돌 등록 — 근접 나무 207 · 큰바위 30 · 울타리 기둥 66 · 이정표 6 · 캠프파이어 4 · 클론 16 = 329', res.counts.solidsAdded === 329 && solids.length === 329, { solidsAdded: res.counts.solidsAdded, total: solids.length });
+  ok('충돌 등록 — 근접 나무 38 · 큰바위 14 · 울타리 기둥 66 · 이정표 6 · 캠프파이어 4 · 클론 16 = 144', res.counts.solidsAdded === 144 && solids.length === 144, { solidsAdded: res.counts.solidsAdded, total: solids.length });
   ok('v170 점프 호환 — 낮은 소품(울타리 0.92 · 이정표 0.95 · 캠프파이어 0.95 · 상자/수레 ≤1.0) h ≤ 1.1 · 나무/큰바위/기둥 h = 9',
     lowH.length === 86 && lowH.every((s) => s.h <= 1.1) && lowH.some((s) => s.kind === 'fence') && lowH.some((s) => s.kind === 'sign') && lowH.some((s) => s.kind === 'crate') &&
-    tallH.length === 243 && tallH.every((s) => s.h === 9) && tallH.every((s) => ['tree', 'rock', 'column'].includes(s.kind)), { low: lowH.length, tall: tallH.length });
-  ok('카메라 가림 페이드 — aFade 속성 3메시(소나무 잎·활엽수 캐논·큰바위) + occluder 등록 늘어남', (() => {
+    tallH.length === 58 && tallH.every((s) => s.h === 9) && tallH.every((s) => ['tree', 'rock', 'column'].includes(s.kind)), { low: lowH.length, tall: tallH.length });
+  ok('카메라 가림 페이드 — aFade 속성 3메시(소나무 잎·활엽수 캐논·큰바위) · v172: aFade 길이 == 메시 인스턴스 수 · occluder 52', (() => {
     const faded = meshes.filter((m) => m.geometry.getAttribute('aFade'));
-    return faded.length === 3 && Fd.occluders.length > 100;
+    return faded.length === 3 && faded.every((m) => m.geometry.getAttribute('aFade').count === m.count) && Fd.occluders.length === 52;
   })(), { occluders: Fd.occluders.length });
   ok('런타임 장애물 회피 — 기존 solids(10,-10 r2)·rocks(60,0)·treeCols(70,4) 자리엔 프롭 0', (() => {
     const near = (x, z, rr) => Math.hypot(x - 10, z + 10) < 2 + rr || Math.hypot(x - 60, z) < 0.8 + rr || Math.hypot(x - 70, z - 4) < 0.6 + rr;

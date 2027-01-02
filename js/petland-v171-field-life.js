@@ -1,7 +1,19 @@
 /* ============================================================================
-   🌿 팡팡 펫 월드 — js/petland-v171-field-life.js · v171 병렬 4
+   🌿 팡팡 펫 월드 — js/petland-v171-field-life.js · v171 병렬 4 (v172 개정: 44601 풍경 강약 구도)
    실기기 제보 44581 (?v=171) "들판에 왜 아무것도 없고 몹도 거의 없어"
+   실기기 제보 44601 (?v=171) "풍경 강약 조화롭게" → v172 개정
    ────────────────────────────────────────────────────────────────────────────
+   v172(44601) 개정 — "작은 하얀 기둥/막대기 수십 개 + 점박이 균일 산개"
+     · 원인 ⑴(v171 버그): 외곽 들판 나무 잎·캐논 인스턴스에 색이 없어(기본 흰색) 흰 나무가 되었고,
+        게다가 aFade 배열을 '근접 나무 수'만큼만 만들어 원거리 링 인스턴스가 범위 밖 → GPU 드로우 거부로
+        잎·캐논이 통째로 사라져, 흰 줄기(막대기)만 수십 개 남았다.
+     · 원인 ⑵: 나무 207 · 관목 250 · 풀 1400 이 들판 전역에 균일 산개 — '비어 있는 초원 ↔ 묵직한 군락' 리듬 없음.
+     · 수정: 자연 군락 5~7곳(빅 1.35~1.6× 1 + 미디엄 0.95~1.1× 2 + 스몰 0.68~0.8× 2 = 5그루) 중심 구도,
+        개별 나무 207 → 38(군락 35 + 외딴 3), 수평선 76 → 48, 큰 바위 30 → 14.
+        풀·들꽃·관목·작은 돌은 군락 밑동·바위 둘레·울타리·길가·랜드마크·호숫가 '벨트'에만 밀집(평지 중앙 여백).
+        잎·캐논 색 = 마을 수목과 같은 초록 HSL, 줄기 0x8b5e3c, aFade 길이 = 메시 인스턴스 수(잎 복구).
+   ────────────────────────────────────────────────────────────────────────────
+   v171 원본 — 실기기 제보 44581
    원인
      ① v161 초대형 마을(r 49m) + v170(#44506) 마을 안 큰나무 정리로 world.js 수목·관목·열매나무의
         MEADOW(30,-26)·FOREST(-36,-34) 군락이 inVillageTreeZone(r<49) 필터에 대량 제외됐고,
@@ -190,7 +202,20 @@ window.CPL = window.CPL || {};
     return false;
   }
 
-  /* ================================================================ 순수: 외곽 들판 프롭 계획 */
+  /* ================================================================ v172(44601): 들판 강약 구도 상수 */
+  var CLUSTER_N = 7;                 /* 자연 군락 5~7곳 — 가장자리·코너 */
+  var CLUSTER_MIN_GAP = 24;          /* 군락 중심끼리 최소 간격 */
+  var CLUSTER_TIERS = [             /* 빅 1 + 미디엄 2 + 스몰 2 = 5그루 */
+    { tier: 'big', n: 1, sMin: 1.35, sMax: 1.60, dMin: 0.0, dMax: 0.9 },
+    { tier: 'mid', n: 2, sMin: 0.95, sMax: 1.10, dMin: 1.5, dMax: 2.5 },
+    { tier: 'small', n: 2, sMin: 0.68, sMax: 0.80, dMin: 2.3, dMax: 3.4 }
+  ];
+  var ACCENT_N = 3;                  /* 길가·빈터 외딴 강조 나무 (개별 산개 대폭 감축) */
+  var FAR_RING_N = 48;               /* 수평선 실루엣 나무 (r 101~122) */
+  var BELT_CLUSTER_R = 4.6, BELT_ROCK_R = 2.8, BELT_SITE_R = 3.8, BELT_FENCE_R = 1.6;
+  var MEADOW_OPEN_R = 5.0;           /* 군락·바위·랜드마크에서 이만큼 떨어지면 '열린 잔디(여백)' 취급 */
+
+  /* ================================================================ 순수: 외곽 들판 프롭 계획 — v172 클러스터 구도 + 여백 */
   function planOuterField(opt) {
     opt = opt || {};
     var low = !!opt.low;
@@ -200,7 +225,7 @@ window.CPL = window.CPL || {};
     var out = {
       pine: [], broad: [], farPine: [], farBroad: [], bush: [], grass: [], flower: [], flowerStem: [],
       rockS: [], rockB: [], mound: [], fencePosts: [], fenceRails: [], signPost: [], signBoard: [],
-      fireStone: [], fireLog: [], fireFlame: [], landmark: LANDMARK_CLONES.slice()
+      fireStone: [], fireLog: [], fireFlame: [], landmark: LANDMARK_CLONES.slice(), clusters: []
     };
     function randRing(r0, r1) { var a = rng() * TAU, r = r0 + (r1 - r0) * Math.sqrt(rng()); return { x: Math.cos(a) * r, z: Math.sin(a) * r }; }
     function randBox() { return { x: (rng() * 2 - 1) * BOUND, z: (rng() * 2 - 1) * BOUND }; }
@@ -217,64 +242,143 @@ window.CPL = window.CPL || {};
       return made;
     }
     var treeAll = [];
-    function addTree(listNear, x, z, s0, kindSel, far) {
+    /* v172: 잎/캐논 색 — world.js 마을 수목과 같은 초록 HSL 범위(흰 나무 금지). 줄기는 layer baseColor(0x8b5e3c) */
+    function leafColor(kind) {
+      return kind === 'pine'
+        ? hslHex(0.285 + rng() * 0.07, 0.56 + rng() * 0.14, 0.24 + rng() * 0.10)
+        : hslHex(0.325 + rng() * 0.07, 0.50 + rng() * 0.14, 0.20 + rng() * 0.09);
+    }
+    function addTree(x, z, s0, kindSel, far, tier) {
       var kind = kindSel || (rng() < 0.56 ? 'pine' : 'broad');
       var s = s0 != null ? s0 : (0.85 + rng() * 0.75);
-      var it = { x: x, z: z, s: s, sy: 0.92 + rng() * 0.5, ry: rng() * TAU };
+      var it = { x: x, z: z, s: s, sy: 0.92 + rng() * 0.5, ry: rng() * TAU, kind: kind, tier: tier || null, col: leafColor(kind) };
       var near = kind === 'pine' ? out.pine : out.broad;
       var farArr = kind === 'pine' ? out.farPine : out.farBroad;
       if (far) farArr.push(it); else near.push(it);
       if (!far) treeAll.push([x, z]);
       return it;
     }
-    function tryTrees(n, gen, spacing, kindSel, sMin, sMax) {
-      var made = 0, tries = 0, maxT = n * 40 + 80;
-      while (made < n && tries++ < maxT) {
-        var p = gen(); if (!p) continue;
-        if (isReserved(p.x, p.z, 'tree')) continue;
-        if (treeAll.some(function (q) { return Math.hypot(q[0] - p.x, q[1] - p.z) < spacing; })) continue;
-        addTree(out, p.x, p.z, sMin + rng() * (sMax - sMin), kindSel, false);
-        made++;
-      }
-      return made;
-    }
-    /* ① 나무 — 들판 가장자리(52.6~60.5) · 산개 · 외곽 숲띠(83~96.5) · 군락 6곳 */
-    tryTrees(N(34), function () { return randRing(52.6, 60.5); }, 3.2, null, 0.9, 1.4);
-    tryTrees(N(72), genMix(0.30, 52, 72), 4.0, null, 0.85, 1.5);
-    tryTrees(N(64), function () { return randRing(83, 96.5); }, 3.3, null, 1.0, 1.7);
-    (function groves() {
-      var made = 0, guard = 0;
-      while (made < 6 && guard++ < 80) {
-        var c = rng() < 0.5 ? randRing(56, 90) : randBox();
-        if (Math.hypot(c.x, c.z) < 55 || isReserved(c.x, c.z, 'tree')) continue;
-        var placed = 0;
-        for (var j = 0; j < 5; j++) {
-          var a = rng() * TAU, d = rng() * 3.4, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;
-          if (isReserved(x, z, 'tree')) continue;
-          if (treeAll.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < 2.2; })) continue;
-          addTree(out, x, z, 0.95 + rng() * 0.6, null, false); placed++;
+
+    /* ① 자연 군락 5~7곳 — 빅(1.35~1.6×) 1 + 미디엄(0.95~1.1×) 2 + 스몰(0.68~0.8×) 2 = 5그루.
+       중심이 크고 밖으로 갈수록 작아지는 돔(dome) 구도 — 한 군락은 한 수종(소나무/활엽수)이 주인공. */
+    (function plantClusters() {
+      var want = N(CLUSTER_N), guard = 0;
+      while (out.clusters.length < want && guard++ < 420) {
+        var c = rng() < 0.62 ? randRing(58, 91) : randBox();
+        var rc = Math.hypot(c.x, c.z);
+        if (rc < 56) continue;
+        if (isReserved(c.x, c.z, 'tree')) continue;
+        if (nearSite(c.x, c.z, 7.0)) continue;
+        if (CAMP_ANCHORS.some(function (q) { return Math.hypot(q.x - c.x, q.z - c.z) < 12; })) continue;
+        if (out.clusters.some(function (q) { return Math.hypot(q.x - c.x, q.z - c.z) < CLUSTER_MIN_GAP; })) continue;
+        var kind = rng() < 0.56 ? 'pine' : 'broad';
+        var spots = [], ok = true;
+        for (var t = 0; t < CLUSTER_TIERS.length && ok; t++) {
+          var T = CLUSTER_TIERS[t];
+          for (var m = 0; m < T.n; m++) {
+            var found = null;
+            for (var tr = 0; tr < 30 && !found; tr++) {
+              var a = rng() * TAU, d = T.dMin + (T.dMax - T.dMin) * Math.sqrt(rng());
+              var x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;
+              if (Math.hypot(x, z) < 52.4) continue;
+              if (isReserved(x, z, 'tree')) continue;
+              if (CAMP_ANCHORS.some(function (q) { return Math.hypot(q.x - x, q.z - z) < 7.2; })) continue;
+              if (treeAll.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < 1.5; })) continue;
+              if (spots.some(function (q) { return Math.hypot(q.x - x, q.z - z) < 1.5; })) continue;
+              found = { x: x, z: z };
+            }
+            if (!found) { ok = false; break; }
+            spots.push({ x: found.x, z: found.z, tier: T.tier, s: T.sMin + rng() * (T.sMax - T.sMin) });
+          }
         }
-        if (placed >= 3) made++;
+        if (!ok) continue;
+        var members = [];
+        spots.forEach(function (sp2) {
+          var kd = (sp2.tier === 'big' || rng() < 0.8) ? kind : (kind === 'pine' ? 'broad' : 'pine');
+          var it = addTree(sp2.x, sp2.z, sp2.s, kd, false, sp2.tier);
+          members.push({ x: +sp2.x.toFixed(2), z: +sp2.z.toFixed(2), s: +sp2.s.toFixed(2), tier: sp2.tier, kind: it.kind });
+        });
+        out.clusters.push({ x: +c.x.toFixed(2), z: +c.z.toFixed(2), kind: kind, members: members });
       }
     })();
-    /* ② 수평선 실루엣 나무 (r 101~122 · 충돌 없음) */
+    /* ①-② 외딴 강조 나무 3그루 — 군락과 16m 이상 떨어진 빈터·길가에만 */
+    (function accents() {
+      var want = N(ACCENT_N), made = 0, guard = 0;
+      while (made < want && guard++ < 260) {
+        var p = rng() < 0.5 ? randRing(54, 72) : randBox();
+        if (Math.hypot(p.x, p.z) < 54) continue;
+        if (isReserved(p.x, p.z, 'tree') || nearSite(p.x, p.z, 4.5)) continue;
+        if (out.clusters.some(function (q) { return Math.hypot(q.x - p.x, q.z - p.z) < 16; })) continue;
+        if (treeAll.some(function (q) { return Math.hypot(q[0] - p.x, q[1] - p.z) < 12; })) continue;
+        addTree(p.x, p.z, 1.18 + rng() * 0.32, null, false, 'accent'); made++;
+      }
+    })();
+    /* ② 수평선 실루엣 나무 (r 101~122 · 충돌 없음) — 76 → 48 */
     (function farRing() {
-      var far = [], n = N(76), made = 0, tries = 0, maxT = n * 26 + 60;
+      var far = [], n = N(FAR_RING_N), made = 0, tries = 0, maxT = n * 30 + 80;
       while (made < n && tries++ < maxT) {
         var a = rng() * TAU, r = 101 + rng() * 21;
         var x = Math.cos(a) * r, z = Math.sin(a) * r;
         if (Math.abs(x) > 124 || Math.abs(z) > 124) continue;
-        if (far.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < 4.6; })) continue;
-        far.push([x, z]); addTree(out, x, z, 1.0 + rng() * 0.8, rng() < 0.58 ? 'pine' : 'broad', true); made++;
+        if (far.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < 5.2; })) continue;
+        far.push([x, z]); addTree(x, z, 1.0 + rng() * 0.8, rng() < 0.58 ? 'pine' : 'broad', true, 'far'); made++;
       }
     })();
-    /* ③ 풀숲 · 들꽃 무리 · 관목 */
-    place(out.grass, N(1400), genMix(0.56, 51.4, 71), 'small', 0, function () {
-      return { s: 0.75 + rng() * 0.85, sy: 0.8 + rng() * 0.8, ry: rng() * TAU, col: hslHex(0.26 + rng() * 0.065, 0.44 + rng() * 0.16, 0.30 + rng() * 0.13) };
+    /* ③ 큰 바위 클러스터 — 군락·랜드마크와 8m 이상 떨어진 열린 잔디의 포인트 (30 → 14) */
+    place(out.rockB, N(14), genMix(0.35, 52, 78), 'big', 9.0, function (x, z) {
+      if (out.clusters.some(function (c) { return Math.hypot(c.x - x, c.z - z) < 8.0; })) return null;
+      return { s: 0.9 + rng() * 0.9, sy: 0.72 + rng() * 0.35, ry: rng() * TAU, rx: (rng() - 0.5) * 0.5, rz: (rng() - 0.5) * 0.5, col: hslHex(0.60 + rng() * 0.04, 0.05 + rng() * 0.06, 0.46 + rng() * 0.16) };
     });
+    /* ④ 벨트(초록 띠) — 군락 밑동 · 바위 둘레 · 울타리 옆 · 길가 · 랜드마크 · 호숫가에만 밀집. 평지 중앙은 비워 둔다(여백) */
+    var belts = [], beltW = 0;
+    function addBelt(b) { beltW += b.w; b.acc = beltW; belts.push(b); }
+    out.clusters.forEach(function (c) { addBelt({ t: 'disk', x: c.x, z: c.z, r: BELT_CLUSTER_R, w: BELT_CLUSTER_R * BELT_CLUSTER_R * 1.0 }); });
+    out.rockB.forEach(function (b) { addBelt({ t: 'disk', x: b.x, z: b.z, r: BELT_ROCK_R, w: BELT_ROCK_R * BELT_ROCK_R * 1.35 }); });
+    SITES.forEach(function (s) { addBelt({ t: 'disk', x: s.x, z: s.z, r: BELT_SITE_R, w: BELT_SITE_R * BELT_SITE_R * 0.6 }); });
+    SIGNS.forEach(function (s) { addBelt({ t: 'disk', x: s.x, z: s.z, r: 1.7, w: 1.7 * 1.7 * 0.45 }); });
+    FENCE_LINES.forEach(function (sg) {
+      var len = Math.hypot(sg[1][0] - sg[0][0], sg[1][1] - sg[0][1]);
+      addBelt({ t: 'seg', ax: sg[0][0], az: sg[0][1], bx: sg[1][0], bz: sg[1][1], o0: 0.15, o1: BELT_FENCE_R, w: len * 1.45 * 1.25 });
+    });
+    ROADS.forEach(function (rd) {
+      var len = Math.hypot(rd[1][0] - rd[0][0], rd[1][1] - rd[0][1]);
+      addBelt({ t: 'seg', ax: rd[0][0], az: rd[0][1], bx: rd[1][0], bz: rd[1][1], o0: 1.15, o1: 2.45, w: len * 1.3 * 0.42 });
+    });
+    addBelt({ t: 'ring', x: LAKE.x, z: LAKE.z, r0: LAKE.r + 0.15, r1: LAKE.r + 2.0, w: TAU * (LAKE.r + 1) * 1.85 * 0.42 });
+    function genBelt() {
+      var roll = rng() * beltW, b = belts[belts.length - 1];
+      for (var i = 0; i < belts.length; i++) if (roll <= belts[i].acc) { b = belts[i]; break; }
+      if (b.t === 'disk') { var a = rng() * TAU, d = b.r * Math.sqrt(rng()); return { x: b.x + Math.cos(a) * d, z: b.z + Math.sin(a) * d }; }
+      if (b.t === 'ring') { var a2 = rng() * TAU, r2 = b.r0 + rng() * (b.r1 - b.r0); return { x: b.x + Math.cos(a2) * r2, z: b.z + Math.sin(a2) * r2 }; }
+      var u = rng(), dx = b.bx - b.ax, dz = b.bz - b.az, len = Math.hypot(dx, dz) || 1, nx = -dz / len, nz = dx / len;
+      var side = rng() < 0.5 ? -1 : 1, off = b.o0 + rng() * (b.o1 - b.o0);
+      return { x: b.ax + dx * u + nx * off * side, z: b.az + dz * u + nz * off * side };
+    }
+    /* ④-① 작은 돌 — 큰 바위 둘레 2~3 + 벨트 안 (178 → ~80) */
+    out.rockB.forEach(function (b) {
+      var cnt = 2 + Math.floor(rng() * 2);
+      for (var j = 0; j < cnt; j++) {
+        var a = rng() * TAU, d = 1.0 + rng() * 0.9, x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d;
+        if (isReserved(x, z, 'small')) continue;
+        out.rockS.push({ x: x, z: z, s: 0.28 + rng() * 0.34, sy: 0.7 + rng() * 0.3, ry: rng() * TAU, col: hslHex(0.60, 0.06, 0.5 + rng() * 0.14) });
+      }
+    });
+    place(out.rockS, N(44), genBelt, 'small', 1.35, function () {
+      return { s: 0.28 + rng() * 0.5, sy: 0.7 + rng() * 0.3, ry: rng() * TAU, rx: (rng() - 0.5) * 0.4, rz: (rng() - 0.5) * 0.4, col: hslHex(0.60, 0.05 + rng() * 0.05, 0.5 + rng() * 0.14) };
+    });
+    /* ④-② 관목 — 벨트 안, 크기 0.55~1.55× (점박이 균일 → 크기 강약) */
+    place(out.bush, N(120), genBelt, 'small', 0.85, function (x, z) {
+      if (treeAll.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < 1.0; })) return null;
+      return { s: 0.55 + rng() * 1.0, sy: 0.78 + rng() * 0.45, ry: rng() * TAU, col: hslHex(0.30 + rng() * 0.09, 0.46 + rng() * 0.16, 0.20 + rng() * 0.09) };
+    });
+    /* ④-③ 풀숲 — 벨트 안에만 (1400 → 560) */
+    place(out.grass, N(640), genBelt, 'small', 0, function () {
+      return { s: 0.72 + rng() * 0.95, sy: 0.8 + rng() * 0.8, ry: rng() * TAU, col: hslHex(0.26 + rng() * 0.065, 0.44 + rng() * 0.16, 0.30 + rng() * 0.13) };
+    });
+    /* ④-④ 들꽃 무리 — 벨트 안 (150 → 64무리) */
     var flowerPal = [0xff7fa8, 0xffe066, 0x8fd3ff, 0xffa25c, 0xffffff, 0xc8a2ff, 0xff5f8a, 0xffb347];
     var fClusters = [];
-    place(fClusters, N(150), genMix(0.52, 51.4, 70), 'small', 2.3, function (x, z) {
+    place(fClusters, N(72), genBelt, 'small', 2.0, function (x, z) {
       var n = 3 + Math.floor(rng() * 2), c0 = flowerPal[(rng() * flowerPal.length) | 0], c1 = flowerPal[(rng() * flowerPal.length) | 0];
       for (var j = 0; j < n; j++) {
         var a = rng() * TAU, d = 0.12 + rng() * 0.42, bx = x + Math.cos(a) * d, bz = z + Math.sin(a) * d;
@@ -284,28 +388,10 @@ window.CPL = window.CPL || {};
       return { n: n };
     });
     out.flowerStem = out.flower.map(function (f) { return { x: f.x, y: 0, z: f.z, s: f.s }; });
-    place(out.bush, N(250), genMix(0.5, 51.6, 70), 'small', 1.9, function (x, z) {
-      if (treeAll.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < 1.1; })) return null;
-      return { s: 0.7 + rng() * 0.75, sy: 0.8 + rng() * 0.4, ry: rng() * TAU, col: hslHex(0.30 + rng() * 0.09, 0.46 + rng() * 0.16, 0.20 + rng() * 0.09) };
-    });
-    /* ④ 바위 — 큰 바위 클러스터 + 작은 돌 */
-    place(out.rockB, N(30), genMix(0.35, 52, 78), 'big', 6.5, function () {
-      return { s: 0.95 + rng() * 0.85, sy: 0.72 + rng() * 0.35, ry: rng() * TAU, rx: (rng() - 0.5) * 0.5, rz: (rng() - 0.5) * 0.5, col: hslHex(0.60 + rng() * 0.04, 0.05 + rng() * 0.06, 0.46 + rng() * 0.16) };
-    });
-    place(out.rockS, N(105), genMix(0.4, 51.6, 74), 'small', 2.4, function () {
-      return { s: 0.32 + rng() * 0.42, sy: 0.7 + rng() * 0.3, ry: rng() * TAU, rx: (rng() - 0.5) * 0.4, rz: (rng() - 0.5) * 0.4, col: hslHex(0.60, 0.05 + rng() * 0.05, 0.5 + rng() * 0.14) };
-    });
-    out.rockB.forEach(function (b) {
-      var cnt = 2 + Math.floor(rng() * 2);
-      for (var j = 0; j < cnt; j++) {
-        var a = rng() * TAU, d = 1.0 + rng() * 0.9, x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d;
-        if (isReserved(x, z, 'small')) continue;
-        out.rockS.push({ x: x, z: z, s: 0.28 + rng() * 0.3, sy: 0.7 + rng() * 0.3, ry: rng() * TAU, col: hslHex(0.60, 0.06, 0.5 + rng() * 0.14) });
-      }
-    });
-    /* ⑤ 작은 언덕 둔덕 */
-    place(out.mound, N(13), genMix(0.4, 52, 82), 'big', 13, function () {
-      return { s: 1, sx: 3.6 + rng() * 2.4, sz: 3.0 + rng() * 2.0, sy: 0.45 + rng() * 0.45, ry: rng() * TAU, col: hslHex(0.27 + rng() * 0.04, 0.42 + rng() * 0.12, 0.42 + rng() * 0.10) };
+    /* ⑤ 작은 언덕 둔덕 — 열린 잔디의 완만한 기복 (13 → 8) */
+    place(out.mound, N(8), genMix(0.4, 52, 82), 'big', 15, function (x, z) {
+      if (out.clusters.some(function (c) { return Math.hypot(c.x - x, c.z - z) < 7.5; })) return null;
+      return { s: 1, sx: 3.8 + rng() * 2.6, sz: 3.2 + rng() * 2.2, sy: 0.42 + rng() * 0.42, ry: rng() * TAU, col: hslHex(0.27 + rng() * 0.04, 0.42 + rng() * 0.12, 0.42 + rng() * 0.10) };
     });
     /* ⑥ 나무 울타리 조각 6줄 */
     FENCE_LINES.forEach(function (seg) {
@@ -338,8 +424,12 @@ window.CPL = window.CPL || {};
       out.fireFlame.push({ x: cx, z: cz, y: 0.04, s: 1, ry: rng() * TAU });
     });
 
+    var clusterTrees = 0, accents = 0;
+    out.clusters.forEach(function (c) { clusterTrees += c.members.length; });
+    out.pine.concat(out.broad).forEach(function (t) { if (t.tier === 'accent') accents++; });
     out.counts = {
-      pine: out.pine.length, broad: out.broad.length, farTrees: out.farPine.length + out.farBroad.length,
+      pine: out.pine.length, broad: out.broad.length, farTrees: out.farPine.length + out.farBroad.length, treeNear: out.pine.length + out.broad.length,
+      clusters: out.clusters.length, clusterTrees: clusterTrees, accents: accents,
       bush: out.bush.length, grass: out.grass.length, flower: out.flower.length, flowerClusters: fClusters.length,
       rockS: out.rockS.length, rockB: out.rockB.length, mound: out.mound.length,
       fencePosts: out.fencePosts.length, fenceRails: out.fenceRails.length,
@@ -444,7 +534,9 @@ window.CPL = window.CPL || {};
     var meshes = [];
     function makeInst(name, geo, matOpt, list, layerOpt) {
       var n = list.length; if (!n) return null;
-      layerOpt = layerOpt || {};
+      /* v172: 호출부가 재질 옵션(baseColor·rough·emissive·noItemColor)을 3번째 인자(matOpt)로, 그림자 옵션을 5번째로 넘긴다.
+         v171 은 matOpt 를 통째로 무시해 기둥·울타리·이정표·장작·불꽃이 전부 흰 재질이었다 — 두 옵션을 합친다. */
+      layerOpt = Object.assign({}, matOpt || {}, layerOpt || {});
       var mat = new THREE.MeshStandardMaterial({
         color: layerOpt.baseColor == null ? 0xffffff : layerOpt.baseColor,
         roughness: layerOpt.rough == null ? 0.88 : layerOpt.rough,
@@ -463,7 +555,7 @@ window.CPL = window.CPL || {};
         p4.set(it.x, it.y || 0, it.z);
         s4.set(s * (it.sx || 1), s * (it.sy || 1), s * (it.sz || 1));
         m4.compose(p4, q4, s4); mesh.setMatrixAt(i, m4);
-        if (it.col != null) { col.setHex(it.col); mesh.setColorAt(i, col); }
+        if (it.col != null && !layerOpt.noItemColor) { col.setHex(it.col); mesh.setColorAt(i, col); }   /* v172: 줄기 레이어는 나뭇잎 색을 곱하지 않는다(baseColor 고정) */
       }
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -473,11 +565,15 @@ window.CPL = window.CPL || {};
       try { if (geo.index) tris += (geo.index.count / 3) * n; else if (geo.attributes.position) tris += (geo.attributes.position.count / 3) * n; } catch (e) {}
       return mesh;
     }
-    function regInstFade(mesh, list, radFn) {
+    /* v172(44601): aFade 배열 길이는 반드시 '메시 전체 인스턴스 수(list.length)' — 근접 나무 수(occList)만큼만 만들면
+       GPU 가 인스턴스 범위 초과로 드로우를 거부해 잎·캐논이 통째로 사라진다(흰 막대기 기둥의 원인).
+       가림(occluder) 등록은 근접 나무(occList = list 앞쪽 부분집합)만 한다. */
+    function regInstFade(mesh, list, radFn, occList) {
       try {
         if (!mesh || !W._mkInstFade || !Fd.occluders) return;
         var attr = W._mkInstFade(mesh, list.length);
-        for (var i = 0; i < list.length; i++) Fd.occluders.push({ kind: 'inst', x: list[i].x, z: list[i].z, r: radFn(list[i]), cur: 1, _last: 1, _hit: false, _flag: false, attrs: [[attr, i]], mesh: mesh });
+        var occ = occList || list;
+        for (var i = 0; i < occ.length; i++) Fd.occluders.push({ kind: 'inst', x: occ[i].x, z: occ[i].z, r: radFn(occ[i]), cur: 1, _last: 1, _hit: false, _flag: false, attrs: [[attr, i]], mesh: mesh });
       } catch (e) {}
     }
     /* ---- 런타임(world.js 수목·바위·solids) 장애물 회피 ---- */
@@ -493,16 +589,16 @@ window.CPL = window.CPL || {};
     if (pineAll.length) {
       var trGeo = new THREE.CylinderGeometry(0.2, 0.3, 1.6, 6); trGeo.translate(0, 0.8, 0);
       var lfGeo = new THREE.ConeGeometry(1.3, 3.0, 7); lfGeo.translate(0, 2.8, 0);
-      makeInst('fieldPineTrunk', trGeo, { rough: 0.92, env: 0.18 }, pineAll, { cast: !low, receive: true });
+      makeInst('fieldPineTrunk', trGeo, { rough: 0.92, env: 0.18, baseColor: 0x8b5e3c, noItemColor: true }, pineAll, { cast: !low, receive: true });   /* v172: 줄기 흰색 → 마을 수목과 같은 밤나무 갈색 */
       var pineLeaf = makeInst('fieldPineLeaves', lfGeo, { rough: 0.86, flat: true, env: 0.26 }, pineAll, { cast: !low, receive: true });
-      regInstFade(pineLeaf, pineNear, function (it) { return 1.3 * it.s + 0.15; });
+      regInstFade(pineLeaf, pineAll, function (it) { return 1.3 * it.s + 0.15; }, pineNear);
     }
     if (broadAll.length) {
       var btrGeo = new THREE.CylinderGeometry(0.22, 0.34, 2.1, 7); btrGeo.translate(0, 1.05, 0);
       var bcnGeo = new THREE.IcosahedronGeometry(1.55, 1); bcnGeo.scale(1, 0.92, 1); bcnGeo.translate(0, 3.15, 0);
-      makeInst('fieldBroadTrunk', btrGeo, { rough: 0.92, env: 0.18 }, broadAll, { cast: !low, receive: true });
+      makeInst('fieldBroadTrunk', btrGeo, { rough: 0.92, env: 0.18, baseColor: 0x8b5e3c, noItemColor: true }, broadAll, { cast: !low, receive: true });
       var broadCan = makeInst('fieldBroadCanopy', bcnGeo, { rough: 0.88, flat: true, env: 0.22 }, broadAll, { cast: !low, receive: true });
-      regInstFade(broadCan, broadNear, function (it) { return 1.55 * it.s + 0.15; });
+      regInstFade(broadCan, broadAll, function (it) { return 1.55 * it.s + 0.15; }, broadNear);
     }
     /* ---- 풀숲 · 들꽃 · 관목 ---- */
     if (grass.length) {
@@ -591,11 +687,17 @@ window.CPL = window.CPL || {};
     var counts = {
       instancedMeshes: meshCount, instances: insts, estTris: Math.round(tris), clones: clones, solidsAdded: solidsAdded,
       pine: pineAll.length, broad: broadAll.length, farTrees: plan.farPine.length + plan.farBroad.length,
+      clusters: plan.counts.clusters, clusterTrees: plan.counts.clusterTrees, accents: plan.counts.accents, treeNear: plan.counts.treeNear,
       bush: bush.length, grass: grass.length, flower: flower.length, flowerClusters: plan.counts.flowerClusters,
       rockS: rockS.length, rockB: rockB.length, mound: mound.length,
       fencePosts: fencePosts.length, fenceRails: fenceRails.length, signs: signPost.length, fires: fireFlame.length
     };
-    Fd.fieldLife = { built: true, version: VERSION, low: low, planSeed: '0x171F1E1D', counts: counts, meshes: meshes.map(function (m) { return { name: m.name, count: m.count }; }) };
+    Fd.fieldLife = {
+      built: true, version: VERSION, rev: 172, low: low, planSeed: '0x171F1E1D', counts: counts,
+      clusters: plan.clusters.map(function (c) { return { x: c.x, z: c.z, kind: c.kind, n: c.members.length }; }),
+      openR: MEADOW_OPEN_R,
+      meshes: meshes.map(function (m) { return { name: m.name, count: m.count, colored: !!m.instanceColor, fade: m.geometry.getAttribute('aFade') ? m.geometry.getAttribute('aFade').count : 0 }; })
+    };
     return Fd.fieldLife;
   }
 
@@ -848,12 +950,16 @@ window.CPL = window.CPL || {};
     return true;
   }
 
-  var API = {
-    version: VERSION, name: 'FieldLife',
+    var API = {
+    version: VERSION, rev: 172, name: 'FieldLife',
     SAFE_R: SAFE_R, FIELD_MIN_R: FIELD_MIN_R, BOUND: BOUND,
+    CLUSTER_N: CLUSTER_N, CLUSTER_MIN_GAP: CLUSTER_MIN_GAP, CLUSTER_TIERS: CLUSTER_TIERS, ACCENT_N: ACCENT_N, FAR_RING_N: FAR_RING_N,
+    BELT_CLUSTER_R: BELT_CLUSTER_R, BELT_ROCK_R: BELT_ROCK_R, BELT_SITE_R: BELT_SITE_R, BELT_FENCE_R: BELT_FENCE_R, MEADOW_OPEN_R: MEADOW_OPEN_R,
+    TREE_TRUNK_COLOR: 0x8b5e3c,
     PACK_CAP: PACK_CAP, PACK_SIZES: PACK_SIZES, PACK_MAX_MOBS: PACK_MAX_MOBS,
     PACK_NEAR: PACK_NEAR, PACK_FAR: PACK_FAR, PACK_VIEW_R: PACK_VIEW_R, PACK_REPOS_DIST: PACK_REPOS_DIST, PACK_REFILL_T: PACK_REFILL_T,
     ROADS: ROADS, CAMP_ANCHORS: CAMP_ANCHORS, SITES: SITES, FENCE_LINES: FENCE_LINES, SIGNS: SIGNS, LANDMARK_CLONES: LANDMARK_CLONES,
+    LAKE: LAKE, SNOW: SNOW, HILL: HILL, CITADEL: CITADEL, DEEPFOREST: DEEPFOREST,
     PACK_ROLES: PACK_ROLES, PACK_ROSTER: PACK_ROSTER,
     isReserved: isReserved, distSeg: distSeg,
     planOuterField: planOuterField, planPacks: planPacks, packInView: packInView, subjectParticle: subjectParticle, naturalWildLine: naturalWildLine,
@@ -861,7 +967,7 @@ window.CPL = window.CPL || {};
     install: install,
     state: function () {
       var Fd = W.field || {};
-      return { version: VERSION, installed: !!(W.buildFieldScene && W.buildFieldScene.__v171fl), built: !!Fd._v171FieldBuilt, low: Fd._v171LowSpec != null ? !!Fd._v171LowSpec : isLowSpec(), detail: Fd.fieldLife || null, packs: packState(), fairyWrapped: !!(W.fairyLine && W.fairyLine.__v171fl), err: Fd._v171Err || null, packErr: Fd._v171PackErr || null };
+      return { version: VERSION, rev: 172, installed: !!(W.buildFieldScene && W.buildFieldScene.__v171fl), built: !!Fd._v171FieldBuilt, low: Fd._v171LowSpec != null ? !!Fd._v171LowSpec : isLowSpec(), detail: Fd.fieldLife || null, packs: packState(), fairyWrapped: !!(W.fairyLine && W.fairyLine.__v171fl), err: Fd._v171Err || null, packErr: Fd._v171PackErr || null };
     },
     _resetPacks: function () { PK.plan = null; PK.planPx = 0; PK.planPz = 0; PK.planT = 0; PK.active = 0; PK.lastReason = ''; }
   };
