@@ -51,7 +51,7 @@ html body.mode-dungeon #dungeonUI .dg-top {
   border: 1px solid rgba(255, 255, 255, .42) !important;
   border-radius: 16px !important;
   box-shadow: 0 3px 12px rgba(6, 28, 36, .24), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
-  -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   overflow: visible !important; z-index: 6 !important;
 }
 html body.mode-dungeon #dungeonUI .dg-top #dungeonExit {
@@ -87,7 +87,7 @@ html body.mode-dungeon #dungeonUI .dg-vitals {
   border: 1px solid rgba(255, 255, 255, .42) !important;
   border-radius: 14px !important;
   box-shadow: 0 3px 12px rgba(6, 28, 36, .24), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
-  -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   pointer-events: none !important; z-index: 5 !important;
 }
 html body.mode-dungeon #dungeonUI .dg-vitals .dg-hp,
@@ -135,7 +135,7 @@ html body.mode-dungeon #dungeonUI .dg-boss {
   border: 1px solid rgba(255, 255, 255, .42) !important;
   border-radius: 14px !important;
   box-shadow: 0 3px 12px rgba(6, 28, 36, .24), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
-  -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   color: #fff !important; font-family: 'Jalnan', 'Jua', sans-serif !important;
   z-index: 5 !important; overflow: hidden !important;
 }

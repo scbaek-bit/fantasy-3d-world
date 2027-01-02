@@ -274,7 +274,7 @@ body.mode-arcade #arcadePlay { background:#1F4FA8; }
 .v96-beam.b-rare { background:radial-gradient(ellipse at 50% 60%, rgba(61,139,255,.85), rgba(61,139,255,0) 62%); }
 .v96-beam.b-epic { background:radial-gradient(ellipse at 50% 60%, rgba(156,61,232,.9), rgba(156,61,232,0) 62%); }
 .v96-beam.b-legend { background:radial-gradient(ellipse at 50% 60%, rgba(255,200,61,.95), rgba(255,140,0,0) 64%); }
-.v96-beam.b-mythic { background:conic-gradient(from 0deg at 50% 60%, #FF3D9C, #FFC83D, #3DAD4A, #3DE0FF, #9C3DE8, #FF3D9C); filter:blur(22px); opacity:.85; animation:v96Rainbow 1s linear infinite; }
+.v96-beam.b-mythic { background:conic-gradient(from 0deg at 50% 60%, #FF3D9C, #FFC83D, #3DAD4A, #3DE0FF, #9C3DE8, #FF3D9C); filter:none; opacity:.85; animation:v96Rainbow 1s linear infinite; }
 .v96-gpity { position:relative; z-index:2; display:flex; justify-content:center; margin-bottom:6px; }
 .v96-gpity span { background:var(--cp-ink); color:#fff; padding:4px 12px; border-radius:999px; font-size:12px; font-weight:800; }
 .v96-gpity b { font-family:var(--font-num); }

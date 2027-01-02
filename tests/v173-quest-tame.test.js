@@ -64,7 +64,7 @@ section('[0] 문법 · 신규 3파일 · index.html 1줄씩 · 기존 파일 무
     const rows = out.trim().split('\n').filter(Boolean).map(l => l.split('\t'));
     const mod = rows.filter(r => /^M/.test(r[0])).map(r => r[r.length - 1]);
     const added = rows.filter(r => /^A/.test(r[0])).map(r => r[r.length - 1]);
-    const OTHER = ['js/petland-arcade.js', 'style-v172-minigame-ui.css']; /* v173-5 러시 밸런스 · v173-4 44632 핫픽스 */
+    const OTHER = ['js/petland-arcade.js', 'style-v172-minigame-ui.css', 'style-v153-match-tile-skins.css', 'style-v96.css']; /* v173-5 러시 밸런스 · v173-4 44632 핫픽스 · v175 성능 긴급(arcade DPR 가드 제거 · backdrop-filter blur→none) */
     const busterOnly = (p) => {
       let cur = '';
       try { cur = execFileSync('git', ['show', BASE + ':' + p], { cwd: ROOT, stdio: 'pipe' }).toString(); } catch (e) { return false; }

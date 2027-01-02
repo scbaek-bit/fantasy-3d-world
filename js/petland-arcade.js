@@ -2735,7 +2735,7 @@ function startRush(stage){
   if (!(cfg.length > 60)) cfg.length = 150 + (stage - 1) * 12;
   R.cfg = cfg; R.stage = stage; R.t = 0; R.over = false; R.won = false; R.result = null; R.shots = []; try { if (D.Sakuga && R.scene) D.Sakuga.stopAll(R.scene); } catch (e) {}
   /* v162(44252): 러시 중에는 LOWSPEC 동적 DPR 이 최소 하한(RUSH_SAFE_MIN_DPR) 아래로 내려가지 않게 — 대량 분대에서도 뭉개짐 0 */
-  R._dprGuardFixes = 0; try { W.arcadeMinDpr = RUSH_SAFE_MIN_DPR; W.arcadeMinDpr = RUSH_V173_MIN_DPR; } catch (e) {}
+  R._dprGuardFixes = 0; try { W.arcadeMinDpr = (W.quality === 'low' || W.quality === 'ultra') ? 0 : RUSH_V173_MIN_DPR; } catch (e) {} /* v175: low·ultra 는 lowspec DRS 에 하한을 걸지 않는다(저사양 프레임 확보) */
   /* v171(44595): 러시 캔버스 DPR 상한 1.5(저사양·low 1.0) — 프레임 끊김 완화 */
   try { R._dprLow = rush3dLow(); W.arcadeMaxDpr = R._dprLow ? RUSH_V171_DPR_CAP_LOW : RUSH_V171_DPR_CAP; const _rr0 = W.renderer; if (_rr0 && _rr0.setPixelRatio && _rr0.getPixelRatio && _rr0.getPixelRatio() > W.arcadeMaxDpr) _rr0.setPixelRatio(W.arcadeMaxDpr); } catch (e) { try { W.arcadeMaxDpr = RUSH_V171_DPR_CAP; } catch (e2) {} }
   /* v50(#48609): '팡팡 펫 분대 ×3' → 영웅 1명(리더)으로 시작 — 게이트로 분대가 늘어난다 */
@@ -4235,15 +4235,12 @@ function rushV173MiniWave(R){
 }
 function updateRush(dt, input){
   const R = AR.rush; const cfg = R.cfg; if (!cfg) return;
-  /* v162(44252): 러시 최소 DPR 하한 + 프레임당 탄환 이펙트 예산 초기화 */
+  /* v162(44252): 프레임당 탄환 이펙트 예산 초기화
+     v175(성능 긴급): 프레임마다 setPixelRatio 로 DPR 을 강제 상향하던 가드 제거 —
+     petland-lowspec.js 동적 해상도(DRS)가 낮춘 픽셀비를 매 프레임 되올려 캔버스 재할당·GPU 스톨을 유발했다.
+     러시 DPR 은 W.arcadeMinDpr(하한) · W.arcadeMaxDpr(상한) 을 lowspec 이 존중하는 단일 경로로만 관리한다. */
   R._trailFxN = 0; R._sparkFxN = 0; R._lpFrameN = 0;
-  try {
-    const _rr = W.renderer;
-    if (_rr && typeof _rr.getPixelRatio === 'function' && typeof _rr.setPixelRatio === 'function') {
-      const _curPr = +_rr.getPixelRatio() || 0;
-      if (_curPr > 0 && _curPr < RUSH_V173_MIN_DPR) { _rr.setPixelRatio(RUSH_V173_MIN_DPR); R._dprGuardFixes = (R._dprGuardFixes || 0) + 1; }
-    }
-  } catch (e) {}
+  R._dprGuardFixes = R._dprGuardFixes || 0;
   R.t += dt; if (R.over) { if (R.deathT > 0) R.deathT = Math.max(0, R.deathT - (dt || 0)); if (R.odSpeedEl) R.odSpeedEl.style.opacity = '0'; if (R.fx) R.fx.update(dt); rushComboSync(R, dt); updateRushInstances(dt); try { rush143HudSync(R); } catch (e) {} return; }
   if (!(dt > 0)) dt = 0; else if (dt > 0.05) dt = 0.05;
   const rdt = dt; /* v100(#55629): 슬로모션·히트스톱 타이머용 실시간 dt */
@@ -5366,7 +5363,7 @@ function startSurvival(stage, mode, opts){
   S.killCombo = 0; S.evoFxT = 0; S.atkAnimT = 0; S.weaponAlt = false; S._lastBoomT = 0; S._v96rage = false; S._projHad = true;
   /* v88: FEVER 게이지/지속 · 연속 처치 콤보 · 보스 직전 경고 */
   S.fever = 0; S.feverT = 0; S.feverCount = 0; S.feverCombo = 0; S.feverComboT = 0; S.preBossWarned = false; S._feverFxT = 0;
-  S._dmgNumT = 0; S._qMul = 1; S._qAcc = 0; S._qN = 0; S._qLast = 0; S._qDownAt = 0; S._qFastAcc = 0; try { W.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, W.quality === 'low' ? 1 : (W.dprCap || 2.25))); S._basePr = W.renderer.getPixelRatio(); } catch (e) {} /* v90: 모바일 1.5 · 데스크톱 2.0 DPR 캡 · v151: ultra DPR 1 강제 제거(low 만 1 · 기본 2.25) */
+  S._dmgNumT = 0; S._qMul = 1; S._qAcc = 0; S._qN = 0; S._qLast = 0; S._qDownAt = 0; S._qFastAcc = 0; try { const _dprRaw = window.devicePixelRatio || 1; const _uaA = (typeof navigator !== 'undefined' && navigator.userAgent) || ''; const _andMob = /Android/i.test(_uaA); const _capS = W.quality === 'low' ? 1 : ((W.quality === 'mid' && _andMob) ? Math.min(_dprRaw, 1.5) : (W.dprCap || 2.25)); W.renderer.setPixelRatio(Math.min(_dprRaw, _capS)); S._basePr = W.renderer.getPixelRatio(); } catch (e) {} /* v90: 모바일 1.5 · 데스크톱 2.0 DPR 캡 · v151: ultra DPR 1 강제 제거(low 만 1 · 기본 2.25) · v175: 안드로이드 모바일 mid 는 DPR 1.5 상한 */
   S.waveT = 13; S.waveN = 0; S.breaks = 0; /* v114(#57883): 첫 웨이브 11→13초 (초반 여유) */
   /* v108(#56344): 돌발 보너스 몹 타이머 · 30초 웨이브 클라이맥스 · 진화 히트스톱 */
   S.hitstopT = 0; S.bonusMobT = rnd(22, 30); S.bonusMob = null; S.bonusMobsKilled = 0; S.bonusFlip = 0; S.bonusLog = null;

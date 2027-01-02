@@ -33,7 +33,7 @@
 html body .gds-title #btnStart.title-start.gds-action{
   background: rgba(255,255,255,0.12) !important;
   border: 1.5px solid rgba(255,255,255,0.88) !important;
-  -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   color: #ffffff !important;
   border-radius: 999px !important;
   min-height: 0 !important; height: 50px !important; padding: 0 22px !important;
@@ -310,7 +310,7 @@ html body #worldMapPins .v63-pin .v63-pin-lbl{
   background:rgba(8,25,31,.86)!important; color:#FFFFFF!important; font-family:var(--cln-font)!important;
   font-size:12px!important; font-weight:800!important; line-height:1.25!important; letter-spacing:-.2px;
   border:1px solid rgba(255,255,255,.26); box-shadow:0 2px 6px rgba(0,0,0,.38);
-  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:none; backdrop-filter:none;
 }
 html body #worldMapPins .v63-pin.is-main .v63-pin-lbl{
   background:rgba(245,169,30,.97)!important; color:#2A1A00!important;
@@ -462,7 +462,7 @@ body.hand-swap #v105Quick { right: auto; left: 12px; }
   display: flex; align-items: center; justify-content: center;
   background: rgba(255,255,255,.20); border: 1.5px solid rgba(255,255,255,.62);
   box-shadow: 0 2px 10px rgba(6,28,36,.22), inset 0 1px 0 rgba(255,255,255,.5);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
 /* style-v109-clean 의 `html body :is(button,...){overflow:hidden!important}`(0,1,2) 보다 우선 — 수량 배지·라벨이 버튼 밖으로 나온다 */
@@ -554,7 +554,7 @@ body:has(#arcadePlay.show) #v105MiniFeed { display: none !important; }
 .v105-lootpop small{ display: block; font-size: 12px; color: #fff; -webkit-text-stroke: 3px #18181b; paint-order: stroke fill; margin-top: 1px; }
 
 /* ================================================================ ⑤ 액티브 스킬 교체 시트 */
-#v105SkillSheet{ position: fixed; inset: 0; z-index: 120; display: none; align-items: flex-end; justify-content: center; background: rgba(8,22,20,.42); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+#v105SkillSheet{ position: fixed; inset: 0; z-index: 120; display: none; align-items: flex-end; justify-content: center; background: rgba(8,22,20,.42); -webkit-backdrop-filter: none; backdrop-filter: none; }
 #v105SkillSheet.open{ display: flex; }
 #v105SkillSheet .v105-ss-card{
   width: min(420px, 100vw); max-height: 78dvh; overflow-y: auto; box-sizing: border-box;
@@ -1070,7 +1070,7 @@ html body #fieldRaidBanner {
   background: rgba(16, 38, 36, .55) !important; background-image: none !important;
   border: 1px solid rgba(252, 250, 247, .16) !important;
   box-shadow: 0 4px 14px rgba(12, 32, 28, .22) !important;
-  -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   gap: 5px !important; padding: 0 6px 0 14px !important;
   pointer-events: none;
 }
@@ -2859,7 +2859,7 @@ html body #arenaUI.v9-arena .arena-acts .abtn.swap #arenaSwapHint.adv {
   --v120-bg-back: rgba(16, 24, 32, .34);
   --v120-bg-aux: rgba(16, 24, 32, .30);
   --v120-bg-press: rgba(16, 24, 32, .52);
-  --v120-blur: blur(6px);
+  --v120-blur: none;
   --v120-pill-h: 32px;
   --v120-aux-h: 30px;
   --v120-font: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif;
@@ -2888,8 +2888,8 @@ html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud .v59-back {
   border-radius: 999px !important;
   background: var(--v120-bg-back) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--v120-ink) !important;
   text-shadow: none !important;
@@ -2955,8 +2955,8 @@ html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud .v59-more {
   border-radius: 999px !important;
   background: var(--v120-bg-aux) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--v120-ink) !important;
   text-shadow: none !important;
@@ -3013,8 +3013,8 @@ html body #arcadePlay#arcadePlay #m3Actions#m3Actions #m3HintBtn#m3HintBtn {
   border-radius: 999px !important;
   background: var(--v120-bg-aux) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--v120-ink) !important;
   text-shadow: none !important;
@@ -3051,8 +3051,8 @@ html body #arcadePlay#arcadePlay #m3Actions#m3Actions #m3HelpBtn#m3HelpBtn {
   border-radius: 999px !important;
   background: var(--v120-bg-aux) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--v120-ink) !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
@@ -3084,8 +3084,8 @@ html body #arcadePlay#arcadePlay #match3Hud#match3Hud #m3Hint#m3Hint {
   border-radius: 999px !important;
   background: var(--v120-bg-back) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--v120-ink) !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
@@ -3112,8 +3112,8 @@ html body #arcadePlay#arcadePlay #m3HelpSheet#m3HelpSheet .m3-help-x.m3-help-x {
   border-radius: 999px !important;
   background: var(--v120-bg-aux) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--v120-ink) !important;
   text-shadow: none !important;
@@ -3157,8 +3157,8 @@ html body #v59InfoDrawer#v59InfoDrawer .v59-info-close {
   border-radius: 999px !important;
   background: var(--v120-bg-aux) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--v120-ink) !important;
   line-height: 0 !important;
@@ -3202,8 +3202,8 @@ html body #arcadePause#arcadePause.v59m .v59m-act {
   border-radius: 999px !important;
   background: var(--v120-bg-aux) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--v120-ink) !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
@@ -3297,8 +3297,8 @@ html body #v59InfoDrawer#v59InfoDrawer .v59m-buy {
   border-radius: 999px !important;
   background: var(--v120-bg-aux) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--v120-ink) !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
@@ -3349,8 +3349,8 @@ html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud[data-game="tileking"] .v59-c
   border: 0 !important;
   background: var(--v120-bg-back) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
 }
 html body #arcadePlay#arcadePlay.v59 #v59Hud#v59Hud[data-game="tileking"] .v59-chip em {
@@ -3384,8 +3384,8 @@ html body #arcadePlay#arcadePlay.v59 #tileHud#tileHud .v96-tkbtn {
   border-radius: 50% !important;
   background: var(--v120-bg-aux) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--v120-ink) !important;
   opacity: 1 !important;
@@ -3464,8 +3464,8 @@ html body #arcadePlay#arcadePlay.v59 #aquaHud#aquaHud #aquaEggBtn#aquaEggBtn {
   border-radius: 999px !important;
   background: var(--v120-bg-aux) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--v120-ink) !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
@@ -3538,8 +3538,8 @@ html body #dungeonUI#dungeonUI #dungeonExit#dungeonExit.v9-back {
   border-radius: 999px !important;
   background: var(--v120-bg-back) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--v120-ink) !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
@@ -3583,8 +3583,8 @@ html body #dgMapPanel#dgMapPanel #dgMapClose#dgMapClose {
   border-radius: 999px !important;
   background: var(--v120-bg-back) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--v120-ink) !important;
   font-size: 0 !important;
@@ -3627,8 +3627,8 @@ html body #arenaUI#arenaUI.v9-arena #arenaExit#arenaExit {
   border-radius: 999px !important;
   background: var(--v120-bg-back) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--v120-ink) !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
@@ -3669,8 +3669,8 @@ html body #arenaUI#arenaUI.v9-arena #arenaStreak#arenaStreak {
   border-radius: 999px !important;
   background: var(--v120-bg-back) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--v120-ink) !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
@@ -3764,8 +3764,8 @@ html body #aquaRoomModal#aquaRoomModal .aqr-x.aqr-x {
   border-radius: 999px !important;
   background: var(--v120-bg-back) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--v120-ink) !important;
   font-size: 0 !important;
@@ -3817,8 +3817,8 @@ html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .v98-to
   border-radius: 999px !important;
   background: var(--v120-bg-aux) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--v120-ink) !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
@@ -3870,8 +3870,8 @@ html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-ca
   border-radius: 999px !important;
   background: var(--v120-bg-aux) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--v120-ink) !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
@@ -3916,8 +3916,8 @@ html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub #v96Hub
   border-radius: 999px !important;
   background: var(--v120-bg-aux) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: var(--v120-blur) !important;
-  backdrop-filter: var(--v120-blur) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   box-shadow: none !important;
   color: var(--v120-ink) !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
