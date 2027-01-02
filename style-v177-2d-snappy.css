@@ -1,0 +1,126 @@
+/* ============================================================================
+   🍬 v177 병렬 2 — 「스위트 팡팡!」 · 「타일 트리오!」 즉각 반응(스냅) · 스케일업 · 시원한 타격감
+   ────────────────────────────────────────────────────────────────────────────
+   ■ 독립 CSS (기존 파일·번들 무접촉 · data-game 스코프 격리 · 블러 0 · 텍스트 외곽선 0)
+   ■ 스위트 팡팡! (`#arcadePlay[data-game="match3"]`)
+      ① 매치 팝 스냅: 190ms → 100ms · scale 1.28 → 0 탄성 팽창 폭발 (Royal Match 정석)
+      ② 스케일업: 보드 패딩 5→4 · gap 3→2 · 조각 아이콘 +19%(특수 +18%) · 포트레이트 상단 여백 144→126 · 좌우/세로 여백 최소화
+      ③ 시원한 타격감: 팝 순간 추가 스파크(.m3-pfx 캔버스는 petland-v177-2d-snappy.js) · 배너/콤보 톤 유지
+   ■ 타일 트리오! (`#arcadePlay[data-game="tileking"]`)
+      ① 화면 여백 축소(좌우 9→4px · gap 10→6px) → 캔버스 실측(fitCanvas) 이 커져 타일 카드·아이콘 소폭 확대
+      ② 탭/매치 순간 탄성 스파크(.v177tk-fx · 4각 별 · 원호 0 · transform/opacity 전용)
+   ■ 특이도: 기존 v153(정적) · v127/v151(런타임 주입) 규칙을 정당하게 덮도록 ID 반복 + html.v177sn 클래스 사용
+   ============================================================================ */
+
+/* ================================================================ 1) 스위트 팡팡! — 매치 팝 100ms 스냅 */
+html.v177sn body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell .m3-tile.pop {
+  animation: m3PopSnapV177 100ms cubic-bezier(.2, 1.45, .42, 1) forwards !important;
+  will-change: transform, opacity;
+}
+html.v177sn body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell .m3-tile.pop.blast {
+  animation: m3PopBlastSnapV177 104ms cubic-bezier(.2, 1.55, .4, 1) forwards !important;
+  will-change: transform, opacity;
+}
+html.v177sn body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell .m3-tile.blast {
+  animation: m3BlastSnapV177 96ms cubic-bezier(.24, 1.5, .4, 1) both !important;
+}
+html.v177sn body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell .m3-tile.bounce {
+  animation-duration: 240ms !important;
+}
+@keyframes m3PopSnapV177 {
+  0%   { transform: scale(1) rotate(0deg); filter: brightness(1.05) saturate(1.05); opacity: 1; }
+  26%  { transform: scale(1.28) rotate(4deg); filter: brightness(1.9) saturate(1.28); opacity: 1; }
+  62%  { transform: scale(.92) rotate(-2deg); filter: brightness(1.35) saturate(1.12); opacity: 1; }
+  100% { transform: scale(.02) rotate(3deg); filter: brightness(1.2); opacity: 0; }
+}
+@keyframes m3PopBlastSnapV177 {
+  0%   { transform: scale(.82); filter: brightness(1.15); opacity: 1; }
+  26%  { transform: scale(1.32); filter: brightness(2.0) saturate(1.3); opacity: 1; }
+  60%  { transform: scale(.96) rotate(-3deg); filter: brightness(1.4); opacity: 1; }
+  100% { transform: scale(.02) rotate(4deg); filter: brightness(1.2); opacity: 0; }
+}
+@keyframes m3BlastSnapV177 {
+  0%   { transform: scale(1); filter: brightness(1); }
+  35%  { transform: scale(1.22); filter: brightness(1.7); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+/* ================================================================ 2) 스위트 팡팡! — 스케일업 (보드 여백 최소 · 조각 +19% · 특수 +18%) */
+html.v177sn body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board {
+  padding: 4px !important;
+  gap: 2px !important;
+}
+html.v177sn body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell.m3-cell {
+  padding: 1px !important;
+}
+html.v177sn body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell .m3-tile .m3-candy-img {
+  transform: scale(1.19) !important;
+  transform-origin: 50% 50% !important;
+}
+html.v177sn body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell .m3-tile .m3-candy-img.sp {
+  transform: scale(1.18) !important;
+}
+
+/* 포트레이트 — 상단 여백 144→126 · gap 8→6 · wrap 패딩 6→3 · 힌트 버튼 40→36 (보드가 남은 공간을 최대로 쓴다) */
+@media (orientation: portrait) {
+  html.v177sn body #arcadePlay.v59#arcadePlay.v59[data-game="match3"] #match3Hud#match3Hud.on {
+    padding: calc(var(--v59-top) + 126px) 5px calc(var(--v59-bot) + 2px) !important;
+    gap: 6px !important;
+  }
+  /* 보드 폭 = min(세로 안전 한계 --m3sz, 95vw, 410px) — 좌우 여백 최소·초광폭 폰 상한 410px */
+  html.v177sn body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud.on #m3Board#m3Board {
+    width: min(var(--m3sz, 440px), 95vw, 410px) !important;
+  }
+  html.v177sn body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud.on .m3-wrap.m3-wrap {
+    padding: 3px !important;
+  }
+  html.v177sn body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud.on #m3Actions #m3HintBtn {
+    height: 36px !important;
+    min-height: 36px !important;
+  }
+}
+
+/* ================================================================ 3) 타일 트리오! — 화면 여백 축소(타일 소폭 확대) + 탄성 스파크 */
+html.v177sn body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud .v96-screen {
+  padding: calc(var(--v59-top) + 8px) 4px calc(var(--v59-bot) - 10px) !important;
+  gap: 6px !important;
+}
+html.v177sn body #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud .v96-foot {
+  gap: 6px !important;
+}
+#tileHud .v177tk-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 7;
+}
+#tileHud .v177tk-fx .v177tk-sp {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  background: #FFE27A;
+  clip-path: polygon(50% 0%, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0% 50%, 39% 38%);
+  animation: v177TkSp 300ms cubic-bezier(.2, 1.4, .4, 1) forwards;
+  will-change: transform, opacity;
+}
+#tileHud .v177tk-fx .v177tk-sp.match {
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  background: #FFF3C4;
+}
+@keyframes v177TkSp {
+  0%   { transform: translate(0, 0) scale(.35) rotate(0deg); opacity: 1; }
+  55%  { transform: translate(calc(var(--dx, 0px) * .82), calc(var(--dy, 0px) * .82)) scale(1.28) rotate(var(--rot, 0deg)); opacity: 1; }
+  100% { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(.18) rotate(var(--rot, 0deg)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.v177sn body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell .m3-tile.pop,
+  html.v177sn body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell .m3-tile.pop.blast,
+  html.v177sn body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell .m3-tile.blast,
+  #tileHud .v177tk-fx .v177tk-sp {
+    animation-duration: .01s !important;
+  }
+}
