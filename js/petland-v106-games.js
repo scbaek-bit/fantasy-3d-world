@@ -102,6 +102,14 @@ const AQ_POP_MAX = 4, AQ_POP_MERGE = 0.35; /* v111(#57337): 부동 숫자 동시
 const AQ_BOOST_CD = 4.0, AQ_BOOST_T = 1.15; /* v93(#55120): 부스트 1.15초 · 쿨다운 4.0초 */
 /* v95(#55264): 멀티터치 홀드 부스트 — 에너지 풀(초)을 누르고 유지하는 동안 실시간 소모 · 떼거나 바닥나면 자동 충전 */
 const AQ_BOOST_MAX = 2.4, AQ_BOOST_RECHARGE = 2.6, AQ_BOOST_MIN_E = 0.24, AQ_BOOST_TAP_HELD = 0.24;
+/* v177 병렬3 — 오션 먹방! 동작 속도·입력 반응성·시야 스케일 (전→후 수치는 tests/v177-3d-speed.test.js 고정) */
+const AQ_START_ZOOM = 1.15;        /* 초기 시야 +15% — 작고 밋밋해 보이던 물고기·먹이를 시원하게 */
+const AQ_TURN_DRAG_K = 24;         /* 드래그 조향 가속 계수 — 11 → 24 (τ 91ms → 42ms) */
+const AQ_TURN_KEY_K = 12;          /* 키보드 조향 가속 계수 — 5.5 → 12 (τ 182ms → 83ms) */
+const AQ_TURN_BOOST_K = 32;        /* 부스트 가속 계수 — 22 → 32 (τ 45ms → 31ms) */
+const AQ_CAM_FOLLOW_K = 8.5;       /* 카메라 추종 계수 — 5.5 → 8.5 */
+const AQ_SQUASH_DECAY = 6.5;       /* 한입 스쿼시 복귀 — dt×4.2 → ×6.5 (먹은 틱 즉시 복귀) */
+const AQ_CATCHUP_TRIG = 0.056, AQ_CATCHUP_MAX = 0.10, AQ_CATCHUP_GAP = 0.16; /* 프레임 드랍 보정: 20fps 미만에서도 실시간 유지(최대 10fps 하한) */
 /* v55(#50210·43309): 수조 경계(월드 Y) — petland-v108-aqua3d.js 의 SURF_Y(10.5)-0.30 / BED_Y(-8.2)+0.15 와 1:1 */
 const AQ_TANK_TOP_W = 52.2, AQ_TANK_BOT_W = -50.05; /* v111(#57334): v108 SURF_Y(52.5)-0.30 / BED_Y(-50.2)+0.15 와 1:1 */
 const AQ_VIEW_MAX_HLOG = 10000;     /* 바다 높이 AWH(10000 logical px) — 성장 줌아웃 상한(수조 밖 금지) */
@@ -533,7 +541,7 @@ const AQ_SPECIAL = {
 /* v103(#55892): 바다 특수 아이템 지속 시간 · 큰 천적 돌진 예고/돌진 상수 */
 const AQ_MAGNET_T = 5.0, AQ_MAGNET_R = 480, AQ_STAR_T = 6.0, AQ_STAR_XP = 2, AQ_STAR_GROW = 2.0;
 /* v135(#62715): 과도한 자석(480px 화면 전체 흡입) 제거 — 평소엔 자동 흡입 0 · 별가사리/FRENZY 일 때만 입 바로 앞(먹기 반경×1.6)을 잠깐 가볍게 끌어당긴다 */
-const AQ_SUCK_R_K = 1.6, AQ_SUCK_R_K_FZ = 2.0, AQ_SUCK_SPD = 300, AQ_SUCK_SPD_FZ = 420;
+const AQ_SUCK_R_K = 1.6, AQ_SUCK_R_K_FZ = 2.0, AQ_SUCK_SPD = 420, AQ_SUCK_SPD_FZ = 620; /* v177: 300/420 → 420/620 (별가사리·FRENZY 흡입 +40~48%) */
 /* v168(44393): 먹이 폭주! 비 — 주황·빨강 알갱이 낙하(3D InstancedMesh 1콜) · 알 부화 황금알 누적 */
 const AQ_RAIN_COLORS = ['#FF8A00', '#FF3B30'], AQ_RAIN_CAP = 110, AQ_RAIN_RATE = 0.055, AQ_RAIN_XP = 15, AQ_RAIN_FALL = [150, 290];
 const AQ_GOLD_EGG_PER_EATS = 12; /* 연속 포식 12마리마다 황금알 +1 (실시간 ×N 누적) */
@@ -1446,7 +1454,7 @@ function aqStart(stage, opts){
     /* v93(#55048): 무리 3 → 9 (넓은 바다 전역에 고르게) */
     schools: Array.from({ length: 9 }, (_, si) => { const sa = (si / 9) * TAU + rnd(-0.2, 0.2), sd = si === 0 ? 220 : rnd(700, 4200); return { x: clamp(px + Math.cos(sa) * sd, 220, AWW - 220), y: clamp(py + Math.sin(sa) * sd, 220, AWH - 220), dx: Math.cos(sa + 1), dy: Math.sin(sa + 1), dirT: rnd(2, 4), spd: rnd(40, 54) }; }),
     p: { x: px, y: py, vx: 0, vy: 0, phase: 0, squash: 0, squashDir: 1, bumpT: 0 },
-    camX: px, camY: _initCamY, autoView: 600, zoomMul: 1, zoomTarget: 1, autoZoom: 0, eff: 0, viewW: 700, viewH: 1500, scale: AQW / 700,
+    camX: px, camY: _initCamY, autoView: 600, zoomMul: AQ_START_ZOOM, zoomTarget: AQ_START_ZOOM, autoZoom: 0, eff: 0, viewW: 700, viewH: 1500, scale: (AQW / 700) * AQ_START_ZOOM,
     foods: [], rivals: [], bubbles: [], parts: [], pops: [], trails: [],
     /* v75(#53490): 랜덤 영문 닉네임 — 시작 시 섞은 풀(nickBag)에서 중복 없이 뽑고, 사용 기록(nickUsed)으로 한 판 내 재등장을 막는다 */
     nickBag: aqNickShuffle(AQ_NICK_POOL), nickUsed: Object.create(null),
@@ -1534,7 +1542,7 @@ function aqStart(stage, opts){
   /* v10.8: 3D 바다 레이어(Three.js, cute_fish_pack + reef) — 준비되면 자동으로 3D로 전환, 실패 시 2D 유지 */
   G.aqLayout = { w: AQW, h: AQH };
   try { if (V106.aqua3D) G.a3d = V106.aqua3D.start(G, root); } catch (e) { G.a3d = null; }
-  V96.startLoop('aqua', G, (dt) => aqStep(dt));
+  V96.startLoop('aqua', G, (dt) => aqStepV177(dt)); /* v177: 프레임 드랍 보정 래퍼 — V96 클램프(0.05s) 너머 경과 시간을 따라간다 */
   /* v107: 3D 아쿠아 전용 실시간 8인 방(cpl-v1/aqua/N) 자동 입장 — 광장 로비와 완전 분리 */
   try { if (V106.aquaRoom && V106.aquaRoom.autoJoin) V106.aquaRoom.autoJoin(); } catch (e) {}
 }
@@ -1838,6 +1846,31 @@ function aqBoom(G, lx, ly, o){
 }
 
 /* ================================================================ 3) 게임 스텝 */
+/* v177 병렬3: V96.startLoop 는 dt 를 0.05s 로 자른다 — 20fps 미만에서는 게임이 실시간보다 느려져 '기어가는' 체감이 된다.
+   호출 간 실시간(performance.now)을 재서 dt 보다 더 흘렀으면 최대 0.05s 를 앞서 한 번 더 시뮬레이션한다(렌더는 뒤따르는 본 스텝 한 번만).
+   aqHitstop 직후 프레임은 보정하지 않는다(히트스탑의 의도적 정지를 취소하지 않게). */
+function aqStepV177(dt){
+  const G = AQ.G;
+  if (!G || !G.active) { aqStep(dt); return; }
+  const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
+  const prev = G._v177Wall;
+  const skip = !!G._v177HsSkip;
+  G._v177Wall = now; G._v177HsSkip = false;
+  let extra = 0;
+  if (!skip && prev != null && now > 0) {
+    const real = (now - prev) / 1000;
+    if (real > AQ_CATCHUP_TRIG && real <= AQ_CATCHUP_GAP) extra = Math.min(AQ_CATCHUP_MAX - dt, real - dt);
+    if (!(extra > 0.004)) extra = 0;
+  }
+  if (extra > 0) {
+    const od = G._noDraw, o3 = G._no3d;
+    G._noDraw = true; G._no3d = true; G.t += extra; /* startLoop 이 더하지 않은 경과분을 게임 시간에도 반영 */
+    try { aqStep(extra); } catch (e) {}
+    G._noDraw = od; G._no3d = o3;
+  }
+  aqStep(dt);
+  if ((G.hitstopT || 0) > 0) G._v177HsSkip = true;
+}
 function aqStep(dt){
   const G = AQ.G; if (!G || !G.active) return;
   /* v81(#54235): 알까기 모달이 열려 있는 동안 타이머·포식자 이동·피격/먹힘 판정 완전 정지 (무적) */
@@ -1970,7 +2003,7 @@ function aqStep(dt){
     /* v10.9(?v=40): 터치 원점에서 끈 방향·세기로 헤엄 (부드러운 관성 + 데드존) */
     dvx = G.steerX * maxSpd; dvy = G.steerY * maxSpd;
   }
-  const acc = Math.min(1, dt * (G.boostT > 0 ? 22 : (G.dragging ? 11 : 5.5) * turnK)); /* v114: 회전·가속 보간에 속도 커브 — 작은 물고기는 더 날래고 큰 물고기는 묵직하다 */
+  const acc = Math.min(1, dt * (G.boostT > 0 ? AQ_TURN_BOOST_K : (G.dragging ? AQ_TURN_DRAG_K : AQ_TURN_KEY_K) * turnK)); /* v114: 속도 커브 · v177: 반응성 상향(드래그 24·키 12·부스트 32) */
   p.vx += (dvx - p.vx) * acc; p.vy += (dvy - p.vy) * acc;
   /* v114(#57815·43683): 하단 경계 — 물고기 실제 화면 반지름(1.5×eff) + 스케일 반비례 여유(화면 28px)를 두어
      바다 맨 아래에서도 몸·이름표가 화면 하단에 반쯤 잘리지 않는다(카메라는 바닥 클램프까지 그대로 추종) */
@@ -2005,7 +2038,7 @@ function aqStep(dt){
   }
   if (G.warnCd > 0) G.warnCd = Math.max(0, G.warnCd - dt);
   if (G.dangerCd > 0) G.dangerCd = Math.max(0, G.dangerCd - dt);
-  if (p.squash > 0) p.squash = Math.max(0, p.squash - dt * 4.2);
+  if (p.squash > 0) p.squash = Math.max(0, p.squash - dt * AQ_SQUASH_DECAY);
   const pSpd = Math.hypot(p.vx, p.vy), pDirX = p.vx / (pSpd || 1), pDirY = p.vy / (pSpd || 1);
 
   /* 기포 트레일 — v80(§16): 부스트 중에는 더 촘촘한 버블 꼬리 + 흰 물보라 파티클 */
@@ -2025,7 +2058,7 @@ function aqStep(dt){
   /* v116(#58484·#58546): 천장 클램프 유지 · 하한은 수조 바닥 아래 16% viewH(aqCamLimits) + 시선 아래 8% 바이어스 —
      Lv.1 첫 화면에서도 해저 모래 바닥이 하단에 보이고, 플레이어·골드 배지는 중앙 안전 구역에 머문다. 3D(v108) 클램프와 1:1 */
   const tcy = _cyLimNow.min > _cyLimNow.max ? (_cyLimNow.min + _cyLimNow.max) / 2 : clamp(p.y + p.vy * 0.2 + vh * AQ_CAM_BIAS + (G.dangerOffY || 0) * 0.10 * _dgK2, _cyLimNow.min, _cyLimNow.max);
-  const ck = Math.min(1, dt * (5.5 + 2.5 * _dgK2));
+  const ck = Math.min(1, dt * (AQ_CAM_FOLLOW_K + 2.5 * _dgK2)); /* v177: 카메라 추종 5.5 → 8.5 — 조향 즉시 따라오는 시야 */
   G.camX += (tcx - G.camX) * ck; G.camY += (tcy - G.camY) * ck;
   /* v150(#66552): 카메라 좌표 NaN 가드 — 한 프레임이라도 NaN 이면 물고기·이름표가 화면에서 통째로 사라진다 */
   if (!isFinite(G.camX)) G.camX = isFinite(tcx) ? tcx : AWW / 2; if (!isFinite(G.camY)) G.camY = isFinite(tcy) ? tcy : AWH / 2;
@@ -2576,7 +2609,7 @@ function aqStep(dt){
   { const _pvEnd = aqPlayerVisK(G) || 1; if (_pvEnd !== (G._pvk || _pvEnd) && G.eff > 0) G.size = G.eff / _pvEnd; G._pvk = _pvEnd; G._pEff = G.eff > 0 ? G.eff : aqEffOf(G.size, _pvEnd); G.cm = aqCmOf(aqDispEff(G)); }
   /* ---- v10.8: 3D 바다 프레임 ---- */
   G.aqLayout = { w: AQW, h: AQH };
-  try { if (G.a3d && G.a3d.ok && V106.aqua3D) V106.aqua3D.frame(dt); } catch (e) { G._a3dErr = String(e && e.stack || e); }
+  try { if (!G._no3d && G.a3d && G.a3d.ok && V106.aqua3D) V106.aqua3D.frame(dt); } catch (e) { G._a3dErr = String(e && e.stack || e); } /* v177: 프레임 드랍 보정 스텝은 3D 렌더를 건너뛰고 본 스텝이 한 번만 그린다 */
   /* v10.9(?v=40): 3D 첫 프레임이 실제로 그려진 뒤(또는 3D 실패 폴백)에만 커튼을 부드럽게 걷는다 */
   if (!G._curtainOff && G.a3d && ((G.a3d.ok && V106.aqua3D && V106.aqua3D.frames > 0) || G.a3d.failed)) {
     G._curtainOff = true; try { const c = document.getElementById('aquaCurtain'); if (c) c.classList.add('off'); } catch (e) {}
