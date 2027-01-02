@@ -4413,7 +4413,7 @@ try {
 'use strict';
 if (!root) return;
 
-var VERSION = 152;
+var VERSION = 180;
 var TAU = Math.PI * 2;
 
 /* ================================================================ 0) 공용 헬퍼 · 토큰 */
@@ -4438,26 +4438,97 @@ var COL = {
 
 /* ================================================================ 1) 4종 영구 업그레이드 정의 */
 var UPGRADES = [
-  { id: 'rate',  ko: '연사',      en: 'FIRE RATE', color: COL.blue,   tint: COL.blueTint,   ink: COL.blueInk,   statKo: '발사속도', ic: 'rate',  cur: 'coins',  curKo: '코인', max: 10, base: 35, growth: 1.42, per: 0.08,
+  /* v180: Last Warzone 정석 가격 곡선 — 1단계 50코인 · 이후 ×1.5배 (구 저장 레벨은 그대로 유지) */
+  { id: 'rate',  ko: '연사',      en: 'FIRE RATE', color: COL.blue,   tint: COL.blueTint,   ink: COL.blueInk,   statKo: '발사속도', ic: 'rate',  cur: 'coins',  curKo: '코인', max: 15, base: 50, growth: 1.5, per: 0.08,
     desc: '초당 발사수 +8% / Lv' },
-  { id: 'atk',   ko: '공격력',    en: 'DAMAGE',    color: COL.red,    tint: COL.redTint,    ink: COL.redInk,    statKo: '공격력',   ic: 'atk',   cur: 'coins',  curKo: '코인', max: 10, base: 40, growth: 1.45, per: 0.10,
-    desc: '탄 데미지 +10% / Lv' },
-  { id: 'rev',   ko: '수익',      en: 'REVENUE',   color: COL.orange, tint: COL.orangeTint, ink: COL.orangeInk, statKo: '수익 배율', ic: 'rev',   cur: 'coins',  curKo: '코인', max: 10, base: 30, growth: 1.40, per: 0.15,
+  { id: 'atk',   ko: '공격력',    en: 'DAMAGE',    color: COL.red,    tint: COL.redTint,    ink: COL.redInk,    statKo: '공격력',   ic: 'atk',   cur: 'coins',  curKo: '코인', max: 20, base: 50, growth: 1.5, per: 0.10,
+    desc: '탄 데미지 +10% / Lv · Lv.7 어설트 라이플 · Lv.12 SMG' },
+  { id: 'rev',   ko: '수익',      en: 'REVENUE',   color: COL.orange, tint: COL.orangeTint, ink: COL.orangeInk, statKo: '수익 배율', ic: 'rev',   cur: 'coins',  curKo: '코인', max: 15, base: 50, growth: 1.5, per: 0.15,
     desc: '처치·장벽 코인 +15% / Lv' },
-  { id: 'squad', ko: '시작 분대원', en: 'SOLDIER',   color: COL.purple, tint: COL.purpleTint, ink: COL.purpleInk, statKo: '분대원',   ic: 'squad', cur: 'treats', curKo: '진화 사탕', max: 5, base: 1, growth: 1, step: 1, linear: true, per: 1,
+  /* v180: 시작 분대원 +1 은 보석(gems)으로 구매 — 15분 무료 상자 보석 1개로 즉시 구매 가능 */
+  { id: 'squad', ko: '시작 분대원', en: 'SOLDIER',   color: COL.purple, tint: COL.purpleTint, ink: COL.purpleInk, statKo: '분대원',   ic: 'squad', cur: 'gems', curKo: '보석', max: 5, base: 1, growth: 1.5, per: 1,
     desc: '시작 아군 +1명 / Lv' }
 ];
 var UP_BY_ID = {};
 for (var _u = 0; _u < UPGRADES.length; _u++) UP_BY_ID[UPGRADES[_u].id] = UPGRADES[_u];
 
-/* 인런 장벽 해방 보상 사이클 — +1 아군 / ATK +150% / 연사 ×2 / +코인 */
-var REWARD_CYCLE = ['squad', 'atk', 'rate', 'coin', 'atk'];
+/* 인런 장벽 해방 보상 사이클 — v180: 깨면 바로 뒤 +1 / ×2 게이트 오픈이 먼저 온다 */
+var REWARD_CYCLE = ['squad', 'mul', 'atk', 'squad', 'rate'];
 var REWARD_META = {
   squad: { ko: '+1 아군', short: '+1 아군', color: '#16A34A' },
+  mul:   { ko: '분대 ×2', short: '×2 분대', color: '#0EA5E9' },
   atk:   { ko: 'ATK +150%', short: 'ATK +150%', color: '#DC2626' },
   rate:  { ko: '연사 ×2', short: '연사 ×2', color: '#2563EB' },
   coin:  { ko: '+코인', short: '+코인', color: '#EA580C' }
 };
+
+/* ================================================================ 1-b) v180 Last Warzone 공식 정석 — 햅틱 · 무기 3단 진화 · 보석 마일스톤 · 무료 상자 */
+var FREE_CHEST_MS = 15 * 60 * 1000;   /* 15분 쿨타임 무료 상자 */
+var FREE_CHEST_COINS = 100, FREE_CHEST_GEMS = 1;
+var GEM_MILESTONES = [
+  { idx: 0, pct: 33, gems: 1 },
+  { idx: 1, pct: 66, gems: 1 },
+  { idx: 2, pct: 99, gems: 2 }
+];
+/* v180 무기 3단 자동 진화 — DAMAGE(atk) 레벨 연동. 탄환은 기존 4계열 InstancedMesh 풀을 그대로 재사용한다. */
+var GUN_TIERS = [
+  { tier: 1, from: 1,  ko: '기본총',        en: 'BASIC GUN',      dmgK: 1.0,  rateK: 1.0,  col: 0xf2f7ff, col2: 0xc9d5e6, css: '#E8F1FF', shot: 'cone',  fam: 'arrow' },
+  { tier: 2, from: 7,  ko: '어설트 라이플', en: 'ASSAULT RIFLE',  dmgK: 1.5,  rateK: 1.2,  col: 0xff7a1a, col2: 0xffb347, css: '#FF8A1E', shot: 'cone',  fam: 'arrow' },
+  { tier: 3, from: 12, ko: '서브머신건',    en: 'SMG',            dmgK: 2.25, rateK: 1.6,  col: 0xff2f3a, col2: 0x2ef2ff, css: '#FF3344', shot: 'arrow', fam: 'arrow' }
+];
+/* v180 햅틱 패턴 — 음소거(muted)와 별도, D.settings.haptic !== false / game.settings.vibration !== false 존중 */
+var HAPTIC = {
+  tire: [18],
+  gate: [12],
+  squad: [14, 18],
+  bossHit: [10],
+  weapon: [15, 22, 32],
+  bossKill: [30, 20, 45],
+  hurt: [40, 20, 40]
+};
+var BOSS_HIT_HAPTIC_MS = 140;
+var hapticState = { calls: 0, last: null, blocked: 0, skips: 0, lastAt: -999, lastBossAt: -999 };
+function hapticEnabled(Dd) {
+  Dd = Dd || getD();
+  try {
+    if (Dd) {
+      if (Dd.settings && Dd.settings.haptic === false) return false;
+      var st = Dd.game && Dd.game.settings;
+      if (st) {
+        if (st.haptic === false) return false;
+        if (st.vibration === false) return false;   /* 기존 v96 진동 스위치도 함께 존중 */
+      }
+    }
+    var H = root.CPL_HAPTICS;
+    if (H && typeof H.isEnabled === 'function') { try { if (H.isEnabled() === false) return false; } catch (e0) {} }
+  } catch (e) {}
+  return true;
+}
+function rushHaptic(pattern) {
+  try {
+    if (pattern == null) return false;
+    if (!hapticEnabled(getD())) { hapticState.skips++; return false; }
+    var nav = root.navigator;
+    if (!nav || typeof nav.vibrate !== 'function') { hapticState.skips++; return false; }
+    var p = (pattern && typeof pattern.length === 'number' && typeof pattern !== 'string') ? Array.prototype.slice.call(pattern) : pattern;
+    var r = nav.vibrate(p);
+    if (r === false) { hapticState.blocked++; return false; }
+    hapticState.calls++; hapticState.last = p; hapticState.lastAt = nowMs();
+    return true;
+  } catch (e) { hapticState.blocked++; return false; }
+}
+function gunTierFor(atkLv) {
+  var lv = Math.max(0, Math.floor(num(atkLv, 0)));
+  return lv >= 12 ? 3 : lv >= 7 ? 2 : 1;
+}
+function gunInfo(tier) {
+  tier = Math.max(1, Math.min(3, Math.floor(num(tier, 1)) || 1));
+  return GUN_TIERS[tier - 1];
+}
+function gunDmgK(tier) { return gunInfo(tier).dmgK; }
+function gunRateK(tier) { return gunInfo(tier).rateK; }
+function gunCol(tier, i) { var g = gunInfo(tier); return (i & 1) ? g.col2 : g.col; }
+function gunTierName(tier) { return gunInfo(tier).ko; }
 var BARRIER_FRACS = [0.08, 0.20, 0.32, 0.58, 0.68];   /* 장벽이 분대 앞에 닿는 진행률 */
 var RESCUE_FRAC = 0.46;                                /* HELP! 감금 영웅 */
 var BOSS_FRAC = 0.75;                                  /* 막판 거대 보스 워로드 */
@@ -4543,6 +4614,14 @@ function pctOf(traveled, length) {
   return Math.floor(clamp(num(traveled, 0) / length, 0, 1) * 100 + 1e-6);
 }
 function starGlyphs(n) { var s = '', k = Math.max(0, Math.min(3, n | 0)); for (var i = 0; i < 3; i++) s += (i < k ? '★' : '☆'); return s; }
+/* v180: 숫자 타이어 스택 정석 사다리 — 25 → 200 → 805 → 2K (fmtHP 가 그대로 표기) */
+var TIRE_LADDER = [25, 200, 805, 2000];
+function tireLadderText() { return TIRE_LADDER.map(fmtHP).join(' / '); }
+function fmtCd(ms) {
+  ms = Math.max(0, Math.ceil(num(ms, 0) / 1000) * 1000);
+  var s = Math.floor(ms / 1000), m = Math.floor(s / 60); s = s % 60;
+  return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+}
 
 /* ================================================================ 3) 영구 저장 (D.game.arcade.lastwar) */
 function ensure(Dd) {
@@ -4560,13 +4639,21 @@ function ensure(Dd) {
   st.runs = Math.max(0, Math.floor(num(st.runs, 0)));
   st.wins = Math.max(0, Math.floor(num(st.wins, 0)));
   st.coinsEarned = Math.max(0, Math.floor(num(st.coinsEarned, 0)));
+  st.gems = Math.max(0, Math.floor(num(st.gems, 0)));           /* v180: 보석 지갑(병사 +1 · 마일스톤 · 무료 상자) */
+  st.chestAt = Math.max(0, Math.floor(num(st.chestAt, 0)));     /* v180: 마지막 무료 상자 수령 시각(ms) */
+  st.chests = Math.max(0, Math.floor(num(st.chests, 0)));
+  st.weaponSeen = clamp(Math.floor(num(st.weaponSeen, 0)), 0, 3); /* v180: 마지막 NEW WEAPON! 해금 단계 */
   return st;
+}
+function walletOf(Dd, cur, st) {
+  if (cur === 'gems') return Math.max(0, Math.floor(num(st && st.gems, 0)));
+  return +(Dd && Dd.game && Dd.game[cur]) || 0;
 }
 function canBuy(Dd, id) {
   Dd = Dd || getD(); var u = UP_BY_ID[id]; if (!Dd || !u) return { ok: false, reason: 'unknown' };
   var st = ensure(Dd); if (!st) return { ok: false, reason: 'nostate' };
   var lv = st.lv[id] | 0; if (lv >= u.max) return { ok: false, reason: 'max', lv: lv, cost: 0, cur: u.cur, have: 0 };
-  var c = cost(id, lv); var have = +(Dd.game && Dd.game[u.cur]) || 0;
+  var c = cost(id, lv); var have = walletOf(Dd, u.cur, st);
   return { ok: have >= c, reason: have >= c ? null : 'poor', lv: lv, cost: c, cur: u.cur, have: have };
 }
 function buy(Dd, id) {
@@ -4574,14 +4661,43 @@ function buy(Dd, id) {
   var u = UP_BY_ID[id]; if (!u) return { ok: false, reason: 'unknown' };
   var st = ensure(Dd); if (!st) return { ok: false, reason: 'nostate' };
   var lv = st.lv[id] | 0; if (lv >= u.max) return { ok: false, reason: 'max', id: id, lv: lv };
-  var c = cost(id, lv); var have = +(Dd.game[u.cur] || 0);
+  var c = cost(id, lv); var have = walletOf(Dd, u.cur, st);
   if (have < c) return { ok: false, reason: 'poor', id: id, lv: lv, cost: c, cur: u.cur, have: have };
   var before = estimateDps(st.lv);
-  Dd.game[u.cur] = have - c; st.lv[id] = lv + 1;
+  if (u.cur === 'gems') st.gems = Math.max(0, (st.gems | 0) - c);
+  else Dd.game[u.cur] = have - c;
+  st.lv[id] = lv + 1;
   var after = estimateDps(st.lv);
+  var newWeapon = null;
+  if (id === 'atk') {
+    var gt = gunTierFor(st.lv.atk | 0);
+    if (gt >= 2 && gt > (st.weaponSeen | 0)) { st.weaponSeen = gt; newWeapon = gunInfo(gt); }
+  }
   try { if (typeof Dd.save === 'function') Dd.save(); } catch (e) {}
   var delta = Math.round((after - before) * 10) / 10;
-  return { ok: true, id: id, lv: lv + 1, cost: c, cur: u.cur, dps: after, delta: delta, pop: popupText(id, delta) };
+  var pop = popupText(id, delta);
+  if (newWeapon) pop += ' · NEW WEAPON! ' + newWeapon.ko;
+  return { ok: true, id: id, lv: lv + 1, cost: c, cur: u.cur, dps: after, delta: delta, pop: pop, newWeapon: newWeapon };
+}
+/* ---- v180: 15분 쿨타임 무료 상자 (코인 + 보석 1개, 즉시 병사 +1 구매 가능) ---- */
+function chestState(Dd, now) {
+  Dd = Dd || getD(); var st = ensure(Dd);
+  now = now == null ? Date.now() : +now;
+  if (!st) return { ready: false, reason: 'nostate', remainMs: FREE_CHEST_MS, readyAt: now + FREE_CHEST_MS, coins: FREE_CHEST_COINS, gems: FREE_CHEST_GEMS };
+  var last = Math.max(0, num(st.chestAt, 0));
+  var remain = last > 0 ? Math.max(0, FREE_CHEST_MS - (now - last)) : 0;
+  return { ready: remain <= 0, remainMs: remain, lastAt: last, readyAt: last > 0 ? last + FREE_CHEST_MS : now, coins: FREE_CHEST_COINS, gems: FREE_CHEST_GEMS };
+}
+function claimChest(Dd, now) {
+  Dd = Dd || getD(); var st = ensure(Dd); if (!st || !Dd.game) return { ok: false, reason: 'nostate' };
+  now = now == null ? Date.now() : +now;
+  var cs = chestState(Dd, now);
+  if (!cs.ready) return { ok: false, reason: 'cooldown', remainMs: cs.remainMs, readyAt: cs.readyAt };
+  Dd.game.coins = (+Dd.game.coins || 0) + FREE_CHEST_COINS;
+  st.gems = Math.max(0, (st.gems | 0) + FREE_CHEST_GEMS);
+  st.chestAt = now; st.chests = (st.chests | 0) + 1;
+  try { if (typeof Dd.save === 'function') Dd.save(); } catch (e) {}
+  return { ok: true, coins: FREE_CHEST_COINS, gems: FREE_CHEST_GEMS, chestAt: now, nextAt: now + FREE_CHEST_MS, remainMs: FREE_CHEST_MS };
 }
 
 /* ================================================================ 4) lwSfx — 라스트워 전용 WebAudio 효과음 8종
@@ -5058,15 +5174,19 @@ function beginRun(stage) {
   var st = ensure(Dd) || { lv: {}, bestPct: 0 };
   var lv = st.lv || {};
   var stg = Math.max(1, Math.floor(num(stage, R.stage || 1)));
+  var gunTier = gunTierFor(lv.atk | 0);
   run = {
     on: true, settled: false, stage: stg, R: R, t: 0,
     pct: 0, progress: 0, bestPct: st.bestPct | 0, newBest: false,
     coins: 0, broken: 0, rescued: 0, trample: 0, victory: false, stars: 0, victoryBonus: 0,
     atkK: 1 + 0.10 * (lv.atk | 0), rateK: 1 + 0.08 * (lv.rate | 0), revK: 1 + 0.15 * (lv.rev | 0), startSquad: 1 + (lv.squad | 0),
     atkMult: 1, rateMul: 1,
+    /* v180: DAMAGE 레벨 연동 무기 3단 진화 + 탄환 색 점프 + 킬당 코인 + 보석 마일스톤 */
+    gunTier: gunTier, gunK: gunDmgK(gunTier), gunRateK: gunRateK(gunTier), newWeapon: null,
+    prevKills: Math.max(0, R.kills | 0), killCoins: 0, killN: 0, gems: 0, milestones: {}, lastKillCoinPop: -9,
     barriers: [], spawned: {}, rescue: null, rescueSpawned: false,
     boss: null, bossSpawned: false, bossDead: false,
-    prevFireCd: num(R.fireCd, 0), prevAlive: new Set(), hero: null, lastHitSfx: -9, pops: [],
+    prevFireCd: num(R.fireCd, 0), prevAlive: new Set(), hero: null, lastHitSfx: -9, lastBossHitHaptic: -999, lastBossCloud: -999, pops: [],
     /* v162: 배럴 파괴 손맛 — 연속 격파 콤보 · 숫자 팝 스케일 펀치 · 셰이크 쿨다운 */
     breakCombo: 0, bestBreakCombo: 0, lastBreakT: -99, lastBreakShakeT: -99, punchN: 0, lastPunch: null
   };
@@ -5075,19 +5195,44 @@ function beginRun(stage) {
     R.squadN = Math.min(SQUAD_CAP, Math.max(R.squadN || 1, run.startSquad));
     if (R.bestSquad != null) R.bestSquad = Math.max(R.bestSquad, R.squadN);
   }
+  /* v180: 렌더러가 읽는 무기 단계 — arcade.js 투사체 료프가 기존 4계열 풀 그대로 색·모양만 바꾼다 */
+  try { R.lwzGunTier = gunTier; } catch (eG) {}
   ensureDom(); resetHudDom(); showHud(true);
+  /* v180: 구저장 포함 — 이전에 본 적 없는 새 무기 단계면 NEW WEAPON! 해금 */
+  if (gunTier >= 2 && gunTier > (st.weaponSeen | 0)) {
+    st.weaponSeen = gunTier; run.newWeapon = gunTier;
+    try { if (typeof Dd.save === 'function') Dd.save(); } catch (eS) {}
+    announceWeapon(gunTier, true);
+  } else if ((st.weaponSeen | 0) < 1) { st.weaponSeen = 1; }
   return run;
+}
+function announceWeapon(tier, inRun) {
+  var g = gunInfo(tier); if (!g || g.tier < 2) return false;
+  if (inRun) {
+    try { popFx('NEW WEAPON!', 'DAMAGE Lv.' + g.from + ' ' + g.ko, g.css, 'reward', { punch: true }); } catch (e) {}
+  }
+  try { lwSfx.upgrade(); } catch (e) {}
+  rushHaptic(HAPTIC.weapon);
+  return true;
+}
+function stampLwzBullets(R) {
+  if (!run || !R) return;
+  var bs = R.bullets || [], T = run.gunTier | 0;
+  for (var i = 0; i < bs.length; i++) {
+    var b = bs[i]; if (!b || !b.alive) continue;
+    b.lwzT = T; b.lwzCol = gunCol(T, i); b.lwzHi = gunCol(T, i ^ 1);
+  }
 }
 
 function applyFireRate(R) {
   var fc = num(R.fireCd, 0);
   if (fc > run.prevFireCd + 0.0005) {
-    var k = Math.min(8, run.rateK * run.rateMul);
+    var k = Math.min(8, run.rateK * run.rateMul * (run.gunRateK || 1));
     if (k > 1.0001) { fc = Math.max(FIRECD_FLOOR, fc / k); R.fireCd = fc; }
   }
 }
 function applyBulletAtk(R) {
-  var mult = run.atkK * run.atkMult;
+  var mult = run.atkK * run.atkMult * (run.gunK || 1);
   var bs = R.bullets || [];
   for (var i = 0; i < bs.length; i++) {
     var b = bs[i]; if (!b || !b.alive) continue;
@@ -5095,6 +5240,7 @@ function applyBulletAtk(R) {
     /* 탄은 앞(−z)으로만 나가므로 z 가 커졌다(또는 처음 봤다) = 이번에 막 새로 발사된 탄 */
     if ((prevZ === undefined || b.z > prevZ + 0.001) && mult > 1.0001) b.dmg = Math.round(num(b.dmg, 1) * mult * 10) / 10;
     b._lwZ = b.z;
+    b.lwzT = run.gunTier | 0; b.lwzCol = gunCol(run.gunTier, i); b.lwzHi = gunCol(run.gunTier, i ^ 1);
   }
 }
 
@@ -5102,7 +5248,8 @@ function addBarrier(R, idx, z) {
   if (!run || !R) return null;
   var hp = barrierHP(run.stage, idx);
   var bar = { idx: idx, x: barrierXOf(idx), z: z != null ? z : -26, halfW: BARRIER_HALF_W, hp: hp, maxHp: hp,
-    reward: rewardOf(idx), broken: false, expired: false, hitT: 0, fxT: 0, shown: fmtHP(hp), variant: idx % 2,
+    /* v180: 왼쪽 레인(even)=숫자 타이어 스택(1) · 오른쪽 레인(odd)=배럴 피라미드(0) */
+    reward: rewardOf(idx), broken: false, expired: false, hitT: 0, fxT: 0, shown: fmtHP(hp), variant: (idx % 2 === 0) ? 1 : 0, tire: (idx % 2 === 0),
     group: null, plate: null, gate: null, gatePlateObj: null, star: null };
   buildBarrier3D(R, bar);
   run.barriers.push(bar);
@@ -5207,6 +5354,8 @@ function breakBarrier(R, bar) {
   var info = applyReward(run, bar.reward, R, run.stage, run.revK);
   bar.rewardInfo = info;
   lwSfx.barrelBreak();
+  rushHaptic(HAPTIC.tire);     /* v180: 타이어/배럴 파괴 [18] */
+  rushHaptic(HAPTIC.gate);     /* v180: 깨자마자 뒤 게이트 오픈 [12] */
   /* v162: 연속 격파 콤보 — 2.6초 안에 다음 장벽을 부수면 콤보 누적 · 최고 기록 유지 */
   if (run.lastBreakT != null && (run.t - run.lastBreakT) <= LW_BREAK_COMBO_WINDOW) run.breakCombo = (run.breakCombo | 0) + 1;
   else run.breakCombo = 1;
@@ -5233,6 +5382,13 @@ function applyReward(runObj, key, R, stage, revK) {
     R.squadN = Math.min(SQUAD_CAP, before + 1);
     if (R.bestSquad != null) R.bestSquad = Math.max(R.bestSquad, R.squadN);
     info.text = '+1 아군!'; info.sub = '분대 ' + before + ' → ' + R.squadN; info.color = REWARD_META.squad.color;
+    rushHaptic(HAPTIC.squad);
+  } else if (key === 'mul') {
+    var bm2 = Math.max(1, R.squadN | 0);
+    R.squadN = Math.min(SQUAD_CAP, Math.max(1, bm2 * 2));
+    if (R.bestSquad != null) R.bestSquad = Math.max(R.bestSquad, R.squadN);
+    info.text = '분대 ×2!'; info.sub = '분대 ' + bm2 + ' → ' + R.squadN; info.color = REWARD_META.mul.color;
+    rushHaptic(HAPTIC.squad);
   } else if (key === 'atk') {
     runObj.atkMult = Math.min(ATK_MULT_CAP, num(runObj.atkMult, 1) + 1.5);
     info.text = 'ATK +150%!'; info.sub = '공격력 ×' + runObj.atkMult.toFixed(1); info.color = REWARD_META.atk.color;
@@ -5240,6 +5396,7 @@ function applyReward(runObj, key, R, stage, revK) {
     runObj.rateMul = Math.min(RATE_MUL_CAP, num(runObj.rateMul, 1) * 2);
     if (R.fireCd > 0.02) R.fireCd = 0.02;
     info.text = '연사 ×2!'; info.sub = '발사 속도 ×' + runObj.rateMul; info.color = REWARD_META.rate.color;
+    rushHaptic(HAPTIC.squad);
   } else if (key === 'coin') {
     var amt = Math.round((12 + Math.max(1, stage | 0) * 2) * revK);
     runObj.coins = (runObj.coins | 0) + amt;
@@ -5270,6 +5427,7 @@ function crashBarrier(R, bar) {
   }
   drawPlate(bar.plate, { text: 'MISS', bg: '#FFE9E5', fg: '#B91C1C', border: '#DC2626' });
   lwSfx.gateBad();
+  rushHaptic(HAPTIC.hurt);     /* v180: 미파괴 충돌 피격 [40,20,40] */
   popFx(loss > 0 ? ('배럴 충돌! −' + loss) : '배럴 충돌!', '장벽을 부수지 못했다!', '#DC2626', 'warn');
 }
 
@@ -5360,6 +5518,7 @@ function updateBoss(R, dt) {
   try { R.bossSpawned = true; } catch (e) {}
   if (B.mixer) { try { B.mixer.update(dt); } catch (eMx) {} } /* v163: 리깅 GLB 보스 애니메이션 */
   if (B.hitT > 0) B.hitT = Math.max(0, B.hitT - dt);
+  if (B.knockT > 0) B.knockT = Math.max(0, B.knockT - dt);   /* v180: 짧은 넉백 플래시 */
   var sx = num(R.squadX, 0);
   if (B.state === 'hold') {
     B.x = Math.sin(run.t * 0.7) * 1.7 + Math.sin(run.t * 1.9) * 0.25;
@@ -5386,7 +5545,8 @@ function updateBoss(R, dt) {
   }
   if (B.group) {
     var jitter = (B.state === 'warn') ? Math.sin(run.t * 46) * 0.08 : 0;
-    B.group.position.set(B.x + jitter, Math.sin(run.t * 3.2) * 0.07, B.z);
+    var _knock = (B.knockT > 0 ? 0.26 * (B.knockT / 0.14) : 0);
+    B.group.position.set(B.x + jitter, Math.sin(run.t * 3.2) * 0.07, B.z + _knock);
     B.group.rotation.y = Math.sin(run.t * 1.3) * 0.12;
     if (B.core) { B.core.rotation.y = run.t * 3.4; B.core.rotation.x = run.t * 1.9; }
     if (B.axe) B.axe.rotation.z = -0.16 + Math.sin(run.t * 2.6) * 0.16 + (B.state === 'dash' ? -0.7 : 0);
@@ -5411,6 +5571,7 @@ function trampleCheck(R, B) {
   R.invulnT = Math.max(R.invulnT || 0, 0.5);
   R.overCause = '워로드 돌진!';
   lwSfx.gateBad();
+  rushHaptic(HAPTIC.hurt);     /* v180: 보스 돌진 피격 [40,20,40] */
   if (R.squadN <= 0) {
     R.squadN = 0; R.overCause = '워로드 돌파!'; R.invulnT = 0; R.gateGuardT = 0;
     popFx('워로드 돌파!', '분대가 무너졌다…', '#DC2626', 'warn');
@@ -5421,8 +5582,15 @@ function trampleCheck(R, B) {
 }
 function hitBoss(R, B, dmg) {
   if (!B || B.dead) return;
-  B.hp = Math.max(0, B.hp - dmg); B.hitT = 0.12;
+  B.hp = Math.max(0, B.hp - dmg); B.hitT = 0.12; B.knockT = 0.14;
   var t = nowMs(); if (t - (run.lastHitSfx || 0) >= 60) { run.lastHitSfx = t; lwSfx.barrelHit(); }
+  /* v180: 보스 타격 햅틱 — 140ms 이상 간격으로만 [10] */
+  if (t - (run.lastBossHitHaptic == null ? -999 : run.lastBossHitHaptic) >= BOSS_HIT_HAPTIC_MS) { run.lastBossHitHaptic = t; rushHaptic(HAPTIC.bossHit); }
+  /* v180: 거대 보스 앞 붉은/오렌지 피격 구름 — 기존 소프트 먼지 풀(R.fx.burst) 재사용 → 드로우콜 추가 0 */
+  if (t - (run.lastBossCloud == null ? -999 : run.lastBossCloud) >= 90) {
+    run.lastBossCloud = t; run.lastBossCloudN = (run.lastBossCloudN | 0) + 1;
+    try { if (R.fx && R.fx.burst) R.fx.burst(B.x + rnd(-0.7, 0.7), 2.1 + rnd(0, 1.3), B.z + 1.2, { color: (run.lastBossCloudN & 1) ? 0xff5a2a : 0xffb347, count: 3, speed: 2.2, up: 1.4, size: 0.34, life: 0.36, tex: 'smoke_03' }); } catch (eC) {}
+  }
   /* v162: HP 바에 0으로 표시되는 잔여분(반올림 0 · 예 0.1·3e-14)으로 'HP 0 인데 살아있는' 유령 보스 방지 — 0.5 미만은 사망 처리 */
   if (B.hp < 0.5) { B.hp = 0; killBoss(R, B); }
 }
@@ -5434,7 +5602,39 @@ function killBoss(R, B) {
   run.victoryBonus = bonus; run.coins = (run.coins | 0) + bonus;
   try { R.bossDead = true; R.bossSpawned = true; } catch (e) {}
   lwSfx.victory();
+  rushHaptic(HAPTIC.bossKill);   /* v180: 보스 격파 [30,20,45] */
   popFx('VICTORY!', starGlyphs(run.stars) + ' · +' + bonus + ' 코인', '#F4B63F', 'victory');
+}
+
+/* ---- v180: 처치 코인(REVENUE 비례) + 보석 마일스톤 ---- */
+function updateKillCoins(R) {
+  var k = Math.max(0, (R.kills | 0) - (run.prevKills | 0));
+  run.prevKills = Math.max(0, R.kills | 0);
+  if (k <= 0) return 0;
+  var per = Math.max(1, Math.round(13 * run.revK));   /* REVENUE Lv.0 13 · Lv.1 15 · Lv.8+ 29 */
+  var gain = per * k;
+  run.coins = (run.coins | 0) + gain; run.killCoins = (run.killCoins | 0) + gain; run.killN = (run.killN | 0) + k;
+  if (run.t - (run.lastKillCoinPop == null ? -9 : run.lastKillCoinPop) >= 0.18) {
+    run.lastKillCoinPop = run.t;
+    popFx('+' + gain + ' 코인', k > 1 ? (k + '처치 보상') : '좀비 처치 보상', REWARD_META.coin.color, 'small');
+  }
+  return gain;
+}
+function updateMilestones(R) {
+  var pct = run.pct | 0, reached = 0;
+  for (var i = 0; i < GEM_MILESTONES.length; i++) {
+    var m = GEM_MILESTONES[i];
+    if (pct >= m.pct && !run.milestones[m.pct]) {
+      run.milestones[m.pct] = 1; reached++;
+      run.gems = (run.gems | 0) + m.gems;
+      var Dd = getD(); var st = Dd ? ensure(Dd) : null;
+      if (st) { st.gems = Math.max(0, (st.gems | 0) + m.gems); try { if (typeof Dd.save === 'function') Dd.save(); } catch (eS) {} }
+      try { lwSfx.newBest(); } catch (eS2) {}
+      rushHaptic(HAPTIC.weapon);
+      popFx('보석 +' + m.gems + '!', m.pct + '% 마일스톤 달성', '#7C65C9', 'reward', { punch: true });
+    }
+  }
+  return reached;
 }
 
 /* ---- 메인 틱 (W.updateArcade 래퍼에서 매 프레임 호출) ---- */
@@ -5453,6 +5653,8 @@ function tick(dt) {
   run.pct = Math.floor(prog * 100 + 1e-6);
   applyFireRate(R);
   applyBulletAtk(R);
+  updateKillCoins(R);
+  updateMilestones(R);
   spawnDue(R, len, prog);
   moveBarriers(R, dt);
   bulletsVsWorld(R);
@@ -5476,8 +5678,8 @@ var ICONS = {
   rev: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.6l1.4 2.8 3.1.4-2.2 2.2.5 3.1-2.8-1.5-2.8 1.5.5-3.1-2.2-2.2 3.1-.4z"/></svg>',
   squad: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c.6-3.6 3.4-5.6 7-5.6s6.4 2 7 5.6"/></svg>'
 };
-var ui = { prog: null, fill: null, pet: null, pct: null, badge: null, boss: null, bossFill: null, bossHp: null, bossWarn: null, fx: null,
-  lastPct: -1, lastBoss: '', lastWarn: '', bossOn: false };
+var ui = { prog: null, fill: null, pet: null, pct: null, badge: null, boss: null, bossFill: null, bossHp: null, bossWarn: null, fx: null, bestMark: null, msWrap: null,
+  lastPct: -1, lastBoss: '', lastWarn: '', bossOn: false, lastBestMark: -1 };
 /* v164 병렬 2: .lw-pop 단일 순차 FIFO 큐 — HELP!·WARLORD 등이 같은 순간에 트리거돼도 한 번에 1개만 활성(.on) 표시 */
 var LW_POP_MS = 1500, LW_POP_VICTORY_MS = 2300, LW_POP_QUEUE_MAX = 6;
 var popQ = [], popCur = null, popTimer = null;
@@ -5492,7 +5694,9 @@ function ensureDom() {
         p = doc.createElement('div'); p.id = 'lwProg'; p.className = 'lw-prog'; p.setAttribute('aria-hidden', 'true');
         p.innerHTML = '<div class="lw-prog-boss">' + SVG.skull + '<span class="lw-prog-crown">' + SVG.crown + '</span></div>' +
           '<div class="lw-prog-track"><i class="lw-prog-fill"></i><span class="lw-prog-tick t25"></span><span class="lw-prog-tick t50"></span><span class="lw-prog-tick t75"></span>' +
-          '<div class="lw-prog-pet"><img src="assets/icons/chibi/128/paw.png" alt="" draggable="false"></div></div>' +
+          '<div class="lw-prog-pet"><img src="assets/icons/chibi/128/paw.png" alt="" draggable="false"></div>' +
+          '<div class="lw-prog-best"><i></i><b>BEST</b></div>' +
+          '<div class="lw-prog-ms"><i data-ms="33"><img src="assets/icons/chibi/128/gem.png" alt="" draggable="false"></i><i data-ms="66"><img src="assets/icons/chibi/128/gem.png" alt="" draggable="false"></i><i data-ms="99"><img src="assets/icons/chibi/128/gem.png" alt="" draggable="false"></i></div></div>' +
           '<div class="lw-prog-start">' + SVG.flag + '</div>' +
           '<div class="lw-prog-pct">0%</div>' +
           '<div class="lw-newbest">NEW BEST!</div>';
@@ -5503,6 +5707,8 @@ function ensureDom() {
       ui.pet = p.querySelector('.lw-prog-pet');
       ui.pct = p.querySelector('.lw-prog-pct');
       ui.badge = p.querySelector('.lw-newbest');
+      ui.bestMark = p.querySelector('.lw-prog-best');
+      ui.msWrap = p.querySelector('.lw-prog-ms');
     }
     if (!ui.boss || !ui.boss.parentNode) {
       var bb = doc.getElementById('lwBossBar');
@@ -5528,7 +5734,7 @@ function ensureDom() {
   return ui;
 }
 function resetHudDom() {
-  ui.lastPct = -1; ui.lastBoss = ''; ui.lastWarn = ''; ui.bossOn = false;
+  ui.lastPct = -1; ui.lastBoss = ''; ui.lastWarn = ''; ui.bossOn = false; ui.lastBestMark = -1;
   try {
     if (ui.badge) { ui.badge.classList.remove('on'); ui.badge.textContent = 'NEW BEST!'; }
     if (ui.boss) { ui.boss.classList.remove('on', 'warn'); }
@@ -5537,6 +5743,11 @@ function resetHudDom() {
     if (ui.fill) ui.fill.style.height = '0%';
     if (ui.pet) ui.pet.style.bottom = '0%';
     if (ui.pct) ui.pct.textContent = '0%';
+    /* v180: 최고 기록 마커 라인 · 3단 보석 마일스톤 초기화 */
+    var bp = run ? clamp(run.bestPct | 0, 0, 100) : 0;
+    if (ui.bestMark) { ui.bestMark.style.bottom = bp + '%'; var lb = ui.bestMark.querySelector('b'); if (lb) lb.textContent = 'BEST ' + bp + '%'; ui.bestMark.classList.toggle('show', bp > 0); }
+    if (ui.msWrap) { var msi = ui.msWrap.querySelectorAll('i'); for (var mi = 0; mi < msi.length; mi++) msi[mi].classList.remove('on'); }
+    ui.lastBestMark = bp;
   } catch (e) {}
 }
 function showHud(on) {
@@ -5629,6 +5840,16 @@ function updateHudDom(R) {
       if (ui.pet) ui.pet.style.bottom = pct + '%';
       if (ui.pct) ui.pct.textContent = pct + '%';
     }
+    /* v180: 보석 마일스톤 아이콘 활성화 (보석 지급·팡파르·햅틱은 updateMilestones) */
+    if (ui.msWrap) {
+      var msi = ui.msWrap.querySelectorAll('i');
+      for (var mi = 0; mi < msi.length; mi++) { var mth = +msi[mi].getAttribute('data-ms'); var onM = pct >= mth; if (msi[mi].classList.contains('on') !== onM) msi[mi].classList.toggle('on', onM); }
+    }
+    /* v180: 최고(NEW BEST!) 마커 라인 — 이전 최고 % 위치에 표시 */
+    if (ui.bestMark && ui.lastBestMark !== (run.bestPct | 0)) {
+      var _bp = clamp(run.bestPct | 0, 0, 100); ui.lastBestMark = _bp;
+      ui.bestMark.style.bottom = _bp + '%'; var _lb = ui.bestMark.querySelector('b'); if (_lb) _lb.textContent = 'BEST ' + _bp + '%'; ui.bestMark.classList.toggle('show', _bp > 0);
+    }
     if (!run.newBest && pct > run.bestPct) {
       run.newBest = true;
       if (ui.badge) { ui.badge.classList.add('on'); ui.badge.textContent = 'NEW BEST! ' + pct + '%'; }
@@ -5662,16 +5883,24 @@ function updateHudDom(R) {
 function boardHtml() {
   var Dd = getD(); if (!Dd) return '';
   var st = ensure(Dd); if (!st) return '';
-  var coins = +(Dd.game && Dd.game.coins) || 0, treats = +(Dd.game && Dd.game.treats) || 0;
+  var coins = +(Dd.game && Dd.game.coins) || 0, gems = Math.max(0, st.gems | 0);
+  var gtLv = st.lv.atk | 0, gi = gunInfo(gunTierFor(gtLv)), nextGi = gi.tier === 1 ? gunInfo(2) : (gi.tier === 2 ? gunInfo(3) : null);
+  var wpnLine = 'DAMAGE Lv.' + gtLv + ' · ' + gi.ko + (nextGi ? (' · 다음 Lv.' + nextGi.from + ' ' + nextGi.ko) : ' · 최종 단계');
+  var cs = chestState(Dd, Date.now());
+  var chestHtml = '<div class="lw-chest' + (cs.ready ? ' ready' : '') + '" data-lw-chest-wrap="1">' +
+    '<button type="button" class="lw-chest-btn' + (cs.ready ? ' can' : '') + '" data-lw-chest="1"' + (cs.ready ? '' : ' disabled') + '>' +
+      '<img src="assets/icons/chibi/128/gem.png" alt="" draggable="false"><b>' + (cs.ready ? 'Free Chest Ready!' : 'Free Chest') + '</b>' +
+      '<span>코인 +' + FREE_CHEST_COINS + ' · 보석 +' + FREE_CHEST_GEMS + '</span></button>' +
+    '<span class="lw-chest-cd" data-lw-chest-cd="1">' + (cs.ready ? '' : ('다음 상자 ' + fmtCd(cs.remainMs))) + '</span></div>';
   var cards = '';
   for (var i = 0; i < UPGRADES.length; i++) {
     var u = UPGRADES[i]; var lv = st.lv[u.id] | 0; var max = lv >= u.max;
     var c = max ? 0 : cost(u.id, lv);
-    var have = u.cur === 'coins' ? coins : treats;
+    var have = u.cur === 'coins' ? coins : gems;
     var can = !max && have >= c;
     var pips = '';
     for (var p = 0; p < u.max; p++) pips += '<i' + (p < lv ? ' class="on"' : '') + '></i>';
-    var btn = max ? '완료' : (u.cur === 'coins' ? ('코인 ' + c) : ('사탕 ' + c));
+    var btn = max ? '완료' : (u.cur === 'coins' ? ('코인 ' + c) : ('보석 ' + c));
     var sv = statValue(u.id, lv);
     cards += '<div class="lw-card' + (max ? ' max' : (can ? ' can' : '')) + '" data-lw-card="' + u.id + '" style="--lwc:' + u.color + ';--lwTint:' + u.tint + ';--lwInk:' + u.ink + '">' +
       '<div class="lw-card-hd"><span class="lw-ic">' + ICONS[u.ic] + '</span><b>' + u.ko + '</b></div>' +
@@ -5684,8 +5913,10 @@ function boardHtml() {
   return '<div class="lw-board" data-lw-board="1">' +
     '<div class="lw-board-head"><span class="lw-title"><b>LAST WAR 강화</b><i class="lw-badge">영구 강화</i></span><span class="lw-wallet">' +
       '<i class="lw-w-coin"><img src="assets/icons/chibi/128/coin.png" alt="" draggable="false">코인 ' + fmtNum(coins) + '</i>' +
-      '<i class="lw-w-candy"><img src="assets/icons/chibi/128/evo_candy.png" alt="" draggable="false">사탕 ' + fmtNum(treats) + '</i>' +
+      '<i class="lw-w-gem"><img src="assets/icons/chibi/128/gem.png" alt="" draggable="false">보석 ' + fmtNum(gems) + '</i>' +
     '</span></div>' +
+    '<div class="lw-wpn-bar" data-lw-wpn="' + gi.tier + '"><img src="assets/icons/weapons3d/128/rogue_w0.png" alt="" draggable="false"><span>' + wpnLine + '</span></div>' +
+    chestHtml +
     '<div class="lw-cards">' + cards + '</div></div>';
 }
 function injectHub() {
@@ -5724,6 +5955,8 @@ function injectResult() {
       if (lw.victory) head += '<div class="lw-res-victory">VICTORY! ' + starGlyphs(lw.stars) + '</div>';
       if (lw.newBest) head += '<div class="lw-res-newbest">NEW BEST! 도달 ' + lw.pct + '% · 최고 ' + lw.bestPct + '%</div>';
       if (!lw.victory && !lw.newBest) head += '<div class="lw-res-pct">도달 ' + lw.pct + '% · 최고 ' + lw.bestPct + '%</div>';
+      if (lw.gems > 0) head += '<div class="lw-res-gems"><img src="assets/icons/chibi/128/gem.png" alt="" draggable="false">보석 +' + lw.gems + '</div>';
+      if (lw.weapon) head += '<div class="lw-res-wpn">DAMAGE Lv.' + lw.atkLv + ' · ' + lw.weapon + '</div>';
     }
     var w = doc.createElement('div'); w.className = 'lw-board-wrap result'; w.setAttribute('data-lw-where', 'result');
     w.innerHTML = head + boardHtml();
@@ -5749,12 +5982,40 @@ function refreshBoards(id, popText) {
 }
 function onDocClick(ev) {
   try {
-    var t = ev && ev.target; var btn = (t && t.closest) ? t.closest('[data-lw-buy]') : null;
+    var t = ev && ev.target;
+    var cbtn = (t && t.closest) ? t.closest('[data-lw-chest]') : null;
+    if (cbtn) {
+      var cr = claimChest(getD());
+      if (cr && cr.ok) { lwSfx.newBest(); rushHaptic(HAPTIC.squad); refreshBoards(null, 'Free Chest! 코인 +' + cr.coins + ' · 보석 +' + cr.gems); }
+      else { lwSfx.gateBad(); }
+      return;
+    }
+    var btn = (t && t.closest) ? t.closest('[data-lw-buy]') : null;
     if (!btn) return;
     var id = btn.getAttribute('data-lw-buy');
     var r = buy(getD(), id);
-    if (r && r.ok) { lwSfx.upgrade(); refreshBoards(id, r.pop); }
+    if (r && r.ok) { lwSfx.upgrade(); rushHaptic(HAPTIC.weapon); refreshBoards(id, r.pop); }
     else { lwSfx.gateBad(); }
+  } catch (e) {}
+}
+/* v180: 무료 상자 카운트다운 — 보드 전체를 다시 그리지 않고 라벨만 갱신 */
+function chestTick() {
+  try {
+    var doc = getDoc(); if (!doc || !doc.querySelectorAll) return;
+    var cs = chestState(getD());
+    var txt = cs.ready ? '' : ('다음 상자 ' + fmtCd(cs.remainMs));
+    var els = doc.querySelectorAll('[data-lw-chest-cd]');
+    for (var i = 0; i < els.length; i++) if (els[i].textContent !== txt) els[i].textContent = txt;
+    if (cs.ready) {
+      var ds = doc.querySelectorAll('[data-lw-chest][disabled]');
+      if (ds && ds.length) refreshBoards();
+    }
+  } catch (e) {}
+}
+function armChestTimer() {
+  try {
+    if (root.__lw180ChestTimer || !root.setInterval) return;
+    root.__lw180ChestTimer = root.setInterval(chestTick, 1000);
   } catch (e) {}
 }
 var obs = [];
@@ -5781,6 +6042,11 @@ function injectCss() {
     if (!doc.getElementById('lw164Style') && !(doc.querySelector && doc.querySelector('link[href*="style-v164-rush-44298.css"]'))) {
       var l2 = doc.createElement('link'); l2.id = 'lw164Style'; l2.rel = 'stylesheet'; l2.href = 'style-v164-rush-44298.css?v=174';
       doc.head.appendChild(l2);
+    }
+    /* v180: 별도 CSS — 원신 다크 슬레이트 톤 · blur 0 · text-stroke 0 (기존 CSS 무접촉) */
+    if (!doc.getElementById('lw180Style') && !(doc.querySelector && doc.querySelector('link[href*="style-v180-rush-lwz.css"]'))) {
+      var l3 = doc.createElement('link'); l3.id = 'lw180Style'; l3.rel = 'stylesheet'; l3.href = 'style-v180-rush-lwz.css?v=180';
+      doc.head.appendChild(l3);
     }
     /* v170(44523): 보스전 컴팩트 HUD 오버라이드 — 작은 단일 상단 HP 바 + 짧은 1줄 경고만 (중앙 시야 개방) */
     if (!doc.getElementById('lwV170Css')) {
@@ -5823,7 +6089,9 @@ function settleRun(res) {
   run.newBest = newBest; run.bestPct = st.bestPct | 0; run.won = won;
   if (res) {
     res.coins = (+res.coins || 0) + extra;
-    res.lw = { pct: pct, newBest: newBest, bestPct: st.bestPct | 0, coins: extra, victory: !!run.victory, stars: run.victory ? (run.stars | 0) : 0,
+    res.lw = { pct: pct, newBest: newBest, bestPct: st.bestPct | 0, coins: extra, killCoins: run.killCoins | 0, killN: run.killN | 0, gems: run.gems | 0,
+      gunTier: run.gunTier | 0, atkLv: (st.lv.atk | 0), weapon: gunTierName(run.gunTier), gunK: gunDmgK(run.gunTier), gunRateK: gunRateK(run.gunTier),
+      victory: !!run.victory, stars: run.victory ? (run.stars | 0) : 0,
       broken: run.broken | 0, rescued: run.rescued | 0, trample: run.trample | 0, victoryBonus: run.victoryBonus | 0 };
     if (extra > 0) {
       var line = '배럴·구출 보상 +' + extra;
@@ -5835,12 +6103,15 @@ function settleRun(res) {
   }
   try { if (Dd && Dd.game) Dd.game.coins = (+Dd.game.coins || 0) + extra; } catch (e) {}
   try { if (Dd && typeof Dd.save === 'function') Dd.save(); } catch (e) {}
+  /* v180: 실패(분대 붕괴)도 피격/실패 햅틱 — 획득 코인은 100% 보존 */
+  if (!won) rushHaptic(HAPTIC.hurt);
+  try { if (run.R) run.R.lwzGunTier = 0; } catch (eG) {}
   hideHud();
   cleanupWorld();
   return res;
 }
 function leaveRun() {
-  if (run) { run.on = false; run.settled = true; }
+  if (run) { run.on = false; run.settled = true; try { if (run.R) run.R.lwzGunTier = 0; } catch (eG) {} }
   cleanupWorld(); hideHud();
   V._lastRes = null;
   try { clearPopQueue(); bossLineEl = null; if (ui.fx) ui.fx.innerHTML = ''; } catch (e) {}
@@ -5854,10 +6125,13 @@ function snapshot() {
     victory: !!run.victory, stars: run.stars | 0, victoryBonus: run.victoryBonus | 0,
     atkMult: Math.round(run.atkMult * 100) / 100, rateMul: run.rateMul, atkK: Math.round(run.atkK * 100) / 100,
     rateK: Math.round(run.rateK * 100) / 100, revK: Math.round(run.revK * 100) / 100, startSquad: run.startSquad,
-    barriers: (run.barriers || []).map(function (b) { return { idx: b.idx, x: b.x, z: Math.round(b.z * 100) / 100, hp: Math.max(0, Math.round(b.hp)), maxHp: b.maxHp, reward: b.reward, broken: !!b.broken, expired: !!b.expired }; }),
+    /* v180: 무기 3단 진화 · 킬 코인 · 보석 마일스톤 */
+    gunTier: run.gunTier | 0, gunK: gunDmgK(run.gunTier), gunRateK: gunRateK(run.gunTier), gunName: gunTierName(run.gunTier), newWeapon: run.newWeapon | 0,
+    killCoins: run.killCoins | 0, killN: run.killN | 0, gems: run.gems | 0, milestones: Object.keys(run.milestones || {}).map(Number),
+    barriers: (run.barriers || []).map(function (b) { return { idx: b.idx, x: b.x, z: Math.round(b.z * 100) / 100, hp: Math.max(0, Math.round(b.hp)), maxHp: b.maxHp, reward: b.reward, tire: !!b.tire, variant: b.variant, broken: !!b.broken, expired: !!b.expired }; }),
     rescue: run.rescue ? { hp: Math.max(0, Math.round(run.rescue.hp)), maxHp: run.rescue.maxHp, done: !!run.rescue.done, z: Math.round(run.rescue.z * 10) / 10 } : null,
     hero: !!(run.hero && run.hero.group),
-    boss: run.boss ? { hp: Math.max(0, Math.round(run.boss.hp)), maxHp: run.boss.maxHp, x: Math.round(run.boss.x * 100) / 100, z: Math.round(run.boss.z * 100) / 100, state: run.boss.state, dead: !!run.boss.dead, halfW: run.boss.halfW, glb: !!run.boss.glb, mon: run.boss.mon ? (run.boss.mon.id || null) : null } : null,
+    boss: run.boss ? { hp: Math.max(0, Math.round(run.boss.hp)), maxHp: run.boss.maxHp, x: Math.round(run.boss.x * 100) / 100, z: Math.round(run.boss.z * 100) / 100, state: run.boss.state, dead: !!run.boss.dead, halfW: run.boss.halfW, glb: !!run.boss.glb, mon: run.boss.mon ? (run.boss.mon.id || null) : null, knockT: Math.round((run.boss.knockT || 0) * 100) / 100 } : null,
     bossSpawned: !!run.bossSpawned, bossDead: !!run.bossDead, pops: (run.pops || []).slice(),
     /* v162: 배럴 파괴 손맛 상태 — 연속 격파 콤보 · 숫자 팝 펀치 횟수 · 마지막 펀치 */
     breakCombo: run.breakCombo | 0, bestBreakCombo: run.bestBreakCombo | 0, punchN: run.punchN | 0, lastPunch: run.lastPunch || null
@@ -5917,6 +6191,13 @@ function install() {
   } catch (e) {}
   try { ensure(getD()); } catch (e) {}
   try { armSfxUnlock(); } catch (e) {}
+  try { armChestTimer(); } catch (e) {}
+  try {
+    if (root.addEventListener && !root.__lwGateEv) {
+      root.__lwGateEv = true;
+      root.addEventListener('cpl:rushGate', function () { rushHaptic(HAPTIC.gate); });   /* v180: 게이트 돌파 [12] */
+    }
+  } catch (e) {}
   try {
     if (doc && doc.addEventListener && !doc.__lwClick) { doc.__lwClick = true; doc.addEventListener('click', onDocClick, false); }
   } catch (e) {}
@@ -5937,7 +6218,12 @@ var V = {
   POP_MS: LW_POP_MS, POP_VICTORY_MS: LW_POP_VICTORY_MS, POP_QUEUE_MAX: LW_POP_QUEUE_MAX,
   cost: cost, maxLv: maxLv, upgradeEffect: upgradeEffect, estimateDps: estimateDps, popupText: popupText, effText: effText, statValue: statValue,
   barrierHP: barrierHP, fmtHP: fmtHP, fmtNum: fmtNum, rewardOf: rewardOf, barrierXOf: barrierXOf,
-  rescueHP: rescueHP, bossHP: bossHP, starsFor: starsFor, pctOf: pctOf, starGlyphs: starGlyphs,
+  rescueHP: rescueHP, bossHP: bossHP, starsFor: starsFor, pctOf: pctOf, starGlyphs: starGlyphs, fmtCd: fmtCd,
+  FREE_CHEST_MS: FREE_CHEST_MS, FREE_CHEST_COINS: FREE_CHEST_COINS, FREE_CHEST_GEMS: FREE_CHEST_GEMS,
+  GEM_MILESTONES: GEM_MILESTONES, GUN_TIERS: GUN_TIERS, HAPTIC: HAPTIC, BOSS_HIT_HAPTIC_MS: BOSS_HIT_HAPTIC_MS,
+  TIRE_LADDER: TIRE_LADDER.slice(), tireLadderText: tireLadderText,
+  chestState: chestState, claimChest: claimChest, rushHaptic: rushHaptic, hapticStats: function () { return Object.assign({}, hapticState); },
+  gunTierFor: gunTierFor, gunInfo: gunInfo, gunDmgK: gunDmgK, gunRateK: gunRateK, gunCol: gunCol, gunTierName: gunTierName, walletOf: walletOf,
   state: ensure, canBuy: canBuy, buy: buy, applyReward: applyReward,
   lwSfx: lwSfx,
   install: install, installed: function () { return !!installedFlag; },
@@ -5959,7 +6245,8 @@ var V = {
 };
 V._lastRes = null;
 root.LastWar = V;
-try { root.CPL = root.CPL || {}; root.CPL.LASTWAR = V; } catch (e) {}
+root.rushHaptic = rushHaptic;
+try { root.CPL = root.CPL || {}; root.CPL.LASTWAR = V; if (root.CPL.W) root.CPL.W.rushHaptic = rushHaptic; } catch (e) {}
 
 /* ================================================================ 12) 자동 설치 (즉시 + DOMContentLoaded + load + 짧은 재시도) */
 try { install(); } catch (e) {}
