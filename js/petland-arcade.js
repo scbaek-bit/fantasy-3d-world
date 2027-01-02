@@ -3850,10 +3850,11 @@ function updateRushInstances(dt){
     for (let i = 0; i < R.bullets.length; i++) {
       const b = R.bullets[i]; if (!b || !b.alive) continue;
       if (_thin2 === 2 && (i & 1)) continue;
-      const fam = rushV171ProjFamily(b.wid || R.weapon, b.kind);
+      const fam = (b.lwzT || R.lwzGunTier) ? 'arrow' : rushV171ProjFamily(b.wid || R.weapon, b.kind);
       const pool = _P[fam]; if (!pool || pool.n >= RUSH_V171_PROJ_CAP) continue;
       const stl = RUSH_V171_PROJ_STYLE[fam]; const sk = b.sk || 1; const n = pool.n;
       const kind = b.kind || '', wid = b.wid || '';
+      const lwzT = (b.lwzT || R.lwzGunTier || 0) | 0;
       const _jit = (((i * 53 + 11) % 97) / 96) - 0.5;
       const _by = b.y != null ? b.y : 1.02;
       const _ageP = (b.age != null && b.age < 0.08) ? (1.0 + 0.25 * (1.0 - b.age / 0.08)) : 1.0;   /* 발사 직후 0.08s 1.25× 팽창 펄스 */
@@ -3898,10 +3899,21 @@ function updateRushInstances(dt){
         continue;
       } else if (fam === 'arrow') {
         /* 활/빙결 창 — 빠르고 길쭉한 에메랄드-시안 화살 광선(연사 계열은 화이트-골드) */
+        if (lwzT) {
+          /* v180: DAMAGE 레벨 연동 무기 3단 — 기본총(흰색/은빛) · 어설트 라이플(진한 주황) · SMG(붉은/시안 교대 연사 화살). 기존 arrow InstancedMesh 풀 재사용 */
+          _lwz: {
+            const _g = (lwzT >= 3 ? 1.32 : (lwzT === 2 ? 1.24 : 1.06)) + 0.16 * Math.min(1.7, sk);
+            const _lenK = lwzT >= 3 ? 2.10 : (lwzT === 2 ? 1.82 : 1.48);
+            cHex = lwzT >= 3 ? ((i & 1) ? 0x2ef2ff : 0xff3344) : (lwzT === 2 ? ((i & 1) ? 0xffb347 : 0xff7a1a) : ((i & 1) ? 0xc9d5e6 : 0xf7fbff));
+            s4.set(_g * _ageP * (lwzT === 1 ? 0.86 : 1.0), _g * _ageP * (lwzT === 1 ? 0.86 : 1.0), (_lenK + 0.46 * (sk - 1)) * _ageP);
+            e4.set(0, 0, _jit * 0.08); p4.set(b.x, _by, b.z);
+          }
+        } else {
         const gp = (1.35 + 0.21 * Math.min(1.7, sk)) * _ageP; /* v179: +30% 굵고 긴 화살 광선 */
         s4.set(gp, gp, (1.40 + 0.40 * (sk - 1)) * _ageP); e4.set(0, 0, _jit * 0.12);
         if (kind === 'needle' || wid === 'rapid') cHex = 0xffe2a0;
         p4.set(b.x, _by, b.z);
+        }
       } else if (fam === 'orb') {
         const isLaser = (kind === 'laserbeam' || kind === 'beam' || kind === 'laser' || wid === 'laserbeam' || wid === 'laser');
         const isThunder = (kind === 'thunder' || kind === 'bolt' || kind === 'lightning' || wid === 'thunder');
@@ -3928,7 +3940,7 @@ function updateRushInstances(dt){
       q4.setFromEuler(e4);
       m4.compose(p4, q4, s4);
       pool.mesh.setMatrixAt(n, m4);
-      col4.setHex((R.odT > 0 && b.col != null) ? b.col : cHex);
+      col4.setHex((R.odT > 0 && b.col != null && !lwzT) ? b.col : cHex);
       pool.mesh.setColorAt(n, col4);
       pool.n = n + 1;
     }
@@ -4575,6 +4587,8 @@ function updateRush(dt, input){
             if ((R.rng || Math.random)() < 0.5) { gambleWin = true; hk = 'mul'; hv = 3; } else { hk = 'div'; hv = 2; }
           }
           good = hk === 'add' || hk === 'mul' || (hk === 'grow' && hflip);
+          /* v180: 게이트 돌파 순간 알림(LastWar 햅틱 [12] 연결) */
+          try { if (typeof window !== 'undefined' && window.dispatchEvent) window.dispatchEvent(new CustomEvent('cpl:rushGate', { detail: { good: good } })); } catch (eG180) {}
           if (good) R.gateGuardT = Math.max(R.gateGuardT || 0, 0.6); /* v104(#56453): 게이트 통과 직후 0.6초 무적 — 동시 피격 상쇄 방지 */
           /* v120(#59502): 분대 게이트 연산을 순수 함수로 통일 — ×2/×3은 실제 인원을 정확히 배율만큼 곱한다(캡 140 · capped 표시) */
           const _gr = rushGateApplySquadStaged(R.squadN, hk, hv, hg, hflip, R.stage);
