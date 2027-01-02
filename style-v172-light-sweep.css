@@ -1,0 +1,1621 @@
+/* ============================================================================
+   🧹 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=171 — v172 병렬 3
+   전 CSS 옛 흰/크림 잔재 전수 스캔 → 남은 옛 크림/흰 UI 100% 「원신 느낌」 소탕
+   ----------------------------------------------------------------------------
+   ■ 기준 톤 (v169/v170/v171 과 100% 동일 토큰)
+     · 다크 슬레이트 글래스 rgba(16,24,38,.94) + 얇은 골드 림 rgba(232,199,122,.48)
+     · 타일 rgba(30,44,68,.86) + 골드 소프트 림 .24 · 딥 rgba(12,19,32,.90)
+     · 크림 텍스트 #F5ECD6 / 골드 #FFE27A / 보조 #B9C5D6
+     · 주 CTA 골드 그라디언트 #FFE58C → #F3C65B → #D9A23C + 다크 잉크 #231A08
+     · backdrop-filter: none (모바일 60fps) · 4px 골드 스크롤바
+
+   ■ 대상 (병렬 1: LAST WAR 강화 · #arenaLadder · #dungeonUI/#dgMapPanel · #m3HelpSheet
+            병렬 2: 미니게임 4종 HUD/결과창/일시정지 — 전부 무접촉)
+     1) 스토리 1~5장 시트 #v143StoryLayer (+ .v143st-mini 요약 카드)
+     2) 모험가 선택(12클래스) #creatorScr — 밝은 하늘 + 오프화이트 시트
+     3) 가로 회전 안내 #v109Rotate
+     4) 스토리 퀘스트 보상 팝 #questRewardPop
+     5) HUD 편집 바 #hudEditBar
+     6) FunLoop 미션/출석 카드 #flCard · 황금 리워드 팝 #flPop (필드 #flMini 는 v169 유지)
+     7) 마이홈 놀러가기 컨텍스트 버튼 #v152mhCtx
+     8) 마이홈 3D 실내 UI #v161HouseInterior (배지·나가기·안내·둘러보기·폴백 — 하늘/캔버스 무접촉)
+     9) 카페 잔여: #cafeCook · #cafeTop3 · #cafeMenuBoard · #cafePetCard 자식 · #v96Npc ·
+        #cafeOrderLayer .co-badge · #cafeVip 반응 · .cafe-tools .cp-btn
+    10) 결투장 인게임 UI #arenaUI #arenaBattle · 결과 #arenaResult (리그 #arenaLadder 무접촉)
+        + 결투장 조이스틱
+    11) 던전 모드 잔여: 조이스틱 · #v105Quick · 토스트 (던전 HUD #dungeonUI 는 병렬 1)
+    12) 필드 월드 라벨 .poi-label · .wild-label (런타임 v100-inline 포함)
+    13) 필드 3D 채팅 말풍선 #v105ChatLayer .v105-chatb
+    14) 필드 스킬 레디얼 #v101Radial
+    15) 변경권 없음 확인 팝 .v99-notk · 전체화면 안내 #fullscreenNotice · 전환 커튼 #v100Curtain
+    16) 토스트 #toastLayer (비-field 전역 + 카페/던전) · 비-field 말풍선 #emoteLayer .bubble3d
+    17) 타이틀 보조 버튼 #btnTitleReset (웜크림 → 다크 슬레이트+골드 림)
+
+   ■ 보존(절대 안 건드림)
+     · 게임 월드/수조 캔버스·.v161hi-sky·.v161hi-canvas·.v143st-banner img·
+       스위트 팡팡/타일 트리오 보드 타일·사탕(#m3Board/.m3-cell/.pd-board/.lw-* 등)
+     · 골드 CTA·불꽃/스파클 하이라이트·딥틸 로딩 스플래시(#loading #0D454C)
+
+   ■ 특이도
+     모든 규칙 `html body:not(#v172la):not(#v172lb):not(#v172lc)` 접두사(특이도 ID 3)
+     → 기존 Clean UI 규칙(0~1 ID)·런타임 주입 <style>(0 ID)까지 확실히 이긴다.
+     v171-field-modals(접두사 3 ID + 대상 ID) 와 v169/170 은 대상이 겹치지 않는다.
+   ============================================================================ */
+
+/* ================================================================ 0) 공통 토큰 */
+html body:not(#v172la):not(#v172lb):not(#v172lc) {
+  --v172ls-slate: rgba(16, 24, 38, .94);
+  --v172ls-slate-hi: rgba(26, 38, 60, .94);
+  --v172ls-slate-lo: rgba(11, 17, 29, .96);
+  --v172ls-tile: rgba(30, 44, 68, .86);
+  --v172ls-tile-2: rgba(22, 33, 52, .90);
+  --v172ls-deep: rgba(12, 19, 32, .90);
+  --v172ls-rim: rgba(232, 199, 122, .48);
+  --v172ls-rim-hi: rgba(240, 216, 150, .82);
+  --v172ls-rim-soft: rgba(232, 199, 122, .24);
+  --v172ls-cream: #F5ECD6;
+  --v172ls-cream-dim: rgba(245, 236, 214, .74);
+  --v172ls-sub: #B9C5D6;
+  --v172ls-gold: #FFE27A;
+  --v172ls-gold-ink: #231A08;
+  --v172ls-gold-btn: linear-gradient(180deg, #FFE58C 0%, #F3C65B 52%, #D9A23C 100%);
+  --v172ls-gold-edge: #8A6420;
+  --v172ls-slate-btn: linear-gradient(180deg, rgba(42, 58, 86, .96) 0%, rgba(26, 38, 60, .96) 100%);
+  --v172ls-shadow: 0 14px 38px rgba(4, 8, 16, .55);
+  --v172ls-glass: linear-gradient(160deg, rgba(24, 34, 52, .92) 0%, rgba(12, 20, 34, .90) 100%);
+}
+
+/* ================================================================ 1) 공통 — 블러 0 · 4px 골드 스크롤바 */
+html body:not(#v172la):not(#v172lb):not(#v172lc) :is(
+  #v143StoryLayer, #creatorScr, #v109Rotate, #questRewardPop, #hudEditBar, #flCard, #flPop,
+  #v152mhCtx, #cafeCook, #cafeTop3, #cafeMenuBoard, #cafePetCard, #v96Npc, #v161HouseInterior,
+  #arenaUI #arenaBattle, #arenaUI #arenaResult, #hud #joyBase, #hud #joyKnob, #v105Quick,
+  #v105ChatLayer, .v101-radial, .v99-notk, #fullscreenNotice, #v100Curtain
+) *,
+html body:not(#v172la):not(#v172lb):not(#v172lc) :is(
+  #v143StoryLayer, #creatorScr, #v109Rotate, #questRewardPop, #hudEditBar, #flCard, #flPop,
+  #v152mhCtx, #cafeCook, #cafeTop3, #cafeMenuBoard, #cafePetCard, #v96Npc, #v161HouseInterior,
+  #arenaUI #arenaBattle, #arenaUI #arenaResult, #hud #joyBase, #hud #joyKnob, #v105Quick,
+  #v105ChatLayer, .v101-radial, .v99-notk, #fullscreenNotice, #v100Curtain
+) *::before,
+html body:not(#v172la):not(#v172lb):not(#v172lc) :is(
+  #v143StoryLayer, #creatorScr, #v109Rotate, #questRewardPop, #hudEditBar, #flCard, #flPop,
+  #v152mhCtx, #cafeCook, #cafeTop3, #cafeMenuBoard, #cafePetCard, #v96Npc, #v161HouseInterior,
+  #arenaUI #arenaBattle, #arenaUI #arenaResult, #hud #joyBase, #hud #joyKnob, #v105Quick,
+  #v105ChatLayer, .v101-radial, .v99-notk, #fullscreenNotice, #v100Curtain
+) *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-body::-webkit-scrollbar,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-options::-webkit-scrollbar,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-body::-webkit-scrollbar,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #flCard .v152-fl-rows::-webkit-scrollbar,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeTop3 ::-webkit-scrollbar,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeMenuBoard::-webkit-scrollbar,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hudEditBar ::-webkit-scrollbar {
+  width: 4px !important;
+  height: 4px !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) :is(
+  #v143StoryLayer .v143st-body, #creatorScr .cr-options, #creatorScr .cr-body, #flCard .v152-fl-rows,
+  #cafeTop3, #cafeMenuBoard, #hudEditBar
+)::-webkit-scrollbar-thumb {
+  background: rgba(232, 199, 122, .40) !important;
+  border-radius: 99px !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) :is(
+  #v143StoryLayer .v143st-body, #creatorScr .cr-options, #creatorScr .cr-body, #flCard .v152-fl-rows,
+  #cafeTop3, #cafeMenuBoard, #hudEditBar
+)::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-body,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-options,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #flCard .v152-fl-rows,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeMenuBoard {
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(232, 199, 122, .40) transparent !important;
+}
+
+/* ================================================================ 2) 스토리 1~5장 시트 #v143StoryLayer */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-dim {
+  background: rgba(4, 8, 15, .60) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-sheet {
+  background-color: rgba(16, 24, 38, .95) !important;
+  background-image:
+    radial-gradient(92% 36% at 50% 0%, rgba(232, 199, 122, .15) 0%, rgba(232, 199, 122, 0) 72%),
+    linear-gradient(168deg, rgba(26, 38, 60, .95) 0%, rgba(16, 24, 38, .96) 54%, rgba(11, 17, 29, .97) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), inset 0 1px 0 rgba(255, 240, 200, .14), 0 -8px 30px rgba(4, 8, 16, .55) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-grip {
+  background: rgba(232, 199, 122, .38) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-kicker {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-title {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-x {
+  background: rgba(28, 40, 62, .94) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 2px 8px rgba(0, 0, 0, .38) !important;
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-x svg,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-x svg path {
+  stroke: var(--v172ls-gold) !important;
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-x:active {
+  background: rgba(46, 62, 92, .96) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-step::before {
+  background: rgba(232, 199, 122, .22) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-step.is-done::before,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-step.is-cur::before {
+  background: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-dot {
+  background: var(--v172ls-tile) !important;
+  box-shadow: inset 0 0 0 2px rgba(232, 199, 122, .32) !important;
+  color: var(--v172ls-sub) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-step.is-done .v143st-dot {
+  background: rgba(255, 226, 122, .16) !important;
+  box-shadow: inset 0 0 0 2px var(--v172ls-gold) !important;
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-step.is-cur .v143st-dot {
+  background: var(--v172ls-gold-btn) !important;
+  color: var(--v172ls-gold-ink) !important;
+  box-shadow: 0 0 0 4px rgba(255, 226, 122, .18), 0 2px 0 var(--v172ls-gold-edge) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-step.is-sel .v143st-dot {
+  outline: 2px solid var(--v172ls-rim-hi) !important;
+  outline-offset: 2px !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-stepno {
+  color: var(--v172ls-sub) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-step.is-cur .v143st-stepno,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-step.is-sel .v143st-stepno {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-body::-webkit-scrollbar-thumb {
+  background: rgba(232, 199, 122, .40) !important;
+  border-radius: 99px !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-row {
+  background: var(--v172ls-tile) !important;
+  background-image: linear-gradient(180deg, rgba(34, 50, 76, .90) 0%, rgba(22, 33, 52, .90) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim-soft), 0 2px 8px rgba(4, 8, 16, .28) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-row:active {
+  background: rgba(46, 62, 92, .96) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-row-no {
+  background: var(--v172ls-deep) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim-soft) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-row-title {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-row.is-locked .v143st-row-title {
+  color: rgba(245, 236, 214, .46) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-row-state {
+  background: var(--v172ls-deep) !important;
+  color: var(--v172ls-sub) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim-soft) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-row.is-ready .v143st-row-state {
+  background: rgba(255, 226, 122, .18) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 226, 122, .50) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-row.is-done .v143st-row-state {
+  background: rgba(120, 220, 170, .16) !important;
+  color: #A9F0C8 !important;
+  box-shadow: inset 0 0 0 1px rgba(120, 220, 170, .40) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-card {
+  background: var(--v172ls-tile-2) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim-soft), 0 6px 20px rgba(4, 8, 16, .38) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-banner {
+  background-color: rgba(12, 19, 32, .90) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-bno {
+  background: rgba(12, 19, 32, .86) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-bstate {
+  background: rgba(28, 40, 62, .94) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-card.is-ready .v143st-bstate {
+  background: var(--v172ls-gold-btn) !important;
+  color: var(--v172ls-gold-ink) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-card.is-done .v143st-bstate {
+  background: rgba(120, 220, 170, .22) !important;
+  color: #A9F0C8 !important;
+  box-shadow: inset 0 0 0 1px rgba(120, 220, 170, .45) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-card.is-locked .v143st-bstate {
+  background: rgba(12, 19, 32, .80) !important;
+  color: var(--v172ls-sub) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-ctitle {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-csub {
+  color: var(--v172ls-sub) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-seclab {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-seclab b {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-quote {
+  background: var(--v172ls-deep) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .14) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-quote p {
+  color: var(--v172ls-cream-dim) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-quote.is-clear {
+  background: rgba(255, 226, 122, .12) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-quote.is-clear p {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-goal {
+  background: var(--v172ls-deep) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-goal-ic {
+  background: var(--v172ls-tile) !important;
+  box-shadow: inset 0 0 0 2px rgba(232, 199, 122, .32) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-goal-ic::after {
+  background: rgba(232, 199, 122, .40) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-goal.is-done .v143st-goal-ic {
+  background: rgba(255, 226, 122, .16) !important;
+  box-shadow: inset 0 0 0 2px var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-goal-tx {
+  color: var(--v172ls-cream-dim) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-goal.is-done .v143st-goal-tx {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-rew {
+  background: var(--v172ls-tile) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim-soft) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-rew.is-title {
+  background: rgba(255, 226, 122, .18) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 226, 122, .46) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-claim {
+  background: var(--v172ls-gold-btn) !important;
+  background-image: var(--v172ls-gold-btn) !important;
+  color: var(--v172ls-gold-ink) !important;
+  box-shadow: 0 4px 0 var(--v172ls-gold-edge), 0 8px 18px rgba(255, 196, 60, .22) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-claim:active {
+  box-shadow: 0 2px 0 var(--v172ls-gold-edge) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-claim.is-wait {
+  background: var(--v172ls-deep) !important;
+  background-image: none !important;
+  color: #8FA0B8 !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim-soft) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-done-note {
+  background: rgba(255, 226, 122, .14) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 226, 122, .34) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-locknote {
+  background: var(--v172ls-deep) !important;
+  color: var(--v172ls-sub) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim-soft) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-reward {
+  background: rgba(4, 8, 15, .62) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-rw-panel {
+  background-color: rgba(16, 24, 38, .96) !important;
+  background-image:
+    radial-gradient(92% 36% at 50% 0%, rgba(232, 199, 122, .16) 0%, rgba(232, 199, 122, 0) 72%),
+    linear-gradient(168deg, rgba(26, 38, 60, .96) 0%, rgba(16, 24, 38, .97) 54%, rgba(11, 17, 29, .98) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 12px 34px rgba(4, 8, 16, .60) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-rw-kick {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-rw-title {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-rw-list li {
+  background: var(--v172ls-tile) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim-soft) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-rw-list li.is-title {
+  background: rgba(255, 226, 122, .18) !important;
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-rw-next {
+  color: var(--v172ls-sub) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v143StoryLayer .v143st-rw-ok {
+  background: var(--v172ls-gold-btn) !important;
+  background-image: var(--v172ls-gold-btn) !important;
+  color: var(--v172ls-gold-ink) !important;
+  box-shadow: 0 4px 0 var(--v172ls-gold-edge) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v143st-mini {
+  background: var(--v172ls-tile) !important;
+  background-image: linear-gradient(180deg, rgba(34, 50, 76, .90) 0%, rgba(22, 33, 52, .90) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim-soft), 0 2px 8px rgba(4, 8, 16, .28) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v143st-mini:active {
+  background: rgba(46, 62, 92, .96) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v143st-mini-txt {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v143st-mini-txt b {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v143st-mini-prog {
+  color: var(--v172ls-sub) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v143st-mini-prog.is-claim {
+  color: var(--v172ls-gold) !important;
+}
+
+/* ================================================================ 3) 모험가 선택 #creatorScr — 다크 슬레이트 + 골드 */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr.gds-creator {
+  background: radial-gradient(90% 60% at 50% 8%, rgba(232, 199, 122, .12) 0%, rgba(232, 199, 122, 0) 68%),
+    linear-gradient(178deg, #16233A 0%, #101A2B 46%, #0B121F 100%) !important;
+  color: var(--v172ls-cream) !important;
+  --cr-gold: #FFE27A;
+  --cr-ink: #F5ECD6;
+  --cr-dim: #B9C5D6;
+  --cln-sheet: rgba(16, 24, 38, .95);
+  --cln-tile: rgba(30, 44, 68, .86);
+  --cln-tile-sel: rgba(255, 226, 122, .16);
+  --cln-teal: #F3C65B;
+  --cln-teal-d: #FFE27A;
+  --cln-rim: #8A6420;
+  --cln-char: #F5ECD6;
+  --cln-gray: #B9C5D6;
+  --cln-line: rgba(232, 199, 122, .22);
+  --cln-track: rgba(12, 19, 32, .90);
+  --cln-soft: rgba(12, 19, 32, .90);
+  --cln-glass: rgba(28, 40, 62, .92);
+  --cln-glass2: rgba(28, 40, 62, .94);
+  --cln-sh: 0 2px 8px rgba(0, 0, 0, .38);
+  --cln-btnsh: 0 3px 0 #8A6420;
+  --cln-btnsh3: 0 3px 0 #8A6420;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr.gds-creator .cr-options {
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 -8px 26px rgba(4, 8, 16, .45) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-footer {
+  border-top: 1px solid rgba(232, 199, 122, .18) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-stage {
+  background: radial-gradient(ellipse at 50% 48%, rgba(232, 199, 122, .10), transparent 68%) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-preview-status {
+  background: rgba(12, 19, 32, .80) !important;
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-head h2 {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-close,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-full {
+  background: rgba(28, 40, 62, .94) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 2px 8px rgba(0, 0, 0, .38) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-close span,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-close span::before {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-card {
+  background: var(--v172ls-tile) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim-soft) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-card.on {
+  background: rgba(255, 226, 122, .16) !important;
+  box-shadow: inset 0 0 0 2px var(--v172ls-gold), 0 2px 8px rgba(4, 8, 16, .30) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-card.on .cr-medallion::after {
+  background: rgba(255, 226, 122, .22) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-card.on b {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-color {
+  border: 2px solid rgba(232, 199, 122, .48) !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .35) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-color.on {
+  outline: 2px solid var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr #crRandomColor {
+  background: var(--v172ls-tile) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim-soft) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr #crNameInput {
+  background: var(--v172ls-deep) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim-soft) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr #crNameCheck {
+  background: var(--v172ls-gold-btn) !important;
+  background-image: var(--v172ls-gold-btn) !important;
+  color: var(--v172ls-gold-ink) !important;
+  box-shadow: 0 3px 0 var(--v172ls-gold-edge) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-start {
+  background: var(--v172ls-gold-btn) !important;
+  background-image: var(--v172ls-gold-btn) !important;
+  color: var(--v172ls-gold-ink) !important;
+  box-shadow: 0 4px 0 var(--v172ls-gold-edge), 0 8px 18px rgba(255, 196, 60, .22) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-start:hover {
+  background: linear-gradient(180deg, #FFF0AE 0%, #F7D271 52%, #E4AD48 100%) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-motion {
+  background: rgba(28, 40, 62, .94) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 2px 8px rgba(0, 0, 0, .38) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-name.invalid #crNameInput {
+  background: rgba(228, 88, 75, .20) !important;
+  box-shadow: inset 0 0 0 2px #E4584B !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-toast {
+  background: rgba(16, 24, 38, .96) !important;
+  color: #FFB7AB !important;
+  border: 1px solid var(--v172ls-rim) !important;
+  box-shadow: 0 8px 24px rgba(4, 8, 16, .55) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-name-hint.need-ticket,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-ticket-bar .miss {
+  color: #FFB7AB !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-name-hint.free,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #creatorScr .cr-ticket-bar .ok {
+  color: #A9F0C8 !important;
+}
+
+/* ================================================================ 4) 가로 회전 안내 #v109Rotate */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v109Rotate {
+  background: #0B1420 !important;
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v109Rotate .r-ico {
+  background: rgba(30, 44, 68, .90) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v109Rotate b {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v109Rotate p {
+  color: var(--v172ls-sub) !important;
+}
+
+/* ================================================================ 5) 스토리 퀘스트 보상 팝 #questRewardPop */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #questRewardPop .qrp-in {
+  background: linear-gradient(168deg, rgba(26, 38, 60, .96) 0%, rgba(16, 24, 38, .96) 56%, rgba(11, 17, 29, .97) 100%) !important;
+  background-image: linear-gradient(168deg, rgba(26, 38, 60, .96) 0%, rgba(16, 24, 38, .96) 56%, rgba(11, 17, 29, .97) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 8px 24px rgba(4, 8, 16, .50) !important;
+  color: var(--v172ls-cream) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #questRewardPop .qrp-ico {
+  background: var(--v172ls-tile) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim-soft) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #questRewardPop .qrp-kicker {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #questRewardPop .qrp-title {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #questRewardPop .qrp-chip {
+  background: rgba(255, 226, 122, .16) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 226, 122, .34) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #questRewardPop .qrp-next {
+  color: var(--v172ls-sub) !important;
+}
+
+/* ================================================================ 6) HUD 편집 바 #hudEditBar */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hudEditBar.v9-editbar,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hudEditBar.v9-editbar.glass {
+  background: rgba(12, 19, 32, .95) !important;
+  background-image: linear-gradient(168deg, rgba(26, 38, 60, .95) 0%, rgba(11, 17, 29, .97) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 10px 26px rgba(4, 8, 16, .55) !important;
+  color: var(--v172ls-cream) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hudEditBar .eb-txt {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hudEditBar .eb-arrow,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hudEditBar .eb-size,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hudEditBar .eb-presets button,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hudEditBar #hudEditReset,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hudEditBar #hudEditSwap {
+  background: rgba(30, 44, 68, .92) !important;
+  background-image: none !important;
+  border: 0 !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hudEditBar .eb-arrow:active,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hudEditBar .eb-size:active,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hudEditBar .eb-presets button:active {
+  background: rgba(46, 62, 92, .96) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hudEditBar #hudEditDone {
+  background: var(--v172ls-gold-btn) !important;
+  background-image: var(--v172ls-gold-btn) !important;
+  border: 0 !important;
+  color: var(--v172ls-gold-ink) !important;
+  box-shadow: 0 2px 0 var(--v172ls-gold-edge) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hudEditBar #hudEditSwap.on {
+  background: rgba(255, 226, 122, .22) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1.5px var(--v172ls-gold) !important;
+}
+
+/* ================================================================ 7) FunLoop 미션/출석 카드 #flCard · 리워드 팝 #flPop */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flPop.v152-fl-pop {
+  background: var(--v172ls-slate) !important;
+  background-image: linear-gradient(160deg, rgba(26, 38, 60, .95) 0%, rgba(11, 17, 29, .96) 100%) !important;
+  border: 0 !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 6px 18px rgba(4, 8, 16, .48), 0 0 14px rgba(255, 226, 122, .16) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flPop.v152-fl-pop .v152-fl-poptx {
+  color: inherit !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card {
+  background: var(--v172ls-slate) !important;
+  background-image:
+    radial-gradient(92% 34% at 50% 0%, rgba(232, 199, 122, .15) 0%, rgba(232, 199, 122, 0) 72%),
+    linear-gradient(168deg, rgba(26, 38, 60, .95) 0%, rgba(16, 24, 38, .96) 56%, rgba(11, 17, 29, .97) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 14px 34px rgba(4, 8, 16, .55) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-head {
+  border-bottom: 1px solid rgba(232, 199, 122, .22) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-tabs {
+  background: var(--v172ls-deep) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .18) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-tab {
+  background: transparent !important;
+  color: var(--v172ls-sub) !important;
+  box-shadow: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-tab.on {
+  background: rgba(255, 226, 122, .18) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 226, 122, .48) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-x {
+  background: rgba(28, 40, 62, .94) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-row {
+  border-bottom-color: rgba(232, 199, 122, .16) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-row.ready {
+  background: rgba(255, 226, 122, .12) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-ico {
+  background: var(--v172ls-tile) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim-soft) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-title {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-sub {
+  color: var(--v172ls-sub) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-bar {
+  background: var(--v172ls-deep) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .16) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-bar em {
+  background: linear-gradient(90deg, #C9A75C 0%, #FFE27A 100%) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-state {
+  color: var(--v172ls-sub) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-state.done {
+  background: rgba(255, 226, 122, .16) !important;
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-claimbtn,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-att-btn {
+  background: var(--v172ls-gold-btn) !important;
+  background-image: var(--v172ls-gold-btn) !important;
+  border: 0 !important;
+  color: var(--v172ls-gold-ink) !important;
+  box-shadow: 0 2px 0 var(--v172ls-gold-edge) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-foot {
+  color: var(--v172ls-sub) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-foot b {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-att-streak {
+  color: var(--v172ls-sub) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-att-streak em {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-att-status {
+  color: var(--v172ls-sub) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-att-cell {
+  background: var(--v172ls-tile) !important;
+  border: 1.5px solid rgba(232, 199, 122, .24) !important;
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-att-cell .v152-fl-att-day {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-att-cell .v152-fl-att-main {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-att-cell .v152-fl-att-sub {
+  color: var(--v172ls-sub) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-att-cell.done {
+  background: rgba(120, 220, 170, .14) !important;
+  border-color: rgba(120, 220, 170, .42) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-att-cell.done .v152-fl-att-main {
+  color: #A9F0C8 !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-att-cell.done .v152-fl-att-sub {
+  color: rgba(169, 240, 200, .78) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-att-cell.ready {
+  background: rgba(255, 226, 122, .18) !important;
+  border: 2px solid var(--v172ls-gold) !important;
+  box-shadow: 0 2px 0 var(--v172ls-gold-edge) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-att-cell.ready .v152-fl-att-day,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-att-cell.ready .v152-fl-att-main {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-att-cell.ready .v152-fl-att-sub {
+  color: var(--v172ls-cream-dim) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-att-cell.grand .v152-fl-att-day {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #hud #flCard.v152-fl-card .v152-fl-att-done {
+  background: rgba(255, 226, 122, .16) !important;
+  color: var(--v172ls-gold) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 226, 122, .40) !important;
+}
+
+/* ================================================================ 8) 마이홈 놀러가기 버튼 #v152mhCtx */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v152mhCtx.v152mh-ctx {
+  background-color: rgba(16, 24, 38, .94) !important;
+  background-image: linear-gradient(160deg, rgba(26, 38, 60, .95) 0%, rgba(11, 17, 29, .96) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 8px 18px rgba(4, 8, 16, .50) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v152mhCtx.v152mh-ctx .v152mh-ctx-ico {
+  background-color: var(--v172ls-tile) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim-soft) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v152mhCtx.v152mh-ctx .v152mh-ctx-title {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v152mhCtx.v152mh-ctx .v152mh-ctx-sub {
+  color: var(--v172ls-sub) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v152mhCtx.v152mh-ctx .v152mh-ctx-chev {
+  color: var(--v172ls-gold) !important;
+}
+
+/* ================================================================ 9) 마이홈 3D 실내 UI #v161HouseInterior (하늘/캔버스 무접촉)
+   44616 실기기: 달이님의 집 배지 · 집 밖으로 나가기 · 안내 알약 · ↺/↻ 원형 버튼 →
+   rgba(12,20,30,0.72) 다크 슬레이트 글래스 + rgba(232,199,122,0.46) 얇은 골드 림 + 크림/골드 텍스트 */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v161HouseInterior .v161hi-badge,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v161HouseInterior .v161hi-exit,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v161HouseInterior .v161hi-cbtn {
+  background-color: rgba(12, 20, 30, .72) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .78) 0%, rgba(12, 20, 30, .72) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .46), 0 3px 0 rgba(4, 8, 16, .45), 0 6px 14px rgba(4, 8, 16, .36) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .65) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v161HouseInterior .v161hi-badge b {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v161HouseInterior .v161hi-badge em {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v161HouseInterior .v161hi-cbtn {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v161HouseInterior .v161hi-hint {
+  background-color: rgba(12, 20, 30, .72) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .78) 0%, rgba(12, 20, 30, .72) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .46), 0 2px 8px rgba(4, 8, 16, .36) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .65) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v161HouseInterior .v161hi-fallback {
+  background-color: rgba(12, 20, 30, .88) !important;
+  background-image: linear-gradient(168deg, rgba(24, 34, 52, .92) 0%, rgba(12, 20, 30, .88) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .46), 0 3px 0 rgba(4, 8, 16, .45) !important;
+}
+
+/* ================================================================ 10) 카페 잔여 (cafeUI 글래스·트레이는 v171 기존 통일 유지) */
+/* 10-1) 우측 도구 3버튼 (상점·꾸미기·음식) */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeUI .cafe-tools .cp-btn {
+  background: rgba(16, 24, 38, .92) !important;
+  background-image: linear-gradient(180deg, rgba(34, 50, 76, .94) 0%, rgba(18, 28, 46, .95) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 3px 0 rgba(4, 8, 16, .55) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* 10-2) 손님 자막 토스트 #v96Npc */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v96Npc.v96-npc {
+  background: rgba(16, 24, 38, .94) !important;
+  background-image: linear-gradient(160deg, rgba(26, 38, 60, .95) 0%, rgba(11, 17, 29, .96) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 3px 10px rgba(4, 8, 16, .46) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* 10-3) 주문 대기 배지 #cafeOrderLayer .co-badge */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeOrderLayer .co-badge {
+  background: rgba(16, 24, 38, .95) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 4px 12px rgba(4, 8, 16, .46) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeOrderLayer .co-badge b {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeOrderLayer .co-badge em {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeOrderLayer .co-badge .co-bar {
+  background: rgba(255, 255, 255, .10) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeOrderLayer .co-badge.co-served {
+  background: rgba(94, 200, 152, .20) !important;
+  color: #A9F0C8 !important;
+  box-shadow: inset 0 0 0 1px rgba(120, 220, 170, .46), 0 4px 12px rgba(4, 8, 16, .46) !important;
+}
+/* 10-4) 선택한 펫 독 #cafePetCard 자식 (컨테이너는 v171 .cafe-pet-card.glass 다크) */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafePetCard.cafe-dock {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafePetCard.cafe-dock .cd-line {
+  background: rgba(255, 226, 122, .14) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 226, 122, .30) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafePetCard.cafe-dock .cd-id b {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafePetCard.cafe-dock .cd-id em {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafePetCard.cafe-dock .cd-id span,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafePetCard.cafe-dock .cd-need span {
+  color: var(--v172ls-sub) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafePetCard.cafe-dock .cd-need i {
+  background: rgba(255, 255, 255, .12) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafePetCard.cafe-dock .cd-close {
+  background: rgba(28, 40, 62, .94) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafePetCard.cafe-dock .cd-act {
+  background: var(--v172ls-tile) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim-soft) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafePetCard.cafe-dock .cd-act[data-pet-act="tease"] { background: rgba(255, 226, 122, .12) !important; color: var(--v172ls-gold) !important; }
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafePetCard.cafe-dock .cd-act[data-pet-act="pet"] { background: rgba(255, 226, 122, .16) !important; color: var(--v172ls-gold) !important; }
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafePetCard.cafe-dock .cd-act[data-pet-act="snack"] { background: rgba(255, 226, 122, .18) !important; color: var(--v172ls-gold) !important; }
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafePetCard.cafe-dock .cd-act[data-pet-act="trick"] { background: rgba(140, 200, 255, .14) !important; color: #CDE7FF !important; }
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafePetCard.cafe-dock .cd-act[data-pet-act="play"] { background: rgba(120, 220, 170, .14) !important; color: #A9F0C8 !important; }
+/* 10-5) 요리 타이밍 미니게임 #cafeCook */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook {
+  background: rgba(16, 24, 38, .95) !important;
+  background-image: linear-gradient(168deg, rgba(26, 38, 60, .95) 0%, rgba(11, 17, 29, .97) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 10px 28px rgba(4, 8, 16, .55) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook .cck-title { color: var(--v172ls-gold) !important; }
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook .cck-hint { color: var(--v172ls-sub) !important; }
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook .cck-bar {
+  background: var(--v172ls-deep) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .20) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook .cck-zone.mint { background: rgba(255, 226, 122, .16) !important; }
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook .cck-zone.gold { background: #FFE27A !important; }
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook .cck-mark {
+  background: #FFF6D8 !important;
+  box-shadow: 0 0 0 2px rgba(12, 19, 32, .95) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook .cck-legend .g,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook .cck-legend .cck-lg.g { color: var(--v172ls-gold) !important; }
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook .cck-legend .m,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook .cck-legend .cck-lg.m { color: #A9F0C8 !important; }
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook .cck-legend .x,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook .cck-legend .cck-lg.x { color: #8FA0B8 !important; }
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook.done.perfect .cck-res { color: var(--v172ls-gold) !important; }
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook.done.good .cck-res { color: #A9F0C8 !important; }
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook.done.miss .cck-res { color: #8FA0B8 !important; }
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook.stage-fail { background: rgba(16, 24, 38, .95) !important; }
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook .cck-note { color: var(--v172ls-cream-dim) !important; }
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook.stage-success .cck-note { color: #A9F0C8 !important; }
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeCook.stage-fail .cck-note { color: #FFB7AB !important; }
+/* 10-6) 인기 3 · 메뉴판 (런타임 ct3Style · v100-inline 포함) */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeUI #cafeTop3,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeUI #cafeTop3:not(.collapsed),
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeUI #cafeTop3.collapsed .ct3-bar {
+  background: rgba(16, 24, 38, .94) !important;
+  background-image: linear-gradient(168deg, rgba(26, 38, 60, .95) 0%, rgba(11, 17, 29, .96) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 6px 18px rgba(4, 8, 16, .48) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeUI #cafeTop3 .ct3-h > b,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeUI #cafeTop3 .ct3-bar b {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeUI #cafeTop3 .ct3-h > span {
+  color: var(--v172ls-sub) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeUI #cafeTop3 .ct3-more,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeUI #cafeTop3 .ct3-bar .ct3-chev {
+  background: rgba(30, 44, 68, .92) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim-soft) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeUI #cafeTop3 .ct3-card {
+  background: var(--v172ls-tile) !important;
+  background-image: linear-gradient(180deg, rgba(34, 50, 76, .90) 0%, rgba(22, 33, 52, .90) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim-soft), 0 2px 6px rgba(4, 8, 16, .30) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeUI #cafeTop3 .ct3-card.on {
+  box-shadow: inset 0 0 0 2px var(--v172ls-gold), 0 2px 6px rgba(4, 8, 16, .34) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeUI #cafeTop3 .ct3-name {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeUI #cafeTop3 .ct3-badge {
+  background: rgba(255, 226, 122, .14) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 226, 122, .26) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeUI #cafeTop3 .ct3-card.atk .ct3-badge {
+  background: rgba(255, 170, 110, .18) !important;
+  color: #FFC49A !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeUI #cafeTop3 .ct3-card.candy .ct3-badge {
+  background: rgba(255, 226, 122, .20) !important;
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeUI #cafeTop3 .ct3-act,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeUI #cafeTop3 .ct3-card.off .ct3-act {
+  color: var(--v172ls-sub) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeUI #cafeMenuBoard {
+  background: rgba(16, 24, 38, .94) !important;
+  background-image: linear-gradient(168deg, rgba(26, 38, 60, .95) 0%, rgba(11, 17, 29, .96) 100%) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 6px 18px rgba(4, 8, 16, .48) !important;
+  border: 0 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeUI #cafeMenuBoard .cm-item b {
+  color: var(--v172ls-cream) !important;
+}
+/* 10-7) VIP 반응 (기쁨/시무룩) */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeVip.cafe-vip-react.cafe-react-joy {
+  background: rgba(16, 24, 38, .95) !important;
+  background-image: linear-gradient(168deg, rgba(34, 50, 76, .95) 0%, rgba(16, 24, 38, .96) 100%) !important;
+  box-shadow: inset 0 0 0 1.5px var(--v172ls-gold), 0 6px 18px rgba(255, 196, 60, .30) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeVip.cafe-vip-react.cafe-react-upset {
+  background: rgba(16, 24, 38, .95) !important;
+  background-image: linear-gradient(168deg, rgba(50, 32, 44, .95) 0%, rgba(16, 24, 38, .96) 100%) !important;
+  box-shadow: inset 0 0 0 1.5px #E4584B, 0 6px 18px rgba(180, 60, 40, .30) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeVip.cafe-vip-react::after {
+  background: rgba(16, 24, 38, .96) !important;
+  color: var(--v172ls-gold) !important;
+  border: 1px solid var(--v172ls-rim) !important;
+  box-shadow: 0 3px 10px rgba(4, 8, 16, .48) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #cafeVip.cafe-vip-react.cafe-react-upset::after {
+  background: rgba(16, 24, 38, .96) !important;
+  color: #FFB7AB !important;
+  border-color: rgba(228, 88, 75, .55) !important;
+}
+
+/* ================================================================ 11) 결투장 인게임 #arenaUI #arenaBattle · 결과 #arenaResult
+   (리그 시트 #arenaLadder = 병렬 1 담당 · 무접촉) */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena {
+  --ar-cream: #101826;
+  --ar-teal: #FFE27A;
+  --ar-teal-d: #F3C65B;
+  --ar-sh: 0 4px 12px rgba(4, 8, 16, .50);
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena #arenaBattle,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena #arenaResult {
+  --cln-sheet: rgba(16, 24, 38, .95);
+  --cln-tile: rgba(30, 44, 68, .86);
+  --cln-tile-sel: rgba(255, 226, 122, .16);
+  --cln-teal: #F3C65B;
+  --cln-teal-d: #FFE27A;
+  --cln-rim: #8A6420;
+  --cln-char: #F5ECD6;
+  --cln-gray: #B9C5D6;
+  --cln-line: rgba(232, 199, 122, .22);
+  --cln-track: rgba(12, 19, 32, .90);
+  --cln-soft: rgba(12, 19, 32, .90);
+  --cln-glass: rgba(28, 40, 62, .92);
+  --cln-glass2: rgba(28, 40, 62, .94);
+  --cln-sh: 0 2px 8px rgba(0, 0, 0, .38);
+  --cln-btnsh: 0 3px 0 #8A6420;
+  --cln-btnsh3: 0 3px 0 #8A6420;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena #arenaExit {
+  background: rgba(16, 24, 38, .90) !important;
+  background-image: linear-gradient(160deg, rgba(26, 38, 60, .95) 0%, rgba(11, 17, 29, .96) 100%) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 3px 10px rgba(4, 8, 16, .45) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena #arenaExit:active {
+  background: rgba(46, 62, 92, .96) !important;
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-streak {
+  background: rgba(16, 24, 38, .90) !important;
+  background-image: linear-gradient(160deg, rgba(26, 38, 60, .95) 0%, rgba(11, 17, 29, .96) 100%) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 3px 10px rgba(4, 8, 16, .45) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-streak.hot {
+  background: var(--v172ls-gold-btn) !important;
+  background-image: var(--v172ls-gold-btn) !important;
+  color: var(--v172ls-gold-ink) !important;
+  box-shadow: 0 3px 0 var(--v172ls-gold-edge), 0 0 14px rgba(255, 226, 122, .40) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-trainer {
+  background: rgba(16, 24, 38, .90) !important;
+  background-image: linear-gradient(160deg, rgba(26, 38, 60, .95) 0%, rgba(11, 17, 29, .96) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 3px 10px rgba(4, 8, 16, .45) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-trainer .at-who {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-trainer .at-line {
+  color: var(--v172ls-cream) !important;
+  opacity: .94 !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-round {
+  background: rgba(16, 24, 38, .90) !important;
+  background-image: linear-gradient(160deg, rgba(26, 38, 60, .95) 0%, rgba(11, 17, 29, .96) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 3px 10px rgba(4, 8, 16, .45) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* 결투장 행동 버튼 — 다크 슬레이트 + 골드 림 (공격=골드 CTA) */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-acts .abtn,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-acts .abtn.skill,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-acts .abtn.skill.ready,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-acts .abtn.dash,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-acts .abtn.rush,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-acts .abtn.rush.ready,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-acts .abtn.heal,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-acts .abtn.swap {
+  background: rgba(16, 24, 38, .86) !important;
+  background-image: linear-gradient(160deg, rgba(26, 38, 60, .92) 0%, rgba(11, 17, 29, .92) 100%) !important;
+  border: 0 !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1.5px var(--v172ls-rim), 0 4px 12px rgba(4, 8, 16, .46) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-acts .abtn.attack,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-acts .abtn.attack.ready {
+  background: var(--v172ls-gold-btn) !important;
+  background-image: var(--v172ls-gold-btn) !important;
+  color: var(--v172ls-gold-ink) !important;
+  box-shadow: 0 4px 0 var(--v172ls-gold-edge), 0 8px 18px rgba(255, 196, 60, .24) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-acts .abtn.skill.ready {
+  box-shadow: inset 0 0 0 2px var(--v172ls-gold), 0 0 12px rgba(255, 226, 122, .30), 0 4px 12px rgba(4, 8, 16, .46) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-acts .abtn:active:not([disabled]) {
+  background: rgba(46, 62, 92, .96) !important;
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-acts .abtn.attack:active:not([disabled]) {
+  background: linear-gradient(180deg, #FFF0AE 0%, #F7D271 52%, #E4AD48 100%) !important;
+  color: var(--v172ls-gold-ink) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-acts .abtn small,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI.v9-arena .arena-acts .abtn #arenaSkillPct {
+  background: rgba(12, 19, 32, .86) !important;
+  color: var(--v172ls-cream) !important;
+}
+/* 결투장 결과 카드 #arenaResult */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaResult {
+  background: rgba(4, 8, 15, .62) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI #arenaResult .res-card,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaResult .res-card {
+  background-color: rgba(16, 24, 38, .95) !important;
+  background-image:
+    radial-gradient(92% 36% at 50% 0%, rgba(232, 199, 122, .16) 0%, rgba(232, 199, 122, 0) 72%),
+    linear-gradient(168deg, rgba(26, 38, 60, .96) 0%, rgba(16, 24, 38, .97) 54%, rgba(11, 17, 29, .98) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 18px 44px rgba(4, 8, 16, .60) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI #arenaResult .res-btns .v9-btn {
+  background: var(--v172ls-slate-btn) !important;
+  background-image: var(--v172ls-slate-btn) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #arenaUI #arenaResult .res-btns .v9-btn.solid {
+  background: var(--v172ls-gold-btn) !important;
+  background-image: var(--v172ls-gold-btn) !important;
+  color: var(--v172ls-gold-ink) !important;
+  box-shadow: 0 3px 0 var(--v172ls-gold-edge) !important;
+}
+/* 결투장 조이스틱 (mode-arena) */
+html body.mode-arena:not(#v172la):not(#v172lb):not(#v172lc) #hud #joyBase.v9-joybase {
+  background: rgba(16, 24, 38, .34) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .34), 0 2px 10px rgba(4, 8, 16, .40) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.mode-arena:not(#v172la):not(#v172lb):not(#v172lc) #hud #joyKnob {
+  background: radial-gradient(circle at 38% 30%, rgba(255, 255, 255, .28), rgba(44, 62, 94, .94) 62%, rgba(12, 19, 32, .95) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1.5px var(--v172ls-rim), 0 4px 12px rgba(4, 8, 16, .46) !important;
+}
+
+/* ================================================================ 12) 던전 모드 잔여 (조이스틱 · #v105Quick · 토스트)
+   (던전 HUD #dungeonUI/#dgMapPanel/.dg-clear = 병렬 1 담당 · 무접촉) */
+html body.mode-dungeon:not(#v172la):not(#v172lb):not(#v172lc) {
+  --v125-cream: rgba(16, 24, 38, .82);
+  --v125-cream-solid: rgba(16, 24, 38, .86);
+  --v125-cream-soft: rgba(30, 44, 68, .86);
+  --v125-ink: #F5ECD6;
+  --v125-teal: #F3C65B;
+  --v125-teal-d: #FFE27A;
+  --u118-cream: rgba(16, 24, 38, .82);
+  --u118-teal: #FFE27A;
+  --u118-teal-d: #F3C65B;
+  --u118-sh: 0 2px 8px rgba(4, 8, 16, .50);
+  --u118-sh-teal: 0 4px 12px rgba(4, 8, 16, .50);
+}
+html body.mode-dungeon:not(#v172la):not(#v172lb):not(#v172lc) #hud #joyBase.v9-joybase {
+  background: rgba(16, 24, 38, .34) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .34), 0 2px 10px rgba(4, 8, 16, .40) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.mode-dungeon:not(#v172la):not(#v172lb):not(#v172lc) #hud #joyBase.v9-joybase.on,
+html body.mode-dungeon:not(#v172la):not(#v172lb):not(#v172lc) #hud #joyBase.v9-joybase:active {
+  background: rgba(16, 24, 38, .48) !important;
+}
+html body.mode-dungeon:not(#v172la):not(#v172lb):not(#v172lc) #hud #joyKnob {
+  background: radial-gradient(circle at 38% 30%, rgba(255, 255, 255, .28), rgba(44, 62, 94, .94) 62%, rgba(12, 19, 32, .95) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1.5px var(--v172ls-rim), 0 4px 12px rgba(4, 8, 16, .46) !important;
+}
+html body.mode-dungeon:not(#v172la):not(#v172lb):not(#v172lc) #v105Quick .v105-qslot {
+  background: rgba(16, 24, 38, .82) !important;
+  background-image: linear-gradient(160deg, rgba(26, 38, 60, .90) 0%, rgba(11, 17, 29, .90) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 2px 8px rgba(4, 8, 16, .46) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.mode-dungeon:not(#v172la):not(#v172lb):not(#v172lc) #v105Quick .v105-qslot .v105-qn {
+  background: rgba(255, 226, 122, .92) !important;
+  color: var(--v172ls-gold-ink) !important;
+  box-shadow: 0 2px 6px rgba(4, 8, 16, .40) !important;
+}
+html body.mode-dungeon:not(#v172la):not(#v172lb):not(#v172lc) #v105Quick .v105-qslot .v105-ql {
+  color: var(--v172ls-cream) !important;
+}
+html body.mode-dungeon:not(#v172la):not(#v172lb):not(#v172lc) #v105Quick .v105-qtoggle {
+  background: rgba(16, 24, 38, .86) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim) !important;
+}
+html body.mode-dungeon:not(#v172la):not(#v172lb):not(#v172lc) #toastLayer#toastLayer .v9-toast {
+  background: rgba(16, 24, 38, .92) !important;
+  background-image: linear-gradient(160deg, rgba(26, 38, 60, .94) 0%, rgba(14, 22, 36, .92) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 4px 14px rgba(4, 8, 16, .46) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.mode-dungeon:not(#v172la):not(#v172lb):not(#v172lc) #toastLayer#toastLayer .v9-toast.good {
+  color: #A9F0C8 !important;
+  box-shadow: inset 0 0 0 1px rgba(120, 220, 170, .55), 0 4px 14px rgba(4, 8, 16, .46) !important;
+}
+html body.mode-dungeon:not(#v172la):not(#v172lb):not(#v172lc) #toastLayer#toastLayer .v9-toast.warn {
+  color: #FFCFC6 !important;
+  box-shadow: inset 0 0 0 1px rgba(228, 88, 75, .60), 0 4px 14px rgba(4, 8, 16, .46) !important;
+}
+
+/* ================================================================ 13) 필드 월드 라벨 (.poi-label · .wild-label — 런타임 v100-inline 포함) */
+html body:not(#v172la):not(#v172lb):not(#v172lc) .poi-label,
+html body:not(#v172la):not(#v172lb):not(#v172lc) .poi-label.door {
+  background: rgba(16, 24, 38, .90) !important;
+  background-image: linear-gradient(160deg, rgba(26, 38, 60, .94) 0%, rgba(11, 17, 29, .94) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 2px 8px rgba(4, 8, 16, .45) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .65) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .wild-label {
+  background: rgba(16, 24, 38, .86) !important;
+  background-image: linear-gradient(160deg, rgba(26, 38, 60, .90) 0%, rgba(11, 17, 29, .90) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 2px 8px rgba(4, 8, 16, .45) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .65) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .poi-label.door.near,
+html body:not(#v172la):not(#v172lb):not(#v172lc) .wild-label.near {
+  background: var(--v172ls-gold-btn) !important;
+  background-image: var(--v172ls-gold-btn) !important;
+  color: var(--v172ls-gold-ink) !important;
+  border: 0 !important;
+  box-shadow: 0 2px 0 var(--v172ls-gold-edge), 0 4px 12px rgba(4, 8, 16, .45) !important;
+  text-shadow: none !important;
+}
+
+/* ================================================================ 14) 필드 3D 채팅 말풍선 #v105ChatLayer .v105-chatb */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v105ChatLayer .v105-chatb {
+  background: rgba(16, 24, 38, .92) !important;
+  background-image: linear-gradient(160deg, rgba(26, 38, 60, .94) 0%, rgba(14, 22, 36, .92) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 6px 16px rgba(4, 8, 16, .48) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v105ChatLayer .v105-chatb .v105-cb-name {
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v105ChatLayer .v105-chatb .v105-cb-text {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v105ChatLayer .v105-chatb::after {
+  border-top-color: rgba(16, 24, 38, .94) !important;
+}
+
+/* ================================================================ 15) 필드 스킬 레디얼 #v101Radial */
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v101-radial .v101-rad-ico {
+  background: rgba(16, 24, 38, .95) !important;
+  background-image: linear-gradient(160deg, rgba(34, 50, 76, .96) 0%, rgba(11, 17, 29, .96) 100%) !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1.5px var(--v172ls-rim), 0 4px 12px rgba(4, 8, 16, .46) !important;
+  filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v101-radial .v101-rad-item.class .v101-rad-ico {
+  background: var(--v172ls-gold-btn) !important;
+  background-image: var(--v172ls-gold-btn) !important;
+  color: var(--v172ls-gold-ink) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v101-radial .v101-rad-ico img {
+  border: 3px solid var(--v172ls-gold-edge) !important;
+  background: rgba(12, 19, 32, .92) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v101-radial .v101-rad-item b {
+  background: rgba(16, 24, 38, .95) !important;
+  color: var(--v172ls-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1.5px var(--v172ls-rim), 0 2px 0 rgba(4, 8, 16, .55) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v101-radial .v101-rad-item small {
+  background: rgba(255, 226, 122, .92) !important;
+  color: var(--v172ls-gold-ink) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v101-radial .v101-rad-item.off small {
+  background: rgba(90, 104, 126, .92) !important;
+  color: #E6ECF3 !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v101-radial .v101-rad-close {
+  background: rgba(16, 24, 38, .95) !important;
+  color: var(--v172ls-gold) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1.5px var(--v172ls-rim), 0 2px 0 rgba(4, 8, 16, .55) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .bubble3d.v101-say {
+  background: rgba(16, 24, 38, .92) !important;
+  background-image: none !important;
+  color: var(--v172ls-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 3px 10px rgba(4, 8, 16, .46) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v101-say-chip img {
+  border: 1.5px solid var(--v172ls-rim) !important;
+  background: rgba(12, 19, 32, .92) !important;
+}
+
+/* ================================================================ 16) 변경권 없음 확인 팝 .v99-notk · 전체화면 안내 · 전환 커튼 */
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v99-notk .notk-sheet {
+  background-color: rgba(16, 24, 38, .96) !important;
+  background-image: linear-gradient(168deg, rgba(26, 38, 60, .96) 0%, rgba(11, 17, 29, .97) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 14px 34px rgba(4, 8, 16, .55) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v99-notk .notk-ico {
+  background: rgba(30, 44, 68, .92) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1.5px var(--v172ls-rim) !important;
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v99-notk .notk-title {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v99-notk .notk-text {
+  color: var(--v172ls-sub) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v99-notk .notk-btns .v9-btn {
+  background: var(--v172ls-slate-btn) !important;
+  background-image: var(--v172ls-slate-btn) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) .v99-notk .notk-btns .v9-btn.solid {
+  background: var(--v172ls-gold-btn) !important;
+  background-image: var(--v172ls-gold-btn) !important;
+  color: var(--v172ls-gold-ink) !important;
+  box-shadow: 0 3px 0 var(--v172ls-gold-edge) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #fullscreenNotice.gds-fs-notice {
+  background: rgba(16, 24, 38, .95) !important;
+  background-image: linear-gradient(168deg, rgba(26, 38, 60, .95) 0%, rgba(11, 17, 29, .96) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 8px 22px rgba(4, 8, 16, .50) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v100Curtain {
+  background: #0B1420 !important;
+  background-image: radial-gradient(90% 60% at 50% 20%, rgba(232, 199, 122, .10) 0%, rgba(232, 199, 122, 0) 70%), linear-gradient(178deg, #12203A 0%, #0B1420 100%) !important;
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v100Curtain .gds-brand-ko {
+  color: var(--v172ls-cream) !important;
+}
+
+/* ================================================================ 17) 토스트 · 비-field 말풍선 */
+/* 비-field 전역 토스트 (타이틀·오락실 허브·기타) */
+html body:not(.mode-field):not(#v172la):not(#v172lb):not(#v172lc) #toastLayer .v9-toast {
+  background: rgba(16, 24, 38, .92) !important;
+  background-image: linear-gradient(160deg, rgba(26, 38, 60, .94) 0%, rgba(14, 22, 36, .92) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 4px 14px rgba(4, 8, 16, .46) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(.mode-field):not(#v172la):not(#v172lb):not(#v172lc) #toastLayer .v9-toast.good {
+  color: #A9F0C8 !important;
+}
+html body:not(.mode-field):not(#v172la):not(#v172lb):not(#v172lc) #toastLayer .v9-toast.warn {
+  color: #FFCFC6 !important;
+}
+/* 카페 토스트 (v119/v144 규칙 위) */
+html body.mode-cafe:not(#v172la):not(#v172lb):not(#v172lc) #toastLayer#toastLayer .v9-toast {
+  background: rgba(16, 24, 38, .92) !important;
+  background-image: linear-gradient(160deg, rgba(26, 38, 60, .94) 0%, rgba(14, 22, 36, .92) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 4px 14px rgba(4, 8, 16, .46) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.mode-cafe:not(#v172la):not(#v172lb):not(#v172lc) #toastLayer#toastLayer .v9-toast.good {
+  color: #A9F0C8 !important;
+}
+html body.mode-cafe:not(#v172la):not(#v172lb):not(#v172lc) #toastLayer#toastLayer .v9-toast.warn {
+  color: #FFCFC6 !important;
+}
+/* 카페·던전 말풍선 (필드 말풍선은 v169 유지) */
+html body:not(.mode-field):not(#v172la):not(#v172lb):not(#v172lc) #emoteLayer .bubble3d {
+  background: rgba(16, 24, 38, .92) !important;
+  background-image: linear-gradient(160deg, rgba(26, 38, 60, .94) 0%, rgba(14, 22, 36, .92) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 3px 10px rgba(4, 8, 16, .46) !important;
+}
+html body:not(.mode-field):not(#v172la):not(#v172lb):not(#v172lc) #emoteLayer .bubble3d::after {
+  border-top-color: rgba(16, 24, 38, .94) !important;
+}
+html body.mode-cafe:not(#v172la):not(#v172lb):not(#v172lc) #emoteLayer .float3d {
+  color: var(--v172ls-gold) !important;
+  -webkit-text-stroke: 3px rgba(12, 19, 32, .92) !important;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .35) !important;
+}
+
+/* ================================================================ 17-2) 게임 속 세상 #v153WorldModal — 44614 실기기 제보
+   v171-field-modals 의 #v153WorldModal 규칙(접두사 3 ID + #v153WorldModal = 4 ID)이
+   v168 의 #v153WorldModal#v153WorldModal(2 ID) 를 이기지 못하고 초록 헤더·흰 카드·크림 셸이 남던 문제.
+   → 여기서는 #v153WorldModal#v153WorldModal 를 두 번 써서 ID 5개(＋접두사 3)로 100% 확실히 이긴다.
+   ※ 6종 월드 일러스트(.v153-wh-thumb · .v153-wh-emblem)는 절대 무접촉 — 색·그라디언트 보존 */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal.v9-modal {
+  background: rgba(4, 8, 15, .64) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal > .v153-wh-sheet {
+  background-color: rgba(16, 24, 38, .96) !important;
+  background-image:
+    radial-gradient(92% 36% at 50% 0%, rgba(232, 199, 122, .16) 0%, rgba(232, 199, 122, 0) 72%),
+    linear-gradient(168deg, rgba(26, 38, 60, .96) 0%, rgba(16, 24, 38, .97) 54%, rgba(11, 17, 29, .98) 100%) !important;
+  color: var(--v172ls-cream) !important;
+  border: 0 !important;
+  border-radius: 24px !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), inset 0 1px 0 rgba(255, 240, 200, .14), 0 20px 44px rgba(4, 8, 16, .60) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-head {
+  background: transparent !important;
+  background-image: none !important;
+  border-bottom: 1px solid rgba(232, 199, 122, .22) !important;
+  box-shadow: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-kicker {
+  color: var(--v172ls-gold) !important;
+  opacity: .92 !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-title {
+  color: var(--v172ls-cream) !important;
+  text-shadow: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-wardrobe {
+  background: rgba(30, 44, 68, .92) !important;
+  background-image: linear-gradient(180deg, rgba(42, 58, 86, .96) 0%, rgba(26, 38, 60, .96) 100%) !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 2px 8px rgba(0, 0, 0, .34) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-wardrobe .v153-wh-coat {
+  color: var(--v172ls-gold) !important;
+  stroke: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-wardrobe .v153-wh-wardtext {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-wardrobe:active {
+  background: rgba(46, 62, 92, .96) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-close {
+  background: rgba(28, 40, 62, .94) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  color: var(--v172ls-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v172ls-rim), 0 2px 8px rgba(0, 0, 0, .36) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-close svg {
+  color: var(--v172ls-gold) !important;
+  stroke: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-close:active {
+  background: rgba(46, 62, 92, .96) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-grid {
+  background: transparent !important;
+  background-image: none !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(232, 199, 122, .40) transparent !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-grid::-webkit-scrollbar {
+  width: 4px !important;
+  height: 4px !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-grid::-webkit-scrollbar-thumb {
+  background: rgba(232, 199, 122, .40) !important;
+  border-radius: 99px !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-grid::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-card {
+  background: linear-gradient(180deg, rgba(32, 46, 70, .92) 0%, rgba(18, 28, 46, .94) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .92) 0%, rgba(18, 28, 46, .94) 100%) !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .28), 0 3px 10px rgba(0, 0, 0, .30) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-card::after {
+  border-radius: 15px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, .12) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-card:active {
+  transform: translateY(1px) !important;
+  box-shadow: inset 0 0 0 1px rgba(240, 216, 150, .50), 0 1px 4px rgba(0, 0, 0, .34) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-card:focus-visible {
+  outline: 2px solid var(--v172ls-gold) !important;
+  outline-offset: 2px !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-card.current {
+  background: linear-gradient(180deg, rgba(52, 70, 100, .96) 0%, rgba(26, 40, 64, .96) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(52, 70, 100, .96) 0%, rgba(26, 40, 64, .96) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1.5px var(--v172ls-rim-hi), 0 0 0 2px rgba(240, 216, 150, .55), 0 0 16px rgba(255, 226, 122, .18) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-card.current .v153-wh-name {
+  color: var(--v172ls-cream) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-info {
+  background: transparent !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-namerow {
+  align-items: center !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-tag,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-tag.ready {
+  background: rgba(255, 226, 122, .14) !important;
+  background-image: none !important;
+  color: var(--v172ls-gold) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 226, 122, .38) !important;
+  text-shadow: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-tag.preview {
+  background: rgba(140, 200, 255, .16) !important;
+  color: #CDE7FF !important;
+  box-shadow: inset 0 0 0 1px rgba(140, 200, 255, .40) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-cur {
+  background: var(--v172ls-gold-btn) !important;
+  background-image: var(--v172ls-gold-btn) !important;
+  color: var(--v172ls-gold-ink) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .40), 0 2px 0 var(--v172ls-gold-edge) !important;
+  text-shadow: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-name {
+  color: var(--v172ls-cream) !important;
+  text-shadow: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-desc {
+  color: var(--v172ls-sub) !important;
+  text-shadow: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal .v153-wh-foot {
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--v172ls-sub) !important;
+  text-shadow: none !important;
+}
+
+/* ================================================================ 18) 타이틀 보조 버튼 #btnTitleReset (웜크림 → 다크 슬레이트+골드 림) */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #titleScr #btnTitleReset {
+  background: rgba(16, 24, 38, .92) !important;
+  background-image: linear-gradient(160deg, rgba(26, 38, 60, .96) 0%, rgba(11, 17, 29, .96) 100%) !important;
+  border: 1.5px solid var(--v172ls-rim) !important;
+  color: var(--v172ls-cream) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, .10), 0 2px 0 rgba(4, 8, 16, .60) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #titleScr #btnTitleReset:hover {
+  background: rgba(34, 50, 76, .96) !important;
+  border-color: var(--v172ls-rim-hi) !important;
+  color: var(--v172ls-gold) !important;
+}
+html body:not(#v172la):not(#v172lb):not(#v172lc) #titleScr #btnTitleReset:active {
+  background: rgba(11, 17, 29, .98) !important;
+  border-color: var(--v172ls-gold) !important;
+}
+
+/* 44614: #v153WorldModal 내부 블러 전면 0 (60fps) · v171 규칙과 함께 이 파일이 최후미에서 확정 */
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal *,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal *::before,
+html body:not(#v172la):not(#v172lb):not(#v172lc) #v153WorldModal#v153WorldModal *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
