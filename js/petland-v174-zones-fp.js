@@ -43,7 +43,7 @@
         groundAt · buildForestZone · buildPondZone · forestStats · pondStats · enterZone · leaveZone
         currentZone · isActive · portalInfo · portalInfoFor · forestHubCardHTML · pondHubCardHTML
         forestWorldMapCardHTML · pondWorldMapCardHTML · hubCardsHTML · worldMapCardsHTML · install · state
-   ※ index.html 한 줄 : <script src="js/petland-v174-zones-fp.js?v=184"></script>  (petland-v173-zones.js 뒤)
+   ※ index.html 한 줄 : <script src="js/petland-v174-zones-fp.js?v=185"></script>  (petland-v173-zones.js 뒤)
    ════════════════════════════════════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -465,7 +465,7 @@ function zoneWorldMapCardHTML(id, current) {
   var z = Z.getZone(id);
   if (!z) return '';
   var forest = id === 'forest';
-  var img = forest ? 'assets/artpack/milestones/forest_badge.webp?v=184' : 'assets/artpack/suika/moonflower.webp?v=184';
+  var img = forest ? 'assets/artpack/milestones/forest_badge.webp?v=185' : 'assets/artpack/suika/moonflower.webp?v=185';
   var pin = forest ? '#2F8F5B' : '#3D9BE9';
   return '<button type="button" class="v63-wm-card v174z-wmcard' + (current ? ' is-here' : '') + '"' +
     ' ' + ZONE_ATTR + '="' + id + '" style="--pin:' + pin + '"' +

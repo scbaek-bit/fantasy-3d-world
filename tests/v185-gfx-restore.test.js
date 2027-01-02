@@ -49,7 +49,7 @@ section('[0] 문법 · 금기 — :has( 0 · blur 0 · text-stroke 0 · 새 파�
   /* v185 통합 가드: 병렬 2(팡팡 러시! TTK·타격감, 5d8a05f)의 field 번들 v185 주석·상수(BARRIER_DMG_K·_bossFlashOn) 허용 — 병렬 1 소유는 v96-mega·v121-perf 2곳뿐 */
   ok('번들 11개 — v185 병렬 1 수정은 tileking 베이크(v96-mega)·anisotropy 4(v121-perf) 2곳 + 병렬 2 field(v152-163) 허용 · 나머지 8개 번들 무접촉', bundles.length === 11 && bundles.filter((f) => /v185|rush185|V185_/.test(read('js/' + f))).sort().join(',') === 'bundle-v121-perf.js,bundle-v152-163-field.js,bundle-v96-mega.js');
   ok('신규 모듈 파일 0 — 기존 파일만 수정(v185 병렬 1)', !fs.readdirSync(P('js')).some((f) => /v185/.test(f)));
-  ok('index.html 캐시버스터 ?v=184 유지(로컬 커밋 전용 · 푸시 X)', /petland-arcade\.js\?v=184/.test(read('index.html')) && !/\?v=185/.test(read('index.html')));
+  ok('index.html 캐시버스터 ?v=185 승격(배포) · 구버전 ?v=184 잔존 0', /petland-arcade\.js\?v=185/.test(read('index.html')) && !/\?v=184/.test(read('index.html')));
 }
 
 /* ================================================================ [1] petland-arcade.js */

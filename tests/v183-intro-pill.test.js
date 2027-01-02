@@ -58,11 +58,11 @@ section('[0] 문법 · 파일 · CSS 가드');
   ok('node --check — 인트로 모듈 · 퀘스트 모듈 · 이 테스트', syn, err);
   ok('대상 파일 존재 — style-v178-intro.css · style-v173-quest-tame.css · js 2종 · 이 테스트',
     [INTRO_CSS_PATH, QT_CSS_PATH, INTRO_MOD_PATH, QT_MOD_PATH, 'tests/v183-intro-pill.test.js'].every((f) => fs.existsSync(P(f))));
-  ok('index.html — style-v178-intro.css?v=184 1줄 · style-v173-quest-tame.css?v=184 1줄 (캐시버스터 승격 없음)',
-    (HTML.match(/style-v178-intro\.css\?v=184/g) || []).length === 1 &&
-    /<link rel="stylesheet" id="v178-in-css" href="style-v178-intro\.css\?v=184">/.test(HTML) &&
-    (HTML.match(/style-v173-quest-tame\.css\?v=184/g) || []).length === 1 &&
-    /style-v173-quest-tame\.css\?v=184/.test(HTML));
+  ok('index.html — style-v178-intro.css?v=185 1줄 · style-v173-quest-tame.css?v=185 1줄 (캐시버스터 승격 없음)',
+    (HTML.match(/style-v178-intro\.css\?v=185/g) || []).length === 1 &&
+    /<link rel="stylesheet" id="v178-in-css" href="style-v178-intro\.css\?v=185">/.test(HTML) &&
+    (HTML.match(/style-v173-quest-tame\.css\?v=185/g) || []).length === 1 &&
+    /style-v173-quest-tame\.css\?v=185/.test(HTML));
   const bal = (s) => (s.match(/{/g) || []).length === (s.match(/}/g) || []).length;
   ok('수정 CSS 2장 중괄호 균형', bal(INTRO_CSS_NC) && bal(QT_CSS_NC), [bal(INTRO_CSS_NC), bal(QT_CSS_NC)]);
   const activeBackdrop = (css) => { const out = []; for (const m of css.matchAll(/(-webkit-)?backdrop-filter\s*:\s*([^;}]+)/g)) { if (!/^none(\s*!\s*important)?$/.test(m[2].trim())) out.push(m[2].trim()); } return out; };

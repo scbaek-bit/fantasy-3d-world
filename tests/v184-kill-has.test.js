@@ -43,7 +43,7 @@ section('[0] 문법 · 배선 — v184 NoHas 모듈 · index.html 1줄 · 번들
     try { execFileSync(process.execPath, ['--check', P(f)], { stdio: 'pipe' }); } catch (e) { okc = false; msg = String(e.stderr || e.message).slice(0, 200); }
     ok('node --check ' + f, okc, msg);
   }
-  const tag = 'js/petland-v184-no-has.js?v=184';
+  const tag = 'js/petland-v184-no-has.js?v=185';
   ok('index.html — v184 모듈 <script> 정확히 1줄 · v183 루트 FPS 뒤 · </body> 앞',
     (HTML.split(tag).length - 1) === 1 && HTML.indexOf(tag) < HTML.indexOf('</body>') && HTML.indexOf('petland-v183-root-fps.js') < HTML.indexOf(tag));
   ok('루트 CSS 37장 유지(신규 CSS 파일 0 — JS 상태 클래스로만 치환)', cssFiles.length === 37, cssFiles.length);

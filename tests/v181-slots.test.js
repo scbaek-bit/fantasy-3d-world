@@ -36,7 +36,7 @@ const CSS_PATH = 'style-v181-slots.css';
 const INTRO_PATH = 'js/petland-v178-intro.js';
 const INTRO_CSS_PATH = 'style-v178-intro.css';
 const TEST_PATH = 'tests/v181-slots.test.js';
-const BASE = '0c6f1e9d5e1e80842f050e54ceb7c475d6438cfe'; /* ?v=184 릴리스 기준 */
+const BASE = '0c6f1e9d5e1e80842f050e54ceb7c475d6438cfe'; /* ?v=185 릴리스 기준 */
 const TIP = '9d10f8f0a61bd88519fb7f52815ae3cad7c3a0b3'; /* v181 슬롯 브랜치 자체 커밋 — 통합 릴리스에서는 BASE..TIP 범위만 검사 */
 const MERGED_BUNDLE_TIP = 'a2804757f1dae2f6655844370a57f8233807b00e'; /* v181 global-jank(번들 5종+v180 field 번들 반영) */
 const MOD = read(MOD_PATH);

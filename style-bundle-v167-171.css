@@ -2597,7 +2597,7 @@ html body #aqV168 #aqGoldEggBar #aqHatchBtn { pointer-events: auto !important; }
 
 /* ─── [5/9] style-v170-genshin-modals.css ─── */
 /* ============================================================================
-   ✨ 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=184 — v170 2차-3
+   ✨ 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=185 — v170 2차-3
    오락실 파크 · 경품 교환소 · 오락실 허브 · 출석/패스/스타터 · 상점/보상
    「원신 느낌」 모달 대통일 + 주사위/캡슐 뽑기 "짜잔!" 연출
 
@@ -4112,7 +4112,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-reveal-ico i
 
 /* ─── [6/9] style-v170-aqua-modals.css ─── */
 /* ============================================================================
-   🌊 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=184 — v170 2차-5
+   🌊 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=185 — v170 2차-5
    『오션 먹방!』 내부 팝업/모달 「원신 느낌」 통일
      · 알까기 · 내 물고기 모달(#aquaEggModal) — 알까기 · 내 물고기(도감) · 합치기 · 랭킹 4탭
      · 부화 · 합성 연출 + 부화 결과 카드(.aeg-play) — "짜잔!" 골드 리빌
@@ -5108,7 +5108,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay[data-game="aqua"] #
 
 /* ─── [7/9] style-v171-hud-map.css ─── */
 /* ============================================================================
-   ✨ 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=184 — v171 병렬 1
+   ✨ 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=185 — v171 병렬 1
    ① 44577 월드 맵 모달 — 「원신 다크 슬레이트 글래스 + 골드 림」 전면 리뉴얼
       · 옛 흰/크림 배경(var(--cln-sheet)) 100% 제거 → rgba(16, 24, 38, 0.95) + 골드 림
         1px rgba(232, 199, 122, 0.48) · backdrop-filter: none (60fps)
@@ -5450,7 +5450,7 @@ html body.mode-field:not(.tr-collapsed):not(#v171ha):not(#v171hb):not(#v171hc) #
 
 /* ─── [8/9] style-v171-field-modals.css ─── */
 /* ============================================================================
-   ✨ 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=184 — v171 병렬 2
+   ✨ 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=185 — v171 병렬 2
    본게임 · 마을 잔여 옛 크림/흰 모달 전수 「원신 느낌」 대통일
    + 실기기 44583 · 44585 (오락실 허브) · 44587 (#aquaFishPick) 즉시 반영
 
@@ -7149,7 +7149,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #aquaFishPick#aquaFishPick .aqp
 
 /* ─── [9/9] style-v171-aqua-root.css ─── */
 /* ============================================================================
-   🌊 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=184 — v171 병렬 5 (오션 먹방! 전역 z-index 층위 기준)
+   🌊 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=185 — v171 병렬 5 (오션 먹방! 전역 z-index 층위 기준)
    ----------------------------------------------------------------------------
    사용자 지적(#71082 · #71087 · 44591):
      "어니 겹치는건 기준 정하면 이런일 없잖아" · "왼쪽메뉴는 아무것도 안돼고" · "알부화도 아무것도 안돼고"
