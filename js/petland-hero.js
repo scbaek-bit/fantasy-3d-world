@@ -2450,6 +2450,18 @@ W.heroFieldDodge = function(){
           ④ dragBy(dx) · release(vel) — 포인터 드래그로 좌우 360° 회전(관성 감쇠 후 자동 회전 복귀) */
 // Camera uses both the vertical and horizontal frusta; avoids clipped feet and pedestal on narrow phones.
 W.createCreatorPreview = function(canvas){
+  /* v172 병렬 5 (#71271): 매 세션 새 <canvas> 로 교체 — dispose 의 forceContextLoss 로 컨텍스트를 즉시 반납해도
+     다음 미리보기 열기가 '이미 lost 된 같은 캔버스 컨텍스트'를 재사용해 하얗게 뜨는 일이 없다 */
+  try {
+    if (canvas && canvas.parentNode && typeof document !== 'undefined' && document.createElement) {
+      var _fresh = document.createElement('canvas');
+      if (canvas.attributes) { for (var _ai = 0; _ai < canvas.attributes.length; _ai++) { var _at = canvas.attributes[_ai]; try { _fresh.setAttribute(_at.name, _at.value); } catch (e1) {} } }
+      if (canvas.id) _fresh.id = canvas.id;
+      if (canvas.className) _fresh.className = canvas.className;
+      canvas.parentNode.replaceChild(_fresh, canvas);
+      canvas = _fresh;
+    }
+  } catch (e0) {}
   let renderer = null, scene = null, cam = null, hero = null, curCls = null, curTint = 0, t = 0, alive = true;
   let yaw = -.24, yawVel = 0, holdT = 0, spinPaused = true;
   let frameId = null;
@@ -2478,13 +2490,15 @@ W.createCreatorPreview = function(canvas){
         mesh.material.dispose();
       }
       stageMeshes.length = 0;
-      renderer?.dispose();
+      /* v172 병렬 5 (#71271): dispose 만으로는 컨텍스트가 즉시 반납되지 않는다 — forceContextLoss 로 WebGL 컨텍스트 즉시 해제 */
+      try { renderer?.dispose(); try { renderer?.forceContextLoss?.(); } catch (e2) {} } catch (e2) {}
       renderer = scene = cam = null;
     }
   }
   try {
     /* v144: 크리에이터 미리보기는 rAF 연속 렌더(toDataURL 캡처 없음) → preserveDrawingBuffer:false 로 모바일 TBDR 비용 제거 */
-    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, preserveDrawingBuffer: false });
+    /* v172 병렬 5 (#71271): 모바일 antialias OFF(MSAA 백버퍼 절감) — 데스크톱만 antialias */
+    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !(W && W.isMobile), alpha: true, preserveDrawingBuffer: false });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
     scene = new THREE.Scene();
     if (W.envTex) scene.environment = W.envTex;
@@ -2571,6 +2585,7 @@ W.createCreatorPreview = function(canvas){
   (function loop(){
     if (!alive) return;
     frameId = requestAnimationFrame(loop);
+    if (typeof document !== 'undefined' && document.hidden) { last = performance.now(); return; }   /* v172 병렬 5: 백그라운드 탭 렌더 0 */
     const now = performance.now(); const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
     if (!renderer || !hero) return;
     if (holdT > 0) holdT -= dt;

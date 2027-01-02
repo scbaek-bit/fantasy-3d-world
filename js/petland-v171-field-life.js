@@ -747,6 +747,8 @@ window.CPL = window.CPL || {};
     var Fd = W.field, WILD = W.wildV93, P = Fd && Fd.player;
     if (!Fd || !WILD || !P) return;
     if (D.app && D.app.mode && D.app.mode !== 'field') return;
+    /* v172 병렬 5 (#71271): 본게임 3D 정지(2D 미니게임·아쿠아) 중에는 들판 몹 무리 업데이트 0 */
+    try { var _am = (typeof window !== 'undefined' && window.CPL && window.CPL.ActiveMode) || D.ActiveMode; if (_am && _am.isMainWorldPaused && _am.isMainWorldPaused()) return; } catch (e) {}
     if (W.wildUiPaused && W.wildUiPaused()) return;
     if (!WILD._v171PackMobs) { if (!createPackMobs()) return; }
     var mobs = WILD._v171PackMobs;
@@ -834,7 +836,8 @@ window.CPL = window.CPL || {};
     var orig = W.updateField;
     var wrapped = function (dt) {
       var r = orig.apply(this, arguments);
-      try { packTick(+dt || 0.016); } catch (e) { try { W.field._v171PackErr = String(e && e.stack || e); } catch (er) {} }
+      /* v172 병렬 5 (#71271): 원본 updateField 가 일시정지로 건너뛰어도 wrapper 가 packTick 을 돌리지 않도록 게이트 */
+      try { var _am = (typeof window !== 'undefined' && window.CPL && window.CPL.ActiveMode) || D.ActiveMode; if (!(_am && _am.isMainWorldPaused && _am.isMainWorldPaused())) packTick(+dt || 0.016); } catch (e) { try { W.field._v171PackErr = String(e && e.stack || e); } catch (er) {} }
       return r;
     };
     wrapped.__v171fl = true; wrapped._orig = orig; W.updateField = wrapped;

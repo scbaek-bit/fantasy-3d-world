@@ -782,12 +782,17 @@ function updateBubblePos() {
   var p = state.projV;
   if (!(p.z < 1) || p.x < -1.05 || p.x > 1.05 || p.y < -1.05 || p.y > 1.05) { hideBubble(); return false; } /* 화면 밖 = 숨김 */
   var w = root.innerWidth || 390, h = root.innerHeight || 800;
-  bb.el.style.left = Math.round((p.x * 0.5 + 0.5) * w) + 'px';
-  bb.el.style.top = Math.round((-p.y * 0.5 + 0.5) * h) + 'px';
+  var _sx = (p.x * 0.5 + 0.5) * w, _sy = (-p.y * 0.5 + 0.5) * h;
+  /* v172 병렬 5 (#44622): 말풍선을 상단 중앙 안전 구역(top 18%~52%)으로 클램프 — 하단 ULT·스킬 버튼 / 조이스틱 침범 0 */
+  try { var _U = D.UI; if (_U && typeof _U.worldBubbleSafe === 'function') { var _sf = _U.worldBubbleSafe(_sx, _sy, w, h, (bb.el.offsetWidth || 150), (bb.el.offsetHeight || 34)); _sx = _sf.x; _sy = _sf.y; } } catch (e) {}
+  bb.el.style.left = Math.round(_sx) + 'px';
+  bb.el.style.top = Math.round(_sy) + 'px';
   return true;
 }
 function showBubble(walker, text) {
   if (isLayerLocked(root.document) || isNonFieldMode(root.document)) { hideBubble(); return false; }    /* LayerLock 존중 + 마을 밖 모드(던전·오락실·카페·결투장·타이틀) 표시 0 */
+  /* v172 병렬 5 (#44612·#44622): 월드 말풍선은 전역 동시 최대 1개 — 새 주민 말풍선이 요정·펫 말풍선을 교체 */
+  try { if (D.UI && typeof D.UI.clearWorldBubble === 'function') D.UI.clearWorldBubble(); } catch (e) {}
   if (!state.layer || !state.bubble) ensureLayer(root.document);
   var bb = state.bubble; if (!bb || !bb.el) return false;
   bb.walker = walker; bb.t = 0; bb.dur = BUBBLE_TIME; bb.visible = true;
@@ -974,6 +979,8 @@ function dispose() {
 }
 function tick(dt) {
   if (!state.built) { if (!autoAttach()) return null; }
+  /* v172 병렬 5 (#71271): 본게임 3D 정지(2D 미니게임·아쿠아) 중에는 마을 주민·앰비언스·등불 업데이트 0 */
+  try { var _amp = root.CPL && root.CPL.ActiveMode; if (_amp && _amp.isMainWorldPaused && _amp.isMainWorldPaused()) { if (state.bubble && state.bubble.visible) hideBubble(); if (state.layer) state.layer.style.display = 'none'; return state.light; } } catch (e) {}
   var d = +dt; if (!(d > 0) || !isFinite(d)) return state.light;      /* dt<=0 · NaN 무시 */
   if (d > 0.05) d = 0.05;                                             /* 프레임 클램프 */
   var doc = root.document;
@@ -1030,7 +1037,8 @@ function wrapUpdateField() {
   if (_flHooks.update) return true;
   var Wr = D.W; if (!Wr || typeof Wr.updateField !== 'function' || Wr.updateField.__v163vl) { _flHooks.update = true; return false; }
   var orig = Wr.updateField;
-  var wrapped = function (dt) { var r = orig.apply(this, arguments); try { tick(dt); } catch (e) {} return r; };
+  /* v172 병렬 5 (#71271): 원본 updateField 가 일시정지로 건너뛰면 tick 도 돌리지 않는다(2D·아쿠아 미니게임 중 마을 NPC 업데이트 0) */
+  var wrapped = function (dt) { var r = orig.apply(this, arguments); try { var _am = root.CPL && root.CPL.ActiveMode; if (!(_am && _am.isMainWorldPaused && _am.isMainWorldPaused())) tick(dt); } catch (e) {} return r; };
   wrapped.__v163vl = true; wrapped.__v163vlOrig = orig;
   Wr.updateField = wrapped;
   _flHooks.update = true;
@@ -1154,7 +1162,7 @@ var API = {
   warmthAt: warmthAt, nightAmtAt: nightAmtAt, lightStateAt: lightStateAt,
   isLayerLocked: isLayerLocked, isInsideVillage: isInsideVillage, isLowSpec: isLowSpec,
   attach: attach, autoAttach: autoAttach, dispose: dispose, tick: tick,
-  update: tick, boot: boot, install: boot,
+  hideBubble: hideBubble, update: tick, boot: boot, install: boot,
   walkersInfo: walkersInfo, bubbleInfo: bubbleInfo, stats: stats,
   lockCss: buildLockCss, onWorldTheme: onWorldTheme,
   _state: state

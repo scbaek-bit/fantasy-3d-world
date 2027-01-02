@@ -181,6 +181,32 @@ UI.BUBBLE_BLOCK_SEL = '#arcadePlay.show, .v9-modal.open, .v9-modal[aria-hidden="
 UI.worldBubblesBlocked = function(){
   try { return !!document.querySelector(UI.BUBBLE_BLOCK_SEL); } catch (e) { return false; }
 };
+/* v172 병렬 5 (#44612 · #44622): 월드 말풍선 전역 규칙 — ① 동시 최대 1개(최신 우선 교체) ② 상단 중앙 안전 구역(top 18%~52%) 클램프 */
+UI.WORLD_BUBBLE_SAFE = { TOP: 0.18, BOTTOM: 0.52 };
+/* 말풍선은 translate(-50%,-100%) → (sx, sy) 는 말풍선의 '아래끝 중심'.
+   위끝이 화면 18% 아래, 아래끝이 화면 52% 위에 오도록 클램프 → 하단 ULT·스킬 버튼 / 조이스틱 영역을 절대 침범하지 않는다. */
+UI.worldBubbleSafe = function(sx, sy, Wd, Hd, bw, bh){
+  Wd = +Wd || 390; Hd = +Hd || 844;
+  var bwv = Math.max(40, +bw || 120), bhv = Math.max(16, +bh || 40);
+  var hw = Math.min(Wd * 0.42, bwv * 0.5 + 6);
+  var minX = hw + 4, maxX = Wd - hw - 4;
+  var minY = Hd * UI.WORLD_BUBBLE_SAFE.TOP + bhv, maxY = Hd * UI.WORLD_BUBBLE_SAFE.BOTTOM;
+  if (maxY < minY) maxY = minY;
+  var x = +sx, y = +sy; if (!isFinite(x)) x = Wd * 0.5; if (!isFinite(y)) y = minY;
+  return { x: Math.max(minX, Math.min(maxX, x)), y: Math.max(minY, Math.min(maxY, y)) };
+};
+/* 기존 월드 말풍선(펫·적 UI._bubbles · 요정 #fairyBubble · 마을주민 #v163vlBubble)을 전부 내린다 — 새 말풍선을 띄우기 직전 호출 */
+UI.clearWorldBubble = function(){
+  try { var B = UI._bubbles; if (B && B.length) { for (var i = B.length - 1; i >= 0; i--) { try { B[i].el.remove(); } catch (e) {} } B.length = 0; } } catch (e) {}
+  try {
+    var Fd = D.W && D.W.field;
+    if (Fd) { Fd.fairySayT = Fd.fairySayDur || 0; }
+    var fb = document.getElementById('fairyBubble');
+    if (fb) { fb.classList.remove('on'); fb.setAttribute('aria-hidden', 'true'); fb.style.opacity = '0'; }
+  } catch (e) {}
+  try { var VL = D.VillageLife; if (VL && typeof VL.hideBubble === 'function') VL.hideBubble(); } catch (e) {}
+  return true;
+};
 UI.bubbleAt = function(text, x, y, z, cam, dur, alive){
   const layer = $('#emoteLayer'); if (!layer || !cam) return;
   try { if (UI.worldBubblesBlocked()) return; } catch (e) {} /* v150: 모달 열림 중 생성 금지 */
@@ -239,11 +265,15 @@ UI.updateEmotes = function(dt){
     const _bwFull = (b.el.offsetWidth || 120), _bhFull = (b.el.offsetHeight || 40);
     const _bw = _bwFull * 0.6 + 8, _bh = _bhFull + 8;
     const _bmode = (D.app && D.app.mode) || '';
-    const _bmaxY = (_bmode === 'field' || _bmode === 'dungeon') ? Math.min(Hd * 0.80, Hd - 210) : Hd * 0.80;
-    let _bminY = Hd * 0.10 + _bh;
+    const _worldMode = (_bmode === 'field' || _bmode === 'dungeon');
+    /* v172 병렬 5 (#44612·#44622): 필드·던전 말풍선은 상단 중앙 안전 구역(top 18%~52%) — 하단 ULT·스킬 버튼/조이스틱 영역 침범 0 */
+    const _bmaxY = _worldMode ? Hd * 0.52 : Hd * 0.80;
+    let _bminY = (_worldMode ? Hd * 0.18 : Hd * 0.10) + _bh;
     /* v134: 카페 말풍선(어서 오세요, 주인님!)이 인기 3 카드·메뉴판을 스치지 않게 그 아래로 클램프 */
     if (_bmode === 'cafe') { try { let bot = 0; const ct = document.getElementById('cafeTop3'); if (ct && ct.offsetParent) bot = Math.max(bot, ct.getBoundingClientRect().bottom); const mb = document.getElementById('cafeMenuBoard'); if (mb && mb.offsetParent) bot = Math.max(bot, mb.getBoundingClientRect().bottom); if (bot > 0) _bminY = Math.max(_bminY, bot + _bh + 12); } catch (e) {} }
-    sx = Math.min(Wd - _bw, Math.max(_bw, sx)); sy = Math.min(_bmaxY, Math.max(_bminY, sy));
+    if (_worldMode) { const _hx = Math.min(Wd * 0.40, _bwFull * 0.5 + 8); sx = Math.min(Wd - _hx, Math.max(_hx, sx)); }
+    else sx = Math.min(Wd - _bw, Math.max(_bw, sx));
+    sy = Math.min(_bmaxY, Math.max(_bminY, sy));
     /* v150: 말풍선끼리 겹침 0 — 이미 놓인 말풍선과 부딪히면 6px 위로 밀고(위가 막히면 아래로), 자리가 없으면 숨김 */
     const _hw = _bwFull / 2, _hh = _bhFull;
     let _ok = false;

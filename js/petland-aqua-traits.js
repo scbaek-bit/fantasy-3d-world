@@ -1033,7 +1033,8 @@ window.CPL = window.CPL || {};
     try { wrapApi(); } catch (e) {}
     try { ensureFxDom(); } catch (e) {}
     try { patchCanvasEatenText(); } catch (e) {}
-    try { if (!_raf && typeof requestAnimationFrame === 'function') _raf = requestAnimationFrame(loop); } catch (e) {}
+    /* v172 병렬 5 (#71271): ACTIVE_MODE 가 있고 지금 아쿠아가 아니면 루프를 켜지 않는다(아쿠아 진입 시 resume 이 켠다) */
+    try { var _amw = D.ActiveMode; var _go = !_amw || typeof _amw.wants !== 'function' || _amw.wants('v144-aqua-traits'); if (_go && !_raf && typeof requestAnimationFrame === 'function') _raf = requestAnimationFrame(loop); } catch (e) {}
     return true;
   }
   function boot() {
@@ -1049,7 +1050,8 @@ window.CPL = window.CPL || {};
   try {
     var _AM = D.ActiveMode;
     if (_AM && typeof _AM.register === 'function') _AM.register('v144-aqua-traits', {
-      when: function (m) { return m !== 'match3' && m !== 'tileking'; },
+      /* v172 병렬 5 (#71271): 아쿠아(aqua) 전용 루프로 한정 — 다른 모드(필드·오락실 다른 게임·타이틀)에서는 rAF 0 */
+      when: function (m) { return m === 'aqua'; },
       pause: function () { if (_raf) { try { if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(_raf); } catch (e) {} } _raf = 0; },
       resume: function () { if (!_raf && _inited && typeof requestAnimationFrame === 'function') { try { _raf = requestAnimationFrame(loop); } catch (e) {} } }
     });
