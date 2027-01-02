@@ -170,8 +170,8 @@ console.log('\n[3] 오션 먹방! — 부스트 우하단 ↔ 알까기·방 좌
 /* ================================================================ [4] 먹이 밀도 · 성장 곡선 */
 console.log('\n[4] 오션 먹방! — 먹이 밀도(33/12 · 60/44/36) · 성장 곡선(초반 쑥쑥 · 후반 가파름)');
 {
-  ok('#66428(→v170 #44555) 소스 계약 — 시작 42(근거리 24) · 링 18 · 펠릿 14 · cap 70/54/40 · 리필 0.12/0.22/0.40',
-    /const _startN = 42, _nearN = 24;/.test(S106) && /for \(let i = 0; i < 18; i\+\+\) \{ const t = \['shrimp', 'clown', 'blue_tang', 'shrimp'\]\[i % 4\]/.test(S106) &&
+  ok('#66428(→v170 #44555 · v171 #44589) 소스 계약 — 시작 42(근거리 30 · 시야 안 고리) · 링 18(시야 안) · 펠릿 14 · cap 70/54/40 · 리필 0.12/0.22/0.40',
+    /const _startN = 42, _nearN = 30;/.test(S106) && /for \(let i = 0; i < 18; i\+\+\) \{ const t = \['shrimp', 'clown', 'blue_tang', 'shrimp'\]\[i % 4\]/.test(S106) &&
     /const cap = G\.frenzy \? 70 : \(_early \? 54 : 40\)/.test(S106) && /G\.spawnT = G\.frenzy \? 0\.12 : \(_early \? 0\.22 : 0\.40\)/.test(S106));
   const h = makeCtx(311, { aquaSkins: ['clownfish_common'], aquaSkin: 'clownfish_common' });
   const dbg = startAqua(h);

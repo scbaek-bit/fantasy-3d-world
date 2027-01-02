@@ -201,8 +201,8 @@ console.log('\n[A] #65465 포식 판정 — 나보다 큰 물고기는 닿으면
 /* ================================================================ [B] 밀도 축소 */
 console.log('\n[B] #65465 밀도 축소 — 더 쾌적한 수족관');
 {
-  ok('소스 계약 — 시작 먹이 42(근거리 24) · 링 18 · 펠릿 14 · cap 70/54/40 · 보충 간격 0.12/0.22/0.40 · 펠릿 상한 16 (v170 #44555 초반 밀도 상향)',
-    /const _startN = 42, _nearN = 24;/.test(S106) && /for \(let i = 0; i < _startN; i\+\+\)/.test(S106) && /for \(let i = 0; i < 18; i\+\+\) \{ const t = \['shrimp', 'clown', 'blue_tang', 'shrimp'\]\[i % 4\]/.test(S106) && /for \(let i = 0; i < 14; i\+\+\) aqSpawnSpecial\(G, 'pellet'\)/.test(S106) &&
+  ok('소스 계약 — 시작 먹이 42(근거리 30 · v171 #44589 시야 안 고리) · 링 18 · 펠릿 14 · cap 70/54/40 · 보충 간격 0.12/0.22/0.40 · 펠릿 상한 16 (v170 #44555 초반 밀도 상향)',
+    /const _startN = 42, _nearN = 30;/.test(S106) && /for \(let i = 0; i < _startN; i\+\+\)/.test(S106) && /for \(let i = 0; i < 18; i\+\+\) \{ const t = \['shrimp', 'clown', 'blue_tang', 'shrimp'\]\[i % 4\]/.test(S106) && /for \(let i = 0; i < 14; i\+\+\) \{ const pf = aqSpawnSpecial\(G, 'pellet'\);/.test(S106) &&
     /const cap = G\.frenzy \? 70 : \(_early \? 54 : 40\)/.test(S106) && /G\.spawnT = G\.frenzy \? 0\.12 : \(_early \? 0\.22 : 0\.40\)/.test(S106) && /if \(pc < 16\) aqSpawnSpecial\(G, 'pellet'\)/.test(S106));
   const g = startGame(711, null, { module: false }); const dbg = g.dbg;
   const w = dbg.world();

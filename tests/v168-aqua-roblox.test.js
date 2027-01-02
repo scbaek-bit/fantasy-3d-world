@@ -81,7 +81,7 @@ const F = fmtCtx.formatAqSize;
   const nums = seq.map(v => parseFloat(F(v)));
   ok('숫자는 단조 증가 — cm 가 커지면 표기 숫자도 커진다(역전 0)', nums.every((v, i) => i === 0 || (F(seq[i]) !== F(seq[i - 1]))) && F(50) === '50.0cm' && F(500) === '5.0m' && F(5000) === '50.0m' && F(50000) === '500m' && F(500000) === '5k', seq.map(v => F(v)));
   ok('엔진 노출 — aquaRel.formatAqSize · aquaDebug.formatSize · aquaV168.formatSize', /formatAqSize: formatAqSize/.test(S106) && /formatSize\(cm\)\{ return formatAqSize\(cm\); \}/.test(S106) && /formatSize\(cm\)\{ return formatAqSize\(cm\); \}/.test(S106));
-  ok('표시 일원화 — 이름표(나·라이벌·친구) · 상단 칩 · 순위표(보드·미니·1칩) · 결과 카드가 formatAqSize', /'나 · ' \+ formatAqSize\(G\.cm\)/.test(S106) && /nm: r\.name \+ ' ' \+ formatAqSize\(rel\.rCm\)/.test(S106) && /nm: \(fr\.name \|\| '친구'\) \+ ' ' \+ formatAqSize\(fcm\)/.test(S106) && /<em>' \+ formatAqSize\(r\.cm\) \+ '<\/em>/.test(S106) && /aqSizeText\(a\.cm\)/.test(SARC) && /function fmtSize\(cm\) \{ try \{ var r = api\(\)\.aquaRel/.test(SAT));
+  ok('표시 일원화 — 이름표(나·라이벌·친구) · 상단 칩 · 순위표(보드·미니·1칩) · 결과 카드가 formatAqSize', /'나 · ' \+ formatAqSize\(G\.cm\)/.test(S106) && /r\._nmTxt = r\.name \+ ' ' \+ formatAqSize\(rel\.rCm\)/.test(S106) && /nm: \(fr\.name \|\| '친구'\) \+ ' ' \+ formatAqSize\(fcm\)/.test(S106) && /<em>' \+ formatAqSize\(r\.cm\) \+ '<\/em>/.test(S106) && /aqSizeText\(a\.cm\)/.test(SARC) && /function fmtSize\(cm\) \{ try \{ var r = api\(\)\.aquaRel/.test(SAT));
   ok('cmTxt 도 무한 포맷', /cmTxt: formatAqSize\(G\.cm\)/.test(S106));
 }
 
@@ -113,12 +113,13 @@ vm.createContext(lblCtx);
 vm.runInContext(LBL_SRC + '\nthis.f = aqLabelFontSize; this.k = aqLabelFontScale;', lblCtx);
 const LF = lblCtx.f;
 {
-  ok('줌 1× (가장 가까움) — 12.5px 그대로 · 0.7× 보다 크다', LF(1, true) === 12.5 && LF(0.7, true) < LF(1, true) - 0.5, [LF(1, true), LF(0.7, true)]);
-  ok('줌 0.46× (최대 줌아웃 구간 시작) — 7px 대로 작아진다', near(LF(0.46, true), 7.1, 0.35), +LF(0.46, true).toFixed(2));
-  ok('줌 0.14× (최대 축소) — 하한 5.0px / 다른 물고기 4.2px, 완전히 사라지지 않음', near(LF(0.14, true), 5.7, 0.8) && LF(0.05, true) === 5.0 && LF(0.05, false) === 4.2, [LF(0.14, true), LF(0.05, true), LF(0.05, false)]);
+  /* v171(#44589): 내 이름표 12.5px → 8.6px(8.0~9.0) · 줌아웃 하한 6.0px · 라이벌 8.0px */
+  ok('줌 1× (가장 가까움) — 8.6px 그대로 · 0.7× 보다 크다', LF(1, true) === 8.6 && LF(0.7, true) < LF(1, true) - 0.5, [LF(1, true), LF(0.7, true)]);
+  ok('줌 0.46× (최대 줌아웃 구간 시작) — 6px 대로 작아진다', near(LF(0.46, true), 6.0, 0.4), +LF(0.46, true).toFixed(2));
+  ok('줌 0.14× (최대 축소) — 하한 6.0px / 다른 물고기 4.2px, 완전히 사라지지 않음', near(LF(0.14, true), 6.0, 0.05) && LF(0.05, true) === 6.0 && LF(0.05, false) === 4.2, [LF(0.14, true), LF(0.05, true), LF(0.05, false)]);
   ok('단조 감소 — 줌이 작아질수록 폰트도 작아진다(역전 0)', [1, 0.8, 0.64, 0.46, 0.3, 0.2, 0.14].every((z, i, arr) => i === 0 || LF(z, true) <= LF(arr[i - 1], true) + 1e-9));
   ok('다른 물고기 라벨은 플레이어보다 항상 작다', LF(1, false) < LF(1, true) && LF(0.3, false) < LF(0.3, true));
-  ok('그리기 배선 — aqDrawLabels 가 aqLabelFontSize(zE) 로 폰트·알약 높이·오프셋을 함께 축소 (v170 #44565: 내 이름표는 추가로 최소 0.50× 까지 축소)', /const fsRaw = aqLabelFontSize\(zE, !!c\.isPlayer\);/.test(S106) && /const fk = fs \/ \(c\.isPlayer \? AQ_LABEL_FS_PLAYER : AQ_LABEL_FS_OTHER\);/.test(S106) && /const ph = c\.isPlayer \? Math\.max\(8\.5, fs \* 1\.76\)/.test(S106));
+  ok('그리기 배선 — aqDrawLabels 가 aqLabelFontSize(zE) 로 폰트·알약 높이·오프셋을 함께 축소 (v171 #44589: 내 이름표는 추가로 최소 0.70× 까지 축소)', /const fsRaw = aqLabelFontSize\(zE, !!c\.isPlayer\);/.test(S106) && /const fk = fs \/ \(c\.isPlayer \? AQ_LABEL_FS_PLAYER : AQ_LABEL_FS_OTHER\);/.test(S106) && /const ph = c\.isPlayer \? Math\.max\(10\.5, fs \* 1\.55\)/.test(S106));
   ok('labelGeom 도 같은 함수 — fs 동봉(검증 API)', /const fs = aqLabelFontSize\(zE, true\);/.test(S106) && /return \{ pnr: \+pnr\.toFixed\(2\), fs: \+fs\.toFixed\(2\)/.test(S106));
   ok('aquaV168.state().label = { fs, zoomEff } · CSS 재스타일과 무관하게 캔버스가 직접 스케일', /label: \{ fs: \+aqLabelFontSize\(G\.zoomEff, true\)\.toFixed\(2\), zoomEff:/.test(S106));
 }
@@ -222,14 +223,14 @@ section('[D] 런타임 — 실제 판에서 시각 상한 · 이름표 줌 연�
     h.dbg.setZoom(1); h.step(3, 1 / 30); const g1 = h.dbg.labelGeom();
     h.dbg.setZoom(0.3); h.step(3, 1 / 30); const g2 = h.dbg.labelGeom();
     h.dbg.setZoom(1); h.step(2, 1 / 30);
-    return g1.fs >= 5.0 && g2.fs <= g1.fs && g2.ph <= g1.ph && h.dbg.labelFs(1, true) === 12.5;
+    return g1.fs >= 6.0 && g2.fs <= g1.fs && g2.ph <= g1.ph && h.dbg.labelFs(1, true) === 8.6;
   })(), h.dbg.labelGeom());
   h.dbg.setZoom(1);
   const nm = h.dbg.labelGeom().nm;
   ok('이름표 문구가 무한 포맷 — "나 · …cm/m/k/M" (숫자+단위)', /^나 · \d/.test(nm) && /(cm|m|k|M)$/.test(nm), nm);
   ok('aquaDebug.formatSize — 1.2m · 3.79k (엔진 노출)', h.dbg.formatSize(120) === '1.2m' && h.dbg.formatSize(379000) === '3.79k');
   ok('aquaDebug.visCap — 500 world → 상한 43 미만', h.dbg.visCap(500) < 43.001 && h.dbg.visCap(5) === 5);
-  ok('aquaDebug.labelFs — 줌 0.46 플레이어 ≈7.1px · 0.05 는 하한 5.0', near(h.dbg.labelFs(0.46, true), 7.1, 0.4) && h.dbg.labelFs(0.05, true) === 5.0);
+  ok('aquaDebug.labelFs — 줌 0.46 플레이어 6.0px · 0.05 는 하한 6.0', near(h.dbg.labelFs(0.46, true), 6.0, 0.4) && h.dbg.labelFs(0.05, true) === 6.0);
 }
 
 /* ================================================================ [E] 먹이 폭주 비 */

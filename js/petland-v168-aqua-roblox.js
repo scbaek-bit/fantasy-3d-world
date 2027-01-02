@@ -77,15 +77,18 @@ window.CPL = window.CPL || {};
             '<em class="aqv168-chip-n" data-aq168n="' + c.key + '">0</em></button>';
         }
         chips.innerHTML = html;
-        if (!RUN.bound) {
-          chips.addEventListener('click', function (ev) {
-            var t = ev.target; if (!t || typeof t.closest !== 'function') return;
-            var b = t.closest('[data-aq168]'); if (!b) return;
-            try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
-            chipTap(b.getAttribute('data-aq168'));
-          });
-          RUN.bound = true;
-        }
+      }
+      /* v171(#71082·#71087): 칩 클릭 리스너는 전역 RUN.bound 가 아니라 '그 요소 자신'에 묶는다.
+         HUD 가 다시 만들어질 때 RUN.bound=true 가 남아 새 칩에 리스너가 안 붙던 무반응의 원인. */
+      if (chips && !chips._v168click) {
+        chips._v168click = true;
+        RUN.bound = true;
+        chips.addEventListener('click', function (ev) {
+          var t = ev.target; if (!t || typeof t.closest !== 'function') return;
+          var b = t.closest('[data-aq168]'); if (!b) return;
+          try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
+          chipTap(b.getAttribute('data-aq168'));
+        });
       }
       /* ② 보물 상자 스폰 카운트다운 */
       var chest = mk('div', 'aqChestTimer', 'aqchest168', root);
@@ -120,28 +123,34 @@ window.CPL = window.CPL || {};
   function CHIPS_ICON(n) { return CHIBI + n + '.png?v=170'; }
 
   /* v170(#44563): 좌측 칩 3개 — 진짜 패널이 열린다. (v59 API 객체를 arcade-ui 가 D.V59 로 공유하게 고침)
-     로그 → 실시간 순위 펼침 · 상점 → v59 상세/강화 패널(openInfo) · 퀘스트 → 상세 목표 패널(openInfo, 없으면 questToast) */
+     v171(#71082·#71087): '눌러도 아무것도 안 된다' 재발 0 — 열림을 실제로 확인하고,
+       열리지 않으면 다음 경로(openMenu → 상세/일시정지 대화상자)로 반드시 열거나 DOM 토스트로 알린다.
+     로그 → 실시간 순위 펼침 · 상점 → v59 상세/강화 패널(openInfo → openMenu) · 퀘스트 → 상세 패널(열리면 통과) 또는 questToast */
   function chipTap(key) {
     try {
       var V59 = D.V59 || {};
-      if (key === 'log') { if (api().aquaRankToggle) { api().aquaRankToggle(); return; } }
-      if (key === 'shop') {
-        if (V59 && typeof V59.openInfo === 'function') { V59.openInfo(); return; }
-        if (V59 && typeof V59.openMenu === 'function') { V59.openMenu(); return; }
-      }
-      if (key === 'quest') {
-        var v = api().aquaV168;
-        if (V59 && typeof V59.openInfo === 'function') {
-          try { V59.openInfo(); } catch (e0) {}
-          var op = false; try { op = !!(V59.info && V59.info.classList && V59.info.classList.contains('on')); } catch (e1) {}
-          if (op) return;   /* 상세 패널이 열렸다 — 패널 안에 목표·강화·팁이 한 화면에 보인다 */
+      var infoOn = function () { try { return !!(V59.info && V59.info.classList && V59.info.classList.contains('on')); } catch (e) { return false; } };
+      if (key === 'log') { if (api().aquaRankToggle) { api().aquaRankToggle(); return 'log'; } }
+      if (key === 'shop' || key === 'quest') {
+        if (V59 && typeof V59.openInfo === 'function') { try { V59.openInfo(); } catch (e0) {} }
+        if (infoOn()) return key;   /* 상세 패널이 열렸다 — 패널 안에 목표·강화·팁이 한 화면에 보인다 */
+        if (V59 && typeof V59.openMenu === 'function') {
+          try { V59.openMenu(); } catch (e1) {}
+          var dlg = null; try { dlg = document.getElementById('arcadePause'); } catch (e2) {}
+          if (dlg && (dlg.open || dlg.getAttribute('open') != null)) return key;
         }
-        if (v && v.questToast) { v.questToast(); return; }
-        if (v && v.toast) { v.toast('퀘스트 — 이번 판 목표를 향해 계속 먹어요!'); return; }
+        if (key === 'quest') {
+          var v = api().aquaV168;
+          if (v && v.questToast) { v.questToast(); return 'toast'; }
+          if (v && v.toast) { v.toast('퀘스트 — 이번 판 목표를 향해 계속 먹어요!'); return 'toast'; }
+        }
       }
-      /* 열 수 없는 상태(결과 화면 등)에만 짧은 안내 — 칩·배지 줄을 가리지 않는 짧은 문구 */
-      var v2 = api().aquaV168; if (v2 && v2.toast) v2.toast(key === 'shop' ? '상점 — 지금은 열 수 없어요' : '퀘스트 — 이번 판 목표를 향해 계속 먹어요!');
-    } catch (e) {}
+      /* 열 수 없는 상태(결과 화면 등)에만 — DOM 토스트(#toastLayer z 1100)로 확실히 보여 준다 */
+      var v2 = api().aquaV168; var msg = key === 'shop' ? '상점 — 지금은 열 수 없어요 (결과 화면)' : '퀘스트 — 지금은 열 수 없어요';
+      if (v2 && v2.toast) v2.toast(msg);
+      try { if (D.UI && typeof D.UI.toast === 'function') D.UI.toast(msg, 'warn'); } catch (e) {}
+      return 'none';
+    } catch (e) { return 'err'; }
   }
 
   function setText(el, key, v) {

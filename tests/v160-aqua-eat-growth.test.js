@@ -185,7 +185,7 @@ console.log('\n[C] 소수점 1자리 표시 — 이름표 · HUD · 순위 전�
   const lbl1 = g.dbg.playerLabel(); const s1 = g.state();
   ok('한입 뒤 이름표 — 「' + lbl1 + '」 (cm ' + s0.cm + ' → ' + s1.cm + ')', lbl1 === '나 · 14.0cm', { lbl: lbl1, cm: s1.cm });
   ok('이름표 글자 폭 — 소수점 1자리(나 · 123.4cm) 그대로 · v168 은 formatAqSize(무한 성장: cm→m→k→M)', /function aqFmtCm\(cm\)\{ const v = \+cm; return \(isFinite\(v\) \? Math\.max\(0, v\) : 0\)\.toFixed\(1\); \}/.test(S106) && /function formatAqSize\(cm\)\{/.test(S106) && /function aqPlayerLabelText\(G\)\{ return '나 · ' \+ formatAqSize\(G\.cm\)/.test(S106));
-  ok('라이벌·친구 이름표도 formatAqSize (같은 포맷)', /nm: r\.name \+ ' ' \+ formatAqSize\(rel\.rCm\)/.test(S106) && /nm: \(fr\.name \|\| '친구'\) \+ ' ' \+ formatAqSize\(fcm\)/.test(S106));
+  ok('라이벌·친구 이름표도 formatAqSize (같은 포맷 · v171 #44589 라이벌 이름 캐시 r._nmTxt)', /r\._nmTxt = r\.name \+ ' ' \+ formatAqSize\(rel\.rCm\)/.test(S106) && /nm: r\._nmTxt,/.test(S106) && /nm: \(fr\.name \|\| '친구'\) \+ ' ' \+ formatAqSize\(fcm\)/.test(S106));
   ok('상단 HUD 크기 칩 — arcade-ui 가 aqSizeText(cm) (무한 성장 포맷 · 100cm 미만은 소수점 1자리)', /aqSizeText\(a\.cm\)/.test(SARC) && /function aqSizeText\(cm\)/.test(SARC));
   ok('실시간 순위 — 보드·미니 행·1위 칩 모두 같은 표시 포맷(aquaState cm 은 0.1 단위 숫자 · cmTxt 동봉)', /aqrm-row[\s\S]{0,400}?formatAqSize\(r\.cm\) \+ '<\/em>/.test(S106) && /function fmtCm\(cm\) \{ var v = \+cm; return \(isFinite\(v\) \? Math\.max\(0, v\) : 0\)\.toFixed\(1\); \}/.test(SAT) && /function fmtSize\(cm\) \{ try \{ var r = api\(\)\.aquaRel/.test(SAT) && /'<em>' \+ fmtSize\(e\.cm\) \+ '<\/em>'/.test(SAT) && /cm: G\.cm, cmTxt: formatAqSize\(G\.cm\)/.test(S106));
   const rk = s1.allRanks || [];

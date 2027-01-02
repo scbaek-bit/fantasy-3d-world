@@ -126,8 +126,10 @@ console.log('\n[E] 44553/44555 — 거대 회색 원 제거 · 고화질 DPR · 
   ok('상승 기포 기둥 — 0.1~0.27 → 0.045~0.11 · opacity 0.82 → 0.46', /useBubble\(bx, -7\.4 \+ ph \* 14\.8, bz, 0\.045 \+ \(i % 4\) \* 0\.018 \+ ph \* 0\.010, Math\.sin\(ph \* Math\.PI\) \* 0\.46\);/.test(A108));
   ok('방패 보호막 — max(0.30, len*1.08) → max(0.18, len*0.80) · 셰이더 alpha 0.55/0.55 · 림 0.22→0.10', /Math\.max\(0\.18, len \* 0\.80\), \(G\.shieldN \|\| 0\) > 0, dt, t\)/.test(A108) && /clamp\(a, 0\.0, 0\.55\)/.test(A108) && /rimMat = new THREE\.MeshBasicMaterial\(\{ color: 0xB8FBFF, transparent: true, opacity: 0\.10/.test(A108));
   ok('내 물고기 후광 — max(0.7, len*1.9) → max(0.16, len*1.25) · 숨음 아닐 때 0.085 (거대 회색 원 0)', /_HS\.scale\.setScalar\(Math\.max\(0\.16, len \* 1\.25\)\);/.test(A108) && /\(0\.085 \+ 0\.02 \* Math\.sin\(t \* 3\.1\)\)/.test(A108));
-  ok('고화질 DPR — _aquaHighQuality + _aquaDprQualityCap(최대 min(devicePixelRatio, 2)) · frame dpr 하한 0.85×baseDpr', /function _aquaHighQuality\(\)/.test(A108) && /var dev = Math\.min\(\(\+window\.devicePixelRatio \|\| 1\), 2\);/.test(A108) && /return Math\.max\(\+baseDpr \|\| 1, dev\);/.test(A108) && /if \(_aquaHighQuality\(\)\) d0 = Math\.max\(baseDpr \* 0\.85, d0\);/.test(A108));
-  ok('초반 먹이 — 시작 42(근거리 24) · 링 18 · 펠릿 14 · cap 70/54/40 · 리필 0.12/0.22/0.40 · 펠릿 상한 16', /const _startN = 42, _nearN = 24;/.test(A106) && /for \(let i = 0; i < 18; i\+\+\) \{ const t = \['shrimp', 'clown', 'blue_tang', 'shrimp'\]\[i % 4\]/.test(A106) && /for \(let i = 0; i < 14; i\+\+\) aqSpawnSpecial\(G, 'pellet'\)/.test(A106) && /const cap = G\.frenzy \? 70 : \(_early \? 54 : 40\)/.test(A106) && /G\.spawnT = G\.frenzy \? 0\.12 : \(_early \? 0\.22 : 0\.40\)/.test(A106) && /if \(pc < 16\) aqSpawnSpecial\(G, 'pellet'\)/.test(A106));
+  /* v171(#71092): 고화질 DPR 상한 2.0 → 1.5 (중간 1.25 · 저사양 1.0) · frame 하한 0.62×baseDpr */
+  ok('고화질 DPR — _aquaHighQuality + _aquaDprQualityCap(상한 1.5 · 중간 1.25 · 저사양 1.0) · frame dpr 하한 0.62×baseDpr', /function _aquaHighQuality\(\)/.test(A108) && /var dev = Math\.min\(\(\+window\.devicePixelRatio \|\| 1\), 2\); return Math\.min\(Math\.max\(b, dev\), 1\.5\);/.test(A108) && /if \(mode === 'mid' \|\| tier === 'mid'\) return Math\.min\(b, 1\.25\);/.test(A108) && /if \(mode === 'low' \|\| tier === 'low'\) return Math\.min\(b, 1\.0\);/.test(A108) && /if \(_aquaHighQuality\(\)\) d0 = Math\.max\(baseDpr \* 0\.62, d0\);/.test(A108));
+  /* v171(#44589): 시작 먹이도 화면 안 시야 사각형(aqViewSpawnPos)으로 — 밀도·cap·리필은 v170 유지 */
+  ok('초반 먹이 — 시작 42(근거리 30 · v171 #44589 시야 안 고리 95~300) · 무리 18 시야 안 · 펠릿 14 시야 안 · cap 70/54/40 · 리필 0.12/0.22/0.40 · 펠릿 상한 16', /const _startN = 42, _nearN = 30;/.test(A106) && /aqViewSpawnPos\(G, 18, \{ minD: 95, topBias: 0\.62, rMin: 95, rMax: 300 \}\)/.test(A106) && /for \(let i = 0; i < 18; i\+\+\) \{ const t = \['shrimp', 'clown', 'blue_tang', 'shrimp'\]\[i % 4\]; const a = \(i \/ 18\)/.test(A106) && /for \(let i = 0; i < 14; i\+\+\) \{ const pf = aqSpawnSpecial\(G, 'pellet'\); if \(pf\)/.test(A106) && /const cap = G\.frenzy \? 70 : \(_early \? 54 : 40\)/.test(A106) && /G\.spawnT = G\.frenzy \? 0\.12 : \(_early \? 0\.22 : 0\.40\)/.test(A106) && /if \(pc < 16\) aqSpawnSpecial\(G, 'pellet'\)/.test(A106));
   ok('Lv.1 작은 먹이 가중치 — shrimp 34 · clown 27 · blue_tang 20 (초반 성장 가속)', /lvl <= 1|'shrimp', lv <= 1 \? 34 : 30\]/.test(A106) && /\['clown', lv <= 1 \? 27 : 23\]/.test(A106) && /\['blue_tang', lv <= 1 \? 20 : 18\]/.test(A106));
 }
 
@@ -135,9 +137,9 @@ console.log('\n[E] 44553/44555 — 거대 회색 원 제거 · 고화질 DPR · 
 console.log('\n[F] 44563 — 좌측 칩 3개(로그·상점·퀘스트) 실제 패널 연결 · 배너가 칩을 안 가림');
 {
   ok('arcade-ui — D.V59 = V59 공유(openInfo/openMenu 살아 있음) + slim 유지', /D\.V59 = V59; D\.V59\.slim = true; AUI\.v59 = V59;/.test(ARCUI));
-  ok('v168 칩 탭 — 상점 → V59.openInfo() 반환 · 없으면 openMenu() · 퀘스트 → openInfo 열리면 return, 아니면 questToast',
-    /if \(key === 'shop'\) \{\s*if \(V59 && typeof V59\.openInfo === 'function'\) \{ V59\.openInfo\(\); return; \}/.test(V168R) && /if \(key === 'quest'\) \{[\s\S]{0,400}op = !!\(V59\.info && V59\.info\.classList && V59\.info\.classList\.contains\('on'\)\);[\s\S]{0,120}if \(op\) return;/.test(V168R) && /chipDiag: chipDiag/.test(V168R));
-  ok('v168 칩 탭 — 로그 → aquaRankToggle() (기존 유지)', /if \(key === 'log'\) \{ if \(api\(\)\.aquaRankToggle\) \{ api\(\)\.aquaRankToggle\(\); return; \} \}/.test(V168R));
+  /* v171(#71082·#71087): chipTap 재구성 — 열림을 실제로 확인하고 openInfo→openMenu 폴백 */
+  ok('v168 칩 탭 — 상점·퀘스트 → V59.openInfo() 열림 확인 · 아니면 openMenu() 폴백 · 퀘스트는 openInfo 열리면 통과, 아니면 questToast', /if \(key === 'shop' \|\| key === 'quest'\) \{\s*if \(V59 && typeof V59\.openInfo === 'function'\) \{ try \{ V59\.openInfo\(\); \} catch \(e0\) \{\} \}/.test(V168R) && /if \(infoOn\(\)\) return key;/.test(V168R) && /if \(V59 && typeof V59\.openMenu === 'function'\) \{[\s\S]{0,200}dlg\.open \|\| dlg\.getAttribute\('open'\) != null\)\) return key;/.test(V168R) && /if \(key === 'quest'\) \{[\s\S]{0,160}v\.questToast\) \{ v\.questToast\(\); return 'toast'; \}/.test(V168R) && /chipDiag: chipDiag/.test(V168R));
+  ok('v168 칩 탭 — 로그 → aquaRankToggle() (기존 유지)', /if \(key === 'log'\) \{ if \(api\(\)\.aquaRankToggle\) \{ api\(\)\.aquaRankToggle\(\); return 'log'; \} \}/.test(V168R));
   ok('배너 — 슬림 모드에서 좌측 칩 66 logical 비켜 중앙 정렬(_lkRes) · 긴 문구는 순위 박스 앞까지만', /_lkRes = \(D\.V59 && D\.V59\.slim\) \? 66 : 0;/.test(A106) && /let bx = _rkRes \? \(_lkRes \+ \(maxW - pillW\) \/ 2\)/.test(A106) && /if \(_lkRes\) \{ const _need = 26 \+ tw/.test(A106));
   ok('CSS — 칩 pointer-events: auto · z-index 60 · 터치 · 하단 알/보물 배지는 버튼만 auto(칩 영역을 안 덮음)', /#aqV168 #aqV168Chips \{ pointer-events: auto !important; z-index: 60 !important; \}/.test(CSS169) && /#aqV168 #aqV168Chips \.aqv168-chip \{ pointer-events: auto !important; touch-action: manipulation !important;/.test(CSS169) && /#aqV168 #aqChestTimer, html body #aqV168 #aqV168 #aqGoldEggBar \{ pointer-events: none !important; \}/.test(CSS169) && /#aqV168 #aqGoldEggBar #aqHatchBtn \{ pointer-events: auto !important; \}/.test(CSS169));
   /* vm: chipTap 이 실제로 V59.openInfo 를 호출하는지 */
@@ -157,8 +159,8 @@ console.log('\n[F] 44563 — 좌측 칩 3개(로그·상점·퀘스트) 실제 �
 /* ================================================================ [G] 44565 이름표 줌아웃 · 배경 */
 console.log('\n[G] 44565 — 내 이름표 줌아웃 최소 0.50× · 흰 띠 없는 배경');
 {
-  ok('내 이름표 — fsRaw × clamp(0.5+0.5*zE, 0.50, 1) · 하한 AQ_LABEL_FS_PLAYER*0.50(=6.25px)', /const fs = c\.isPlayer \? Math\.max\(AQ_LABEL_FS_PLAYER \* 0\.50, fsRaw \* clamp\(0\.5 \+ 0\.5 \* zE, 0\.50, 1\)\) : fsRaw;/.test(A106));
-  ok('내 이름표 알약 높이 — 하한 8.5 (작아진 글씨에 뚱뚱한 알약 안 남음)', /const ph = c\.isPlayer \? Math\.max\(8\.5, fs \* 1\.76\)/.test(A106));
+  ok('내 이름표 — fsRaw × clamp(0.5+0.5*zE, 0.50, 1) · 하한 AQ_LABEL_FS_PLAYER*0.70(=6.02px · v171 #44589)', /const fs = c\.isPlayer \? Math\.max\(AQ_LABEL_FS_PLAYER \* 0\.70, fsRaw \* clamp\(0\.5 \+ 0\.5 \* zE, 0\.50, 1\)\) : fsRaw;/.test(A106));
+  ok('내 이름표 알약 높이 — 하한 10.5 · 1.55× (작아진 글씨에 뚱뚱한 알약 안 남음 · v171 #44589)', /const ph = c\.isPlayer \? Math\.max\(10\.5, fs \* 1\.55\)/.test(A106));
   ok('흰 띠 배경 제거 — mkTankLobbyTex 흰색(#ffffff / #d8f6ff / #f2fdff) 0 · 수조 조명 패널 색 0xbdf2ff', !/#ffffff|#d8f6ff|#f2fdff/i.test(A108.slice(A108.indexOf('function mkTankLobbyTex(){'), A108.indexOf('function mkSandTex'))) && /color: 0xbdf2ff/.test(A108));
 }
 
@@ -166,9 +168,9 @@ console.log('\n[G] 44565 — 내 이름표 줌아웃 최소 0.50× · 흰 띠 �
 console.log('\n[H] 70875 — 라이벌 이름표(이름 + 크기) 가로 화면에서도 표시');
 {
   ok('가로 판별 _wideLbl(AQW/AQH > 1.15) · 라이벌 슬림 칩(높이 1.58× · 최소 7.4)', /const _wideLbl = \(AQW \/ AQH\) > 1\.15;/.test(A106) && /Math\.max\(_wideLbl \? 7\.4 : 8\.0, fs \* \(_wideLbl \? 1\.58 : 1\.74\)\)/.test(A106));
-  ok('강제 배치 — HUD 여백에 막혀도 내 배지만 피해 가장 가까운 자리로(라이벌 이름표 누락 0)', /if \(ty2 == null && !c\.isPlayer && _wideLbl\) \{/.test(A106) && /if \(_hitPl\(ty\)\) continue;/.test(A106) && /if \(ty2 == null\) \{ let ty = clamp\(ty0, 40, AQH - 10\); if \(_hitPl\(ty\)\) ty = clamp\(_pl\.b \+ ph \/ 2 \+ 4, 40, AQH - 10\);/.test(A106));
+  ok('강제 배치 — HUD 여백에 막혀도 내 배지만 피해 가장 가까운 자리로(라이벌 이름표 누락 0 · v171 #44589: 세로에서도 적용)', /if \(ty2 == null && !c\.isPlayer\) \{/.test(A106) && /if \(_hitPl\(ty\)\) continue;/.test(A106) && /if \(ty2 == null\) \{ let ty = clamp\(ty0, 40, AQH - 10\); if \(_hitPl\(ty\)\) ty = clamp\(_pl\.b \+ ph \/ 2 \+ 4, 40, AQH - 10\);/.test(A106));
   ok('라벨 오프셋 확장 — 11단계(±110)로 빈자리 탐색', /const OFFS = \[0, -22, 22, -44, 44, -66, 66, -88, 88, -110, 110\];/.test(A106));
-  ok('라이벌 이름표 텍스트 — 이름 + 크기(cm) 그대로 유지( · 먹이/ · 천적 접미 포함)', /nm: r\.name \+ ' ' \+ formatAqSize\(rel\.rCm\) \+ \(rel\.dangerous \? ' · 천적' : rel\.canEat \? ' · 먹이' : ''\)/.test(A106));
+  ok('라이벌 이름표 텍스트 — 이름 + 크기(cm) 그대로 유지( · 먹이/ · 천적 접미 포함 · v171 프레임 재사용 캐시 r._nmTxt)', /r\._nmTxt = r\.name \+ ' ' \+ formatAqSize\(rel\.rCm\) \+ \(rel\.dangerous \? ' · 천적' : rel\.canEat \? ' · 먹이' : ''\)/.test(A106));
 }
 
 /* ================================================================ [I] 70894 먹이 폭주 카운트다운 */
