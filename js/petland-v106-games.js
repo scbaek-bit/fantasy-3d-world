@@ -1413,7 +1413,8 @@ function aqStart(stage, opts){
   AQ._lastEnd = null;
   /* v116(Audit2 #6): 재도전·재입장 시 이전 판의 keydown 리스너를 먼저 제거 — 누적 발동 0 */
   try { if (AQ_KEY) window.removeEventListener('keydown', AQ_KEY); } catch (e) {}
-  AQ_KEY = null;
+  try { if (AQ_KEYUP) window.removeEventListener('keyup', AQ_KEYUP); } catch (e) {}
+  AQ_KEY = null; AQ_KEYUP = null;
   aqInjectCss(); /* v116: 하단 UI 좌·우 스왑 · 알까기 모달 불투명/정렬 · 미니 순위 박스 CSS */
   try { aqEggClose(); } catch (e) {}
   const cfg = D.aquaStage(stage);
@@ -1522,11 +1523,21 @@ function aqStart(stage, opts){
   if (ft) ft.innerHTML = '';
   /* 입력 */
   aqEnsureBind(cv);
+  /* v179 병렬3(#72283 "부스트는 누르면 빨라지는거지 ㅡㅡ 한번 누르는게 아니라"): 키보드도 홀드 가속 — keydown(!repeat) ON → keyup OFF */
   AQ_KEY = (e) => {
     const g = AQ.G; if (!g || !g.active || g.over) return;
-    if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'KeyQ') { aqBoost(g); e.preventDefault(); }
+    if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyQ') {
+      e.preventDefault();
+      if (e.repeat) return; /* v179: 오토리피트는 무시 — 누르고 있는 동안 boostHold 가 계속 ON */
+      aqBoostHoldStart(g, 'key:' + e.code);
+    }
+  };
+  AQ_KEYUP = (e) => {
+    const g = AQ.G; if (!g) return;
+    if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyQ') aqBoostHoldRelease(g, 'key:' + e.code); /* v179: 떼는 즉시 OFF */
   };
   window.addEventListener('keydown', AQ_KEY);
+  window.addEventListener('keyup', AQ_KEYUP);
   aqFit(cv); setTimeout(() => { try { aqFit(cv); } catch (e) {} }, 60);
   V96.visibleHud && V96.visibleHud('aquaHud');
   aqBanner(G, '작은 물고기를 먹어요', (1 + aqBiomeIdx(stage)) + '장 ' + AQ_BIOME_TINY[aqBiomeIdx(stage)] + ' · 초록=먹이 / 빨강=위험', '#E6FFFF', 2.2); /* v103(#55939): 안내 바 잘림 0 — 짧은 문구 */
@@ -1561,7 +1572,7 @@ function aqEnsureBind(cv){
        ptrs(이동·핀치 전용)에 넣지 않고 stopPropagation 으로 이동 드래그에 새지 않게 해, 이동 중에도 다른 손가락으로 누르고 유지할 수 있다 */
     if (!G.over && !(D.V59 && D.V59.slim) && aqHitBoost(G, p.x, p.y)) {
       try { e.stopPropagation(); } catch (er) {}
-      try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+      /* v179: 캡처 해제 — pointerleave(손가락이 버튼 밖으로) 즉시 OFF 가 동작하도록. window pointerup/cancel 이 해제를 보장한다 */
       aqBoostHoldStart(G, e.pointerId);
       return;
     }
@@ -1626,7 +1637,8 @@ function aqEnsureBind(cv){
     if (e.pointerId === G.dragId) { G.dragging = false; G.dragId = null; G.steerX = 0; G.steerY = 0; }
   };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-  try { window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end); } catch (e) {}
+  cv.addEventListener('pointerleave', (e) => { const G = AQ.G; if (G && G.boostHoldId === e.pointerId) aqBoostHoldRelease(G, e.pointerId); }); /* v179: 홀드 중 화면 밖으로 나가면 즉시 OFF */
+  try { window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end); window.addEventListener('pointerleave', (e) => { const G = AQ.G; if (G && G.boostHoldId === e.pointerId) aqBoostHoldRelease(G, e.pointerId); }); } catch (e) {}
   /* v52(#13): 터치 기본 스크롤/당겨서 새로고침이 순위표 드래그를 가로채지 않게 preventDefault */
   const _aqTouchRank = (e) => { const G = AQ.G; if (!G || !G.active) return; try { const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]); if (!t) return; const r = cv.getBoundingClientRect(); const p = { x: (t.clientX - r.left) / r.width * AQW, y: (t.clientY - r.top) / r.height * AQH }; if (aqHitRankPanel(G, p.x, p.y)) { e.stopPropagation(); e.preventDefault(); } } catch (er) {} };
   try { cv.addEventListener('touchstart', _aqTouchRank, { passive: false }); cv.addEventListener('touchmove', _aqTouchRank, { passive: false }); } catch (e) {}
@@ -1657,38 +1669,32 @@ function aqBoostBurst(G){
   for (let i = 0; i < 6; i++) { const a = Math.random() * TAU; G.bubbles.push({ x: p.x + Math.cos(a) * 8, y: p.y + Math.sin(a) * 8, r: rnd(4, 9), t: 0, dur: rnd(0.45, 0.8), vx: Math.cos(a) * 60 - p.vx * 0.1, vy: Math.sin(a) * 60 - p.vy * 0.1 - 20 }); }
   try { V96.sfx('select'); V96.haptic && V96.haptic(12); } catch (e) {}
 }
-/* v95(#55264): 클릭/탭/스페이스 1회 — 기존 1.15초 버스트 호환 (에너지가 남아 있으면 min(AQ_BOOST_T, 에너지) 만큼) */
+/* v179 병렬3(#72283): 부스트 = 홀드 가속(Hold-to-Boost). 1회 탭 원샷 버스트/토글 폐지 — 누르는 동안만 가속, 떼면 즉시 OFF.
+   구 aqBoost(G) 는 레거시/디버그 호출 전용으로만 남기고 0.2초 짧은 홀드로 동작한다 */
 function aqBoost(G){
   if (!G || G.over) return false;
-  if (G.boostHold || G.boostMinT > 0) return false;
-  if ((G.boostEnergy == null ? AQ_BOOST_MAX : G.boostEnergy) <= AQ_BOOST_MIN_E) { try { V96.sfx('err'); } catch (e) {} return false; }
-  if (G.boostEnergy == null) G.boostEnergy = AQ_BOOST_MAX;
-  G.boostMinT = Math.min(AQ_BOOST_T, G.boostEnergy);
-  G.boostBurstMax = G.boostMinT; /* v97(#55482 메모): 1.15s 탭 버스트의 전체 길이 — HUD t/tMax 가 실제 남은 버스트 시간과 일치하도록 */
-  G.boostLocked = false;
-  return true;
+  const ok = aqBoostHoldStart(G, 'tap');
+  if (ok) { try { if (typeof setTimeout === 'function') setTimeout(function(){ const g = AQ.G; if (g && g.boostHoldId === 'tap') aqBoostHoldRelease(g, 'tap'); }, 200); } catch (e) {} }
+  return ok;
 }
-/* v95(#55264): 부스트 버튼을 누르고 있는 동안 유지 — 이동 손가락과 독립된 pointerId 로 호출된다 */
+/* v179: 부스트 버튼/키를 누르는 즉시 ON — 게이지가 남아 있는 동안 계속 가속 (이동 손가락과 독립된 pointerId / 'key:Space' 등) */
 function aqBoostHoldStart(G, pid){
   if (!G || G.over) return false;
   if (G.boostHold && G.boostHoldId === pid) return true;
   if (G.boostEnergy == null) G.boostEnergy = AQ_BOOST_MAX;
-  if (G.boostEnergy <= AQ_BOOST_MIN_E) { G.boostHold = false; G.boostHoldId = pid; G.boostLocked = true; try { V96.sfx('err'); } catch (e) {} return false; }
+  if (G.boostEnergy <= 0.02) { G.boostHold = false; G.boostHoldId = pid; G.boostLocked = true; try { V96.sfx('err'); } catch (e) {} return false; }
   G.boostHold = true; G.boostHoldId = pid; G.boostLocked = false; G.boostDownAt = (typeof performance !== 'undefined' ? performance.now() : Date.now());
   return true;
 }
 function aqBoostHoldRelease(G, pid){
   if (!G) return;
   if (pid != null && G.boostHoldId !== pid) return;
-  const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  const held = (now - (G.boostDownAt || 0)) / 1000;
-  const wasHold = !!G.boostHold;
+  /* v179: 떼는 즉시 OFF — 짧은 탭도 누른 시간만큼만 짧게 반응한다(기존: 0.24s 미만 탭 → 1.15s 버스트) */
   G.boostHold = false; G.boostHoldId = null; G.boostLocked = false;
-  /* 짧은 탭(0.24초 미만)은 기존처럼 1.15초 버스트로 이어 준다 · 길게 누르고 떼면 그 자리에서 종료 */
-  if (wasHold && held < AQ_BOOST_TAP_HELD && (G.boostEnergy || 0) > 0.02) {
-    const bt = Math.min(AQ_BOOST_T, G.boostEnergy);
-    if (bt > (G.boostMinT || 0)) { G.boostMinT = bt; G.boostBurstMax = bt; }
-  }
+}
+/* v179: 들어오는 모든 홀드 해제 — 창 blur · 탭 숨김 · 판 종료 */
+function aqBoostReleaseAll(G){
+  const g = G || (AQ && AQ.G); if (g && g.boostHold) aqBoostHoldRelease(g, null);
 }
 /* 황금 보물 조개 등 즉시 속도 버스트 — 에너지 풀을 채우고 sec 초 무료 부스트 */
 function aqBoostGift(G, sec){
@@ -1718,12 +1724,16 @@ function aqBindDomBoost(){
     btn.addEventListener('pointerdown', (e) => {
       const G = AQ.G; if (!G || !G.active) return;
       try { e.preventDefault(); e.stopPropagation(); } catch (er) {}
-      try { btn.setPointerCapture(e.pointerId); } catch (er) {}
+      /* v179: 홀드 가속 — pointerdown ON → pointerup/cancel/leave · blur · 탭 숨김에서 즉시 OFF (setPointerCapture 안 함: pointerleave 가 살아나도록) */
       aqBoostHoldStart(G, e.pointerId);
     }, { passive: false });
     const up = (e) => { const G = AQ.G; if (G && G.boostHoldId === e.pointerId) aqBoostHoldRelease(G, e.pointerId); };
-    btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up); btn.addEventListener('lostpointercapture', up);
-    if (!_AQ_BOOST_WIN) { _AQ_BOOST_WIN = true; try { window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); window.addEventListener('blur', () => { const G = AQ.G; if (G && G.boostHold) aqBoostHoldRelease(G, null); }); } catch (e) {} }
+    btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up); btn.addEventListener('pointerleave', up); btn.addEventListener('lostpointercapture', up);
+    if (!_AQ_BOOST_WIN) { _AQ_BOOST_WIN = true; try {
+      window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+      window.addEventListener('blur', () => { aqBoostReleaseAll(); });
+      if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => { try { if (document.visibilityState === 'hidden' || document.hidden) aqBoostReleaseAll(); } catch (e) {} });
+    } catch (e) {} }
     /* 기존 click 핸들러(V59.aquaBoost)와 중복 발동 금지 — 캡처 단계에서 소비 */
     btn.addEventListener('click', (e) => { try { e.preventDefault(); e.stopImmediatePropagation(); } catch (er) {} }, true);
     btn.addEventListener('contextmenu', (e) => { try { e.preventDefault(); e.stopPropagation(); } catch (er) {} }, true);
@@ -3144,7 +3154,9 @@ W.stopV96_aqua = function(){
   const G = AQ.G; if (G) { G.active = false; if (G._raf) { try { cancelAnimationFrame(G._raf); } catch (e) {} G._raf = null; } }
   try { if (V106.aqua3D) V106.aqua3D.stop(); } catch (e) {}
   try { if (AQ_KEY) window.removeEventListener('keydown', AQ_KEY); } catch (e) {}
-  AQ_KEY = null;
+  try { if (AQ_KEYUP) window.removeEventListener('keyup', AQ_KEYUP); } catch (e) {}
+  AQ_KEY = null; AQ_KEYUP = null;
+  try { aqBoostReleaseAll(); } catch (e) {}
   try { const md = document.getElementById('aquaRoomModal'); if (md) { md.classList.remove('open'); md.setAttribute('aria-hidden', 'true'); } } catch (e) {}
   try { const ctn = document.getElementById('aquaCurtain'); if (ctn) ctn.remove(); } catch (e) {}
   try { aqEggClose(); } catch (e) {}
@@ -3186,9 +3198,26 @@ function aqCtx(cv){
   if (cv._aq2dTr !== tr) { try { x.setTransform(dpr, 0, 0, dpr, 0, 0); } catch (e) {} try { cv._aq2dTr = tr; } catch (e) {} }
   return x;
 }
+/* v179 병렬3: 2D 오버레이 = 3D 캔버스와 1:1 DPR — 3D 가 모바일 clamp(devicePixelRatio,1.25,1.75) 로 그리므로 오버레이도 같은 값.
+   (v175 의 모바일 1.25 고정 캡은 3D 1.75 대비 0.71× 저해상도 → 이름표·배지 글씨가 뭉개지던 원인) */
+function aqOverlayDprV179(){
+  try { const a3 = (typeof V106 !== 'undefined' && V106) ? V106.aqua3D : null; if (a3 && a3.active && a3.dprNow) { const d = +a3.dprNow(); if (d > 0.5) return d; } } catch (e) {}
+  if (_aq2dIsMob()) { const dv = +window.devicePixelRatio || 1; return Math.max(1.25, Math.min(1.75, dv)); }
+  return aqOverlayDpr();
+}
+function aqCtxV179(cv){
+  const dpr = aqOverlayDprV179();
+  const pw = Math.max(1, Math.round(AQW * dpr)), ph = Math.max(1, Math.round(AQH * dpr));
+  if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; cv._aq2dTr = null; }
+  let x = cv._aqCtx || null;
+  if (!x) { try { x = cv.getContext('2d'); } catch (e) { x = null; } if (!x) return null; try { cv._aqCtx = x; } catch (e) {} }
+  const tr = pw + 'x' + ph + '@' + dpr.toFixed(3);
+  if (cv._aq2dTr !== tr) { try { x.setTransform(dpr, 0, 0, dpr, 0, 0); } catch (e) {} try { cv._aq2dTr = tr; } catch (e) {} }
+  return x;
+}
 function aqDraw(G){
   const cv = G.cv; if (!cv) return;
-  const x = aqCtx(cv); if (!x) return;
+  const x = aqCtxV179(cv); if (!x) return;
   x.save();
   if (G.shake > 0) { x.translate(rnd(-1, 1) * 6 * G.shake, rnd(-1, 1) * 6 * G.shake); }
   G.draws++;
@@ -5019,7 +5048,8 @@ W.aquaState = function(){
 };
 /* v59: 초슬림 DOM HUD(v59) 연동 API — 부스트 버튼 · 성장 강화 구매 */
 V106.aquaSlim = {
-  boost(){ return aqBoost(AQ.G); },
+  /* v179: #v59Boost 는 aqBindDomBoost 가 pointerdown/up 홀드로 직접 처리 — click 폴백은 짧은 홀드(0.2초)로만 반응 */
+  boost(){ const G = AQ.G; if (!G) return false; if (_AQ_BOOST_BTN && _AQ_BOOST_BTN._aqHold) return false; try { aqBindDomBoost(); } catch (e) {} return aqBoost(G); },
   buyStat(k){ return aqBuyStat(AQ.G, k); },
   statCost(lv){ return aqStatCost(lv); },
   boostInfo(){ const G = AQ.G; if (!G) return null; const v = aqBoostView(G); return { t: +v.t.toFixed(2), cd: +Math.max(0, G.boostCd || 0).toFixed(2), tMax: +v.tMax.toFixed(2), cdMax: AQ_BOOST_RECHARGE }; } /* v95(#55264): 에너지 풀 실시간 소모·자동 충전 게이지 · v97: 짧은 탭 1.15s 버스트 중엔 t/tMax = 남은 버스트/버스트 길이 */
@@ -5080,6 +5110,8 @@ V106.aquaRel = {
   coverAt: function(x, y, cm){ const c = aqCoverAt(x, y, cm); return c ? Object.assign({}, c) : null; }
 };
 V106.aquaDebug = {
+  /* v179 병렬3: 홀드 가속(부스트) · 2D 오버레이 DPR 1:1 단위 검증용 */
+  v179: { holdStart: aqBoostHoldStart, holdRelease: aqBoostHoldRelease, releaseAll: aqBoostReleaseAll, boostView: aqBoostView, boost: aqBoost, apex: function(){ return { overlayDpr: aqOverlayDpr, overlayDprV179: aqOverlayDprV179 }; } },
   state(){ return W.aquaState(); },
   /* v141(#43897): 이름표 배치 로직만 실행(모의 2D ctx) — 이름표 ↔ 머리 꼭대기 픽셀 오프셋 검증용 */
   labelLayout(){ const G = AQ.G; if (!G) return null; const mc = aqMockCtx(); try { aqDrawLabels(mc, G); } catch (e) { return { err: String(e && e.message || e) }; } return (G._labels || []).map(q => Object.assign({}, q)); },
