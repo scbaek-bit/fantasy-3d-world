@@ -155,7 +155,9 @@ console.log('\n[0] 문법·파일·보존');
       'js/petland-cafe-3d.js', 'style-v144-cafe.css', 'tests/v142-combat-juice.test.js', 'tests/v143-story.test.js',
       'tests/v144-survival-evo.test.js', 'tests/v152-myhome-visit.test.js',
       /* v170 2차-3(44525~44529): 원신 모달 대통일 CSS + 오락실 파크 짜잔 연출 + 경품 교환소 마감 + 신규 테스트 */
-      'style-v170-genshin-modals.css', 'tests/v170-genshin-modals.test.js', 'js/petland-arcade-park.js', 'tests/v161-layer-lock.test.js']);
+      'style-v170-genshin-modals.css', 'tests/v170-genshin-modals.test.js', 'js/petland-arcade-park.js', 'tests/v161-layer-lock.test.js',
+      /* v170 2차-1(44522 치비 PNG 3종 매핑) · 2차-2(ACTIVE_MODE 3D 정지 게이트) 소유 파일 */
+      'js/petland-v124-chibi.js', 'js/petland-v152-dungeon-entrance.js']);
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;
