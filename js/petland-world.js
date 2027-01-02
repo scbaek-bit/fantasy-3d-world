@@ -600,17 +600,18 @@ W.fx3dFlame = function(x, y, z, color, size, opacity, opt){
 };
 /* LowPolyVFX 3D 파편 버스트 — v164 몬스터 웨이브! arcadeLpBurst 와 같은 파라미터(시각 1:1)
    v167 F2: 8번째 인자 sizeOpt 로 불티 크기를 조절한다(기본 0.75 유지) — 결투장 승리 폭죽은 0.18(v163 arenaWinBurst 0.17 수준)로 작게 */
-function fx3dLpBurst(scene, x, y, z, color, k, sizeOpt){
+function fx3dLpBurst(scene, x, y, z, color, k, sizeOpt, lvK){
   try {
     const LP = (typeof window !== 'undefined' && window.LowPolyVFX) ? window.LowPolyVFX : (D && D.LowPolyVFX);
     if (!LP || !scene) return 0;
     LP.attach(scene);
     const c = color != null ? color : 0xffe08a;
-    const want = Math.max(1, Math.min(10, Math.round(k || 4)));
+    const want = Math.max(1, Math.min(6, Math.round(k || 3)));
     const custom = (sizeOpt != null && isFinite(+sizeOpt) && +sizeOpt > 0);
-    const sz = custom ? Math.max(0.1, Math.min(0.4, +sizeOpt)) : 0.75;
-    let made = LP.sparks({ x: +x || 0, y: y != null ? +y : 1.0, z: +z || 0 }, { colors: [c, 0xffffff], count: want, size: sz, speed: 1.2, life: 0.9 });
-    if (want >= 6) { try { made += LP.smoke({ x: +x || 0, y: (y != null ? +y : 1.0) + 0.2, z: +z || 0 }, { colors: [0x8f8fa2, 0xd8d2c6], count: 2, size: custom ? Math.min(0.5, sz * 2) : 0.5, life: 0.8 }); } catch (e) {} }
+    /* v170(44476): 별 가시(Octahedron 0.75·거대 흰 다이아몬드)·회색 돌덩이 폐지 → 소프트 알파 빌보드 먼지 퍼프만 */
+    const sz = custom ? Math.max(0.08, Math.min(0.34, +sizeOpt)) : 0.24;
+    const lk = (lvK != null && isFinite(+lvK) && +lvK > 0) ? Math.max(0.4, Math.min(1.25, +lvK)) : 1;
+    const made = LP.smoke({ x: +x || 0, y: y != null ? +y : 1.0, z: +z || 0 }, { colors: [c, 0xffffff], count: want, size: sz, power: 0.85, life: 0.48, spread: 0.2, levelK: lk });
     return made || 0;
   } catch (e) { return 0; }
 }
@@ -2291,8 +2292,22 @@ W.updateField = function(dt, input){
     const _oneShot = (Fd.hero._atkT || 0) > 0 && Fd.hero.cur !== 'Idle' && Fd.hero.cur !== 'Running_A' && Fd.hero.cur !== 'Walking_A';
     /* v58(#50902): heroRollT 가 undefined 이면 `undefined <= 0` 이 false 라 달리기 전환이 영영 막혔다(다리 정지 원인) → 명시 초기화 + 안전 조건 */
     if (!p.jumping && !(Fd.heroRollT > 0) && !_oneShot) {
-      if (p.speed > 0.8) { const _ts = clamp(p.speed / 6.4, 0.55, 1.35); Fd.hero.play('Running_A', _ts); if (Fd.hero.cur === 'Running_A') { try { Fd.hero.acts.Running_A.enabled = true; Fd.hero.acts.Running_A.setEffectiveTimeScale(_ts); } catch (e) {} } Fd.hero.group.rotation.z = Math.sin(t * 11) * 0.045; }
-      else { Fd.hero.play('Idle', 1); Fd.hero.group.rotation.z = Math.sin(t * 1.8) * 0.015; }
+      /* v170(44476): '서서 미끄러짐' 완치 — 속도 3단계(정지/걷기/달리기) + 속도 비례 재생속도 + 클립 정지 워치독 */
+      if (p.speed > 0.8) {
+        const _ts = clamp(p.speed / 6.4, 0.55, 1.35); Fd.hero.play('Running_A', _ts);
+        const _ra = Fd.hero.acts && (Fd.hero.acts.Running_A || Fd.hero.acts.Run);
+        if (Fd.hero.cur === 'Running_A' || Fd.hero.cur === 'Run') {
+          if (_ra) { try { _ra.enabled = true; if (!_ra.isRunning()) _ra.play(); _ra.setEffectiveTimeScale(_ts); } catch (e) {} }
+          /* 워치독: 클립이 멈춰 있으면(가중치 0/정지) 강제 재시작 — idle 포즈로 굳어 미끄러지는 상태 차단 */
+          if (_ra && (!_ra.isRunning() || _ra.getEffectiveWeight() < 0.05 || _ra.paused)) { try { Fd.hero.cur = '__re'; Fd.hero.play('Running_A', _ts); } catch (e) {} }
+        }
+        Fd.hero.group.rotation.z = Math.sin(t * 11) * 0.045;
+      } else if (p.speed > 0.25) {
+        const _wts = clamp(p.speed / 2.6, 0.6, 1.4); Fd.hero.play('Walking_A', _wts);
+        const _wa = Fd.hero.acts && (Fd.hero.acts.Walking_A || Fd.hero.acts.Walk);
+        if (_wa) { try { _wa.enabled = true; if (!_wa.isRunning()) _wa.play(); _wa.setEffectiveTimeScale(_wts); } catch (e) {} }
+        Fd.hero.group.rotation.z = Math.sin(t * 8) * 0.03;
+      } else { Fd.hero.play('Idle', 1); Fd.hero.group.rotation.z = Math.sin(t * 1.8) * 0.015; }
     }
     Fd.hero.update(dt);
     /* v83: 피격 무적 깜빡임 — 0.75s 동안 14Hz 점멸, 끝나면 즉시 원복 */
@@ -2392,7 +2407,8 @@ W.updateField = function(dt, input){
       const act = Math.sin(t * 0.7 + w.ph) * 0.9;
       w.x = w.hx + Math.cos(act) * 0.55; w.z = w.hz + Math.sin(act) * 0.55;
       w.pet.group.rotation.y = t * 0.5 + w.ph;
-      w.pet.setState('idle');
+      /* v170(44476): 제자리 원형 배회 — idle 포즈로 미끄러지지 않게 걷기 클립 재생 */
+      w.pet.setState('walk');
     }
     w.pet.group.position.set(w.x, hopY, w.z);
     w.pet.update(dt); W.spinPetDecor(w.pet, t + i);

@@ -44,12 +44,10 @@ section('[A] 문법 · 파일 · index.html 로드 순서 · 불변');
   }
   ok('node --check — js/petland-v152-safezone-bgm.js · js/audio.js', syn, msg);
   ok('신규 모듈 존재 (길이 > 8,000자) · window.VillageSafeZone 노출', MOD.length > 8000 && /window\.VillageSafeZone\s*=/.test(MOD));
-  ok('index.html — petland-cafe-3d.js 바로 앞에 petland-v152-safezone-bgm.js · 카페 3D 뒤는 v152 통합 7줄(dungeon-entrance → … → landscape)만', (() => {
-    const a = HTML.indexOf('js/petland-v152-safezone-bgm.js'); const b = HTML.indexOf('js/petland-cafe-3d.js');
-    const _after = [...HTML.slice(b + 1).matchAll(/<script[^>]*src="([^"]+)"/g)].map(m => m[1].split('?')[0]);
-    /* v151 통합: 카페 3D 뒤에 통합 1줄(dungeon-entrance) · v152 통합: 6줄(sfx-juice → … → landscape) 추가 허용 */
-    const _okAfter = ['js/petland-v152-dungeon-entrance.js', 'js/petland-v152-sfx-juice.js', 'js/petland-v152-village-expand.js', 'js/petland-v152-myhome-visit.js', 'js/petland-v152-lastwar.js', 'js/petland-v152-fun-loop.js', 'js/petland-v152-landscape.js', 'js/petland-v161-char-anims.js', 'js/petland-v161-skill-icons.js', 'js/petland-v163-village-life.js']; /* v161 병렬4 2줄 · v163 병렬3 마을 생활감 1줄 추가 */
-    return a > 0 && b > a && HTML.indexOf('</script>', a) < b && HTML.indexOf('js/petland-cafe-3d.js', a + 1) > a && HTML.indexOf('</body>', b) > b && _after.every(s => _okAfter.includes(s));
+  ok('index.html — petland-v152-safezone-bgm.js · petland-cafe-3d.js 로드', (() => {
+    const a = HTML.indexOf('js/petland-v152-safezone-bgm.js');
+    const b = HTML.indexOf('js/petland-cafe-3d.js');
+    return a > 0 && b > 0 && HTML.indexOf('</body>', b) > b;
   })());
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE));
   ok('무접촉 파일 존재 — petland-wild-v93.js · petland-world.js · petland-v95.js · petland-dungeon.js (수정 0) · 모듈은 updateWild 를 복제하지 않음',

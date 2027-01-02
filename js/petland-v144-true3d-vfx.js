@@ -668,6 +668,20 @@ V.createSparkBurst = function (pos, color, count) {
   return made;
 };
 
+/* v170(44508) — 레벨 비례 VFX 스케일 (Lv.1~2 절제 0.52 · Lv.3~5 0.75~0.88 · Lv.6+ 1.0→1.25) */
+V.levelK = function (lv) {
+  lv = +lv || 1;
+  if (lv <= 2) return 0.52;
+  if (lv <= 3) return 0.75;
+  if (lv <= 4) return 0.80;
+  if (lv <= 5) return 0.88;
+  if (lv <= 6) return 1.0;
+  return Math.min(1.25, 1.0 + (lv - 6) * 0.05);
+};
+function _heroLvNow() {
+  try { var C = (typeof root !== 'undefined' && root) ? root : (typeof window !== 'undefined' ? window : null); var g = C && C.CPL && C.CPL.game && C.CPL.game.hero; return (g && g.lvl) || 1; } catch (e) { return 1; }
+}
+
 /* ================================================================ 6) shockwave — 3D 아크 리본 방사 충격파 (평면 링 완전 대체) */
 V.shockwave = function (scene, x, z, o) {
   o = o || {};
@@ -694,7 +708,7 @@ V.shockwave = function (scene, x, z, o) {
     rec.parts.push({ mesh: mesh, geo: mesh.geometry, mat: mesh.material, spin: (i % 2 ? -1 : 1) * (1.6 + i * 0.4) });
   }
   V.shocks.push(rec); V.plays.shock++; _log('shock');
-  try { V.createSparkBurst({ x: +x || 0, y: Math.max(0.3, y - 0.1), z: (z == null ? 0 : +z), scene: scene }, col, Math.max(4, Math.min(14, Math.round(4 + r1 * 2.2)))); } catch (e) {}
+  try { V.createSparkBurst({ x: +x || 0, y: Math.max(0.3, y - 0.1), z: (z == null ? 0 : +z), scene: scene }, col, Math.max(3, Math.min(8, Math.round(2 + r1 * 1.3)))); } catch (e) {}
   return rec;
 };
 
@@ -1044,7 +1058,10 @@ V.ultimate = function (scene, o) {
   /* v152: LowPolyVFX 있으면 각진 3D 메쉬 폭발을 같이 쌓는다 (없으면 무해 no-op) */
   var lp = null;
   try { lp = _ultLowPoly(scene, o.x || 0, o.z || 0, o.cls || 'knight', o.color != null ? o.color : null, _num(o.life, 1.12)); } catch (e) {}
-  var rec = { kind: 'ultimate', cls: o.cls || 'knight', ko: o.ko || '', parts: parts, scene: scene, t: 0, life: _num(o.life, 1.12), x: o.x || 0, z: o.z || 0, seedT: 0, lowpoly: lp };
+  /* v170(44508): ULT 연출도 레벨 비례 스케일 — 초반엔 절제, 성장할수록 웅장하게 */
+  var _ulk = o.levelK != null ? _num(o.levelK, 1) : V.levelK(_heroLvNow());
+  _ulk = Math.max(0.4, Math.min(1.25, _ulk));
+  var rec = { kind: 'ultimate', cls: o.cls || 'knight', ko: o.ko || '', parts: parts, scene: scene, t: 0, life: _num(o.life, 1.12), x: o.x || 0, z: o.z || 0, seedT: 0, lowpoly: lp, scaleK: _ulk };
   V.ults.push(rec); V.plays.ult++; _log('ult');
   return rec;
 };
@@ -1320,6 +1337,7 @@ V.update = function (dt) {
     var uu = Math.min(1, ul.t / ul.life);
     var env = _fadeEnv(uu, 0.10, 0.26);
     var grow = 0.82 + 0.18 * (1 - Math.pow(1 - Math.min(1, ul.t / 0.22), 3));
+    var _ulk = ul.scaleK != null ? ul.scaleK : 1;   /* v170: 레벨 비례 ULT 스케일 */
     for (j = 0; j < ul.parts.length; j++) {
       var p = ul.parts[j];
       var info = p.userData && p.userData.v144Part;
@@ -1327,7 +1345,7 @@ V.update = function (dt) {
       if (info.role === 'beam') {
         var bs = info.baseScale;
         var opK = info.opK != null ? info.opK : 0.72;
-        p.scale.set(bs[0] * (0.8 + 0.2 * env), bs[0] * (0.8 + 0.2 * env), bs[2] * grow);
+        p.scale.set(bs[0] * (0.8 + 0.2 * env) * _ulk, bs[0] * (0.8 + 0.2 * env) * _ulk, bs[2] * grow * _ulk);
         for (var ci = 0; ci < p.children.length; ci++) {
           var ch = p.children[ci];
           if (ch.material && ch.material.uniforms) {
@@ -1346,10 +1364,10 @@ V.update = function (dt) {
         if (info.bob) p.position.y += Math.sin(ul.t * 4 + j) * dt * info.bob;
         try { p.material.uniforms.uOpacity.value = env * (info.baseOpacity || 0.95) * (0.8 + 0.2 * Math.sin(ul.t * 16 + j * 1.7)); } catch (e) {}
         try { p.material.uniforms.uHead.value = 1; } catch (e) {}
-        p.scale.setScalar(0.7 + 0.45 * grow);
+        p.scale.setScalar((0.7 + 0.45 * grow) * _ulk);
       } else if (info.role === 'cross') {
         p.rotation.y = ul.t * (info.spinY || 1.4);
-        p.scale.setScalar((info.baseScale || 1.6) * grow * (1 + 0.05 * Math.sin(ul.t * 16)));
+        p.scale.setScalar((info.baseScale || 1.6) * grow * (1 + 0.05 * Math.sin(ul.t * 16)) * _ulk);
         if (info.mats) for (var mi = 0; mi < info.mats.length; mi++) {
           var baseOp = mi === 0 ? 0.85 : mi === 1 ? 0.95 : 0.22;
           info.mats[mi].opacity = baseOp * Math.min(1, env * 1.25);
@@ -1376,7 +1394,7 @@ V.update = function (dt) {
         if (info.spin) p.rotation.y += info.spin * dt;
         var osc = (info.baseSize || 0.4) * (1 + (info.grow || 0) * ou);
         if (info.shrink) osc *= Math.max(0.12, 1 - info.shrink * ou);
-        p.scale.set(osc, osc * 1.15, osc);
+        p.scale.set(osc * _ulk, osc * 1.15 * _ulk, osc * _ulk);
         if (p.material) p.material.opacity = Math.max(0, Math.min(0.55, (info.baseOpacity || 0.45) * oenv * (0.82 + 0.18 * Math.sin(ul.t * 22 + j * 1.9))));
       } else if (info.role === 'sprite') {
         /* v151(#66734): 이펙트 팩 스프라이트 — 텍스처 지연 로드·페이드·궤도/낙하/상승/방사 운동 */
@@ -1407,20 +1425,20 @@ V.update = function (dt) {
         if (info.spin && p.material) p.material.rotation += info.spin * dt;
         var sc = info.baseSize * (1 + (info.grow || 0) * pu);
         if (info.shrink) sc *= Math.max(0.12, 1 - info.shrink * pu);
-        p.scale.set(sc, sc, 1);
+        p.scale.set(sc * _ulk, sc * _ulk, 1);
       } else if (info.role === 'torus') {
         /* v151: 3D 토러스 홀 — 회전·확장·페이드 (평면 링 아님) */
         p.rotation.x = (info.rx || 0) + ul.t * (info.spinX || 0);
         p.rotation.y = (info.ry || 0) + ul.t * (info.spinY || 0);
         p.rotation.z = (info.rz || 0) + ul.t * (info.spinZ || 0);
         var ts = (info.baseScale || 1) * (0.55 + 0.45 * grow) * (1 + 0.05 * Math.sin(ul.t * 18 + j));
-        p.scale.set(ts, ts, ts);
+        p.scale.set(ts * _ulk, ts * _ulk, ts * _ulk);
         if (p.material) p.material.opacity = (info.baseOpacity != null ? info.baseOpacity : 0.78) * env;
       } else if (info.role === 'ray') {
         /* v151: 방사형 3D 빛살 그룹 — 회전 + 페이드 */
         p.rotation.y = ul.t * (info.spinY || 0.9);
         var rs = (info.baseScale || 1) * (0.6 + 0.4 * grow);
-        p.scale.set(rs, 1, rs);
+        p.scale.set(rs * _ulk, 1, rs * _ulk);
         for (var rj = 0; rj < p.children.length; rj++) { var rc = p.children[rj]; if (rc.material) rc.material.opacity = (info.baseOpacity != null ? info.baseOpacity : 0.55) * env; }
       }
     }

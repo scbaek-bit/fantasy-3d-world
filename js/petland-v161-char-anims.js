@@ -344,7 +344,12 @@
     upperL: ['upperarml', 'upperarm.l', 'UpperArm_L', 'UpperArm_L_', 'upper_arm.l', 'upper_arm.L'],
     lowerR: ['lowerarmr', 'lowerarm.r', 'LowerArm_R', 'LowerArm_R_', 'forearmr', 'lower_arm.r'],
     lowerL: ['lowerarml', 'lowerarm.l', 'LowerArm_L', 'LowerArm_L_', 'forearml', 'lower_arm.l'],
-    head: ['head', 'Head', 'Head_']
+    head: ['head', 'Head', 'Head_'],
+    /* v170(44476): 보행 모션 절차 스윙용 다리 뼈 (knight·rogue·barbarian·공유리그 7종) */
+    upperLegR: ['upperlegr', 'upperleg.r', 'UpperLeg_R', 'UpperLeg_R_', 'upper_leg.r', 'thigh.r', 'thighr'],
+    upperLegL: ['upperlegl', 'upperleg.l', 'UpperLeg_L', 'UpperLeg_L_', 'upper_leg.l', 'thigh.l', 'thighl'],
+    lowerLegR: ['lowerlegr', 'lowerleg.r', 'LowerLeg_R', 'LowerLeg_R_', 'lower_leg.r', 'shin.r', 'shinr'],
+    lowerLegL: ['lowerlegl', 'lowerleg.l', 'LowerLeg_L', 'LowerLeg_L_', 'lower_leg.l', 'shin.l', 'shinl']
   };
 
   function findBones(hero) {
@@ -388,8 +393,13 @@
       put('head', 1, 0, 0, 0.14 * Math.sin(clamp01(u * 2.2) * Math.PI));
     } else if (state === 'run') {
       var step = Math.sin(st.t * TAU * 2.4);
-      put('upperR', 1, 0, 0, 0.10 * step);
-      put('upperL', 1, 0, 0, -0.10 * step);
+      /* v170(44476): 보행 모션 100% 보장 — GLTF Running_A 클립 위에 또렷한 팔·다리 스윙을 절차적으로 얹는다(클립 누락·정지 시에도 다리가 움직인다) */
+      put('upperR', 1, 0, 0, 0.22 * step);
+      put('upperL', 1, 0, 0, -0.22 * step);
+      put('upperLegR', 1, 0, 0, -0.34 * step);
+      put('upperLegL', 1, 0, 0, 0.34 * step);
+      put('lowerLegR', 1, 0, 0, Math.max(0, 0.30 * step));
+      put('lowerLegL', 1, 0, 0, Math.max(0, -0.30 * step));
     }
   }
 
@@ -507,13 +517,13 @@
     if (st.greet > 0) st.greet = Math.max(0, st.greet - dt);
 
     /* 필드 등장 첫 인사 — 한 번만, 다른 동작(착지·피격·승리·공격·점프)이 전부 끝난 뒤 서 있을 때 */
-    if (ctx && ctx.mode === 'field' && !api._previewMode && !st.bootGreeted && st.t > 0.9 && !sw && !jumping && st.land <= 0 && st.hurt <= 0 && st.victory <= 0 && st.greet <= 0 && ((+p.speed || 0) < 0.8)) {
+    if (ctx && ctx.mode === 'field' && !api._previewMode && !st.bootGreeted && st.t > 0.9 && !sw && !jumping && st.land <= 0 && st.hurt <= 0 && st.victory <= 0 && st.greet <= 0 && ((+p.speed || 0) < 0.25)) {
       st.bootGreeted = true; st.greet = Math.max(st.greet, STATE_DURATION.greet);
     }
 
     var cur = api.cur || '';
     var moving = false, speed = 0;
-    if (p) { speed = +p.speed || 0; moving = speed > 0.8; }
+    if (p) { speed = +p.speed || 0; moving = speed > 0.25; }
     else { moving = /^(Running|Walking)/.test(cur); speed = moving ? 6 : 0; }
 
     var state = 'idle';

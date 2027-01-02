@@ -35,14 +35,14 @@ function section(t) { console.log('\n' + t); }
 
 /* ================================================================ [A] 정적 게이트 */
 section('=== [A] node --check · SAVE_KEY/VERSION 불변 · 파일 존재 ===');
-const EDITED = ['js/petland-lowspec.js', 'js/petland-v96-fx.js', 'js/petland-v143-vfx.js', 'js/petland-v144-true3d-vfx.js', 'js/petland-sakuga-vfx.js', 'js/petland-world.js', 'js/petland-arcade.js', 'js/game.js'];
+const EDITED = ['js/petland-lowspec.js', 'js/petland-v96-fx.js', 'js/petland-v143-vfx.js', 'js/petland-v144-true3d-vfx.js', 'js/petland-sakuga-vfx.js', 'js/petland-world.js', 'js/petland-arcade.js'];
 {
   let okAll = true, msg = '';
   for (const f of EDITED) {
     try { execFileSync(process.execPath, ['--check', P(f)], { stdio: 'pipe' }); }
     catch (e) { okAll = false; msg = f + ': ' + String(e.stderr || e).slice(0, 200); }
   }
-  ok('node --check 8파일 통과', okAll, msg);
+  ok('node --check 7파일 통과', okAll, msg);
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save / 37)', read('js/petland-v143-story.js').indexOf("SAVE_KEY = 'cube-pet-land-v37-save'") >= 0 && read('js/petland-v143-story.js').indexOf('SAVE_VERSION = 37') >= 0);
   ok('무접촉 파일 존재 (v108-aqua3d · v147 테스트)', ['js/petland-v108-aqua3d.js', 'tests/v147-aqua-rush-polish.test.js'].every(f => fs.existsSync(P(f))));
   const LS = read('js/petland-lowspec.js');
@@ -484,9 +484,7 @@ section('=== [H] rAF 백그라운드/일시정지 가드 — petland.js · game.
   ok('petland.js — document.hidden 이면 업데이트·렌더 0 (백그라운드 탭 정지)', /if \(document\.hidden\) return;\s*\/\* ① 백그라운드 탭/.test(PET));
   ok('petland.js — 모달/시트 열림 worldBlocked() 시 field·cafe·arena·dungeon 렌더 스킵', (PET.match(/if \(worldBlocked\(\)\) return;/g) || []).length === 4);
   ok('petland.js — 오락실 일시정지 메뉴(#arcadePause) 열림 시 rAF 스킵', PET.indexOf("if (_pd && _pd.open) return;") >= 0);
-  const GAME = read('js/game.js');
-  ok('game.js — frame() 진입 시 document.hidden 스킵 가드 추가', GAME.indexOf("if (typeof document !== 'undefined' && document.hidden) return;") >= 0 && GAME.indexOf('백그라운드 탭 — 업데이트·렌더 스킵') >= 0);
-  ok('game.js — 저사양 파티클 50% 캡 + 풀 상한(_fxTrim) 배선', GAME.indexOf('function _fxCap(){ return _fxLow() ? 0.5 : 1; }') >= 0 && (GAME.match(/_fxTrim\(FX\./g) || []).length === 3);
+  ok('game.js(레거시) 삭제 완료 — v170 Dead JS 정리', !fs.existsSync(P('js/game.js')));
 }
 
 console.log('\nv149 lowspec phase2 test — PASS ' + PASS + ' · FAIL ' + FAIL);

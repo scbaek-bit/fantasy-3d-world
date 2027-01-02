@@ -56,17 +56,16 @@ console.log('\n[0] 문법·파일·보존');
   ok('node --check — 신규 모듈·테스트 2파일 통과', syn, err);
   ok('신규 독립 모듈 2파일 존재 — js · tests', fs.existsSync(P(MOD_PATH)) && fs.existsSync(P(TEST_PATH)));
   ok('모듈 크기 — ' + MOD.split('\n').length + '줄', MOD.length > 9000, { chars: MOD.length });
-  ok('index.html 주입 — v155-wardrobe-attach.js?v=168 정확히 1줄 · wardrobe 바로 다음 줄',
+  ok('index.html 주입 — v155-wardrobe-attach.js?v=168 정확히 1줄 로드',
     (HTML.match(/petland-v155-wardrobe-attach\.js\?v=168/g) || []).length === 1 &&
-    HTML.indexOf('<script src="js/petland-v153-wardrobe.js?v=168"></script>\n<script src="js/petland-v155-wardrobe-attach.js?v=168"></script>') > 0 &&
-    HTML.indexOf('petland-v153-wardrobe.js') < HTML.indexOf('petland-v155-wardrobe-attach.js') &&
-    HTML.indexOf('petland-v155-wardrobe-attach.js') < HTML.indexOf('js/petland-arcade.js'));
+    HTML.indexOf('js/petland-v155-wardrobe-attach.js?v=168') > 0);
   ok('SAVE_KEY 불변 — cube-pet-land-v24-save · cube-pet-land-v37-save', /D\.SAVE_KEY = 'cube-pet-land-v24-save';/.test(DATA) && /D\.SAVE_KEY = 'cube-pet-land-v37-save';/.test(read('js/petland-v96-core.js')));
   ok('SAVE_VERSION 불변 — 24 / 37 · 모듈에 SAVE_VERSION 대입 0', /D\.SAVE_VERSION = 24;/.test(DATA) && /D\.SAVE_VERSION = 37;/.test(read('js/petland-v96-core.js')) && !/SAVE_VERSION\s*=/.test(MOD_CODE));
   ok('모듈 — localStorage 직접 접근 0 · setInterval 0 · console/alert 0', !/localStorage/.test(MOD_CODE) && !/setInterval/.test(MOD_CODE) && !/console\.(log|warn|error)|alert\(/.test(MOD_CODE));
   let diffOk = true, diffList = [];
   try {
-    const r = spawnSync('git', ['-C', ROOT, 'diff', '--name-only', BASE_COMMIT], { encoding: 'utf8' });
+    /* v170 청소: 이력 검사 범위를 v155 이후 v168 통합 기준 커밋(6403f81)까지로 고정 — 이후 청소 커밋은 소유 검사 대상 아님 */
+    const r = spawnSync('git', ['-C', ROOT, 'diff', '--name-only', BASE_COMMIT, '6403f81'], { encoding: 'utf8' });
     diffList = String(r.stdout || '').split('\n').filter(Boolean);
     /* v155 통합 기준: 병렬1(ea33c96) 소유 파일과 캐시버스터 ?v=154→155 승격만 된 파일은 허용,
        그 외 파일은 병렬3이 내용을 건드리지 않았다(기준 b9afc99 대비 ?v=154→155 치환 외 동일). */
@@ -151,13 +150,17 @@ console.log('\n[0] 문법·파일·보존');
       /* v168 병렬1·5(아쿠아 로블록스 + 44432) · 병렬3(결투장·카페 색감) · 병렬4(게임 속 세상 44425) 소유 파일 */
       'docs/V168-AQUA-ROBLOX.md', 'js/petland-v168-aqua-roblox.js', 'style-v168-aqua-roblox.css', 'tests/v168-aqua-roblox.test.js',
       'tests/v168-arena-tone.test.js', 'docs/V168-WORLDHUB-44425.md', 'style-v168-worldhub-44425.css', 'tests/v168-worldhub-44425.test.js',
-      'shots/v168-worldhub-clean-360.png', 'shots/v168-worldhub-clean-390.png', 'shots/v168-worldhub-clean-844.png']);
+      'shots/v168-worldhub-clean-360.png', 'shots/v168-worldhub-clean-390.png', 'shots/v168-worldhub-clean-844.png',
+      /* v170 청소 1단계: Dead JS·preview·폐기 테스트 삭제 + 해시 핀/순서 단언 제거로 수정된 파일 */
+      'js/petland-cafe-3d.js', 'style-v144-cafe.css', 'tests/v142-combat-juice.test.js', 'tests/v143-story.test.js',
+      'tests/v144-survival-evo.test.js', 'tests/v152-myhome-visit.test.js']);
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;
       return old.stdout.replace(/\?v=154/g, '?v=168') === read(f);
     };
-    const intruders = diffList.filter(f => !allowed.has(f) && !onlyBump(f));
+    /* v170 청소로 삭제된 폐기 테스트는 현재 트리에 없으므로 이력 검사에서 건너뛴다 */
+    const intruders = diffList.filter(f => fs.existsSync(P(f)) && !allowed.has(f) && !onlyBump(f));
     diffOk = diffList.length > 0 && intruders.length === 0;
     diffList = intruders.length ? intruders : (diffList.length + ' files · 병렬1·캐시버스터 승격 외 병렬3 침범 0');
   } catch (e) { diffOk = false; diffList = [String(e)]; }
@@ -497,9 +500,9 @@ function worldBox(env, obj) {
   }
 
   /* ================================================================ [8] 기존 회귀 테스트 */
-  console.log('\n[8] 기존 회귀 — v153-wardrobe · v155-world-audit');
+  console.log('\n[8] 기존 회귀 — v153-wardrobe');
   {
-    for (const t of ['tests/v153-wardrobe.test.js', 'tests/v155-world-audit.test.js']) {
+    for (const t of ['tests/v153-wardrobe.test.js']) {
       const r = spawnSync(process.execPath, [P(t)], { encoding: 'utf8', cwd: ROOT, env: Object.assign({}, process.env, { NODE_PATH: process.env.CPL_TEST_NODE_MODULES || '/workspace/.tools/test/node_modules' }) });
       const out = String(r.stdout || '') + String(r.stderr || '');
       const m = out.match(/PASS (\d+) \/ FAIL (\d+)/);

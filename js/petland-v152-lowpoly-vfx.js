@@ -71,6 +71,82 @@ var V = {
   THEMES: null
 };
 
+/* ================================================================ v170 — 소프트 셰이더 먼지 (44476 "무슨 덩어리가 자꾸 나와")
+   기존 smoke = 불투명 IcosahedronGeometry 회색 돌덩이 → 소프트 라디얼 그라디언트 알파 캔버스 텍스처 + InstancedMesh 빌보드 쿼드 1드로우콜
+   · depthWrite: false · NormalBlending · 카메라 정면 빌보드(버텍스 셰이더) · aFade 인스턴스별 알파 페이드아웃 · 0 GC */
+var _SOFT_VS = [
+  'attribute float aFade;',
+  'varying vec2 vUv; varying vec3 vCol; varying float vFade;',
+  'void main(){',
+  '  vUv = uv;',
+  '  #ifdef USE_INSTANCING',
+  '    vec4 cen = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);',
+  '    float sx = length(instanceMatrix[0].xyz);',
+  '    float sy = length(instanceMatrix[1].xyz);',
+  '  #else',
+  '    vec4 cen = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);',
+  '    float sx = 1.0; float sy = 1.0;',
+  '  #endif',
+  '  cen.xy += position.xy * vec2(sx, sy);',
+  '  gl_Position = projectionMatrix * cen;',
+  '  #ifdef USE_INSTANCING_COLOR',
+  '    vCol = instanceColor;',
+  '  #else',
+  '    vCol = vec3(1.0);',
+  '  #endif',
+  '  vFade = aFade;',
+  '}'
+].join('\n');
+var _SOFT_FS = [
+  'uniform sampler2D uMap; uniform float uOpacity;',
+  'varying vec2 vUv; varying vec3 vCol; varying float vFade;',
+  'void main(){',
+  '  float a = texture2D(uMap, vUv).a * uOpacity * vFade;',
+  '  if (a < 0.004) discard;',
+  '  gl_FragColor = vec4(vCol, clamp(a, 0.0, 1.0));',
+  '}'
+].join('\n');
+var _softTexCache = null;
+function _softDustTexture(T){
+  if (_softTexCache) return _softTexCache;
+  try {
+    if (typeof document === 'undefined' || !document.createElement || !T.CanvasTexture) { _softTexCache = null; return null; }
+    var cv = document.createElement('canvas'); cv.width = cv.height = 64; var x = cv.getContext('2d');
+    if (!x) { _softTexCache = null; return null; }
+    var g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0.0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.35, 'rgba(255,255,255,0.62)');
+    g.addColorStop(0.68, 'rgba(255,255,255,0.20)'); g.addColorStop(1.0, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    var t = new T.CanvasTexture(cv); t.needsUpdate = true;
+    _softTexCache = t; return t;
+  } catch (e) { _softTexCache = null; return null; }
+}
+function _mkSoftPool(name, cap){
+  var T = T3, items = [], i, j;
+  var geo = new T.PlaneGeometry(1, 1);
+  var fadeArr = new Float32Array(cap);
+  for (i = 0; i < cap; i++) fadeArr[i] = 0;
+  geo.setAttribute('aFade', new T.InstancedBufferAttribute(fadeArr, 1));
+  var mat = new T.ShaderMaterial({
+    uniforms: { uMap: { value: _softDustTexture(T) }, uOpacity: { value: 0.92 } },
+    vertexShader: _SOFT_VS, fragmentShader: _SOFT_FS,
+    transparent: true, depthWrite: false, depthTest: true, blending: T.NormalBlending, toneMapped: false, side: T.DoubleSide
+  });
+  mat.name = 'LP_' + name + '_soft';
+  var im = new T.InstancedMesh(geo, mat, cap);
+  im.name = 'LowPolyVFX_' + name;
+  im.frustumCulled = false; im.count = 0; im.visible = false; im.renderOrder = 4;
+  try { im.instanceMatrix.setUsage(T.DynamicDrawUsage); } catch (e) {}
+  _v3.set(0, 0, 0); _s3.set(0.0001, 0.0001, 0.0001); _q.identity(); _m4.compose(_v3, _q, _s3);
+  _c.setHex(0xffffff);
+  for (j = 0; j < cap; j++) { im.setMatrixAt(j, _m4); im.setColorAt(j, _c); }
+  try { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } catch (e) {}
+  group.add(im);
+  var parts = [{ mesh: im, geo: geo, mat: mat, w: 0 }];
+  for (i = 0; i < cap; i++) items.push(_mkItem());
+  return { name: name, cap: cap, parts: parts, items: items, active: 0, cursor: 0, dropped: 0, spawned: 0, soft: true };
+}
+
 var T3 = null;              /* THREE (지연 확보) */
 var built = false;
 var pools = null;           /* { smoke, debris, sparks, spikes } */
@@ -188,7 +264,7 @@ function _ensure() {
   gCone.translate(0, 0.5, 0);   /* 밑면 y=0 → scale.y 가 위로 솟는 높이 */
 
   pools = {
-    smoke: _mkPool('smoke', V.POOL_CAPS.smoke, [gIco]),
+    smoke: _mkSoftPool('smoke', V.POOL_CAPS.smoke),   /* v170: 불투명 Icosahedron 돌덩이 → 소프트 빌보드 먼지 1드로우콜 */
     debris: _mkPool('debris', V.POOL_CAPS.debris, [gBox, gTet]),
     sparks: _mkPool('sparks', V.POOL_CAPS.sparks, [gOct]),
     spikes: _mkPool('spikes', V.POOL_CAPS.spikes, [gCone])
@@ -220,9 +296,11 @@ V.smoke = function (pos, opts) {
   if (!_ensure()) return 0;
   opts = opts || {};
   var x = _px(pos), y = _py(pos), z = _pz(pos);
+  var lk = _clamp(_num(opts.levelK, 1), 0.3, 1.3);   /* v170: 레벨 비례 VFX 스케일(초반 작게 · 후반 풀) */
   var n = Math.round(_num(opts.count, 6)); n = n < 1 ? 1 : (n > 24 ? 24 : n);
+  if (lk < 0.95) n = Math.max(1, Math.round(n * (0.55 + 0.45 * lk)));
   if (_lowFx()) n = Math.max(1, Math.ceil(n * 0.5));
-  var size = _clamp(_num(opts.size, 0.55), 0.05, 4);
+  var size = _clamp(_num(opts.size, 0.55) * lk, 0.05, 4);
   var power = _clamp(_num(opts.power, 1), 0.1, 4);
   var spread = _clamp(_num(opts.spread, size * 0.9), 0, 6);
   var lifeK = _clamp(_num(opts.life, 1), 0.2, 3);
@@ -238,12 +316,12 @@ V.smoke = function (pos, opts) {
     pr.z = z + _rand(-1, 1) * spread * 0.55;
     pr.vx = Math.cos(a) * sp * spread; pr.vz = Math.sin(a) * sp * spread;
     pr.vy = _rand(0.45, 1.3) * power;
-    pr.rx = _rand(0, TAU); pr.ry = _rand(0, TAU); pr.rz = _rand(0, TAU);
-    pr.vrx = _rand(-1.7, 1.7); pr.vry = _rand(-2.1, 2.1); pr.vrz = _rand(-1.3, 1.3);
+    pr.rx = 0; pr.ry = 0; pr.rz = 0;   /* 빌보드 — 회전 없음(셰이더가 카메라 정면) */
+    pr.vrx = 0; pr.vry = 0; pr.vrz = 0;
     pr.age = 0; pr.life = _rand(0.62, 1.0) * lifeK;
     pr.size = size * _rand(0.75, 1.35);
-    pr.drag = 1.6; pr.vis = true;
-    pr.sx = 0.001; pr.sy = 0.001; pr.sz = 0.001;
+    pr.drag = 1.6; pr.vis = true; pr.fade = 0;
+    pr.sx = 0.001; pr.sy = 0.001; pr.sz = 1;
     made++;
   }
   if (made) _log('smoke');
@@ -290,9 +368,11 @@ V.sparks = function (pos, opts) {
   if (!_ensure()) return 0;
   opts = opts || {};
   var x = _px(pos), y = _py(pos), z = _pz(pos);
+  var lk = _clamp(_num(opts.levelK, 1), 0.3, 1.3);   /* v170: 레벨 비례 VFX 스케일 */
   var n = Math.round(_num(opts.count, 12)); n = n < 1 ? 1 : (n > 40 ? 40 : n);
+  if (lk < 0.95) n = Math.max(1, Math.round(n * (0.5 + 0.5 * lk)));
   if (_lowFx()) n = Math.max(1, Math.ceil(n * 0.5));
-  var size = _clamp(_num(opts.size, 0.15), 0.03, 2);
+  var size = _clamp(_num(opts.size, 0.15) * lk, 0.03, 2);
   var power = _clamp(_num(opts.power, 1), 0.1, 4);
   var speed = _clamp(_num(opts.speed, 1) * power, 0.2, 3);
   var lifeK = _clamp(_num(opts.life, 1), 0.2, 3);
@@ -431,12 +511,13 @@ V.burst = function (pos, theme, opts) {
   var power = _clamp(_num(opts.power, 1), 0.2, 3) * th.speed;
   var lifeK = _clamp(_num(opts.life, 1), 0.2, 3);
   var groundY = _num(opts.groundY, _py(pos));
+  var lvK = _clamp(_num(opts.levelK, 1), 0.3, 1.3);   /* v170: 레벨 비례 VFX 스케일 (smoke·sparks) */
 
   /* smoke */
   _oSmoke.count = Math.round(th.counts.smoke * dens);
   _oSmoke.size = th.sizes.smoke * sizeK;
   _oSmoke.colors = th.smoke; _oSmoke.color = null;
-  _oSmoke.power = power; _oSmoke.spread = th.radius * sizeK; _oSmoke.life = lifeK;
+  _oSmoke.power = power; _oSmoke.spread = th.radius * sizeK; _oSmoke.life = lifeK; _oSmoke.levelK = lvK;
   /* debris */
   _oDebris.count = Math.round(th.counts.debris * dens);
   _oDebris.size = th.sizes.debris * sizeK;
@@ -447,7 +528,7 @@ V.burst = function (pos, theme, opts) {
   _oSparks.count = Math.round(th.counts.sparks * dens);
   _oSparks.size = th.sizes.sparks * sizeK;
   _oSparks.colors = th.colors; _oSparks.color = null;
-  _oSparks.power = power; _oSparks.speed = th.speed; _oSparks.spread = th.radius * 0.12 * sizeK; _oSparks.life = lifeK;
+  _oSparks.power = power; _oSparks.speed = th.speed; _oSparks.spread = th.radius * 0.12 * sizeK; _oSparks.life = lifeK; _oSparks.levelK = lvK;
   /* spikes */
   _oSpikes.count = Math.round(th.counts.spikes * dens);
   _oSpikes.radius = th.radius * sizeK; _oSpikes.height = th.sizes.spikes * sizeK; _oSpikes.width = 1;
@@ -727,12 +808,14 @@ var _UPD = {
     var k = Math.exp(-pr.drag * dt);
     pr.vx *= k; pr.vz *= k; pr.vy = pr.vy * k + 0.9 * dt;   /* 부양 + 감쇠 */
     pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.z += pr.vz * dt;
-    pr.rx += pr.vrx * dt; pr.ry += pr.vry * dt; pr.rz += pr.vrz * dt;
-    var swell = _easeOutCubic(Math.min(1, u / 0.38));        /* 부풀어 오름 */
-    var fade = 1 - _smooth((u - 0.45) / 0.55);               /* 작아지며 소멸 */
-    var s = pr.size * (0.28 + 0.72 * swell) * fade;
+    /* v170 소프트 먼지 — smoothstep 으로 부드럽게 커지며 떠오르고 → 끝에서 스르르 알파 페이드아웃 */
+    var swell = _smooth(Math.min(1, u / 0.42));
+    var fade = 1 - _smooth((u - 0.38) / 0.62);
+    var s = pr.size * (0.34 + 0.66 * swell);
     if (s < 0.0005) s = 0.0005;
-    pr.sx = s; pr.sy = s * 0.92; pr.sz = s;
+    pr.sx = s; pr.sy = s; pr.sz = 1;
+    pr.fade = fade;
+    pr.vis = fade > 0.01;
     return true;
   },
   debris: function (pr, dt) {
@@ -821,14 +904,21 @@ function _tickPools(dt) {
       part = parts[pr.part] || parts[0];
       w = part.w;
       if (w >= pool.cap) continue;
-      _e.set(pr.rx, pr.ry, pr.rz);
-      _q.setFromEuler(_e);
+      if (pool.soft) {
+        _q.identity();
+      } else {
+        _e.set(pr.rx, pr.ry, pr.rz);
+        _q.setFromEuler(_e);
+      }
       _v3.set(pr.x, pr.y, pr.z);
-      _s3.set(pr.sx, pr.sy, pr.sz);
+      _s3.set(pr.sx, pr.sy, pool.soft ? 1 : pr.sz);
       _m4.compose(_v3, _q, _s3);
       part.mesh.setMatrixAt(w, _m4);
       arr = part.mesh.instanceColor.array;
       arr[w * 3] = pr.r; arr[w * 3 + 1] = pr.g; arr[w * 3 + 2] = pr.b;
+      if (pool.soft) {
+        var fArr = part.mesh.geometry.attributes.aFade.array; fArr[w] = pr.fade == null ? 1 : pr.fade;
+      }
       part.w = w + 1;
     }
     pool.active = alive;
@@ -839,6 +929,7 @@ function _tickPools(dt) {
       if (part.w > 0) {
         part.mesh.instanceMatrix.needsUpdate = true;
         part.mesh.instanceColor.needsUpdate = true;
+        if (pool.soft) part.mesh.geometry.attributes.aFade.needsUpdate = true;
       }
     }
   }
@@ -883,6 +974,19 @@ function _tickPillars(dt) {
     }
   }
 }
+
+/* v170 — 레벨 비례 VFX 스케일 계수 (44508 "처음부터 너무 기술이 화려하다")
+   Lv.1~2: 0.45~0.6× (절제된 타격) · Lv.3~5: 0.75~0.9× · Lv.6+: 1.0→1.25× (풀 이펙트) */
+V.levelK = function (lv) {
+  lv = +lv || 1;
+  if (lv <= 2) return 0.52;
+  if (lv <= 3) return 0.75;
+  if (lv <= 4) return 0.80;
+  if (lv <= 5) return 0.88;
+  if (lv <= 6) return 1.0;
+  return Math.min(1.25, 1.0 + (lv - 6) * 0.05);
+};
+V.SOFT_DUST = true;   /* v170: smoke = 소프트 알파 빌보드(1드로우콜) — 불투명 다면체 덩어리 0 */
 
 V.update = function (dt) {
   dt = +dt;

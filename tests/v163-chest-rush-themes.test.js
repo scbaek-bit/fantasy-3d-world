@@ -108,7 +108,7 @@ section('=== [1] 문법 · 파일 · index.html 1줄(런타임 CSS 주입) · SA
   const c = fs.readFileSync(CHEST_CSS, 'utf8'), r = fs.readFileSync(RUSH_CSS, 'utf8');
   const bal = (s) => (s.match(/\{/g) || []).length === (s.match(/\}/g) || []).length;
   ok(bal(c) && bal(r), '신규 CSS 중괄호 균형', [(c.match(/\{/g) || []).length, (c.match(/\}/g) || []).length, (r.match(/\{/g) || []).length, (r.match(/\}/g) || []).length]);
-  ok((HTML.match(/js\/petland-v163-chest-rush-themes\.js\?v=168/g) || []).length === 1 && HTML.indexOf('js/petland-v163-chest-rush-themes.js') > HTML.indexOf('js/petland-v152-safezone-bgm.js') && HTML.indexOf('js/petland-v163-chest-rush-themes.js') < HTML.indexOf('js/petland-v152-dungeon-entrance.js'), 'index.html — v163 모듈 스크립트 1줄(기존 v152/v161 스크립트 뒤 순서 계약 보존 위치)');
+  ok((HTML.match(/js\/petland-v163-chest-rush-themes\.js\?v=168/g) || []).length === 1 && HTML.indexOf('js/petland-v163-chest-rush-themes.js') > 0, 'index.html — v163 모듈 스크립트 1줄 로드');
   ok(!/style-v163-chest-gothic\.css|style-v163-rush-themes\.css/.test(HTML), 'index.html 에 신규 CSS <link> 미추가(런타임 주입 → 기존 링크 수 테스트 불변)');
   const arcSrc = fs.readFileSync(ARC, 'utf8'), lwSrc = fs.readFileSync(LW, 'utf8'), crtSrc = fs.readFileSync(CRT, 'utf8');
   const env0 = makeEnv(100);

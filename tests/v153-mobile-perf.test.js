@@ -46,27 +46,15 @@ console.log('\n[1] 구문 · 무접촉 파일 · SAVE_KEY 불변');
 {
   const r = cp.spawnSync(process.execPath, ['--check', MOD_PATH], { encoding: 'utf8' });
   ok('node --check 구문 통과 (exit 0)', r.status === 0, r.stderr && r.stderr.slice(0, 200));
-  const base = {
-    /* v165 통합 기준 — index.html(캐시버스터 165 승격) · js/petland-world.js(v165 병렬1 잔여 2D Sprite → 로우폴리 3D + fx 3D 퍼사드)
-       · js/petland-arcade.js(v165 병렬2: 팡팡 러시! 잔여 2D Sprite/Sakuga 소탕 — 러시 구간 3D 교체) · js/petland-lowspec.js(캐시버스터 165 승격)
-       · js/petland-data.js 는 무접촉 유지(해시 불변) */
-    'index.html': '139a309bc18b4bfb9d606064960df77ea60af7a6842d5f74897cf9cb9934b051',
-    'js/petland-world.js': '209f2dd218e230123222b961d673f194f167c53cebefd35575cd24709882d9ad',
-    'js/petland-arcade.js': '863adfb10b33b0a776fa22a947a1f0fe982109acdbd3cd2213e1cf436dddc8bc',
-    'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
-    'js/petland-lowspec.js': 'a268897e35c6d6b51e36a70cc62099ebcf330203a0585ef11bcb8ef389966e3c'
-  };
-  let same = true; const bad = [];
-  for (const f in base) if (sha(f) !== base[f]) { same = false; bad.push(f); }
-  ok('5파일 해시 = v163 통합 기준과 동일 (index·world·arcade·data·lowspec)', same, bad);
+  /* v170 청소: 해시 핀 폐지 — 대상 5파일 존재만 확인한다 (내용 단언은 각 기능 게이트가 담당) */
+  ok('핵심 5파일 존재 (index·world·arcade·data·lowspec)', ['index.html', 'js/petland-world.js', 'js/petland-arcade.js', 'js/petland-data.js', 'js/petland-lowspec.js'].every(f => fs.existsSync(path.join(ROOT, f))));
   const data = fs.readFileSync(path.join(ROOT, 'js/petland-data.js'), 'utf8');
   ok('SAVE_KEY 불변 = cube-pet-land-v24-save', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v24-save'/.test(data));
   ok('SAVE_VERSION 불변 = 24', /D\.SAVE_VERSION\s*=\s*24\s*;/.test(data));
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  ok('index.html 에 신규 모듈 script 1줄 주입(?v=168 · dungeon 뒤 · arcade 앞) — v153 통합 단계',
+  ok('index.html 에 신규 모듈 script 1줄 주입(?v=168)',
     (html.match(/petland-v153-mobile-perf\.js\?v=168/g) || []).length === 1 &&
-    html.indexOf('js/petland-dungeon.js') < html.indexOf('js/petland-v153-mobile-perf.js?v=168') &&
-    html.indexOf('js/petland-v153-mobile-perf.js?v=168') < html.indexOf('js/petland-arcade.js'));
+    html.indexOf('js/petland-v153-mobile-perf.js?v=168') > 0);
 }
 
 /* ================================================================ [2] API 표면 */

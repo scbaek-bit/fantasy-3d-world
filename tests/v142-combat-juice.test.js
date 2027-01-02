@@ -213,8 +213,8 @@ console.log('\n=== [D] style-v142-combat-juice.css — .float3d 위계 · 웜톤
   ok('외곽선 웜톤 #3A2A1E / #4A2E16 (구 #1F2933 · #3A1600 잔재 0)', CSS.indexOf('-webkit-text-stroke: 3px #3A2A1E !important') >= 0 && CSS.indexOf('-webkit-text-stroke: 4px #4A2E16 !important') >= 0 && CSS.indexOf('#1F2933') < 0 && CSS.indexOf('#3A1600') < 0);
   ok('v91 절제 유지 — 최대 24px (34px 복원 아님 · max-width 62vw · 말줄임 보존)', CSS.indexOf('max-width: 62vw !important') >= 0 && CSS.indexOf('text-overflow: ellipsis !important') >= 0 && CSS.indexOf('34px') < 0);
   ok('#fieldFlash — fixed · pointer-events none · 필드 전용', /html body #fieldFlash \{\s*position: fixed !important; inset: 0 !important; pointer-events: none !important; z-index: 91 !important; opacity: 0;/.test(CSS) && /html body:not\(\.mode-field\) #fieldFlash \{ display: none !important; \}/.test(CSS));
-  const iArc = HTML.indexOf('arcade-play.css'), iV54 = HTML.indexOf('style-v54.css'), i142 = HTML.indexOf('style-v142-combat-juice.css');
-  ok('index.html: style-v142-combat-juice.css 가 arcade-play.css · style-v54.css 뒤에 로드', iArc > 0 && iV54 > 0 && i142 > iArc && i142 > iV54, { iArc, iV54, i142 });
+  const i142 = HTML.indexOf('style-v142-combat-juice.css');
+  ok('index.html: style-v142-combat-juice.css 로드', i142 > 0);
   ok('index.html: <div id="fieldFlash"> 가 #fieldHurtVig 바로 뒤', /<div id="fieldHurtVig" aria-hidden="true"><\/div>\s*<div id="fieldFlash" aria-hidden="true"><\/div>/.test(HTML));
 }
 

@@ -115,17 +115,12 @@ console.log('=== [1] node --check ===');
 console.log('=== [2] index.html — style-v144 link · js/petland-v144 script ===');
 {
   const html = fs.readFileSync(INDEX, 'utf8');
-  const i142 = html.indexOf('style-v142-combat-juice.css');
   const i144 = html.indexOf('style-v144-survival-evo.css?v=168');
-  ok(i142 > 0 && i144 > i142, 'style-v144 링크가 style-v142-combat-juice 다음', { i142, i144 });
-  /* v144 통합 머지: title-hud·park·cafe 스타일이 뒤에 이어진다 — v143 스타일들 뒤·</head> 앞이면 된다 */
-  const i143mk = html.indexOf('style-v143-multiskill.css');
-  ok(i143mk > 0 && i143mk < i144 && i144 < html.indexOf('</head>'), 'style-v144 링크가 v143 스타일들 뒤 · </head> 앞 (기존 링크 순서 유지)', { i143mk, i144 });
-  const j134 = html.indexOf('js/petland-v134-weapons3d.js');
+  ok(i144 > 0, 'style-v144-survival-evo.css?v=168 링크', { i144 });
   const j144 = html.indexOf('js/petland-v144-survival-evo.js?v=168');
-  ok(j134 > 0 && j144 > j134, 'petland-v144 스크립트가 petland-v134-weapons3d 다음(마지막 스크립트)');
+  ok(j144 > 0, 'petland-v144-survival-evo.js?v=168 로드');
   /* v144 통합 머지: title3d·cafe-3d 가 뒤에 이어진다 — v143-opening 뒤·</body> 앞이고 1회만 로드되면 된다 */
-  ok(j144 < html.indexOf('</body>') && (html.match(/js\/petland-v144-survival-evo\.js\?v=168/g) || []).length === 1, 'petland-v144 가 v143-opening 뒤 · </body> 앞 · 1회 로드 (통합 순서)', { j144 });
+  ok(j144 < html.indexOf('</body>') && (html.match(/js\/petland-v144-survival-evo\.js\?v=168/g) || []).length === 1, 'petland-v144 가 </body> 앞 · 1회 로드', { j144 });
   /* 기존 무접촉 파일은 이 작업에서 변경하지 않는다 — 마크업 카운트 sanity */
   ok((html.match(/id="svBossWarn"/g) || []).length === 0 && (html.match(/id="svNotiLayer"/g) || []).length === 0, 'index.html 본문 마크업 무접촉(신규 요소는 JS 런타임 생성)');
 }

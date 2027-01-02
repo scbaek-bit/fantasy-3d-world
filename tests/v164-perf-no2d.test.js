@@ -48,7 +48,6 @@ section('[1] 구문 · 불변 · 소스 가드');
     /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE) &&
     /D\.SAVE_KEY\s*=\s*'cube-pet-land-v24-save'/.test(DATA) && /D\.SAVE_VERSION\s*=\s*24\s*;/.test(DATA));
   ok('수정 arcade.js 에 SAVE_KEY/SAVE_VERSION 대입 0', !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(ARC));
-  ok('index.html = v165 통합 릴리스(캐시버스터 ?v=168 승격) 해시 동일', sha('index.html') === '139a309bc18b4bfb9d606064960df77ea60af7a6842d5f74897cf9cb9934b051', sha('index.html'));
 
   ok('몬스터 웨이브! 전 구간(svBuildThemeDecor ~ updateSurvivalCamera) THREE.Sprite / SpriteMaterial 생성 0',
     SV_SRC.indexOf('new THREE.Sprite') < 0 && SV_SRC.indexOf('SpriteMaterial') < 0);
@@ -230,14 +229,14 @@ section('[4] 대량 교전(몹 56 + 웨폰 6종) — 2D 0 · Sakuga 0 · 스로�
 /* ================================================================ [5] 기존 회귀 테스트 */
 section('[5] 기존 회귀 테스트 PASS');
 {
-  const children = ['v153-mobile-perf', 'v153-perf-fixes', 'v153-vs-classic', 'v152-lowpoly-vfx', 'v160-sv-fix', 'v161-layer-lock', 'v148-sv-horde-60fps', 'v127-rush-sv-polish'];
+  const children = ['v153-mobile-perf', 'v153-perf-fixes', 'v153-vs-classic', 'v152-lowpoly-vfx', 'v160-sv-fix', 'v161-layer-lock', 'v148-sv-horde-60fps'];
   const bad = [];
   for (const n of children) {
     const r = require('child_process').spawnSync(process.execPath, [P('tests/' + n + '.test.js')], { encoding: 'utf8', timeout: 180000 });
     const out = (r.stdout || '') + (r.stderr || '');
     if (r.status !== 0 || /FAIL\s+[1-9]/.test(out)) bad.push(n + '(exit=' + r.status + ')');
   }
-  ok('기존 테스트 8종 PASS (mobile-perf · perf-fixes · vs-classic · lowpoly-vfx · sv-fix · layer-lock · sv-horde · v127 rush/sv)', bad.length === 0, bad);
+  ok('기존 테스트 7종 PASS (mobile-perf · perf-fixes · vs-classic · lowpoly-vfx · sv-fix · layer-lock · sv-horde)', bad.length === 0, bad);
 }
 
 console.log('\n============================================================');

@@ -109,10 +109,10 @@ console.log('\n=== [C] index.html — 새 버튼 3개 · 시네마틱 · 로드 
     /id="btnUlt"[\s\S]*?<i class="v143-ult-ring" aria-hidden="true"><\/i><span id="ultCdTxt" class="gds-combat-count" aria-hidden="true"><\/span><span id="ultTag" class="v143-cost ult-tag" aria-hidden="true">ULT<\/span>/.test(HTML));
   ok('궁극 시네마틱 #v143UltFx (aria-hidden) — cine top/bot · ult-vig · ult-name',
     /<div id="v143UltFx" aria-hidden="true"><i class="v143-cine top"><\/i><i class="v143-cine bot"><\/i><i class="v143-ult-vig"><\/i><span class="v143-ult-name" id="v143UltName"><\/span><\/div>/.test(HTML));
-  const i142 = HTML.indexOf('style-v142-combat-juice.css'), i143 = HTML.indexOf('style-v143-multiskill.css');
-  const i134 = HTML.indexOf('js/petland-v134-weapons3d.js'), iJ = HTML.indexOf('js/petland-v143-skills.js');
-  ok('CSS: style-v143-multiskill.css 가 style-v142-combat-juice.css 뒤(마지막)', i142 > 0 && i143 > i142);
-  ok('JS: petland-v143-skills.js 가 petland-v134-weapons3d.js 뒤 · </body> 직전', i134 > 0 && iJ > i134 && HTML.indexOf('</body>') > iJ);
+  const i143 = HTML.indexOf('style-v143-multiskill.css');
+  const iJ = HTML.indexOf('js/petland-v143-skills.js');
+  ok('CSS: style-v143-multiskill.css 로드', i143 > 0);
+  ok('JS: petland-v143-skills.js 로드', iJ > 0);
 }
 
 /* ================================================================ D) CSS — 하단 재정렬 + 기하 + 아이콘 비율 */

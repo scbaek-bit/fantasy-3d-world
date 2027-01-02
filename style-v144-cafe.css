@@ -288,7 +288,7 @@ html body.mode-cafe #cafeTop3.collapsed {
   overflow: visible !important;
   align-items: flex-end !important;
 }
-/* VIP 카드(#cafeVip.on)가 뜨는 순간 — life.js 의 .vip 클래스 갱신(1초 틱)을 기다리지 않고 바로 아래(208px)로 비켜 겹침 0 */
+/* VIP 카드(#cafeVip.on)가 뜨는 순간 — petland-life.js 의 .vip 클래스 갱신(1초 틱)을 기다리지 않고 바로 아래(208px)로 비켜 겹침 0 */
 html body.mode-cafe #cafeUI:has(#cafeVip.on) #cafeTop3.collapsed { top: calc(env(safe-area-inset-top, 0px) + 208px) !important; }
 html body.mode-cafe #cafeTop3.collapsed .ct3-bar,
 html body.mode-cafe #cafeTop3.collapsed .ct3-bar.ct3-chip {

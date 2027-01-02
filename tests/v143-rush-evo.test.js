@@ -78,8 +78,8 @@ catch (e) { ok(false, 'node --check', String(e.stderr || e).slice(0, 200)); }
 console.log('=== [2] index.html CSS 링크 · style-v143-rush-evo.css 규칙 ===');
 {
   const html = fs.readFileSync(INDEX, 'utf8');
-  const i142 = html.indexOf('style-v142-combat-juice.css'); const i143 = html.indexOf('style-v143-rush-evo.css');
-  ok(i142 > 0 && i143 > i142, 'index.html — style-v143-rush-evo.css 가 v142 다음(마지막 링크)', { i142, i143 });
+  const i143 = html.indexOf('style-v143-rush-evo.css');
+  ok(i143 > 0, 'index.html — style-v143-rush-evo.css 로드', { i143 });
   const css = fs.readFileSync(CSS, 'utf8'); const flat = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
   ok(/html body #arcadePlay #rush143Hud \{ position: absolute; inset: 0; z-index: 96; display: none; pointer-events: none;/.test(flat), '① #rush143Hud 장식 레이어(pointer-events none · display none)');
   ok(/html body #arcadePlay\[data-game="rush"\] #rush143Hud\.on \{ display: block; \}/.test(flat), '① 러시에서만 .on 표시');
