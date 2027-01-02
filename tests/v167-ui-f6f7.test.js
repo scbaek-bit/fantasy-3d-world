@@ -90,8 +90,8 @@ section('[0] 파일 · 문법 · index.html 로드(최후순위 1회) · 불변 
   const openB = (CSS.match(/\{/g) || []).length, closeB = (CSS.match(/\}/g) || []).length;
   ok('CSS 중괄호 균형', openB === closeB && openB >= 30, { openB, closeB });
   ok('CSS 자원 url() · @import 0 (외부 요청 없음)', !/url\s*\(/i.test(CSS) && !/@import/i.test(CSS));
-  ok('index.html — style-v167-ui-f6f7.css?v=180 정확히 1회 로드',
-    (HTML.match(/style-v167-ui-f6f7\.css/g) || []).length === 1 && HTML.indexOf('style-v167-ui-f6f7.css?v=180') > 0);
+  ok('index.html — style-v167-ui-f6f7.css?v=181 정확히 1회 로드',
+    (HTML.match(/style-v167-ui-f6f7\.css/g) || []).length === 1 && HTML.indexOf('style-v167-ui-f6f7.css?v=181') > 0);
   const CORE = read('js/petland-v96-core.js');
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE));
   ok('기존 게임 JS 무수정 — v167 CSS 는 신규 파일 1개 + index.html link 1줄 (+ 테스트)', !/v167/.test(read('js/petland-arcade-ui.js')) && !/v167/.test(read('js/petland-v153-vs-classic.js')));

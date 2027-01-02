@@ -50,9 +50,9 @@ section('[0] 문법 · 파일 · blur 0');
     catch (e) { syntaxOK = false; err = f + ': ' + String(e.stderr || e).slice(0, 160); }
   }
   ok('node --check — 모듈 + 스캔 도구 통과', syntaxOK, err);
-  /* v180 릴리스 가드 갱신: 루트 CSS 36장(style-v180-rush-lwz.css 신규 1장) · 실효 blur(>0) 0건(blur(0) 만 허용 — v180 신규 CSS 계약) */
-  ok('CSS 36장 유지 · 전 CSS 실효 blur(>0) 0건', CSS_FILES.length === 36 && CSS_FILES.every((f) => !/blur\((?!0\))/i.test(strip(read(f)))), CSS_FILES.length);
-  ok('스캔 도구 존재 — tools-fantasy3d/dark-on-dark-audit-v179.mjs (전 CSS 36장 · jsdom 실효 캐스케이드)', fs.existsSync(P(TOOL)) && /CSS/.test(read(TOOL)));
+  /* v181 릴리스 가드 갱신: 루트 CSS 37장(style-v181-slots.css 신규 1장) · 실효 blur(>0) 0건(blur(0) 만 허용 — v180 신규 CSS 계약) */
+  ok('CSS 37장 유지 · 전 CSS 실효 blur(>0) 0건', CSS_FILES.length === 37 && CSS_FILES.every((f) => !/blur\((?!0\))/i.test(strip(read(f)))), CSS_FILES.length);
+  ok('스캔 도구 존재 — tools-fantasy3d/dark-on-dark-audit-v179.mjs (전 CSS 37장 · jsdom 실효 캐스케이드)', fs.existsSync(P(TOOL)) && /CSS/.test(read(TOOL)));
 }
 
 /* ================================================================ 공용 jsdom 로더 (v177 방식) */
@@ -180,14 +180,14 @@ section('[2] 44665 저대비 — 강아지·간식(#btnContext #ctxLabel) · #qt
   ok('#qtTameBadge — color var(--v173-qt-gold)(#FFE27A) on rgba(16,24,38,.94) 대비 ≥ 7:1 (' + badgeC.toFixed(2) + ':1)', /color:\s*var\(--v173-qt-gold\) !important/.test(badgeRule) && badgeC >= 7);
   ok('#qtTameBadge .qt-tb-txt color inherit !important (골드 상속 유지)', /\.qt-tb-txt \{[^}]*color:\s*inherit !important/.test(qcss));
 
-  /* 전 CSS 36장 자동 정밀 스캔 (실효 캐스케이드) — 실효 0건 */
+  /* 전 CSS 37장 자동 정밀 스캔 (실효 캐스케이드) — 실효 0건 */
   const outJson = path.join(require('os').tmpdir(), 'v179-dark-audit-' + process.pid + '.json');
   let scan = null, scanErr = '';
   try {
     execFileSync(process.execPath, [P(TOOL), '--json', outJson, ROOT], { cwd: ROOT, stdio: 'pipe' });
     scan = JSON.parse(fs.readFileSync(outJson, 'utf8'));
   } catch (e) { scanErr = String(e.stderr || e).slice(0, 300); }
-  ok('dark-on-dark-audit-v179 실행 — 전 CSS 36장 · 실효 저대비(dark-on-dark / light-on-light) 0건', !!scan && scan.cssFiles === 36 && Array.isArray(scan.findings) && scan.findings.length === 0, scanErr || (scan && scan.findings && scan.findings.map((f) => f.dom + ' ' + f.el + ' ' + f.contrast).slice(0, 6)));
+  ok('dark-on-dark-audit-v179 실행 — 전 CSS 37장 · 실효 저대비(dark-on-dark / light-on-light) 0건', !!scan && scan.cssFiles === 37 && Array.isArray(scan.findings) && scan.findings.length === 0, scanErr || (scan && scan.findings && scan.findings.map((f) => f.dom + ' ' + f.el + ' ' + f.contrast).slice(0, 6)));
 }
 
 /* ================================================================ [3] 44667 오락실 허브 */

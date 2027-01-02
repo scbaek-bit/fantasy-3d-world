@@ -44,7 +44,7 @@
         currentZone() · isActive(id) · heightAt(x,z) · SNOW (상수) · planSnow(opt) (순수)
         buildSnowZone(scene, Fd) · snowStats() · enterZone(id, opts) · leaveZone(opts) · portalInfo()
         hubCardHTML(current) · worldMapCardHTML(current) · install() · installCss() · state()
-   ※ index.html 한 줄 : <script src="js/petland-v173-zones.js?v=180"></script>  (petland-v171-field-life.js 뒤)
+   ※ index.html 한 줄 : <script src="js/petland-v173-zones.js?v=181"></script>  (petland-v171-field-life.js 뒤)
    ════════════════════════════════════════════════════════════════════════════ */
 (function (root) {
 'use strict';
@@ -391,7 +391,7 @@ function worldMapCardHTML(current) {
   return '<button type="button" class="v63-wm-card v173z-wmcard' + (current ? ' is-here' : '') + '"' +
     ' ' + SNOW_ZONE_ATTR + '="snow" style="--pin:#58B8E8"' +
     ' aria-label="' + escHtml(z.ko + ' — r=' + z.r + 'm 신규 대형 구역 워프') + '">' +
-    '<img src="assets/artpack/milestones/snow_badge.webp?v=180" alt="" draggable="false">' +
+    '<img src="assets/artpack/milestones/snow_badge.webp?v=181" alt="" draggable="false">' +
     '<span><b>' + escHtml(z.ko) + '<em class="v173z-new">NEW</em></b><small>r=' + z.r + 'm · 신규 대형 구역 · Lv.' + z.lv[0] + '~' + z.lv[1] + '</small></span>' +
   '</button>';
 }

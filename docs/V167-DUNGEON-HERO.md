@@ -1,7 +1,7 @@
-# ?v=180 병렬 1 — 던전 마을 말풍선 차단 + 던전/필드 hero 2D Sprite·Sakuga 잔여 소탕
+# ?v=181 병렬 1 — 던전 마을 말풍선 차단 + 던전/필드 hero 2D Sprite·Sakuga 잔여 소탕
 
 ## 배경
-`?v=180`(`e370f3b`) 라이브 스크린샷(`attachments/2027-01-02/v166-live-dungeon-clean.png`) 검수에서 두 가지 잔여가 확인됐다.
+`?v=181`(`e370f3b`) 라이브 스크린샷(`attachments/2027-01-02/v166-live-dungeon-clean.png`) 검수에서 두 가지 잔여가 확인됐다.
 1. 던전 1층 한가운데에 마을 주민 인사 말풍선 `♡ 어서 오세요! 마을에 온 걸 환영해요`(#v163vlLayer)가 그대로 떠 있었다.
 2. `W.dungeonForceSkill('방패 강타')` + `W.dungeonForceAttack()` 직후 던전 씬에 **Sprite 5 · Sakuga.play 5** 가 추가됐다(로컬 Playwright 계측으로 호출 지점 스택 확보).
 
@@ -46,5 +46,5 @@
 - `tests/*.test.js` 전수(120파일) PASS.
 
 ## 불변
-- `SAVE_KEY = 'cube-pet-land-v37-save'` · `SAVE_VERSION = 37` 불변, `/preview/` 무접촉, `index.html` `?v=180` 무접촉(캐시버스터 승격·푸시는 통합 머지 담당).
+- `SAVE_KEY = 'cube-pet-land-v37-save'` · `SAVE_VERSION = 37` 불변, `/preview/` 무접촉, `index.html` `?v=181` 무접촉(캐시버스터 승격·푸시는 통합 머지 담당).
 - `style-v161-layer-lock.css` 무접촉, `petland-v143-vfx.js` 에 `new THREE.Sprite` 0 유지.

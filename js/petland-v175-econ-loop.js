@@ -1,5 +1,5 @@
 /* ============================================================================
-   ♻️ 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=180 — v175 병렬 4
+   ♻️ 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=181 — v175 병렬 4
    미니게임 5종 ↔ 본게임 유기적 순환 보상 루프 + 「오션 먹방!」 퀘스트 DOM 패널
    (js/petland-v175-econ-loop.js · style-v175-econ-loop.css — 독립 모듈 · 기존 파일 무접촉)
    ────────────────────────────────────────────────────────────────────────────
@@ -50,8 +50,8 @@ var VERSION = 175;
 var NAME = 'EconLoop';
 var STORE_KEY = 'cpl_econ_v175';
 var STYLE_ID = 'v175-el-css';
-var CSS_HREF = 'style-v175-econ-loop.css?v=180';
-var AV = '?v=180';
+var CSS_HREF = 'style-v175-econ-loop.css?v=181';
+var AV = '?v=181';
 var CHIBI = 'assets/icons/chibi/128/';
 var TICK_MS = 400;
 var TOAST_MS = 2400;

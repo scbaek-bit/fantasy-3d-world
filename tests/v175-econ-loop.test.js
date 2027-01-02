@@ -38,7 +38,7 @@ const MOD = read(MOD_PATH);
 const CSS = read(CSS_PATH);
 const HTML = read('index.html');
 const BASE = '24a1b36';
-const TIP = '78338fb'; /* v176 통합: 이 브랜치 자체 커밋(78338fb)의 변경 범위만 검사 — 타 브랜치 머지·캐시버스터 승격(?v=180)은 제외 */
+const TIP = '78338fb'; /* v176 통합: 이 브랜치 자체 커밋(78338fb)의 변경 범위만 검사 — 타 브랜치 머지·캐시버스터 승격(?v=181)은 제외 */
 
 /* ================================================================ [0] 문법 · 파일 · 불변 */
 section('[0] 문법 · 신규 3파일 · index.html 1줄씩 · 기존 파일 무접촉');
@@ -51,14 +51,14 @@ section('[0] 문법 · 신규 3파일 · index.html 1줄씩 · 기존 파일 무
   ok('node --check — 모듈 + 테스트 통과', syn, err);
   ok('신규 독립 3파일 존재 — js · style · tests', fs.existsSync(P(MOD_PATH)) && fs.existsSync(P(CSS_PATH)) && fs.existsSync(P(TEST_PATH)));
   ok('모듈 크기 — js ' + MOD.split('\n').length + '줄(' + MOD.length + '자) · css ' + CSS.split('\n').length + '줄(' + CSS.length + '자)', MOD.length > 25000 && CSS.length > 14000);
-  ok('index.html — petland-v175-econ-loop.js?v=180 정확히 1줄 · 최후미(v174-zones-ruins 뒤)',
-    (HTML.match(/petland-v175-econ-loop\.js\?v=180/g) || []).length === 1 &&
-    HTML.indexOf('js/petland-v174-zones-ruins.js?v=180') < HTML.indexOf('js/petland-v175-econ-loop.js?v=180') &&
-    HTML.indexOf('js/petland-v175-econ-loop.js?v=180') > 0);
-  ok('index.html — style-v175-econ-loop.css?v=180 정확히 1줄 · id="v175-el-css" · 최후미 link',
-    (HTML.match(/style-v175-econ-loop\.css\?v=180/g) || []).length === 1 &&
-    /<link rel="stylesheet" id="v175-el-css" href="style-v175-econ-loop\.css\?v=180">/.test(HTML) &&
-    HTML.indexOf('style-v173-quest-tame.css?v=180') < HTML.indexOf('style-v175-econ-loop.css?v=180'));
+  ok('index.html — petland-v175-econ-loop.js?v=181 정확히 1줄 · 최후미(v174-zones-ruins 뒤)',
+    (HTML.match(/petland-v175-econ-loop\.js\?v=181/g) || []).length === 1 &&
+    HTML.indexOf('js/petland-v174-zones-ruins.js?v=181') < HTML.indexOf('js/petland-v175-econ-loop.js?v=181') &&
+    HTML.indexOf('js/petland-v175-econ-loop.js?v=181') > 0);
+  ok('index.html — style-v175-econ-loop.css?v=181 정확히 1줄 · id="v175-el-css" · 최후미 link',
+    (HTML.match(/style-v175-econ-loop\.css\?v=181/g) || []).length === 1 &&
+    /<link rel="stylesheet" id="v175-el-css" href="style-v175-econ-loop\.css\?v=181">/.test(HTML) &&
+    HTML.indexOf('style-v173-quest-tame.css?v=181') < HTML.indexOf('style-v175-econ-loop.css?v=181'));
   ok('기존 JS/CSS 무접촉 — ' + BASE + ' 대비 수정 파일은 index.html 뿐(+2줄/-0줄) · 추가 파일은 신규 3파일뿐(캐시버스터 승격 0)', (() => {
     let out = '';
     try { out = execFileSync('git', ['diff', '--name-status', BASE + '..' + TIP], { cwd: ROOT, stdio: 'pipe' }).toString(); } catch (e) { return false; }
@@ -131,7 +131,7 @@ section('[1] API · 상수 — LOOPS 5종 매핑 · QUESTS 4종 · ITEMS 아이�
   ok('로드 성공 · window.V175EconLoop === CPL.V175EconLoop === window.EconLoop === CPL.EconLoop',
     !env.loadErr && !!A && env.sandbox.V175EconLoop === A && env.D.V175EconLoop === A && env.D.EconLoop === A && env.sandbox.EconLoop === A, env.loadErr && String(env.loadErr));
   ok('version 175 · name EconLoop · STORE_KEY cpl_econ_v175 · STYLE_ID v175-el-css · CSS_HREF',
-    A.version === 175 && A.name === 'EconLoop' && A.STORE_KEY === 'cpl_econ_v175' && A.STYLE_ID === 'v175-el-css' && A.CSS_HREF === 'style-v175-econ-loop.css?v=180');
+    A.version === 175 && A.name === 'EconLoop' && A.STORE_KEY === 'cpl_econ_v175' && A.STYLE_ID === 'v175-el-css' && A.CSS_HREF === 'style-v175-econ-loop.css?v=181');
   const need = ['state', 'ensureState', 'load', 'save', 'defaultState', 'rewardsFor', 'rewardText', 'grantBundle', 'onArcadeResult',
     'observeAqua', 'pollAqua', 'questViews', 'claimQuest', 'guideChips', 'installCss', 'ensureDom', 'renderQuestPanel', 'updateQuestPanel',
     'openQuestPanel', 'closeQuestPanel', 'toggleQuestPanel', 'isQuestPanelOpen', 'restoreCanvasFocus', 'showGrantToast', 'hideGrantToast',

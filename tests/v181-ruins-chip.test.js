@@ -49,7 +49,7 @@ section('[0] 문법 · 파일 · CSS 가드');
   }
   ok('node --check — 유적 모듈 · 퀘스트 모듈 · 이 테스트', syn, err);
   const cssFiles = fs.readdirSync(ROOT).filter((f) => f.endsWith('.css'));
-  ok('루트 CSS 36장 유지(신규 CSS 0 — style-v173-quest-tame.css 확장만)', cssFiles.length === 36, cssFiles.length);
+  ok('루트 CSS 37장 유지(신규 CSS 0 — style-v173-quest-tame.css 확장만 · v181 slots 신규 1장 포함)', cssFiles.length === 37, cssFiles.length);
   ok('style-v173-quest-tame.css — blur( 0 · text-stroke 0 · backdrop-filter 전부 none · 중괄호 균형',
     !/blur\(/i.test(QCSS_NC) && !/text-stroke/.test(QCSS_NC) && (QCSS_NC.match(/backdrop-filter\s*:\s*[^;]+/g) || []).every((v) => /none\s*!important|none\s*;/.test(v)) &&
     (QCSS.match(/{/g) || []).length === (QCSS.match(/}/g) || []).length);

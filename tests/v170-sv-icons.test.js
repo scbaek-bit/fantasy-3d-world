@@ -225,9 +225,9 @@ console.log('\n[5] 44522 — 오락실 허브 초록 선 아이콘 3종 → 컬�
   w.window = w; vm.createContext(w);
   vm.runInContext(CHIBI, w, { filename: 'v124-chibi' });
   const g = w.CPL.UI.icon('gift'), p = w.CPL.UI.icon('pass'), c = w.CPL.UI.icon('calendar');
-  ok(/<span class="ico chibi-ico"[^>]*><img class="chibi-ico-img" src="assets\/icons\/chibi\/128\/chest_treasure\.png\?v=180"/.test(g) && !/<svg/.test(g), "UI.icon('gift') → chest_treasure.png (선 SVG 0)", g);
-  ok(/crown_rank\.png\?v=180/.test(p) && !/<svg/.test(p), "UI.icon('pass') → crown_rank.png (선 SVG 0)", p);
-  ok(/timer_watch\.png\?v=180/.test(c) && !/<svg/.test(c), "UI.icon('calendar') → timer_watch.png (선 SVG 0)", c);
+  ok(/<span class="ico chibi-ico"[^>]*><img class="chibi-ico-img" src="assets\/icons\/chibi\/128\/chest_treasure\.png\?v=181"/.test(g) && !/<svg/.test(g), "UI.icon('gift') → chest_treasure.png (선 SVG 0)", g);
+  ok(/crown_rank\.png\?v=181/.test(p) && !/<svg/.test(p), "UI.icon('pass') → crown_rank.png (선 SVG 0)", p);
+  ok(/timer_watch\.png\?v=181/.test(c) && !/<svg/.test(c), "UI.icon('calendar') → timer_watch.png (선 SVG 0)", c);
   ok(/<span class="ico chibi-ico"/.test(w.CPL.UI.icon('box')) && /gift_box\.png/.test(w.CPL.UI.icon('box')) && /arcade_ticket\.png/.test(w.CPL.UI.icon('arcadeTicket')) && /gem\.png/.test(w.CPL.UI.icon('gem')),
     '이웃 3종(오락실 티켓 · 보석 · 스타터 번들)과 같은 .ico.chibi-ico 마크업 — 1:1 통일');
 }
