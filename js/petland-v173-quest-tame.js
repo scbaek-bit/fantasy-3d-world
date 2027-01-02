@@ -1,5 +1,5 @@
 /* ============================================================================
-   📜 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=173 — v173 병렬 3
+   📜 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=174 — v173 병렬 3
    메인 퀘스트 8단계 체인 · 레벨별 해금 로드맵 · 몬스터 펫 테이밍 (window.QuestTame / CPL.QuestTame)
    ────────────────────────────────────────────────────────────────────────────
    배경 (사용자 #70601 · #70588)
@@ -62,9 +62,9 @@
 var VERSION = 173;
 var NAME = 'QuestTame';
 var STYLE_ID = 'v173-qt-css';
-var CSS_HREF = 'style-v173-quest-tame.css?v=173';
+var CSS_HREF = 'style-v173-quest-tame.css?v=174';
 var TICK_MS = 350;
-var VQ = '?v=173';
+var VQ = '?v=174';
 
 var D = root.CPL = root.CPL || {};
 var W = D.W || (D.W = {});

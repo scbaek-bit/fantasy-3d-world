@@ -70,9 +70,9 @@ ok('신규 CSS 존재 — style-v172-light-sweep.css', fs.existsSync(P(CSS_PATH)
   }
   ok('모든 셀렉터에 v172 접두사(html body:not(#v172la):not(#v172lb):not(#v172lc))', bad.length === 0, bad.slice(0, 5));
   ok('@import 0 · 외부 http(s) 요청 0', !/@import/i.test(CSS) && !/url\(\s*['"]?https?:/i.test(CSS));
-  ok('index.html — style-v172-light-sweep.css?v=173 정확히 1회 · 최후미(aqua-root 다음 · </head> 직전)', (HTML.match(/style-v172-light-sweep\.css/g) || []).length === 1 &&
-    HTML.includes('<link rel="stylesheet" href="style-v171-aqua-root.css?v=173">\n<link rel="stylesheet" href="style-v172-cream-sweep.css?v=173">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=173">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=173">\n</head>'));
-  ok('index.html — 캐시버스터 ?v=173 유지', (HTML.match(/\?v=173/g) || []).length >= 150);
+  ok('index.html — style-v172-light-sweep.css?v=174 정확히 1회 · 최후미(aqua-root 다음 · </head> 직전)', (HTML.match(/style-v172-light-sweep\.css/g) || []).length === 1 &&
+    HTML.includes('<link rel="stylesheet" href="style-v171-aqua-root.css?v=174">\n<link rel="stylesheet" href="style-v172-cream-sweep.css?v=174">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=174">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=174">\n</head>'));
+  ok('index.html — 캐시버스터 ?v=174 유지', (HTML.match(/\?v=174/g) || []).length >= 150);
   // 원신 토큰
   for (const tok of ['--v172ls-slate: rgba(16, 24, 38, .94)', '--v172ls-tile: rgba(30, 44, 68, .86)', '--v172ls-rim: rgba(232, 199, 122, .48)', '--v172ls-cream: #F5ECD6', '--v172ls-gold: #FFE27A', '--v172ls-gold-ink: #231A08', 'linear-gradient(180deg, #FFE58C 0%, #F3C65B 52%, #D9A23C 100%)']) {
     ok('토큰 ' + tok, CSS.includes(tok));

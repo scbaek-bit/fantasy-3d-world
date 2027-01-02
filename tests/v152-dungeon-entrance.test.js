@@ -143,7 +143,7 @@ console.log('\n[2] 배지 DOM (jsdom) — updateContextLabel 감싸기 · 포탈
   if (doc.readyState === 'loading' && API && API.stats.booted === 0) doc.dispatchEvent(new win.Event('DOMContentLoaded'));
   ok('모듈 공개 API — CPL.DungeonEntrance · version 152 · 별칭 CPL.V152DungeonEntrance', !!API && API.version === 152 && CPL.V152DungeonEntrance === API);
   const links = doc.querySelectorAll('link[data-v152-de]');
-  ok('CSS 자동 주입 — <link id="v152-dungeon-entrance-css"> style-v152-dungeon-entrance.css?v=173 · 중복 0', links.length === 1 && links[0].id === 'v152-dungeon-entrance-css' && /style-v152-dungeon-entrance\.css\?v=173$/.test(links[0].href) && links[0].rel === 'stylesheet');
+  ok('CSS 자동 주입 — <link id="v152-dungeon-entrance-css"> style-v152-dungeon-entrance.css?v=174 · 중복 0', links.length === 1 && links[0].id === 'v152-dungeon-entrance-css' && /style-v152-dungeon-entrance\.css\?v=174$/.test(links[0].href) && links[0].rel === 'stylesheet');
   ok('updateContextLabel 감싸기 — __v152de · 원본 보관 · 재부팅 시 중복 감싸기 0', CPL.UI.updateContextLabel.__v152de === true && typeof CPL.UI.updateContextLabel.__v152deOrig === 'function' && (API.boot(), CPL.UI.updateContextLabel.__v152deOrig.__v152de !== true && doc.querySelectorAll('link[data-v152-de]').length === 1));
 
   /* 던전 컨텍스트 표시 */
@@ -359,8 +359,8 @@ console.log('\n[5] 보존 규칙 — 기존 파일 무수정');
   const list = touched.split('\n').filter(Boolean).sort();
   ok('기존 추적 파일 수정 0 — 브랜치 커밋 f27913b 는 신규 3파일만', list.length === 3 && allowed.slice().sort().every((f, i) => list[i] === f), list);
   ok('새 파일은 정확히 3개(모듈·CSS·테스트)만', fs.existsSync(P(MOD_PATH)) && fs.existsSync(P(CSS_PATH)) && fs.existsSync(P('tests/v152-dungeon-entrance.test.js')));
-  ok('index.html — js/petland-v152-dungeon-entrance.js?v=173 1줄 주입 · </body> 앞', (() => {
-    const iMod = HTML.indexOf('js/petland-v152-dungeon-entrance.js?v=173');
+  ok('index.html — js/petland-v152-dungeon-entrance.js?v=174 1줄 주입 · </body> 앞', (() => {
+    const iMod = HTML.indexOf('js/petland-v152-dungeon-entrance.js?v=174');
     const iBody = HTML.indexOf('</body>', iMod);
     return iMod > 0 && iBody > iMod && (HTML.match(/petland-v152-dungeon-entrance\.js/g) || []).length === 1;
   })());

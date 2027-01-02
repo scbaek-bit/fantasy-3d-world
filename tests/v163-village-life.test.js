@@ -45,8 +45,8 @@ section('[0] 파일 · 문법 · index.html 로드 · SAVE 불변 · 금지 생�
   ok('node --check — 모듈 · 테스트 통과', r1.status === 0 && r2.status === 0, (r1.stderr || '') + (r2.stderr || ''));
   ok('모듈 헤더 — v163 · 살아있는 마을 · window.VillageLife', /v163 병렬 3/.test(MOD_SRC) && /동물의 숲/.test(MOD_SRC) && /window\.VillageLife/.test(MOD_SRC));
   ok('모듈 크기 — ' + MOD_SRC.split('\n').length + '줄', MOD_SRC.length > 12000, { chars: MOD_SRC.length });
-  const tag = 'js/petland-v163-village-life.js?v=173';
-  ok('index.html — 신규 모듈 script 1줄 주입(?v=173)',
+  const tag = 'js/petland-v163-village-life.js?v=174';
+  ok('index.html — 신규 모듈 script 1줄 주입(?v=174)',
     (HTML.match(/petland-v163-village-life\.js/g) || []).length === 1 && HTML.indexOf(tag) > 0 && HTML.indexOf('</body>') > HTML.indexOf(tag));
   const CORE = fs.readFileSync(path.join(ROOT, 'js/petland-v96-core.js'), 'utf8');
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37) · 모듈에 저장 코드 0',

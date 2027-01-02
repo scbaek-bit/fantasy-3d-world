@@ -49,7 +49,7 @@ section('[0] 문법·불변 — node --check · SAVE 불변 · petland-arcade.js
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY = 'cube-pet-land-v37-save';/.test(CORE) && /D\.SAVE_VERSION = 37;/.test(CORE));
   ok('world · dungeon 에 SAVE_KEY/SAVE_VERSION 대입 0', !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(WORLD) && !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(DUN));
   ok('petland-arcade.js 존재 (v170 해시 핀 폐지)', fs.existsSync(P('js/petland-arcade.js')) && fs.statSync(P('js/petland-arcade.js')).size > 100000);
-  ok('index.html 무접촉 — ?v=173 유지', read('index.html').includes('js/petland-v101.js?v=173') && read('index.html').includes('js/petland-v152-lowpoly-vfx.js?v=173'));
+  ok('index.html 무접촉 — ?v=174 유지', read('index.html').includes('js/petland-v101.js?v=174') && read('index.html').includes('js/petland-v152-lowpoly-vfx.js?v=174'));
 }
 
 /* ================================================================ [1] 정적 — dungeon */

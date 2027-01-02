@@ -61,7 +61,7 @@ console.log('\n=== [B] 정적 게이트 — 평면 링 0 · 3D 대체 배선 · 
   ok('petland-hero.js: RingGeometry 0 · fx.ring( 0', HERO.indexOf('RingGeometry') < 0 && !/fx\??\.ring\(/.test(HERO));
   ok('petland-v143-skills.js: 금지 토큰 0 (RingGeometry · fx.ring( · FX.rings · ctx.arc)', SKILLS.indexOf('RingGeometry') < 0 && !/fx\.ring\s*\(/.test(SKILLS) && SKILLS.indexOf('FX.rings') < 0 && SKILLS.indexOf('ctx.arc') < 0);
   ok('petland-v143-skills.js: ULT → V144VFX.ultimate 연동', SKILLS.indexOf('D.V144VFX') >= 0 && SKILLS.indexOf('V14.ultimate(Fd.scene, { cls: cls, x: p.x, z: p.z') >= 0 && SKILLS.indexOf('ultVfx(Fd, cls, def, p, col)') >= 0);
-  const i143 = HTML.indexOf('js/petland-v143-vfx.js?v=173'), i144 = HTML.indexOf('js/petland-v144-true3d-vfx.js?v=173');
+  const i143 = HTML.indexOf('js/petland-v143-vfx.js?v=174'), i144 = HTML.indexOf('js/petland-v144-true3d-vfx.js?v=174');
   ok('index.html: petland-v144-true3d-vfx.js 로드 (v143-vfx 동반)', i143 > 0 && i144 > 0);
   ok('index.html: v144 script 줄 1줄만 추가(기존 v143 줄 유지)', (HTML.match(/petland-v144-true3d-vfx\.js/g) || []).length === 1);
   ok('v144 모듈: RingGeometry·ctx.arc 0 · 평면 PlaneGeometry 0', MOD.indexOf('RingGeometry') < 0 && MOD.indexOf('ctx.arc') < 0 && MOD.indexOf('PlaneGeometry') < 0);
