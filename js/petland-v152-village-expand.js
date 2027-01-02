@@ -77,6 +77,10 @@ var GATE_BOUNDARY = {
   tuft: [0x2F5C34, 0x3D6E3E, 0x27502D]
 };
 var GATE_ARCH_Y = 3.06, GATE_ARCH_RISE = 0.95;   /* 아치 스프링 y · 정점까지 솟는 높이 (기둥 2.5m + 등불 2.92m 위) */
+/* v170(#44506): 내 카페 입구 앞 시야·동선 확보 — 입구 반경 5.2m 안에는 소품을 놓지 않는다 */
+var ENTRANCE_CLEAR = [{ x: -13.1, z: -5.3, r: 5.2 }];
+/* v170(#44508): 울타리 충돌 원호 — 원호 반 두께(half) + 캐릭터 반지름이 장애 밴드. 6곳 대문·자연 개구부·집 출입구는 스팬 밖(열림) */
+var FENCE_HALF = 0.10;
 
 /* ================================================================ 0) 기존 월드 앵커 15곳 (petland-world.js 실측) */
 var ANCHORS = [
@@ -235,7 +239,8 @@ var state = {
   batchSummary: [], zoneCounts: {}, flameMeshes: [], boards: [],
   footprints: [], obstacleCount: 0, batchItems: null,
   emblemMesh: null, emblemByIdx: null, campfire: null, gateSign: null,
-  lastPeers: undefined, lastSummary: null, animT: 0
+  lastPeers: undefined, lastSummary: null, animT: 0,
+  fenceArcs: []                 /* v170(#44508): 마을 울타리 충돌 원호 목록 (외곽 47.2m · 집 정원 3.0m · 꽃길 22.8m) */
 };
 var plots = [];
 
@@ -499,6 +504,10 @@ function freeSpot(x, z, rad, tall) {
   var rMax = BAND_MAX - rad - 0.35;   /* 프롯풋 바깥 모서리까지 46m 안 */
   if (r2 < BAND_MIN * BAND_MIN || r2 > rMax * rMax) return false;
   if (tall && inCorridor(x, z)) return false;
+  for (var ec = 0; ec < ENTRANCE_CLEAR.length; ec++) {
+    var ecx = x - ENTRANCE_CLEAR[ec].x, ecz = z - ENTRANCE_CLEAR[ec].z;
+    if (ecx * ecx + ecz * ecz < ENTRANCE_CLEAR[ec].r * ENTRANCE_CLEAR[ec].r) return false;
+  }
   if (distToRoads(x, z) < ROAD_CLEAR + rad) return false;
   var i, dx, dz, rr;
   for (i = 0; i < obstacles.length; i++) {
@@ -556,6 +565,68 @@ function sampleAround(cx, cz, rhoMin, rhoMax) {
     var rho = Math.sqrt(rhoMin * rhoMin + rng() * (rhoMax * rhoMax - rhoMin * rhoMin));
     return { x: cx + Math.cos(a) * rho, z: cz + Math.sin(a) * rho };
   };
+}
+/* v170(#44506): 울타리 가장자리 전용 고리 샘플러 — 대문 6곳 시야 회랑(±gatePad°)은 비워 통행·조망을 막지 않는다 */
+function sampleRimRing(rMin, rMax, gatePad) {
+  return function (rng) {
+    for (var t = 0; t < 8; t++) {
+      var a = rng() * TAU;
+      var rr = Math.sqrt(rMin * rMin + rng() * (rMax * rMax - rMin * rMin));
+      var deg = ((a * 180 / Math.PI) % 360 + 360) % 360;
+      if (gatePad > 0) {
+        var hitGate = false;
+        for (var gi = 0; gi < OUTER_GATE_DEG.length; gi++) if (angDistDeg(deg, OUTER_GATE_DEG[gi]) < OUTER_GATE_HALF + gatePad) { hitGate = true; break; }
+        if (hitGate) continue;
+      }
+      return { x: Math.cos(a) * rr, z: Math.sin(a) * rr };
+    }
+    return null;
+  };
+}
+/* v170(#44508): 원형으로 늘어선 유효 기둥(flags) → 연속 원호 스팬 [a0, a1](도). degs 는 0~360 오름차순.
+   시작을 '빈 칸' 뒤로 잡아 360° 를 넘는 스팬은 a1 > 360 으로 표현한다(충돌 판정에서 wrap 처리). */
+function circleSpansFromFlags(flags, degs) {
+  var n = flags.length, spans = [], i;
+  if (!n) return spans;
+  var firstGap = -1;
+  for (i = 0; i < n; i++) if (!flags[i]) { firstGap = i; break; }
+  if (firstGap < 0) return [[degs[0], degs[n - 1]]];
+  var cur = null;
+  for (var k = 1; k <= n; k++) {
+    var idx = (firstGap + k) % n;
+    var d = degs[idx] + ((firstGap + k) >= n ? 360 : 0);
+    if (flags[idx]) { if (!cur) cur = [d, d]; else cur[1] = d; }
+    else if (cur) { if (cur[1] > cur[0] + 0.01) spans.push([+cur[0].toFixed(2), +cur[1].toFixed(2)]); cur = null; }
+  }
+  if (cur && cur[1] > cur[0] + 0.01) spans.push([+cur[0].toFixed(2), +cur[1].toFixed(2)]);
+  return spans;
+}
+/* v170(#44508): 원호 스팬에서 통로(문·길) 각도 구간을 잘라낸다 — 잘린 자리는 캐릭터가 지나갈 수 있다 */
+function subtractSpanCuts(spans, cuts) {
+  var i, j, k, sh;
+  for (var ci = 0; ci < cuts.length; ci++) {
+    var o = cuts[ci].o, h = cuts[ci].h, next = [];
+    for (i = 0; i < spans.length; i++) {
+      var segs = [[spans[i][0], spans[i][1]]];
+      for (sh = -360; sh <= 360; sh += 360) {
+        var lo = o + sh - h, hi = o + sh + h, tmp = [];
+        for (j = 0; j < segs.length; j++) {
+          var a = segs[j][0], b = segs[j][1];
+          if (hi <= a || lo >= b) { tmp.push([a, b]); continue; }
+          if (lo > a) tmp.push([a, Math.min(lo, b)]);
+          if (hi < b) tmp.push([Math.max(hi, a), b]);
+        }
+        segs = tmp;
+      }
+      for (k = 0; k < segs.length; k++) if (segs[k][1] - segs[k][0] > 0.25) next.push([+segs[k][0].toFixed(2), +segs[k][1].toFixed(2)]);
+    }
+    spans = next;
+  }
+  return spans;
+}
+function pushFenceArc(kind, cx, cz, r, spans) {
+  if (!spans || !spans.length) return;
+  state.fenceArcs.push({ tag: 'v170', kind: kind, x: +cx.toFixed(2), z: +cz.toFixed(2), r: r, half: FENCE_HALF, spans: spans });
 }
 
 /* ================================================================ 5) 집 터 해석 (실제 장애물 피해 살짝 비켜서기) */
@@ -686,6 +757,10 @@ function buildPlot(p, low) {
     }
     prev = { x: fp[0], z: fp[1] };
   }
+  /* v170(#44508): 정원 울타리(반지름 3.0m) 슬라이딩 충돌 — 문 방향 출입구(±32°)만 열고 나머지 원호는 막는다 */
+  var doorDeg = ((Math.atan2(p.door.z - p.z, p.door.x - p.x) * 180 / Math.PI) % 360 + 360) % 360;
+  var fStart = (doorDeg + 32) % 360;
+  pushFenceArc('plotFence', p.x, p.z, 3.0, [[+fStart.toFixed(2), +(fStart + 296).toFixed(2)]]);
   /* 울타리 기둥 사이 여유 각도(중간점) — 출입구 쪽은 제외 */
   var sortedF = fenceAngles.slice().sort(function (a, b) { return a - b; });
   var gaps = [];
@@ -902,12 +977,16 @@ function genFlowerLane(low) {
   }, 1);
   /* 목재 울타리 — 꽃길 바깥 둘레(22.8m) 두 구간 */
   var stretches = [[236, 284, low ? 5.0 : 2.5], [100, 142, low ? 5.0 : 2.5]];
+  var flDegs = [], flFlags = [];
   for (var si = 0; si < stretches.length; si++) {
     var st = stretches[si], prev = null;
+    var sDegs = [], sFlags = [];
     for (var ad = st[0]; ad <= st[1] + 0.01; ad += st[2]) {
       var a3 = ad * D2R, fr = 22.8;
       var fx = Math.cos(a3) * fr, fz = Math.sin(a3) * fr;
-      if (!freeSpot(fx, fz, 0.2, false)) { prev = null; continue; }
+      var faOk = freeSpot(fx, fz, 0.2, false);
+      sDegs.push(ad); sFlags.push(faOk);
+      if (!faOk) { prev = null; continue; }
       add('box', zone, 'fencePost', fx, 0.46, fz, { ry: a3, sx: 0.14, sy: 0.92, sz: 0.14, color: (si + Math.round(ad)) % 2 ? 0xA9743F : 0x9C6B3C });
       reserve(fx, fz, 0.18, zone, 'fencePost');
       if (prev) {
@@ -920,6 +999,33 @@ function genFlowerLane(low) {
       }
       prev = { x: fx, z: fz };
     }
+    flDegs.push(sDegs); flFlags.push(sFlags);
+  }
+  /* v170(#44508): 꽃길 목재 울타리(22.8m) 충돌 — 실제로 선 기둥 사이만 막고, 길·대문·집 출입구가 지나는 각도는 연다 */
+  var flCuts = [{ o: 270, h: 4.5 }];                 /* 북쪽 대문(270°) 보도블록 길 */
+  for (var fpi = 0; fpi < plots.length; fpi++) {
+    var pg = plots[fpi].gate, pdeg = ((Math.atan2(pg.z, pg.x) * 180 / Math.PI) % 360 + 360) % 360;
+    flCuts.push({ o: pdeg, h: 4.2 });
+  }
+  for (var rdi = 0; rdi < ROADS.length; rdi++) {
+    var rpl = ROADS[rdi];
+    for (var rsi = 0; rsi < rpl.length - 1; rsi++) {
+      var x1 = rpl[rsi][0], z1 = rpl[rsi][1], x2 = rpl[rsi + 1][0], z2 = rpl[rsi + 1][1];
+      var rdx = x2 - x1, rdz = z2 - z1, ra = rdx * rdx + rdz * rdz, rb = 2 * (x1 * rdx + z1 * rdz), rc = x1 * x1 + z1 * z1 - 22.8 * 22.8;
+      var rdisc = rb * rb - 4 * ra * rc;
+      if (ra < 1e-9 || rdisc < 0) continue;
+      var rts = [(-rb - Math.sqrt(rdisc)) / (2 * ra), (-rb + Math.sqrt(rdisc)) / (2 * ra)];
+      for (var rti = 0; rti < 2; rti++) {
+        if (rts[rti] < 0 || rts[rti] > 1) continue;
+        var cxp = x1 + rdx * rts[rti], czp = z1 + rdz * rts[rti];
+        flCuts.push({ o: ((Math.atan2(czp, cxp) * 180 / Math.PI) % 360 + 360) % 360, h: 4.6 });
+      }
+    }
+  }
+  for (var fsi = 0; fsi < flDegs.length; fsi++) {
+    var fsp = circleSpansFromFlags(flFlags[fsi], flDegs[fsi]);
+    fsp = subtractSpanCuts(fsp, flCuts);
+    pushFenceArc('flowerFence', 0, 0, 22.8, fsp);
   }
   /* 간판 3 */
   scatter(zone, 'sign', cap(3), 0.55, flowerSampler, true, function (x, z, k) {
@@ -940,13 +1046,14 @@ function genBorder(low) {
     var s = 3.2 + ((k * 7) % 4) * 0.35;
     add('ico', zone, 'hill', x, 0.25, z, { ry: R() * TAU, sx: s, sy: 1.05 + (k % 3) * 0.2, sz: s * 0.92, color: [0x6FAE55, 0x7CBB5E, 0x63A04C][k % 3] });
   }, 1);
-  /* 나무 군집 — 소나무 60% / 둥근 활엽수 40% */
-  scatter(zone, 'tree', cap(34), 1.55, sampleGlobalRing(24, 45.3), true, function (x, z, k) {
+  /* 나무 군집 — 소나무 60% / 둥근 활엽수 40%
+     v170(#44506): 마을 안 거대 나무 정리 — 울타리 가장자리 고리(43.8~46.2m)로만 배치하고 대문 6곳 시야 회랑은 비운다 */
+  scatter(zone, 'tree', cap(34), 1.55, sampleRimRing(41.5, 46.4, 5.0), true, function (x, z, k) {
     var s = 0.85 + R() * 0.5, pine = (k % 5) < 3;
     add('cyl', zone, 'trunk', x, 0.85 * s, z, { sx: 0.42 * s, sy: 1.7 * s, sz: 0.42 * s, color: k % 2 ? 0x8B5E3C : 0x7E5434 });
     if (pine) add('pine', zone, 'pine', x, 0.55 * s, z, { ry: R() * TAU, sx: s * 1.08, sy: s * 1.05, sz: s * 1.08, color: [0x2E7A46, 0x35884E, 0x2A6E44, 0x3C9456][k % 4] });
     else add('ico', zone, 'roundTree', x, 2.15 * s, z, { ry: R() * TAU, sx: 1.22 * s, sy: 1.08 * s, sz: 1.22 * s, color: [0x4E9B45, 0x5AA84A, 0x469040, 0x66B356][k % 4] });
-  }, 1);
+  }, 0.82);
   /* 바위 */
   scatter(zone, 'boulder', cap(18), 0.85, sampleGlobalRing(20, 45.3), false, function (x, z, k) {
     var s = 0.35 + R() * 0.62;
@@ -1002,6 +1109,8 @@ function genVillageOuter(low) {
     px = Math.cos(a) * OUTER_FENCE_R; pz = Math.sin(a) * OUTER_FENCE_R;
     valid.push(nearOuterGate(ad) < 0 && !outerBlocked(px, pz, 0.22)); degs.push(ad);
   }
+  /* v170(#44508): 외곽 나무 울타리(47.2m) 슬라이딩 충돌 원호 — 기둥·가로대가 실제로 선 구간만 막는다(대문 6곳·자연 개구부는 열림) */
+  pushFenceArc('outerFence', 0, 0, OUTER_FENCE_R, circleSpansFromFlags(valid, degs));
   for (i = 0; i < N; i++) {
     if (!valid[i]) continue;
     ad = degs[i]; a = ad * D2R;
@@ -1157,6 +1266,12 @@ function genVillageOuter(low) {
     if (gr > 23) paverLine(Math.atan2(pl.gate.z, pl.gate.x) * 180 / Math.PI, gr, 0.5, 'vPaver');
   }
   for (i = 0; i < OUTER_GATE_DEG.length; i++) paverLine(OUTER_GATE_DEG[i], OUTER_FENCE_R - 1.4, 0.55, 'vGatePaver');
+}
+
+/* v170(#44506): 외곽 꽃밭(14)·아치 가로등(8)을 가장자리 나무보다 먼저 배치 — 나무가 꽃밭 자리를 빼앗지 않게 분리 */
+function genOuterBedsAndLamps(low) {
+  var zone = 'border';
+  var cap = function (n) { return low ? Math.max(1, Math.ceil(n / 2)) : n; };
   /* ④ 외곽 꽃밭 — 울타리 안쪽 고리(43.4~45.1m) */
   var bedTarget = low ? 7 : 14, beds = 0;
   for (var bi = 0; bi < 48 && beds < bedTarget; bi++) {
@@ -1241,6 +1356,7 @@ function makeGeometry(T, name) {
 function generate(low) {
   obstacles = collectObstacles();
   placed = [];
+  state.fenceArcs = [];
   batchItems = { box: [], cyl: [], cone4: [], pine: [], ico: [], octa: [], lamp: [], dodeca: [], pot: [], torus: [] };
   zoneCounts = { pond: 0, flower: 0, hill: 0, border: 0 };
   campfirePos = null;
@@ -1253,6 +1369,7 @@ function generate(low) {
   for (i = 0; i < plots.length; i++) buildPlot(plots[i], low);
   genPond(low);
   genFlowerLane(low);
+  genOuterBedsAndLamps(low);  /* v170(#44506): 꽃밭·가로등 먼저 → 가장자리 나무가 꽃밭 자리를 비켜 배치된다 */
   genBorder(low);
   genVillageOuter(low);        /* v161: 초대형 마을 외곽 울타리·대문·보도블록·꽃밭·가로등 (기존 배치 뒤에 붙여 결정성 유지) */
   state.obstacleCount = obstacles.length;
@@ -1315,6 +1432,33 @@ function buildGateSignMesh(T, texList) {
   mesh.castShadow = false; mesh.receiveShadow = false;
   mesh.userData.v162 = { kind: 'villageBoundarySign', gates: OUTER_GATE_DEG.length, faces: OUTER_GATE_DEG.length * 2, front: '마을', back: '사냥터' };
   return mesh;
+}
+
+/* v170(#44508): 충돌 원호를 필드(petland-world.js · Fd.fenceArcs)에 등록/해제 — world.canWalk · pushOutSolid 가 읽는다 */
+function clearFenceCollision() {
+  try {
+    var f = D.W && D.W.field; if (!f || !Array.isArray(f.fenceArcs)) return 0;
+    for (var i = f.fenceArcs.length - 1; i >= 0; i--) { var a = f.fenceArcs[i]; if (a && String(a.tag || '').indexOf('v170') === 0) f.fenceArcs.splice(i, 1); }
+  } catch (e) {}
+  return 0;
+}
+function registerFenceCollision() {
+  clearFenceCollision();
+  try {
+    var f = D.W && D.W.field; if (!f) return 0;
+    if (!Array.isArray(f.fenceArcs)) f.fenceArcs = [];
+    var arcs = state.fenceArcs || [];
+    for (var i = 0; i < arcs.length; i++) f.fenceArcs.push(arcs[i]);
+    return arcs.length;
+  } catch (e) { return 0; }
+}
+function fenceCollisionList() {
+  var out = [];
+  for (var i = 0; i < state.fenceArcs.length; i++) {
+    var a = state.fenceArcs[i];
+    out.push({ kind: a.kind, x: a.x, z: a.z, r: a.r, half: a.half, spans: a.spans.map(function (s) { return [s[0], s[1]]; }) });
+  }
+  return out;
 }
 
 function build(scene) {
@@ -1399,6 +1543,7 @@ function build(scene) {
   scene.add(group);
   state.group = group; state.scene = scene;
   state.built = true; state.batchSummary = summary; state.totalInstances = total;
+  registerFenceCollision();               /* v170(#44508): 울타리 충돌 원호 → 필드 등록 */
   /* 문패 데이터 슬롯 → 간판/보석 반영 (최신 게임 프로필·접속자 반영) */
   try { assignResidents(state.lastPeers); } catch (e) {}
   return group;
@@ -1453,6 +1598,7 @@ function dispose() {
     pl._board = null; pl._boardPos = null; pl._emblemIdx = null;
     pl._canvas = null; pl._ctx = null; pl._tex = null; pl._faceMat = null;
   }
+  clearFenceCollision();                  /* v170(#44508): 재구축 시 이전 충돌 원호 제거(중복 0) */
   state.group = null; state.scene = null; state.built = false;
   state.flameMeshes = []; state.boards = []; state.emblemMesh = null; state.gateSign = null;
   state.batchSummary = []; state.totalInstances = 0;
@@ -1602,6 +1748,9 @@ var API = {
   isInSafeZone: isInSafeZoneCoord,
   safeZone: { radius: SAFE_VILLAGE_R, pond: SAFE_POND },
   outerFence: { radius: OUTER_FENCE_R, gates: OUTER_GATE_DEG, gateHalf: OUTER_GATE_HALF },
+  fenceCollision: fenceCollisionList,
+  fenceHalf: FENCE_HALF,
+  entranceClear: ENTRANCE_CLEAR,
   gateBoundary: { archY: GATE_ARCH_Y, archRise: GATE_ARCH_RISE, lanterns: 'vGateArchLantern', brazier: 'vGateBrazierFlame', signFront: '마을', signBack: '사냥터', threshold: [46.10, 46.72], forestBand: [47.70, 48.52] },
   build: build,
   autoAttach: autoAttach,

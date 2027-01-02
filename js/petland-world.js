@@ -993,7 +993,7 @@ const F = W.field = {
   lampMats: [], lampGlows: [], zoneFx: null, duskAmt: 0,
   ctx: null, labels: [],
   camYaw: 0, camPitch: 0.46, camDist: null, camTouched: 0,
-  guide: null, guideIdx: 0, guideOrb: null, guideArrow: null, guideT: 0, guideToastT: 0, guideDots: null, guideBeam: null, guideWings: null, solids: [],
+  guide: null, guideIdx: 0, guideOrb: null, guideArrow: null, guideT: 0, guideToastT: 0, guideDots: null, guideBeam: null, guideWings: null, solids: [], fenceArcs: [],
   fairySayText: '', fairySayT: 0, fairySayDur: 0, fairySayCd: 3.5, fairySayLast: '', _fairyBubble: null, _fairySx: 0, _fairySy: 0, _fairyVis: false, _fairySaysBlocked: false, _fairyGuideId: undefined,
   heroRollT: 0, heroSquash: 0, heroReactT: 0,
   dustT: 0, lastTime: 0.30, beacons: [], instTrees: [], instGrass: null, clouds: [],
@@ -1095,6 +1095,7 @@ W.buildFieldScene = function(){
     return o.model; } catch (e) { return null; } };
   /* v67(#52163·#52176·#49599): 광장·마을 소품 전수 원형 충돌체 — 화분·분수·벤치·가로등·바위·노점·우물·건물 등 캐릭터가 절대 통과하지 못한다 */
   Fd.solids = [];
+  Fd.fenceArcs = [];   /* v170(#44508): 마을 울타리 충돌 원호 — 마을 확장 모듈이 등록, canWalk·pushOutSolid 가 읽는다 */
   const solid = (x, z, r, kind) => { Fd.solids.push({ x: x, z: z, r: r, kind: kind || 'prop' }); };
   // 카페 건물
   put('building_tavern_green', Fd.CAFE.x, Fd.CAFE.z, { h: 4.6, ry: 1.15, center: true });
@@ -1217,12 +1218,12 @@ W.buildFieldScene = function(){
   put('post_lantern', -23.2, 28.4, { h: 1.8, center: true }); solid(-23.2, 28.4, 0.32, 'lamp');
   put('post_lantern', -24.6, 21.6, { h: 1.8, center: true }); solid(-24.6, 21.6, 0.32, 'lamp');
   put('tree_single_a', -37.5, 29.5, { h: 4.0, ry: 0.6, center: true }); solid(-37.5, 29.5, 0.5, 'tree');
-  put('tree_single_a', -36.0, 18.0, { h: 3.6, ry: 1.8, center: true }); solid(-36.0, 18.0, 0.46, 'tree');
+  put('tree_single_a', -45.0, 20.5, { h: 3.6, ry: 1.8, center: true }); solid(-45.0, 20.5, 0.46, 'tree');   /* v170(#44506): 마을 안(-36,18) → 울타리 밖 호숫가로 이동 */
 
   /* ---- 속삭임 숲 (-36, -34) ---- */
   put('hills_a_trees', -40, -44, { h: 7.0, ry: 0.3, center: true, shadow: false }); solid(-40, -44, 4.15, 'hill');
   put('hills_a_trees', -26, -46, { h: 6.4, ry: 1.5, center: true, shadow: false }); solid(-26, -46, 3.8, 'hill');
-  [[-30, -29, 4.8], [-42, -34, 5.2], [-34, -42, 4.4], [-47, -42, 4.8], [-38, -25, 4.2], [-25, -38, 4.0], [-49, -31, 4.6], [-30, -48, 4.6]].forEach(([x, z, h], i) => { put('tree_single_a', x, z, { h, ry: i * 0.8, center: true }); solid(x, z, h * 0.085 + 0.16, 'tree'); });
+  [[-42, -34, 5.2], [-34, -42, 4.4], [-47, -42, 4.8], [-38, -25, 4.2], [-25, -38, 4.0], [-49, -31, 4.6], [-30, -48, 4.6], [-39, -32, 4.4]].forEach(([x, z, h], i) => { put('tree_single_a', x, z, { h, ry: i * 0.8, center: true }); solid(x, z, h * 0.085 + 0.16, 'tree'); });
   const rockMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.9, flatShading: true });
   [[-45, -33, 1.5], [-33, -27, 1.0], [-41, -47, 1.2], [-25.5, -33.5, 0.9]].forEach(([x, z, sz]) => { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(sz, 0), rockMat); r.position.set(x, sz * 0.55, z); r.rotation.set(0.4, x, 0.2); r.castShadow = true; r.receiveShadow = true; sc.add(r); solid(x, z, sz * 0.86 + 0.14, 'rock'); });
 
@@ -1472,6 +1473,8 @@ W.buildFieldScene = function(){
     if (Math.hypot(x, z) < 15.9 + b) return true;
     if (Math.hypot(x - Fd.POND.x, z - Fd.POND.z) < Fd.POND.r + 1.6 + b) return true;
     if (Math.hypot(x - Fd.CAFE.x, z - Fd.CAFE.z) < 5.4 + b) return true;
+    /* v170(#44506): 내 카페 입구 앞 5.5m 시야·동선 확보 — 수목·소품 금지 */
+    if (Math.hypot(x - Fd.CAFE.doorX, z - Fd.CAFE.doorZ) < 5.5 + b) return true;
     if (Math.hypot(x - 22.5, z - 7.8) < 8.8 + b) return true;
     if (Math.hypot(x - Fd.DUNGEON.x, z - Fd.DUNGEON.z) < 6.8 + b) return true;
     if (Math.hypot(x - Fd.RUINS.x, z - Fd.RUINS.z) < 7.8 + b) return true;
@@ -1488,6 +1491,8 @@ W.buildFieldScene = function(){
     if (distSeg(x, z, 41.2, -20.5, 7.8, -4.6) < 2.0 + b) return true;
     return false;
   };
+  /* v170(#44506): 마을 울타리 안쪽(r < 49m)은 큰 수목 제외 구역 — 거대 나무는 울타리 밖/가장자리로만 배치한다 */
+  const inVillageTreeZone = (x, z) => Math.hypot(x, z) < 49.0;
   // 나무 116그루
   const treeSpots = []; let tg = 0;
   /* v81(#43340): 침엽수 단일 반복 완화 — 소나무 96(숲 42·들판 20·전역) + 활엽수 76 + 열매 나무 34 + 관목 120 혼합 */
@@ -1497,6 +1502,7 @@ W.buildFieldScene = function(){
     else if (treeSpots.length < 62) { const a = rng() * TAU, r = 8 + rng() * 18; x = Fd.MEADOW.x + Math.cos(a) * r; z = Fd.MEADOW.z + Math.sin(a) * r * 0.8; }
     else { x = (r0 * 2 - 1) * 59; z = (rng() * 2 - 1) * 59; }
     if (Math.abs(x) > 59 || Math.abs(z) > 59 || blocked(x, z, 0.4)) continue;
+    if (inVillageTreeZone(x, z)) continue;
     // v9.4: 광장→해골 성채 관문 시야 회랑(x ±11, z -14..-90)의 중경 수목 제외
     if (Math.abs(x) < 11.5 && z < -13 && z > -92) continue;
     if (treeSpots.some(q => Math.hypot(q[0] - x, q[1] - z) < 2.5)) continue;
@@ -1519,6 +1525,11 @@ W.buildFieldScene = function(){
           sp[0] = qx + nx * (SAFE + 0.6); sp[1] = qz + nz * (SAFE + 0.6);
         }
       }
+    });
+    /* v170(#44506): 시야 통로 보정으로 마을 안(r<49)으로 밀려 들어온 나무는 울타리 밖으로 되돌린다 */
+    treeSpots.forEach(sp => {
+      const rr = Math.hypot(sp[0], sp[1]);
+      if (rr < 49.4) { const k = 49.4 / Math.max(rr, 0.01); sp[0] *= k; sp[1] *= k; }
     });
     Fd.sightCorridor = { segs: segs, safe: SAFE };
   })();
@@ -1614,6 +1625,7 @@ W.buildFieldScene = function(){
     else if (broadSpots.length < 58) { const a = rng() * TAU, r = 7 + rng() * 17; x = Fd.MEADOW.x + Math.cos(a) * r; z = Fd.MEADOW.z + Math.sin(a) * r * 0.8; }
     else { x = (r0 * 2 - 1) * 56; z = (rng() * 2 - 1) * 56; }
     if (Math.abs(x) > 57 || Math.abs(z) > 57 || Math.abs(x) < 15.3 && Math.abs(z) < 15.3) continue;
+    if (inVillageTreeZone(x, z)) continue;
     if (_spotFree(x, z, 0.4)) continue;
     if (Math.abs(x) < 11.5 && z < -13 && z > -92) continue;
     if (broadSpots.some(q => Math.hypot(q[0] - x, q[1] - z) < 3.0)) continue;
@@ -1642,6 +1654,7 @@ W.buildFieldScene = function(){
     if (fruitSpots.length < 16) { const a = rng() * TAU, r = 6 + rng() * 15; x = Fd.MEADOW.x + Math.cos(a) * r * 0.9; z = Fd.MEADOW.z + Math.sin(a) * r * 0.8; }
     else { x = (r0 * 2 - 1) * 50; z = (rng() * 2 - 1) * 50; }
     if (Math.abs(x) > 52 || Math.abs(z) > 52) continue;
+    if (inVillageTreeZone(x, z)) continue;
     if (_spotFree(x, z, 0.4, 2.6)) continue;
     if (Math.abs(x) < 11.5 && z < -13 && z > -92) continue;
     if (fruitSpots.some(q => Math.hypot(q[0] - x, q[1] - z) < 2.8)) continue;
@@ -1673,6 +1686,7 @@ W.buildFieldScene = function(){
   while (shrubSpots.length < 120 && sg++ < 6000) {
     const x = (rng() * 2 - 1) * 56, z = (rng() * 2 - 1) * 56;
     if (Math.hypot(x, z) < 14.7) continue;
+    if (inVillageTreeZone(x, z)) continue;   /* v170(#44506): 마을 안 관목은 마을 확장 모듈이 정돈 배치 — world 관목은 바깥 숲으로 */
     if (blocked(x, z, -0.45)) continue;
     if (Math.hypot(x - Fd.POND.x, z - Fd.POND.z) < Fd.POND.r + 1.2) continue;
     if (Fd.treeCols.some(q => Math.hypot(q.x - x, q.z - z) < 0.9)) continue;
@@ -2609,6 +2623,50 @@ W.fieldOcclusionState = function(){
   for (const o of Fd.occluders) { if (o.cur < 0.999) { list.push({ kind: o.kind, name: o.name || 'inst', x: +o.x.toFixed(1), z: +o.z.toFixed(1), fade: +o.cur.toFixed(2), opacity: o.kind === 'obj' && o.mats[0] ? +o.mats[0].m.opacity.toFixed(2) : +o.cur.toFixed(2), transparent: o.kind === 'obj' && o.mats[0] ? !!o.mats[0].m.transparent : true }); } }
   return { count: Fd.occluders.length, faded: list.length, cam: cam ? [+cam.x.toFixed(1), +cam.y.toFixed(1), +cam.z.toFixed(1)] : null, player: p ? [+p.x.toFixed(1), +p.z.toFixed(1)] : null, list: list.slice(0, 12) };
 };
+/* v170(#44508): 마을 울타리 원호 충돌 — 울타리(중심 a.x·a.z · 반지름 a.r · 원호 스팬 a.spans[도])를 캐릭터가 뚫지 못한다.
+   canWalk = 밴드 안이면 막힘(축 분할 이동이라 자연스럽게 미끄러짐) · pushOutSolid = 원호 반지름 방향으로 부드럽게 밀어냄.
+   스팬은 0~360도 [a0, a1] 이고 a1 > 360 이면 360° 를 넘어 wrap 한 원호다. 대문·출입구는 스팬 밖(열림). */
+function fenceArcSpanHit(arc, deg) {
+  if (!arc || !arc.spans) return false;
+  var d = ((deg % 360) + 360) % 360;
+  for (var i = 0; i < arc.spans.length; i++) {
+    var s = arc.spans[i];
+    if (d >= s[0] && d <= s[1]) return true;
+    if (s[1] > 360 && d + 360 >= s[0] && d + 360 <= s[1]) return true;
+  }
+  return false;
+}
+function fenceArcBlocked(arcs, x, z, rad) {
+  if (!arcs || !arcs.length) return false;
+  var rr = rad == null ? 0 : rad;
+  for (var i = 0; i < arcs.length; i++) {
+    var a = arcs[i]; if (!a || !a.r) continue;
+    var dx = x - a.x, dz = z - a.z, d = Math.hypot(dx, dz);
+    if (Math.abs(d - a.r) > (a.half == null ? 0.1 : a.half) + rr) continue;
+    if (fenceArcSpanHit(a, Math.atan2(dz, dx) * 180 / Math.PI)) return true;
+  }
+  return false;
+}
+function fenceArcResolve(arcs, x, z, rad) {
+  if (!arcs || !arcs.length) return [x, z];
+  var rr = rad == null ? 0.42 : rad, px = x, pz = z;
+  for (var pass = 0; pass < 2; pass++) {
+    for (var i = 0; i < arcs.length; i++) {
+      var a = arcs[i]; if (!a || !a.r) continue;
+      var dx = px - a.x, dz = pz - a.z, d = Math.hypot(dx, dz);
+      var band = (a.half == null ? 0.1 : a.half) + rr;
+      if (Math.abs(d - a.r) >= band) continue;
+      if (!fenceArcSpanHit(a, Math.atan2(dz, dx) * 180 / Math.PI)) continue;
+      var target = d < a.r ? (a.r - band) : (a.r + band);
+      if (d < 1e-4) { px = a.x + (a.r - band); pz = a.z; continue; }
+      px = a.x + dx / d * target; pz = a.z + dz / d * target;
+    }
+  }
+  return [px, pz];
+}
+W.fenceArcSpanHit = function (arc, deg) { return fenceArcSpanHit(arc, deg); };
+W.fenceArcBlocked = function (arcs, x, z, rad) { return fenceArcBlocked(arcs, x, z, rad); };
+W.fenceArcResolve = function (arcs, x, z, rad) { return fenceArcResolve(arcs, x, z, rad); };
 W.canWalk = function(x, z){
   if (Math.abs(x) > D.WORLD_BOUND || Math.abs(z) > D.WORLD_BOUND) return false;
   const Fd = F;
@@ -2628,6 +2686,8 @@ W.canWalk = function(x, z){
   /* v9.9: 바위 · 큰 나무 줄기 — 안으로 합체하지 못하도록 원형 충돌 */
   if (Fd.rocks) for (let i = 0; i < Fd.rocks.length; i++) { const rk = Fd.rocks[i]; if (rk.alive && Math.hypot(x - rk.x, z - rk.z) < rk.r + 0.32) return false; }
   if (Fd.treeCols) for (let i = 0; i < Fd.treeCols.length; i++) { const tr = Fd.treeCols[i]; if (Math.hypot(x - tr.x, z - tr.z) < tr.r) return false; }
+  /* v170(#44508): 마을 울타리 원호 충돌 — 대문·출입구 스팬 밖은 열려 있고, 울타리 구간은 통과 불가(축 분할 이동으로 자연스럽게 미끄러짐) */
+  if (Fd.fenceArcs && Fd.fenceArcs.length && fenceArcBlocked(Fd.fenceArcs, x, z, 0.28)) return false;
   return true;
 };
 /* v9.9: 바위·나무 원형 충돌체 밖으로 부드럽게 밀어내기 (히어로 · 몬스터 · 야생 펫 공용) */
@@ -2637,6 +2697,7 @@ W.pushOutSolid = function(x, z, rad){
   if (Fd.solids) for (let i = 0; i < Fd.solids.length; i++) solve(Fd.solids[i].x, Fd.solids[i].z, Fd.solids[i].r * 0.92);
   if (Fd.rocks) for (let i = 0; i < Fd.rocks.length; i++) { const rk = Fd.rocks[i]; if (rk.alive) solve(rk.x, rk.z, rk.r * 0.92); }
   if (Fd.treeCols) for (let i = 0; i < Fd.treeCols.length; i++) solve(Fd.treeCols[i].x, Fd.treeCols[i].z, Fd.treeCols[i].r);
+  if (Fd.fenceArcs && Fd.fenceArcs.length) { const fr = fenceArcResolve(Fd.fenceArcs, px, pz, rad); px = fr[0]; pz = fr[1]; }   /* v170(#44508): 울타리 안쪽/바깥쪽으로 부드럽게 밀어냄 */
   return [px, pz];
 };
 /* ================================================================ v10.6: 광장 3D 부스 '입장' 배지 · 바로 입장 */
