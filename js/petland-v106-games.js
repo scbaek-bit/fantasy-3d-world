@@ -3209,6 +3209,7 @@ function aqCtx(cv){
    (v175 의 모바일 1.25 고정 캡은 3D 1.75 대비 0.71× 저해상도 → 이름표·배지 글씨가 뭉개지던 원인) */
 function aqOverlayDprV179(){
   try { const a3 = (typeof V106 !== 'undefined' && V106) ? V106.aqua3D : null; if (a3 && a3.active && a3.dprNow) { const d = +a3.dprNow(); if (d > 0.5) return d; } } catch (e) {}
+  try { if (_aq2dIsMob() && W && W.__v182AquaDpr) return 1; } catch (e) {} /* v182: 모바일 2D 오버레이 DPR 1.0 고정(3D 와 1:1) */
   if (_aq2dIsMob()) { const dv = +window.devicePixelRatio || 1; return Math.max(1.25, Math.min(1.75, dv)); }
   return aqOverlayDpr();
 }
