@@ -113,9 +113,9 @@ section('[1] 구문 · index.html 로드 순서 · SAVE_KEY/SAVE_VERSION 불변 
   const iMP = HTML.indexOf('js/petland-v153-mobile-perf.js');
   const iPF = HTML.indexOf('js/petland-v153-perf-fixes.js');
   ok('index.html 로드 — mobile-perf · perf-fixes 스크립트 존재 (순서 고정은 v170 폐지)', iMP > 0 && iPF > 0);
-  ok('index.html 캐시버스터 ?v=171 · 각 1회',
-    (HTML.match(/petland-v153-mobile-perf\.js\?v=171/g) || []).length === 1 &&
-    (HTML.match(/petland-v153-perf-fixes\.js\?v=171/g) || []).length === 1);
+  ok('index.html 캐시버스터 ?v=172 · 각 1회',
+    (HTML.match(/petland-v153-mobile-perf\.js\?v=172/g) || []).length === 1 &&
+    (HTML.match(/petland-v153-perf-fixes\.js\?v=172/g) || []).length === 1);
 
   const CORE = read('js/petland-v96-core.js');
   const DATA = read('js/petland-data.js');

@@ -1,4 +1,4 @@
-/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=171 — 병렬 C: 다중 액티브 스킬 3슬롯 + 궁극기 + 12클래스 고유 3D 모션
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=172 — 병렬 C: 다중 액티브 스킬 3슬롯 + 궁극기 + 12클래스 고유 3D 모션
    ────────────────────────────────────────────────────────────────────────────────
    ① 액티브 스킬 슬롯 3개(①②③) + 궁극기(ULT) — 12클래스 전부
       · 저장: D.game.hero.skills = ['sig','dash','nova'] (additive · 로드 시 기본값 보충)
@@ -22,7 +22,7 @@ window.CPL = window.CPL || {};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const CHIBI = 'assets/icons/chibi/128/';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const VER = '?v=171';
+  const VER = '?v=172';
 
   /* ================================================================ 0-b) v170(#70835): MP 스킬 · ULT · 회피 시전 효과음
      기존 js/audio.js(GameAudio) 와 SfxJuice(Web Audio) 를 스킬 종류별로 확실히 울린다 —

@@ -9,7 +9,7 @@
 |---|---|
 | `js/petland-aqua-traits.js` (신규) | 특성 51종 · 3D 선택 카드 · in-place 선택 · 치어 크기 강제 · 단계 배지/왕관 · HUD 오버레이(리더보드·카운트다운·위험 감지·슬림 바) · 숨김 가드 · 팝 Y 분리 |
 | `style-v144-aqua-traits.css` (신규) | 모달/선택 강조/칩 · `#aqTraitsFx` 오버레이 · `#aqRankMini` 재스타일 · `#v105Quick/#heroHud` 숨김 가드 |
-| `js/petland-v108-aqua3d.js` (끝 19줄 추가) | 아쿠아 전용 부트스트랩 — JS·CSS 자동 주입(`data-aqua-traits`, `?v=171`). index.html 무접촉 |
+| `js/petland-v108-aqua3d.js` (끝 19줄 추가) | 아쿠아 전용 부트스트랩 — JS·CSS 자동 주입(`data-aqua-traits`, `?v=172`). index.html 무접촉 |
 | `tests/v144-aqua-traits.test.js` (신규) | Node vm 테스트 (특성·모달·단계·치어·HUD·CSS·팝 훅) |
 | `tests/browser/v144-aqua-pick-scroll.cjs` (신규) | Playwright 실브라우저 테스트 (3D 썸네일 · 스크롤 유지 · 치어 출발 · 리더보드 · 숨김 가드 · 위험 감지) |
 | `docs/V144-AQUA-TRAITS.md` (신규) | 이 문서 |

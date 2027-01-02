@@ -2,11 +2,11 @@
    실행: node tests/v168-arena-tone.test.js   (Node 전용 · 브라우저 0 · 네트워크 0)
 
    승철님 지적(#69682): "그리고 펫결투 와자꾸 옛색감이야 아니 옛색감 모든화면에서 날리라니까?"
-   → ?v=171 결투장은 모래·기둥·관중석·조명이 뿌연 베이지/파스텔로 떠 있었고, 카페 실내도 우드가 크림색으로 바랜 상태.
+   → ?v=172 결투장은 모래·기둥·관중석·조명이 뿌연 베이지/파스텔로 떠 있었고, 카페 실내도 우드가 크림색으로 바랜 상태.
    이 테스트는 그 톤이 본게임 낮 기준(밝고 선명한 로우폴리)으로 맞았는지, 그리고 v167 승리 연출(F1~F3)이
    그대로 보존됐는지를 소스 계약 + 색 실측(채도·휘도)으로 고정한다.
 
-   [0] 문법 · 불변 (SAVE_KEY · index.html ?v=171 무접촉 · 수정 파일 범위)
+   [0] 문법 · 불변 (SAVE_KEY · index.html ?v=172 무접촉 · 수정 파일 범위)
    [1] 결투장 3D 씬 톤 — 안개/하늘/주광/하늘광/노출 실측 ≤ 본게임 낮 기준 (과노출·뿌연 안개 0)
    [2] 결투장 재질 — 바닥·링·관중석·담장·아치·기둥·원경이 채도 있고 하얗게 뜨지 않는다 (L ≤ 0.80 · S ≥ 0.28)
    [3] 카페 3D 톤 — 반구광·주광·포인트·노출 총조도 하향 · 우드/벽지 베이스 톤 심화
@@ -56,8 +56,8 @@ section('[0] 문법 · 불변 — SAVE_KEY · index.html 무접촉 · 수정 파
     /D\.SAVE_KEY = 'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION = 37;/.test(CORE) &&
     /D\.SAVE_KEY = 'cube-pet-land-v24-save'/.test(DATA) && /D\.SAVE_VERSION = 24;/.test(DATA));
   const HTML = read('index.html');
-  ok('index.html — 캐시버스터 ?v=171 승격 · petland-world.js?v=171 1회 · 구버전 ?v=167 잔여 0',
-    HTML.includes('js/petland-world.js?v=171') && !/\?v=167/.test(HTML));
+  ok('index.html — 캐시버스터 ?v=172 승격 · petland-world.js?v=172 1회 · 구버전 ?v=167 잔여 0',
+    HTML.includes('js/petland-world.js?v=172') && !/\?v=167/.test(HTML));
   /* 수정 파일 범위 — 이 트랙은 petland-world.js 한 파일만 만진다(디자인 시스템·승인 스킨 무접촉 보증) */
   const st = spawnSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8' });
   const tracked = (st.stdout || '').trim().split('\n').filter(Boolean)
