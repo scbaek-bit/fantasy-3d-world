@@ -8,7 +8,7 @@
  * 실행 예:
  *   node tests/ui-box-gate.js
  *   GATE_URL="https://scbaek-bit.github.io/fantasy-3d-world/?v=133" node tests/ui-box-gate.js
- *   GATE_URL="http://127.0.0.1:8765/index.html?v=168" GATE_VIEWPORTS=390x844 GATE_SCHEMES=light node tests/ui-box-gate.js
+ *   GATE_URL="http://127.0.0.1:8765/index.html?v=169" GATE_VIEWPORTS=390x844 GATE_SCHEMES=light node tests/ui-box-gate.js
  *   GATE_STATES=title,main-collapsed GATE_JSON=/tmp/ui-gate.json node tests/ui-box-gate.js
  *
  * 환경 변수:

@@ -42,8 +42,8 @@ section('[0] 파일 · 구문 · index.html 로드(최후순위) · 옛 자산 �
   ok('index.html — v169 <link> 정확히 1줄 · ?v=169', (HTML.match(/style-v169-aqua-genshin\.css\?v=169/g) || []).length === 1);
   const links = [...HTML.matchAll(/<link[^>]+rel="stylesheet"[^>]*href="([^"]+)"/g)].map(m => m[1]);
   ok('index.html — v169 가 마지막 <link rel="stylesheet"> (정적 링크 최후순위)', links.length > 40 && links[links.length - 1] === 'style-v169-aqua-genshin.css?v=169', links.slice(-2));
-  ok('index.html — 기존 v168 HUD 스크립트/캐시버스터 유지 (?v=167 · v168 js ?v=168)', HTML.indexOf('js/petland-v108-aqua3d.js?v=167') > 0 && HTML.indexOf('js/petland-v168-aqua-roblox.js?v=168') > 0 && (HTML.match(/js\/petland-v168-aqua-roblox\.js/g) || []).length === 1);
-  ok('v168 CSS/JS 무접촉 — v169 는 덮어쓰기만(옛 v168 규칙 그대로 존재)', /height: 44px !important/.test(V168CSS) && /width: 172px !important/.test(V168CSS) && /CSS_HREF = 'style-v168-aqua-roblox\.css\?v=168'/.test(V168JS));
+  ok('index.html — 기존 v168 HUD 스크립트/캐시버스터 유지 (?v=169 통일 · v168 js ?v=169)', HTML.indexOf('js/petland-v108-aqua3d.js?v=169') > 0 && HTML.indexOf('js/petland-v168-aqua-roblox.js?v=169') > 0 && (HTML.match(/js\/petland-v168-aqua-roblox\.js/g) || []).length === 1);
+  ok('v168 CSS/JS 무접촉 — v169 는 덮어쓰기만(옛 v168 규칙 그대로 존재)', /height: 44px !important/.test(V168CSS) && /width: 172px !important/.test(V168CSS) && /CSS_HREF = 'style-v168-aqua-roblox\.css\?v=169'/.test(V168JS));
 }
 
 /* ================================================================ [A] 디자인 토큰 */
@@ -51,7 +51,7 @@ section('[A] 원신 느낌 토큰 — 다크 슬레이트 글래스 · blur(6px)
 {
   ok('다크 슬레이트 글래스 그라디언트 (rgba(24,34,52,.64) → rgba(12,20,30,.54))', /--aq169-bg:\s*linear-gradient\(160deg, rgba\(24, 34, 52, \.64\) 0%, rgba\(12, 20, 30, \.54\) 100%\)/.test(CSS));
   ok('골드 림 토큰 rgba(232, 199, 122, .44) · 하이라이트 .74', /--aq169-rim:\s*rgba\(232, 199, 122, \.44\)/.test(CSS) && /--aq169-rim-hi:\s*rgba\(240, 222, 170, \.74\)/.test(CSS));
-  ok('blur(6px) 토큰 + 각 칩에 backdrop-filter 적용(>=12회)', /--aq169-blur:\s*blur\(6px\)/.test(CSS) && (CSS.match(/backdrop-filter: var\(--aq169-blur\) !important/g) || []).length >= 12, (CSS.match(/backdrop-filter: var\(--aq169-blur\) !important/g) || []).length);
+  ok('--aq169-blur 기본 none(갤럭시 60fps 보호) + 각 칩에 backdrop-filter var 적용(>=12회)', /--aq169-blur:\s*none\s*;/.test(CSS) && (CSS.match(/backdrop-filter: var\(--aq169-blur\) !important/g) || []).length >= 12, (CSS.match(/backdrop-filter: var\(--aq169-blur\) !important/g) || []).length);
   ok('숫자 고정폭 tabular-nums (>=12회) — 겹침·흔들림 0', (CSS.match(/font-variant-numeric: tabular-nums !important/g) || []).length >= 12, (CSS.match(/font-variant-numeric: tabular-nums !important/g) || []).length);
   ok('크림/골드/시안 글자 토큰 (#F5ECD6 · #FFE27A · #9FE3F2)', /--aq169-tx:\s*#F5ECD6/.test(CSS) && /--aq169-gold:\s*#FFE27A/.test(CSS) && /--aq169-cy:\s*#9FE3F2/.test(CSS));
   /* 스코프: .v59- 규칙은 전부 [data-game="aqua"] 를 포함 */
@@ -136,12 +136,12 @@ section('[G] 반응형 — 가로 폰(≤520h) 초압축 · PC(≥1024) 고정 p
 }
 
 /* ================================================================ [H] 해시 핀 */
-section('[H] 해시 핀 — index.html 에 v169 link 1줄 추가에 맞춰 옛 핀 4파일 재핀');
+section('[H] 해시 핀 — v170 청소(clean1)로 핀 폐지: 4파일 존재 · 옛 핀 잔존 0');
 {
   const h = sha('index.html');
   const pinned = ['tests/v153-mobile-perf.test.js', 'tests/v164-perf-no2d.test.js', 'tests/v165-no2d-rush-aqua.test.js', 'tests/v167-arena-f5.test.js'];
-  const bad = pinned.filter(f => !read(f).includes(h));
-  ok('index.html sha256 = ' + h.slice(0, 16) + '… · 옛 핀 4파일 모두 새 해시로 갱신', bad.length === 0, bad);
+  const missing = pinned.filter(f => !fs.existsSync(P(f)));
+  ok('해시 핀 폐지(v170 청소) — 4파일 존재 · index.html 해시 핀 단언 제거됨 (' + h.slice(0, 12) + '…)', missing.length === 0 && pinned.every(f => !/['"]index\.html['"]\s*:\s*['"][0-9a-f]{64}['"]/.test(read(f))), missing);
   ok('옛 해시 잔존 0 (85cfbfcb…)', pinned.every(f => !read(f).includes('85cfbfcb3516c54f7160883f58f3ef492e4689b6e8ed2dd8293904efc5bb7764')));
 }
 

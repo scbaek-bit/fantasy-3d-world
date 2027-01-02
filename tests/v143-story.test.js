@@ -50,7 +50,7 @@ console.log('\n=== [A] node --check · 파일 · index.html 1줄 배선 ===');
   ok('CSS link 로드 · <head> 안', li >= 0 && li < headEnd);
   const si = HTML.indexOf('petland-v143-story.js'), bodyEnd = HTML.indexOf('</body>');
   ok('JS script 로드 · </body> 앞', si >= 0 && si < bodyEnd);
-  ok('link/script 모두 ?v=168 캐시버스터', /\?v=168"/.test(linkTags[0] || '') && /\?v=168"/.test(scriptTags[0] || ''));
+  ok('link/script 모두 ?v=169 캐시버스터', /\?v=169"/.test(linkTags[0] || '') && /\?v=169"/.test(scriptTags[0] || ''));
   ok('index.html 나머지 줄 무접촉 (추가된 줄 수 = 2)', (() => {
     const lines = HTML.split('\n'); const extra = lines.filter(l => /v143-story/.test(l)); return extra.length === 2;
   })());
@@ -298,7 +298,7 @@ console.log('\n=== [F] 스토리 진행 모달 — open/close/select · 카드 �
   ok('스트립 노드에 1장 텍스트 · 잠긴 노드 lock 아이콘', steps[0].textContent.includes('1장') && !!steps[1].querySelector('img[src*="lock_gold"]'));
   const card = layer.querySelector('.v143st-card');
   ok('현재 장 카드: 1장 · 제목 · 부제 · "보상 받기" 배지', !!card && card.querySelector('.v143st-bno').textContent === '1장' && card.querySelector('.v143st-ctitle').textContent === '햇살 왕국의 왕관 엠블럼' && card.querySelector('.v143st-csub').textContent.length > 0 && card.querySelector('.v143st-bstate').textContent === '보상 받기');
-  ok('카드 배너 이미지 1장 (cover) + 로드 경로', (() => { const im = card.querySelector('.v143st-banner img'); return !!im && /assets\/images\/roadmap\/.+\.webp\?v=168$/.test(im.getAttribute('src')); })());
+  ok('카드 배너 이미지 1장 (cover) + 로드 경로', (() => { const im = card.querySelector('.v143st-banner img'); return !!im && /assets\/images\/roadmap\/.+\.webp\?v=169$/.test(im.getAttribute('src')); })());
   ok('오프닝 지문 2줄', card.querySelectorAll('.v143st-quote p').length === 2);
   const goals = card.querySelectorAll('.v143st-goal');
   ok('목표 체크리스트 3개 전부 완료 표시 (is-done + check 아이콘)', goals.length === 3 && [...goals].every(li => li.classList.contains('is-done') && !!li.querySelector('img[src*="check_ok"]')));

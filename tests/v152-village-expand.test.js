@@ -169,7 +169,7 @@ section('=== [A] node --check · window.VillageExpand · 금지 토큰 0 · 세�
     ['InstancedMesh', 'BoxGeometry', 'CylinderGeometry', 'ConeGeometry', 'IcosahedronGeometry', 'OctahedronGeometry', 'DodecahedronGeometry', 'TorusGeometry', 'MeshLambertMaterial', 'flatShading', 'setMatrixAt', 'setColorAt', 'instanceColor', 'setFromEuler'].every((t) => MOD_SRC.indexOf(t) >= 0));
   ok('세이브 불변 — SAVE_KEY · SAVE_VERSION · localStorage · sessionStorage 토큰 0', !/SAVE_KEY|SAVE_VERSION|localStorage|sessionStorage/.test(MOD_SRC));
   ok('결정적 배치 — Math.random 0 · fetch/XHR 0', !/\bMath\.random\b/.test(MOD_SRC) && !/\bfetch\(|XMLHttpRequest/.test(MOD_SRC));
-  ok('통합 주입 — index.html 에 js/petland-v152-village-expand.js?v=168 1줄 로드', (() => { const b = INDEX_SRC.indexOf('js/petland-v152-village-expand.js?v=168'); return b > 0 && (INDEX_SRC.match(/petland-v152-village-expand\.js/g) || []).length === 1; })());
+  ok('통합 주입 — index.html 에 js/petland-v152-village-expand.js?v=169 1줄 로드', (() => { const b = INDEX_SRC.indexOf('js/petland-v152-village-expand.js?v=169'); return b > 0 && (INDEX_SRC.match(/petland-v152-village-expand\.js/g) || []).length === 1; })());
   ok('기존 파일 무접촉 — petland-world.js 본문에 VillageExpand 언급 0', WORLD_SRC.indexOf('VillageExpand') < 0);
   ok('다른 petland 스크립트 호출 없음 — 모듈은 petland-world.js 좌표만 읽음', !/CPL\.(?:W\.constructor|petland)/.test(MOD_SRC) && !/require\(|import\s/.test(MOD_SRC));
 }

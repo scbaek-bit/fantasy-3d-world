@@ -16,7 +16,7 @@ window.CPL = window.CPL || {};
   if (D.AquaRoblox168 && D.AquaRoblox168.__v168) return;
 
   var CSS_ID = 'aqV168Css';
-  var CSS_HREF = 'style-v168-aqua-roblox.css?v=168';
+  var CSS_HREF = 'style-v168-aqua-roblox.css?v=169';
   var CHIBI = 'assets/icons/chibi/128/';
   var POLL_MS = 100;
   var CHIPS = [
@@ -117,7 +117,7 @@ window.CPL = window.CPL || {};
       return root;
     } catch (e) { return null; }
   }
-  function CHIPS_ICON(n) { return CHIBI + n + '.png?v=168'; }
+  function CHIPS_ICON(n) { return CHIBI + n + '.png?v=169'; }
 
   function chipTap(key) {
     try {

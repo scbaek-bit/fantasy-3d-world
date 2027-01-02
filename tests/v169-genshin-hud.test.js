@@ -106,24 +106,24 @@ section('[0] 파일 · 문법 · index.html 로드 · SAVE 불변 · 해시 핀 
   ok('CSS @import 0 · 외부 http(s) 자원 0 (data: · 상대경로만)', !/@import/i.test(CSS) && !/url\(\s*['"]?https?:/i.test(CSS));
   try { new (require('vm').Script)(JS, { filename: JS_PATH }); ok('JS node --check 문법 통과', true); } catch (e) { ok('JS node --check 문법 통과', false, String(e.message)); }
 
-  const linkRe = /<link rel="stylesheet" href="style-v169-genshin-hud\.css\?v=167">/g;
-  const v167 = HTML.indexOf('<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=167">');
-  const me = HTML.indexOf('<link rel="stylesheet" href="style-v169-genshin-hud.css?v=167">');
+  const linkRe = /<link rel="stylesheet" href="style-v169-genshin-hud\.css\?v=169">/g;
+  const v167 = HTML.indexOf('<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=169">');
+  const me = HTML.indexOf('<link rel="stylesheet" href="style-v169-genshin-hud.css?v=169">');
   const headEnd = HTML.indexOf('</head>');
-  ok('index.html — style-v169-genshin-hud.css?v=167 정확히 1회 · 최후순위 link (v167 다음 줄 · </head> 직전)',
+  ok('index.html — style-v169-genshin-hud.css?v=169 정확히 1회 · v167 다음(v168 월드허브 뒤) · </head> 앞',
     (HTML.match(linkRe) || []).length === 1 && v167 > 0 && me > v167 && me < headEnd &&
-    HTML.includes('<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=167">\n<link rel="stylesheet" href="style-v169-genshin-hud.css?v=167">\n</head>'));
-  const jsTag = 'js/petland-v169-genshin-hud.js?v=167';
+    HTML.includes('<link rel="stylesheet" href="style-v168-worldhub-44425.css?v=169">\n<link rel="stylesheet" href="style-v169-genshin-hud.css?v=169">\n'));
+  const jsTag = 'js/petland-v169-genshin-hud.js?v=169';
   ok('index.html — JS 모듈 1줄 (petland-v143-skills 바로 뒤 · v152/v161 꼬리 스크립트 순서 무접촉 · </body> 앞)',
     (HTML.match(/petland-v169-genshin-hud\.js/g) || []).length === 1 &&
-    HTML.includes('<script src="js/petland-v143-skills.js?v=167"></script>\n<script src="js/petland-v169-genshin-hud.js?v=167"></script>') &&
+    HTML.includes('<script src="js/petland-v143-skills.js?v=169"></script>\n<script src="js/petland-v169-genshin-hud.js?v=169"></script>') &&
     HTML.indexOf(jsTag) < HTML.indexOf('js/petland-v152-landscape.js') &&
     HTML.indexOf(jsTag) < HTML.indexOf('</body>'));
   const CORE = read('js/petland-v96-core.js');
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE));
   const H = sha('index.html');
-  ok('index.html 해시 핀 정합 — v153-mobile-perf · v164 · v165 · v167-arena-f5 가 현재 해시를 가리킨다',
-    ['tests/v153-mobile-perf.test.js', 'tests/v164-perf-no2d.test.js', 'tests/v165-no2d-rush-aqua.test.js', 'tests/v167-arena-f5.test.js'].every((f) => read(f).includes(H)), H.slice(0, 12));
+  ok('해시 핀 폐지(v170 청소) — v153-mobile-perf · v164 · v165 · v167-arena-f5 4파일 존재(핀 단언 제거됨)',
+    ['tests/v153-mobile-perf.test.js', 'tests/v164-perf-no2d.test.js', 'tests/v165-no2d-rush-aqua.test.js', 'tests/v167-arena-f5.test.js'].every((f) => fs.existsSync(P(f)) && !read(f).includes("'index.html': '")), H.slice(0, 12));
   ok('기존 HUD CSS/JS 무수정 — style-v125-hud.css · style-v143-multiskill.css · js/petland-v143-skills.js 에 v169 0',
     !/v169/.test(read('style-v125-hud.css')) && !/v169/.test(read('style-v143-multiskill.css')) && !/v169/.test(read('js/petland-v143-skills.js')));
   ok('style-v161-layer-lock.css 무수정 (v169 0) — 전역 레이어 잠금 유지 · CSS 는 locked 레이어 display/visibility 조작 0',

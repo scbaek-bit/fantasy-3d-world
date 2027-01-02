@@ -1,4 +1,4 @@
-/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=168 — 모달·시트·팝업 우상단 닫기 버튼 접근성 통일 (#59832)
+/* 🐾 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=169 — 모달·시트·팝업 우상단 닫기 버튼 접근성 통일 (#59832)
    · 모든 닫기 버튼(✕ 아이콘 단독)에 aria-label="닫기" 부여 (CSS: style-v121-modal-x.css)
    · 동적으로 생성되는 모달(던전 지도 · 알까기 · 8인 방 · 스킬 교체 · 주사위 파크 · 랭킹 · 출석 · 매치-3 도움말)도 MutationObserver 로 즉시 적용 */
 window.CPL = window.CPL || {};
