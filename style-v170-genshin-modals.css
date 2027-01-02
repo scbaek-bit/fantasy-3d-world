@@ -1389,3 +1389,108 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 0 var(--v170g-gold-edge) !important;
   border: 0 !important;
 }
+
+/* ============================================================================
+   8-B) v172 병렬 6 — 44605 오락실 파크 캡슐 뽑기 리뉴얼
+   · 비활성 뽑기 버튼: 다크 슬레이트 위 밝은 실버/크림 글씨 (WCAG AA ≥ 4.5:1) + 얇은 골드 림
+   · 캡슐 머신: 럭셔리 딥 사파이어 & 브러시드 골드 SVG (petland-arcade-park.js machineSVG)
+     투명 유리 돔 · 하이라이트 반사 · 등급별 보석 캡슐 10 · 골드 코인 투입구 · 회전 다이얼/핸들
+   · 캡슐 오픈 등급별 빛 폭발 컬러: 일반 실버 · 희귀 블루 · 영웅 퍼플 · 전설 골드 무지개
+   ============================================================================ */
+
+/* (1) 비활성 1회 뽑기! / 코인 뽑기 버튼 — 깨알 안내(보유 0)까지 읽히는 대비 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-pull-main.is-off,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-pull-alt.is-off {
+  background: rgba(46, 58, 80, .92) !important;
+  background-image: none !important;
+  color: #D4DEEC !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .22), 0 2px 0 rgba(0, 0, 0, .28) !important;
+  cursor: default !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-pull-main.is-off .pk-pull-lbl b,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-pull-alt.is-off .pk-pull-lbl b {
+  color: #D4DEEC !important;
+  opacity: 1 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-pull-main.is-off small,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-pull-alt.is-off small {
+  color: #A8B7CC !important;
+  opacity: 1 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-pull-main.is-off img,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-pull-alt.is-off img {
+  opacity: .86 !important;
+}
+
+/* (2) 캡슐 머신 SVG — 카드 안 비율 (기존 194px 머신과 같은 수납 높이) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-machine {
+  width: 212px !important;
+  height: auto !important;
+  margin-top: 10px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-mach-svg {
+  display: block !important;
+  width: 212px !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+/* SVG 조각 애니메이션 — 회전 기준점을 viewBox 좌표로 고정 (pkBallJiggle · pkDial · pkLever 키프레임은 style-v144-park.css) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-vcap {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-vdome.is-shuffle .pk-vcap {
+  animation: pkBallJiggle .40s ease-in-out infinite;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-vdial,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-vlever {
+  transform-box: view-box;
+  transform-origin: 171px 184px;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-vdial.is-spin {
+  animation: pkDial .52s cubic-bezier(.3,1.5,.5,1) both;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-vlever.is-pull {
+  animation: pkLever .52s cubic-bezier(.3,1.5,.5,1) both;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-vspark {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: v172PkTwinkle 2.6s ease-in-out infinite;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-vspark-b { animation-delay: .9s; }
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-vspark-c { animation-delay: 1.7s; }
+@keyframes v172PkTwinkle {
+  0%, 100% { opacity: .32; transform: scale(.78); }
+  50% { opacity: .95; transform: scale(1.14); }
+}
+
+/* (3) 캡슐 오픈 빛 폭발 — 등급별 컬러 (일반 실버 · 희귀 블루 · 영웅 퍼플 · 전설 골드 무지개) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-capsule-stage.is-fx-common .pk-flash {
+  background: radial-gradient(circle, rgba(250, 252, 255, .96) 0%, rgba(208, 216, 232, .76) 24%, rgba(208, 216, 232, .20) 50%, rgba(208, 216, 232, 0) 72%) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-capsule-stage.is-fx-rare .pk-flash {
+  background: radial-gradient(circle, rgba(236, 247, 255, .96) 0%, rgba(91, 180, 255, .80) 24%, rgba(91, 180, 255, .22) 50%, rgba(91, 180, 255, 0) 72%) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-capsule-stage.is-fx-epic .pk-flash {
+  background: radial-gradient(circle, rgba(250, 242, 255, .96) 0%, rgba(192, 126, 255, .82) 24%, rgba(192, 126, 255, .24) 50%, rgba(192, 126, 255, 0) 72%) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-capsule-stage.is-fx-legend .pk-flash {
+  background:
+    radial-gradient(circle, rgba(255, 251, 224, .98) 0%, rgba(255, 226, 122, .82) 24%, rgba(255, 226, 122, .22) 50%, rgba(255, 226, 122, 0) 72%),
+    conic-gradient(from 0deg, rgba(255, 107, 154, .72), rgba(255, 226, 122, .72), rgba(124, 242, 194, .72), rgba(122, 200, 255, .72), rgba(192, 126, 255, .72), rgba(255, 107, 154, .72)) !important;
+}
+
+/* (4) "짜잔!" 리빌 카드 — 등급별 글로우 림 · 아이콘 1:1 매칭 표시 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-reveal {
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .48), 0 6px 18px rgba(0, 0, 0, .42), 0 0 20px var(--rg, rgba(255, 226, 122, .50)) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-reveal-ico {
+  box-shadow: inset 0 0 0 1.5px var(--rglow, rgba(232, 199, 122, .42)), 0 0 12px var(--rg, rgba(255, 226, 122, .30)) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cplArcadePark .pk-reveal-ico img.pk-reward-ico {
+  width: 38px !important;
+  height: 38px !important;
+  object-fit: contain !important;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .35));
+}
