@@ -81,8 +81,24 @@ window.CPL = window.CPL || {};
     S.renderWrapped++; return true;
   }
 
-  /* ── ② setPixelRatio — 같은 값 무시 · 모바일 아케이드 1.0 고정 ───────── */
+  /* ── ② setPixelRatio — 같은 값 무시 · 모바일 아케이드 등급별 DPR 상한 ─────────
+     v185: 1.0 고정 폐지 — 절약(low) 1.0 · 자동/보통 min(dpr,1.5) · 높음(high) min(dpr,2.0) 상한으로만 제한 */
   var FIXED_DPR = 1.0;
+  function arcadeDprCap() { return arcadeDprRange().cap; }
+  function arcadeDprRange() {
+    var W = cplW(); var mode = W && W.qualityMode;
+    var prof = 'std';
+    if (mode === 'high') prof = 'high';
+    else if (mode === 'low' || mode === 'ultra') prof = 'low';
+    else if (mode === 'auto' || mode === 'mid') prof = 'std';
+    else if (W && (W.quality === 'low' || W.quality === 'ultra')) prof = 'low';
+    var raw = 0; try { raw = +root.devicePixelRatio || 0; } catch (e) { raw = 0; }
+    if (!(raw > 0)) raw = 1;
+    var cap = prof === 'high' ? Math.min(raw, 2.0) : (prof === 'low' ? 1.0 : Math.min(raw, 1.5));
+    var floor = prof === 'high' ? 1.5 : (prof === 'low' ? 1.0 : 1.25);
+    if (floor > cap) floor = cap;
+    return { cap: cap, floor: floor, profile: prof };
+  }
   function wrapDpr(W) {
     var r = W && W.renderer;
     if (!r || typeof r.setPixelRatio !== 'function' || r.__v183DprGate) return false;
@@ -92,8 +108,9 @@ window.CPL = window.CPL || {};
         var want = +v;
         if (!isFinite(want) || want <= 0) return undefined;
         if (fixedDprArcade()) {
-          if (Math.abs(want - FIXED_DPR) > 0.001) S.dprBlocked++;   /* DRS/외부 코드가 1.0 밖으로 흔들어도 무시 */
-          want = FIXED_DPR;
+          var rng = arcadeDprRange();
+          if (want > rng.cap + 0.001) { S.dprBlocked++; want = rng.cap; }        /* 등급 상한 초과 차단(높음 2.0 · 자동 1.5 · 절약 1.0) */
+          else if (want < rng.floor - 0.001) { S.dprBlocked++; want = rng.floor; } /* 등급 하한 미만 차단(자동 1.25 · 높음 1.5 — 1.0 바닥 추락 0) */
         }
         var cur = 0;
         try { cur = (typeof r.getPixelRatio === 'function') ? (+r.getPixelRatio() || 0) : 0; } catch (e2) {}
@@ -197,7 +214,7 @@ window.CPL = window.CPL || {};
     return true;
   }
 
-  var API = { VERSION: VERSION, name: 'RootFps', install: install, is2DActive: is2DActive, state: state, GAMES_2D: GAMES_2D.slice(), _resetCounters: _resetCounters };
+  var API = { VERSION: VERSION, name: 'RootFps', install: install, is2DActive: is2DActive, state: state, arcadeDprCap: arcadeDprCap, GAMES_2D: GAMES_2D.slice(), _resetCounters: _resetCounters };
   C.RootFps = API;
 
   try {

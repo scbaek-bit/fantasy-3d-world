@@ -3213,8 +3213,15 @@ function aqCtx(cv){
    (v175 의 모바일 1.25 고정 캡은 3D 1.75 대비 0.71× 저해상도 → 이름표·배지 글씨가 뭉개지던 원인) */
 function aqOverlayDprV179(){
   try { const a3 = (typeof V106 !== 'undefined' && V106) ? V106.aqua3D : null; if (a3 && a3.active && a3.dprNow) { const d = +a3.dprNow(); if (d > 0.5) return d; } } catch (e) {}
-  try { if (_aq2dIsMob() && W && W.__v182AquaDpr) return 1; } catch (e) {} /* v182: 모바일 2D 오버레이 DPR 1.0 고정(3D 와 1:1) */
-  if (_aq2dIsMob()) { const dv = +window.devicePixelRatio || 1; return Math.max(1.25, Math.min(1.75, dv)); }
+  /* v185: 오버레이 DPR 도 화질 등급 기준(3D 와 1:1) — 절약 1.0 · 자동/보통 min(dpr,1.5) · 높음 min(dpr,2.0) */
+  if (_aq2dIsMob()) {
+    const _w = (typeof D !== 'undefined' && D && D.W) || W || null; const _m = _w && _w.qualityMode;
+    const _p = _m === 'high' ? 'high' : ((_m === 'low' || _m === 'ultra' || ((_m == null || _m === '') && _w && (_w.quality === 'low' || _w.quality === 'ultra'))) ? 'low' : 'std');
+    const dv = +window.devicePixelRatio || 1;
+    if (_p === 'low') return 1.0;
+    if (_p === 'high') return Math.max(1.5, Math.min(2.0, dv));
+    return Math.max(1.25, Math.min(1.5, dv));
+  }
   return aqOverlayDpr();
 }
 function aqCtxV179(cv){
@@ -5187,6 +5194,7 @@ V106.aquaDebug = {
   /* v183 병렬 1: 2D 오버레이 프레임 할당·measureText 캐시·save/restore 검증 훅 */
   v183: { labels: function(x, G, ac){ return aqDrawLabels(x, G, ac); }, chats: function(x, G, ac){ return aqDrawChats(x, G, ac); }, anchorCtx: function(G){ return aqLabelAnchorCtx(G); }, measure: aqMeasureCached, pool: function(){ return { cand: _AQ_LBL183.candPool.length, placed: _AQ_LBL183.placedPool.length, lbl: _AQ_LBL183.lblPool.length, font: _AQ_LBL183.font.n }; } },
   /* v179 병렬3: 홀드 가속(부스트) · 2D 오버레이 DPR 1:1 단위 검증용 */
+  v185: { overlayDpr: aqOverlayDprV179, caps: function(){ return { mob: _aq2dIsMob(), dpr: aqOverlayDprV179() }; } },
   v179: { holdStart: aqBoostHoldStart, holdRelease: aqBoostHoldRelease, releaseAll: aqBoostReleaseAll, boostView: aqBoostView, boost: aqBoost, apex: function(){ return { overlayDpr: aqOverlayDpr, overlayDprV179: aqOverlayDprV179 }; } },
   state(){ return W.aquaState(); },
   /* v141(#43897): 이름표 배치 로직만 실행(모의 2D ctx) — 이름표 ↔ 머리 꼭대기 픽셀 오프셋 검증용 */

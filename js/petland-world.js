@@ -2469,7 +2469,9 @@ W.updateField = function(dt, input){
   // 야생 펫 — 도망·장난 돌진 + 3번 흔들기 포획 연출
   const cap = Fd.capture;
   /* v183 병렬 1: 모바일 들판 — 26m 밖 야생 펫(스킨드 메시+장식)은 숨긴다. 상호작용 3m · 포획 중인 펫은 항상 보인다 */
-  const _mw183 = (W.isMobile && W.__v183AquaMobile === true) ? 676 : 0;
+  /* v185: 높음(high) 등급은 야생 펫 26m 컷을 적용하지 않는다(#73365 — 높음인데 낮음처럼 보임) */
+  const _qm185 = W.qualityMode; const _wHigh185 = _qm185 === 'high' || ((_qm185 === 'high') && W.quality === 'high');
+  const _mw183 = (W.isMobile && W.__v183AquaMobile === true && !_wHigh185) ? 676 : 0;
   for (let i = 0; i < Fd.wild.length; i++) {
     const w = Fd.wild[i]; const _dxw183 = w.x - p.x, _dzw183 = w.z - p.z;
     const vis = (w.night ? Fd.night : true) && (!_mw183 || (cap && cap.key === w.key) || (_dxw183 * _dxw183 + _dzw183 * _dzw183) <= _mw183);

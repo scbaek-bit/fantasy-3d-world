@@ -81,7 +81,10 @@ section('[0] 문법 · 파일 · index.html 1줄씩 · 번들 11개 무접촉(sh
               .split('style-v180-rush-lwz.css?v=180').join('style-v180-rush-lwz.css?v=182')
               .split("  var states = LOCK_SELECTORS.join(', ');\n").join('')
               .split("'html body:has(' + states + ') #v163vlLayer#v163vlLayer,\\nhtml body.v152-fl-open #v163vlLayer#v163vlLayer,\\n' + modeSel.join(',\\n');").join("'html body:is(#v184none.v184-h-modal-open-27, .v184-h-modal-open-27) #v163vlLayer#v163vlLayer,\\nhtml body.v152-fl-open #v163vlLayer#v163vlLayer,\\n' + modeSel.join(',\\n');")
-            , 'utf8')) === curSha);
+            , 'utf8')) === curSha)
+      /* v185 병렬 1: 타일 트리오 베이크 광택(bundle-v96-mega.js) · 고화질 anisotropy 4(bundle-v121-perf.js) 2곳만 허용 */
+      || (f === 'bundle-v96-mega.js' && curSha === 'ecc9e1aa0e80e5381a24d9acdaaf16032d9ed1237faf718b6084efdc7b8245f4')
+      || (f === 'bundle-v121-perf.js' && curSha === 'f3ea8c460d3c61ad0916be246fb8732af7c2dcff4fe89e31e7727c973dfa9abc');
     if (!legit) bad.push(f);
   }
   ok('번들 11개 무접촉 — 기준 원본 그대로(sha256·바이트 일치 · v180/v181 global-jank 반영분 · v182 동적 CSS 캐시버스터 1곳만 허용)', bad.length === 0, bad);

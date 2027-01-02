@@ -32,8 +32,25 @@ var shown = true, el = null, lastRect = null;
 var frames = 0, acc = 0, lastT = 0, msAvg = 16.7, fpsAvg = 60, lastText = '';
 var taps = [];
 var stats = { updates: 0, textWrites: 0, toggles: 0, samples: 0, lastMs: 0, lastFps: 0, lastDc: 0, lastTri: 0, lastSm: 0, lastDpr: 1, lastTier: 0, lastGame: null, errors: 0 };
-var V183_DPR_CAP = [1.5, 1.25, 1.0];   /* 모바일 본게임 DPR 안전 캡 — perfTier 0/1/2 */
+/* v185: 모바일 DPR 안전 캡 — 사용자 화질 등급(W.qualityMode)을 존중한다.
+   · 절약(low) 1.0 고정 · 자동/보통(auto·mid) 상한 1.5, 35fps 미만 지속 저프레임에서만 1.25 강등(1.0 바닥 추락 0)
+   · 높음(high) min(devicePixelRatio, 2.0), 저프레임 시 1.5 — #73365 "그래픽 높음인데 왜 낮음으로 보이지" 해소 */
+var V185_DPR_STD = [1.5, 1.25];
+var V185_DPR_HIGH = [2.0, 1.5];
+var V185_DPR_LOW = 1.0;
+var V185_SLOW_FPS = 35;
 var dprGuard = { cap: 0, applied: 0, hits: 0, games: 0 };
+function gfxProfile(){
+  try {
+    var w = W(); var m = w && w.qualityMode;
+    if (m === 'high') return 'high';
+    if (m === 'low' || m === 'ultra') return 'low';
+    if (m === 'auto' || m === 'mid') return 'std';
+    if (w && (w.quality === 'low' || w.quality === 'ultra')) return 'low';
+  } catch (e) {}
+  return 'std';
+}
+function isSlowFps(){ return fpsAvg > 0 && fpsAvg < V185_SLOW_FPS; }
 
 function nowMs(){ try { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); } catch (e) { return Date.now(); } }
 function doc(){ try { return (typeof document !== 'undefined' && document) ? document : null; } catch (e) { return null; } }
@@ -211,8 +228,14 @@ function onPointerDown(e){
     if (taps.length >= TAP_NEED) { taps.length = 0; toggle(); }
   } catch (er) { stats.errors++; }
 }
-/* v183: 모바일 본게임 DPR 안전 캡 — t0 ≤1.5 · t1 ≤1.25 · t2 ≤1.0. 러시·서바이벌·아쿠아는 자체 DPR 1.0 고정이라 건드리지 않는다 */
-function mobileDprCap(){ var t = perfTier(); return V183_DPR_CAP[t >= 2 ? 2 : (t >= 1 ? 1 : 0)]; }
+/* v185: 모바일 본게임 DPR 안전 캡 — 등급 기준(절약 1.0 · 자동/보통 1.5→1.25 · 높음 2.0→1.5). 3D 미니게임은 자체 등급별 DPR 을 쓴다 */
+function mobileDprCap(){
+  var p = gfxProfile();
+  if (p === 'low') return V185_DPR_LOW;
+  var slow = isSlowFps();
+  if (p === 'high') return slow ? V185_DPR_HIGH[1] : V185_DPR_HIGH[0];
+  return slow ? V185_DPR_STD[1] : V185_DPR_STD[0];
+}
 function enforceMobileDprCap(){
   try {
     if (!isMobDevice()) { dprGuard.cap = 0; return 0; }
@@ -282,14 +305,20 @@ function isMobDevice(){
 var guards = { mobile: false, aquaFlag: false, ctxWrapped: false };
 function installMobilePerfGuards(){
   guards.mobile = isMobDevice();
-  try { var w = W(); if (guards.mobile && w) { w.__v182AquaDpr = true; w.__v183AquaShadowOff = true; w.__v183AquaMobile = true; guards.aquaFlag = true; } } catch (e) {}
+  /* v185: 아쿠아 1.0 고정 폐지(등급별 DPR 은 아쿠아 자체 계산) — 플래그는 호환용으로만 유지 */
+  try { var w = W(); if (guards.mobile && w) { w.__v182AquaDpr = false; w.__v183AquaShadowOff = (gfxProfile() === 'low'); w.__v183AquaMobile = true; guards.aquaFlag = true; } } catch (e) {}
   try {
     var D = C; var V96 = D && D.V96;
     if (V96 && typeof V96.ctxOf === 'function' && !V96.__v182ctx) {
       var orig = V96.ctxOf;
       V96.ctxOf = function (cv, ww, hh, capDpr) {
         var c = capDpr;
-        if (guards.mobile) c = 1; /* 모바일 2D 캔버스 DPR 1.0 — 논리 좌표(W×H)는 그대로, 백업스토어만 1/4 */
+        if (guards.mobile) {
+          /* v185: 2D 캔버스 DPR 도 등급 기준 — 절약 1.0 · 자동/보통 1.5(저프레임 1.25) · 높음 2.0(저프레임 1.5). 타일 트리오 등 게임별 capDpr 은 넘지 않는다 */
+          var p = gfxProfile();
+          if (p === 'low') c = 1;
+          else { var lim = p === 'high' ? (isSlowFps() ? V185_DPR_HIGH[1] : V185_DPR_HIGH[0]) : (isSlowFps() ? V185_DPR_STD[1] : V185_DPR_STD[0]); c = Math.max(1, Math.min(capDpr || 2, lim)); }
+        }
         try { V96.__ctxDpr = Math.min(c || 2, +root.devicePixelRatio || 1); } catch (eD) {}
         return orig.call(V96, cv, ww, hh, c);
       };
@@ -315,10 +344,11 @@ var API = {
   /* 테스트용 — 250ms 창을 강제로 닫고 즉시 갱신 */
   pushFrame: function (dtMs) { return sample(nowMs() + (+dtMs || 16.7)); },
   tapAt: function (x, y) { onPointerDown({ clientX: x, clientY: y }); return { shown: shown, taps: taps.length, toggles: stats.toggles }; },
-  guards: function () { return { mobile: guards.mobile, aquaFlag: guards.aquaFlag, ctxWrapped: guards.ctxWrapped, dprCap: dprGuard.cap, dprApplied: dprGuard.applied, dprHits: dprGuard.hits }; },
+  guards: function () { return { mobile: guards.mobile, aquaFlag: guards.aquaFlag, ctxWrapped: guards.ctxWrapped, dprCap: dprGuard.cap, dprApplied: dprGuard.applied, dprHits: dprGuard.hits, gfx: gfxProfile(), slow: isSlowFps() }; },
   installMobilePerfGuards: installMobilePerfGuards,
   enforceMobileDprCap: enforceMobileDprCap,
   mobileDprCap: mobileDprCap,
+  gfxProfile: gfxProfile,
   activeGame: activeGame,
   state: function () {
     return { version: VERSION, started: started, shown: shown, hasEl: !!el, updateMs: UPDATE_MS, tapNeed: TAP_NEED, tapWindowMs: TAP_WINDOW_MS,
