@@ -540,12 +540,12 @@ section('[7] 폴링 — 야생 처치(풀 dying 전이) · 환경(카페 · 인�
 section('[8] 기하 0px² — chipRect · drawerRect · tameBadgeRect · resolveTop · overlapArea');
 {
   const env = makeEnv({}); const Q = env.Q;
-  ok('chipRect 세로 390×844 — 좌측 10(v177) · 기본 top 160 · 폭 ≤ min(215, 56vw) · 화면 안', (() => {
+  ok('chipRect 세로 390×844 — 좌측 10(v177) · 기본 top 200(v179) · 폭 ≤ min(200, 52vw) · 화면 안', (() => {
     const r = Q.chipRect(390, 844);
-    return r.x === 10 && r.y === 160 && r.w === 215 && r.r <= 390 - 8 && r.h === 30 && r.anchor === 'left';
+    return r.x === 10 && r.y === 200 && r.w === 200 && r.r <= 390 - 8 && r.h === 30 && r.anchor === 'left';
   })());
-  ok('chipRect 가로 844×390 — 기본 top 112 · 폭 ≤ 215', (() => { const r = Q.chipRect(844, 390); return r.x === 10 && r.y === 112 && r.w === 215; })());
-  ok('chipRect 360×640 — 폭 202(56vw) · 우측 여유 확보', (() => { const r = Q.chipRect(360, 640); return r.w === 202 && r.r === 212; })());
+  ok('chipRect 가로 844×390 — 기본 top 112 · 폭 ≤ 200', (() => { const r = Q.chipRect(844, 390); return r.x === 10 && r.y === 112 && r.w === 200; })());
+  ok('chipRect 360×640 — 폭 187(52vw) · 우측 여유 확보', (() => { const r = Q.chipRect(360, 640); return r.w === 187 && r.r === 197; })());
   ok('resolveTop — 상단 HUD 아래 +8 · 토스트/배너 없음 · 하단 한계 초과 시 visible=false', (() => {
     const a = Q.resolveTop({ base: 8, minTop: 8, h: 30, hudBottom: 222, maxTop: 600 });
     const b = Q.resolveTop({ base: 8, minTop: 8, h: 30, hudBottom: 600, maxTop: 620 });
@@ -700,8 +700,8 @@ section('[9] DOM(jsdom) — #qtChip · #qtDrawer 3탭 · #qtTameBadge · placeUI
     /rgba\(16, 24, 38/.test(CSS_NC) && /--v173-qt-gold: #FFE27A/.test(CSS_NC) && !/#FFF9EF|#FFF8EC|#FAF8F4/i.test(CSS_NC) &&
     (CSS_NC.match(/backdrop-filter\s*:\s*[^;]+/g) || []).length >= 3 && (CSS_NC.match(/backdrop-filter\s*:\s*[^;]+/g) || []).every(v => /none\s*!important|none\s*;/.test(v)));
   ok('CSS — 평면 원/링 0(border-radius:50% 없음) · 인라인 SVG 0 · 그라데이션 골드 버튼', !/border-radius:\s*50%/.test(CSS) && !/<svg/i.test(CSS) && /--v173-qt-gold-btn/.test(CSS));
-  ok('CSS — 트래커 칩 규격(v177: left max(10px, safe-left) · padding 5px 10px · line-height 1.3 ≥ 1.25 · word-break: keep-all · max-width min(215px, 56vw))',
-    /#qtChip\.v173-qt-chip[\s\S]*?left: max\(10px, env\(safe-area-inset-left, 0px\)\) !important/.test(CSS) && /#qtChip\.v173-qt-chip[\s\S]*?padding: 5px 10px !important/.test(CSS) && /#qtChip\.v173-qt-chip[\s\S]*?line-height: 1\.3 !important/.test(CSS) && /word-break: keep-all/.test(CSS) && /max-width: min\(215px, 56vw\) !important/.test(CSS));
+  ok('CSS — 트래커 칩 규격(v177→v179: left max(10px, safe-left) · padding 5px 10px · line-height 1.3 ≥ 1.25 · word-break: keep-all · max-width min(200px, 52vw) · border-radius 14px)',
+    /#qtChip\.v173-qt-chip[\s\S]*?left: max\(10px, env\(safe-area-inset-left, 0px\)\) !important/.test(CSS) && /#qtChip\.v173-qt-chip[\s\S]*?padding: 5px 10px !important/.test(CSS) && /#qtChip\.v173-qt-chip[\s\S]*?line-height: 1\.3 !important/.test(CSS) && /word-break: keep-all/.test(CSS) && /max-width: min\(200px, 52vw\) !important/.test(CSS) && /border-radius: 14px !important/.test(CSS));
   ok('CSS — 배지·버튼 규격(배지 padding 6px 12px · 드로어 버튼 min-height 38px / padding 9px 14px)',
     /#qtTameBadge\.v173-qt-tame-badge[\s\S]*?padding: 6px 12px !important/.test(CSS) && /\.qt-tab[\s\S]*?min-height: 38px !important/.test(CSS) && /padding: 9px 14px !important/.test(CSS));
   ok('CSS — 표시는 필드 모드에서만 · 레이어 잠금 숨김 규칙(모달·미니게임·FunLoop 카드·HUD 편집·대화) 존재 · drawer z 96 / 열림 시 #hud 95',

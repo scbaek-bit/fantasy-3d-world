@@ -226,7 +226,8 @@ var ABSOLUTE_EVENTS = { level: true, pet: true };
 
 /* UI 기하 (CSS 기본값과 1:1) · 폭 계산은 chipRect 참조 */
 /* v177(44652): 원신식 좌상단 고정 — 미니맵 → 채팅·펫 2버튼 바로 아래(left max(10px, safe-left), +8px) · max-width min(215px, 56vw) */
-var LAYOUT = { left: 10, right: 8, gap: 8, topPortrait: 160, topLandscape: 112, chipH: 30, chipMaxW: 215, chipVwCap: 0.56, badgeH: 24, drawerW: 340, drawerGap: 10 };
+/* v179(44665): 세로 기본 top 200 · 최소 180 · 최대 vh*0.30(390×844=253) 하드 클램프 — #qtChip 이 43% 중앙으로 절대 내려가지 않는다 */
+var LAYOUT = { left: 10, right: 8, gap: 8, topPortrait: 200, topPortraitMin: 180, topPortraitMaxVh: 0.30, topLandscape: 112, topLandscapeMaxVh: 0.36, chipH: 30, chipMaxW: 200, chipVwCap: 0.52, badgeH: 24, drawerW: 340, drawerGap: 10 };
 
 /* ================================================================ 2) 상태 (D.game.questTame) */
 function defaultQuestTame() {
@@ -1182,27 +1183,45 @@ function placeUI() {
     var tlColR = _rectOf(doc.querySelector ? doc.querySelector('#hudTL .v9-tl-col') : null);
     var fl = doc.getElementById('flMini'); var flR = (fl && !(fl.classList && (fl.classList.contains('v152-fl-off') || fl.classList.contains('v152-fl-mini')))) ? _rectOf(fl) : null;
     var acR = _rectOf(doc.getElementById('actionCluster')), joyR = _rectOf(doc.getElementById('joyBase'));
-    /* v177(44652): 기준은 우측 도구 열(#hudTR)이 아니라 좌상단 미니맵 → 채팅·펫 2버튼 하단. 아래 +8px 고정. */
-    var hb = 0;
-    if (chatR) hb = Math.max(hb, chatR.bottom);
-    if (codexR) hb = Math.max(hb, codexR.bottom);
-    if (mcR) hb = Math.max(hb, mcR.bottom);
-    if (hb <= 0 && tl) hb = tl.bottom;
-    /* 같은 가로 폭(left..rightX)에 걸치는 상단 요소만 — 접힘 지역 알약 · HP바(가로) · 좌측 미션 칩(가로) · 토스트 */
-    if (_hOverlaps(tlColR, left, rightX)) hb = Math.max(hb, tlColR.bottom);
-    if (_hOverlaps(heroR, left, rightX)) hb = Math.max(hb, heroR.bottom);
-    if (_hOverlaps(flR, left, rightX)) hb = Math.max(hb, flR.bottom);
-    var toastR = _rectOf(doc.getElementById('toastLayer'));
-    if (toastR && toastR.bottom > 0 && toastR.bottom < vh * 0.45 && _hOverlaps(toastR, left, rightX)) hb = Math.max(hb, toastR.bottom);
     var base = land ? LAYOUT.topLandscape : LAYOUT.topPortrait;
-    var minTop = land ? LAYOUT.left : 8;
     var maxTop = vh - 8;
     if (acR) maxTop = Math.min(maxTop, acR.top);
     if (joyR) maxTop = Math.min(maxTop, joyR.top);
-    var o = { base: hb > 0 ? minTop : base, minTop: minTop, h: LAYOUT.chipH, maxTop: maxTop - LAYOUT.gap };
-    if (hb > 0) o.hudBottom = hb;
-    var res = resolveTop(o);
-    if (res.top < minTop) res.top = minTop;
+    var o, minTop, res;
+    if (land) {
+      /* v177(44652) 가로 — heroHud/flMini/토스트 아래 스택 유지 + vh*0.36 상한 클램프 */
+      var hbL = 0;
+      if (chatR) hbL = Math.max(hbL, chatR.bottom);
+      if (codexR) hbL = Math.max(hbL, codexR.bottom);
+      if (mcR) hbL = Math.max(hbL, mcR.bottom);
+      if (hbL <= 0 && tl) hbL = tl.bottom;
+      if (_hOverlaps(tlColR, left, rightX)) hbL = Math.max(hbL, tlColR.bottom);
+      if (_hOverlaps(heroR, left, rightX)) hbL = Math.max(hbL, heroR.bottom);
+      if (_hOverlaps(flR, left, rightX)) hbL = Math.max(hbL, flR.bottom);
+      var toastR = _rectOf(doc.getElementById('toastLayer'));
+      if (toastR && toastR.bottom > 0 && toastR.bottom < vh * 0.45 && _hOverlaps(toastR, left, rightX)) hbL = Math.max(hbL, toastR.bottom);
+      minTop = LAYOUT.left;
+      o = { base: hbL > 0 ? minTop : base, minTop: minTop, h: LAYOUT.chipH, maxTop: maxTop - LAYOUT.gap };
+      if (hbL > 0) o.hudBottom = hbL;
+      res = resolveTop(o);
+      if (res.top < minTop) res.top = minTop;
+      var landCap = Math.max(minTop, Math.round(vh * LAYOUT.topLandscapeMaxVh));
+      if (res.top > landCap) res.top = landCap;
+    } else {
+      /* v179(44665): 세로는 오직 #chatBtn·#codexChip 하단 +8px 만 기준.
+         #toastLayer(빈 레이어도 폭 340 → bottom=top 292) · #flMini · #tl/#tlCol/heroHud 박스가 칩을 중앙(43%)으로 밀지 못한다.
+         top 은 [180px, vh*0.30] 하드 클램프 — 390×844 기준 ≤253px. */
+      var hb = 0;
+      if (chatR && chatR.bottom > 0) hb = Math.max(hb, chatR.bottom);
+      if (codexR && codexR.bottom > 0) hb = Math.max(hb, codexR.bottom);
+      minTop = LAYOUT.topPortraitMin;
+      var cap = Math.max(minTop, Math.round(vh * LAYOUT.topPortraitMaxVh));
+      var want = hb > 0 ? Math.round(hb) + LAYOUT.gap : base;
+      var topP = _clamp(want, minTop, cap);
+      o = { base: topP, minTop: topP, h: LAYOUT.chipH, maxTop: maxTop - LAYOUT.gap };
+      res = resolveTop(o);
+      res.top = topP;
+    }
     /* 드로어 — 상단 HUD 아래 중앙 · 화면 안에 들어오게 */
     var dh = 0;
     if (tl) dh = Math.max(dh, tl.bottom); if (tr) dh = Math.max(dh, tr.bottom); if (land && heroR) dh = Math.max(dh, heroR.bottom); if (flR) dh = Math.max(dh, flR.bottom);

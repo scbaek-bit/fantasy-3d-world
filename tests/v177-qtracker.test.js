@@ -84,17 +84,17 @@ function makeEnv() {
 }
 
 /* ================================================================ [1] 기하 */
-section('[1] 기하(순수) — chipRect · overlapArea · max-width min(215px, 56vw)');
+section('[1] 기하(순수) — chipRect · overlapArea · max-width min(200px, 52vw) (v179 44665)');
 {
   const env = makeEnv(); const Q = env.Q;
   ok('vm 로드 · API 노출 (LAYOUT · chipRect · overlapArea · placeUI)', !env.loadErr && !!Q && !!Q.LAYOUT && typeof Q.chipRect === 'function' && typeof Q.placeUI === 'function', env.loadErr && String(env.loadErr));
-  ok('LAYOUT — left 10 · chipMaxW 215 · chipVwCap 0.56 · topPortrait 160 · topLandscape 112',
-    Q.LAYOUT.left === 10 && Q.LAYOUT.chipMaxW === 215 && Q.LAYOUT.chipVwCap === 0.56 && Q.LAYOUT.topPortrait === 160 && Q.LAYOUT.topLandscape === 112, Q.LAYOUT);
-  ok('chipRect 세로 390×844 — x 10 · 폭 215 · 오른쪽 225 (우측 도구 열 x 290~ 와 65px 여유)',
-    (() => { const r = Q.chipRect(390, 844); return r.x === 10 && r.w === 215 && r.r === 225 && r.h === 30 && r.anchor === 'left'; })());
-  ok('chipRect 360×640 — 56vw = 202 (215 보다 작음) · x 10 · 오른쪽 212', (() => { const r = Q.chipRect(360, 640); return r.w === 202 && r.r === 212; })());
-  ok('chipRect 320×568 — 최소 120px 보장(56vw 179 → 179)', (() => { const r = Q.chipRect(320, 568); return r.w === 179 && r.r === 189; })());
-  ok('chipRect 가로 844×390 — 56vw 472 → 상한 215 · 기본 top 112', (() => { const r = Q.chipRect(844, 390); return r.x === 10 && r.w === 215 && r.y === 112; })());
+  ok('LAYOUT — left 10 · chipMaxW 200 · chipVwCap 0.52 · topPortrait 200 · topLandscape 112 (v179 44665·44667 컴팩트)',
+    Q.LAYOUT.left === 10 && Q.LAYOUT.chipMaxW === 200 && Q.LAYOUT.chipVwCap === 0.52 && Q.LAYOUT.topPortrait === 200 && Q.LAYOUT.topLandscape === 112, Q.LAYOUT);
+  ok('chipRect 세로 390×844 — x 10 · 폭 200 · 오른쪽 210 (우측 도구 열 x 290~ 와 80px 여유)',
+    (() => { const r = Q.chipRect(390, 844); return r.x === 10 && r.w === 200 && r.r === 210 && r.h === 30 && r.anchor === 'left'; })());
+  ok('chipRect 360×640 — 52vw = 187 (200 보다 작음) · x 10 · 오른쪽 197', (() => { const r = Q.chipRect(360, 640); return r.w === 187 && r.r === 197; })());
+  ok('chipRect 320×568 — 최소 120px 보장(52vw 166 → 166)', (() => { const r = Q.chipRect(320, 568); return r.w === 166 && r.r === 176; })());
+  ok('chipRect 가로 844×390 — 52vw 439 → 상한 200 · 기본 top 112', (() => { const r = Q.chipRect(844, 390); return r.x === 10 && r.w === 200 && r.y === 112; })());
   ok('overlapArea 0px² — 칩(10, 196, 215, 30) ↔ 우측 미션 칩(294, 214, 84, 28) · 우측 도구 열(290, 26, 88, 108) · 중앙 월드 라벨 3종(속삭임 숲 · 사슴·간식 · 말풍선)',
     (() => {
       const chip = Q.chipRect(390, 844, { top: 196 });
@@ -159,8 +159,8 @@ section('[2] placeUI(jsdom) — 채팅·펫 버튼 하단 +8px 고정 · 우측 
     doc.body.style.getPropertyValue('--v173-qt-top'));
   ok('placeUI 세로 — 우측 #hudTR 을 더 아래로(500) 밀어도 top 불변(196) · 미션 칩(#flMini)은 가로 비겹침이라 무시',
     (() => { mkRect(doc.getElementById('hudTR'), 290, 26, 88, 474); const r = Q.placeUI(); mkRect(doc.getElementById('hudTR'), 290, 26, 88, 304); return r.top === 196; })());
-  ok('placeUI 세로 — 토스트가 같은 가로 폭에 뜨면(토스트 bottom 240 < 844*0.45) 그 아래로 248',
-    (() => { mkRect(doc.getElementById('toastLayer'), 25, 196, 340, 44); const r = Q.placeUI(); doc.getElementById('toastLayer').getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }); return r.top === 248 && Q.placeUI().top === 196; })());
+  ok('placeUI 세로(v179 44665) — 토스트(빈 레이어 포함)·#flMini·#tl 박스는 칩을 밀지 못한다 → 토스트 bottom 240 이어도 top 196 유지',
+    (() => { mkRect(doc.getElementById('toastLayer'), 25, 292, 340, 0); const r = Q.placeUI(); mkRect(doc.getElementById('toastLayer'), 25, 196, 340, 44); const r2 = Q.placeUI(); doc.getElementById('toastLayer').getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }); return r.top === 196 && r2.top === 196 && Q.placeUI().top === 196; })());
   ok('placeUI 가로 844×390 — 채팅·펫 bottom 37(무시돼 heroHud 68 · flMini 104) 아래 → top 112 · 보임',
     (() => {
       Object.defineProperty(win, 'innerWidth', { value: 844, configurable: true });
@@ -180,7 +180,7 @@ section('[2] placeUI(jsdom) — 채팅·펫 버튼 하단 +8px 고정 · 우측 
         Q.overlapArea(chip, { x: 8, y: 46, w: 132, h: 22 }) === 0 && Q.overlapArea(chip, { x: 8, y: 76, w: 84, h: 28 }) === 0 &&
         Q.overlapArea(chip, { x: 8, y: 4, w: 255, h: 38 }) === 0 && Q.overlapArea(chip, { x: 680, y: 4, w: 156, h: 28 }) === 0;
     })());
-  ok('placeUI 짧은 화면 360×640 — 채팅·펫 bottom 170 + 8 = top 178 · max-width 202(56vw) · 보임',
+  ok('placeUI 짧은 화면 360×640 — 채팅·펫 bottom 170 + 8 = 178 → 하한 180 클램프 · max-width 187(52vw) · 보임',
     (() => {
       Object.defineProperty(win, 'innerWidth', { value: 360, configurable: true });
       Object.defineProperty(win, 'innerHeight', { value: 640, configurable: true });
@@ -194,16 +194,16 @@ section('[2] placeUI(jsdom) — 채팅·펫 버튼 하단 +8px 고정 · 우측 
       mkRect(doc.getElementById('actionCluster'), 140, 520, 210, 110); mkRect(doc.getElementById('joyBase'), 16, 520, 120, 120);
       const r = Q.placeUI();
       const chip = Q.chipRect(360, 640, { top: r.top });
-      return r.top === 178 && r.visible === true && chip.w === 202 && chip.r === 212 && Q.overlapArea(chip, { x: 264, y: 210, w: 84, h: 28 }) === 0;
+      return r.top === 180 && r.visible === true && chip.w === 187 && chip.r === 197 && Q.overlapArea(chip, { x: 264, y: 210, w: 84, h: 28 }) === 0;
     })());
-  ok('placeUI 하단 공간 없음 — actionCluster.top 200 → maxTop 192 < top 178+30=208 → visible=false · v173-qt-off',
+  ok('placeUI 하단 공간 없음 — actionCluster.top 200 → maxTop 192 < top 180+30=210 → visible=false · v173-qt-off',
     (() => {
       mkRect(doc.getElementById('actionCluster'), 140, 200, 210, 110);
       const r = Q.placeUI(); const off = /v173-qt-off/.test(doc.getElementById('qtChip').className);
       mkRect(doc.getElementById('actionCluster'), 140, 520, 210, 110);
       return r.visible === false && off === true && Q.placeUI().visible === true;
     })());
-  ok('placeUI 실측 요소 없음(빈 DOM) — 폴백 top 160(세로)/112(가로) · 예외 0',
+  ok('placeUI 실측 요소 없음(빈 DOM) — 폴백 top 200(세로)/112(가로) · 예외 0',
     (() => {
       const bare = new JSDOM('<!doctype html><html><body class="mode-field"><div id="hud"></div></body></html>', { url: 'https://example.test/', runScripts: 'outside-only' });
       const bw = bare.window; Object.defineProperty(bw, 'innerWidth', { value: 390, configurable: true }); Object.defineProperty(bw, 'innerHeight', { value: 844, configurable: true });
@@ -211,7 +211,7 @@ section('[2] placeUI(jsdom) — 채팅·펫 버튼 하단 +8px 고정 · 우측 
       let err = null; try { bw.eval(MOD); } catch (e) { err = e; }
       const BQ = bw.CPL.QuestTame;
       const r = BQ && BQ.placeUI ? BQ.placeUI() : null;
-      const okk = !err && r && r.top === 160 && r.visible === true;
+      const okk = !err && r && r.top === 200 && r.visible === true;
       try { BQ && BQ.stop && BQ.stop(); bare.window.close(); } catch (e) {}
       return okk;
     })());
@@ -219,24 +219,24 @@ section('[2] placeUI(jsdom) — 채팅·펫 버튼 하단 +8px 고정 · 우측 
 }
 
 /* ================================================================ [3] CSS 트래커 규격 */
-section('[3] CSS 트래커 — left max(10px, safe-left) · max-width min(215px, 56vw) · 1줄 초슬림 캡슐 · Lv.2 해금 잘림 0');
+section('[3] CSS 트래커 — left max(10px, safe-left) · max-width min(200px, 52vw) · 14px 컴팩트 2줄 캡슐 · Lv.2 해금 잘림 0');
 {
   const chipRule = (CSS_NC.match(/html body #hud #qtChip\.v173-qt-chip \{[\s\S]*?\n\}/) || [''])[0];
   ok('#qtChip 규칙 추출', chipRule.length > 200, chipRule.length);
   ok('left: max(10px, env(safe-area-inset-left, 0px)) !important', /left:\s*max\(10px, env\(safe-area-inset-left, 0px\)\) !important/.test(chipRule));
-  ok('max-width: min(215px, 56vw) !important — 우측 2열 유틸 아이콘과 절대 안 닿게', /max-width:\s*min\(215px, 56vw\) !important/.test(chipRule));
-  ok('1줄 초슬림 캡슐 — padding 5px 10px · line-height 1.3 ≥ 1.25 · border-radius 999px · word-break keep-all',
-    /padding:\s*5px 10px !important/.test(chipRule) && /line-height:\s*1\.3 !important/.test(chipRule) && /border-radius:\s*999px !important/.test(chipRule) && /word-break:\s*keep-all !important/.test(chipRule));
+  ok('max-width: min(200px, 52vw) !important — 우측 2열 유틸 아이콘과 절대 안 닿게 (v179 44665)', /max-width:\s*min\(200px, 52vw\) !important/.test(chipRule));
+  ok('초슬림 캡슐 — padding 5px 10px · line-height 1.3 ≥ 1.25 · border-radius 14px (v179 2줄 정렬) · word-break keep-all',
+    /padding:\s*5px 10px !important/.test(chipRule) && /line-height:\s*1\.3 !important/.test(chipRule) && /border-radius:\s*14px !important/.test(chipRule) && /word-break:\s*keep-all !important/.test(chipRule));
   ok('다크 슬레이트 + 얇은 골드 림 · backdrop-filter none(blur 0) · overflow visible(잘림 0)',
     /rgba\(16, 24, 38/.test(chipRule) && /var\(--v173-qt-rim\)/.test(chipRule) && /backdrop-filter:\s*none !important/.test(chipRule) && /overflow:\s*visible !important/.test(chipRule) && !/overflow:\s*hidden/.test(chipRule));
   ok('flex-wrap wrap + row-gap 2 — Lv.2 해금 배지가 바깥으로 튀지 않고 2줄째 오른쪽 정렬',
     /flex-wrap:\s*wrap !important/.test(chipRule) && /row-gap:\s*2px !important/.test(chipRule) && /column-gap:\s*5px !important/.test(chipRule) &&
     /\.v173-qt-unlock \{[\s\S]*?flex:\s*0 0 auto !important; margin-left:\s*auto !important;/.test(CSS_NC));
-  ok('Lv.2 해금 잘림 0 — unlock white-space nowrap · overflow hidden 없음 · 텍스트 max-width 150px',
-    /\.v173-qt-unlock \{[\s\S]*?white-space:\s*nowrap !important/.test(CSS_NC) && /\.v173-qt-txt \{[\s\S]*?max-width:\s*150px !important/.test(CSS_NC));
-  ok('Lv.2 해금 폭 검산 — 내부 195(215-20) ≥ 배지 80(글자 66+패딩 14) · 2줄째에도 잘림 0', (() => {
-    const inner = 215 - 10 - 10, badge = Math.ceil(10.5 * 4 + 6 * 4) + 14;
-    return inner >= badge && badge < 195;
+  ok('Lv.2 해금 잘림 0 — unlock white-space nowrap · overflow hidden 없음 · 텍스트 max-width 132px (v179 200px 폭)',
+    /\.v173-qt-unlock \{[\s\S]*?white-space:\s*nowrap !important/.test(CSS_NC) && /\.v173-qt-txt \{[\s\S]*?max-width:\s*132px !important/.test(CSS_NC));
+  ok('Lv.2 해금 폭 검산 — 내부 180(200-20) ≥ 배지 80(글자 66+패딩 14) · 2줄째에도 잘림 0', (() => {
+    const inner = 200 - 10 - 10, badge = Math.ceil(10.5 * 4 + 6 * 4) + 14;
+    return inner >= badge && badge < 180;
   })());
   ok('표시는 필드 + #hud 표시 중 + 끄기 플래그 없음 (기존) · body.v173-qt-open 이면 숨김',
     /body\.mode-field #hud:not\(\.hidden\) #qtChip\.v173-qt-chip:not\(\.v173-qt-off\)\s*\{\s*display: inline-flex !important;/.test(CSS_NC) &&

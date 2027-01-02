@@ -14,7 +14,8 @@
 
 /* ================================================================ 0) 토큰 */
 html body {
-  --v173-qt-top: 280px;
+  /* v179(44665): 기본 top 210px — JS 실측 전에도 절대 중앙(43%)으로 내려가지 않는다 (세로 [180, vh*0.30] 하드 클램프) */
+  --v173-qt-top: 210px;
   --v173-qt-drawer-top: 280px;
   --v173-qt-drawer-maxh: 60vh;
   --v173-qt-slate: rgba(16, 24, 38, .95);
@@ -41,10 +42,10 @@ html body #hud #qtChip.v173-qt-chip {
   align-items: center !important; justify-content: flex-start !important; flex-wrap: wrap !important;
   column-gap: 5px !important; row-gap: 2px !important;
   box-sizing: border-box !important;
-  width: auto !important; min-width: 0 !important; max-width: min(215px, 56vw) !important;
+  width: auto !important; min-width: 0 !important; max-width: min(200px, 52vw) !important;
   height: auto !important; min-height: 0 !important; max-height: none !important;
   margin: 0 !important; padding: 5px 10px !important;
-  border: 0 !important; border-radius: 999px !important;
+  border: 0 !important; border-radius: 14px !important;
   background-color: rgba(16, 24, 38, .94) !important;
   background-image: linear-gradient(160deg, rgba(26, 38, 60, .94) 0%, rgba(16, 24, 38, .95) 56%, rgba(11, 17, 29, .96) 100%) !important;
   color: var(--v173-qt-cream) !important;
@@ -68,7 +69,7 @@ html body #hud #qtChip.v173-qt-chip .v173-qt-txt {
   display: block !important; flex: 0 1 auto !important; min-width: 0 !important; color: var(--v173-qt-cream) !important;
   font-family: inherit !important; font-size: inherit !important; font-weight: 800 !important;
   line-height: inherit !important; letter-spacing: inherit !important; white-space: normal !important; word-break: keep-all !important;
-  max-width: 150px !important;
+  max-width: 132px !important;
 }
 html body #hud #qtChip.v173-qt-chip .v173-qt-prog {
   display: block !important; flex: none !important; color: var(--v173-qt-gold) !important;
@@ -339,12 +340,12 @@ html body:has(#qtDrawer.open) #hud#hud #qtTameBadge#qtTameBadge.v173-qt-tame-bad
 /* ================================================================ 5) 가로모드 · 짧은 화면 컴팩트 */
 @media (orientation: landscape) {
   html body #hud #qtChip.v173-qt-chip { font-size: 11px !important; padding: 5px 10px !important; }
-  html body #hud #qtChip.v173-qt-chip .v173-qt-txt { max-width: 150px !important; }
+  html body #hud #qtChip.v173-qt-chip .v173-qt-txt { max-width: 132px !important; }
   html body #hud #qtDrawer.v173-qt-drawer { padding: 10px 12px 12px !important; border-radius: 16px !important; }
   html body #hud #qtDrawer .qt-qrow { padding: 8px 10px !important; margin-bottom: 6px !important; }
   html body #hud #qtDrawer .qt-lvrow { padding: 7px 9px !important; }
 }
 @media (orientation: portrait) and (max-height: 660px) {
   html body #hud #qtChip.v173-qt-chip { font-size: 11px !important; padding: 5px 10px !important; }
-  html body #hud #qtChip.v173-qt-chip .v173-qt-txt { max-width: 140px !important; }
+  html body #hud #qtChip.v173-qt-chip .v173-qt-txt { max-width: 128px !important; }
 }
