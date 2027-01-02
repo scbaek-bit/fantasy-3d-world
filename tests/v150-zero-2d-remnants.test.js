@@ -16,7 +16,7 @@
       — v143-vfx · v144-true3d-vfx: THREE.Sprite 빌보드 0 (진짜 3D 메시/리본/배치만)
    E. 구형 문자열 0 — og-pangpang.png · menu-fullscreen(구형) · blob/ninja(코드 값 0, 제외 표만)
    F. 오디오 — vol.bgm 단일 곱(musicGain 한 곳) · 미니게임/타 미니앱 중복 곱 0 · 무음 경로 정상
-   G. 보존 — SAVE_KEY/SAVE_VERSION 불변 · 병렬 1/3 무접촉 파일 무변경 · index.html ?v=177 유지 */
+   G. 보존 — SAVE_KEY/SAVE_VERSION 불변 · 병렬 1/3 무접촉 파일 무변경 · index.html ?v=178 유지 */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -175,7 +175,7 @@ console.log('\n=== [D] 2D 아이콘 공중 스프라이트 — True-3D만 남는
 console.log('\n=== [E] 구형 문자열 — og-pangpang.png · menu-fullscreen · blob/ninja ===');
 {
   ok('og-pangpang.png: index.html · js · css 참조 0', !HTML.includes('og-pangpang.png') && !LOADED.some(f => read(f).includes('og-pangpang.png')));
-  ok('og-pangpang.png 파일 없음 · og-pangpang-v146.jpg 존재 + og:image/twitter:image 참조', !exists('assets/brand/og-pangpang.png') && exists('assets/brand/og-pangpang-v146.jpg') && /og:image" content="[^"]*og-pangpang-v146\.jpg\?v=177"/.test(HTML));
+  ok('og-pangpang.png 파일 없음 · og-pangpang-v146.jpg 존재 + og:image/twitter:image 참조', !exists('assets/brand/og-pangpang.png') && exists('assets/brand/og-pangpang-v146.jpg') && /og:image" content="[^"]*og-pangpang-v146\.jpg\?v=178"/.test(HTML));
   ok('menu-fullscreen.png = 현행 전체화면 아이콘(파일 존재 · style-v109-clean.css 가 참조) — 구형 잔재 아님', exists('assets/ui/menu-fullscreen.png') && read('style-v109-clean.css').includes("assets/ui/menu-fullscreen.png") && !exists('assets/ui/menu-fullscreen.svg'));
   /* blob/ninja — 코드 값으로 쓰이는 곳 0 (주석·제외 표만). 제외 표(MON_BANNED/MON_SUB)는 유지 */
   const MON = read('js/petland-v121-monsters.js');
@@ -203,12 +203,12 @@ console.log('\n=== [F] 오디오 — vol.bgm 단일 곱(musicGain) · 미니게�
 }
 
 /* ================================================================ G) 보존 게이트 */
-console.log('\n=== [G] 보존 — SAVE_KEY/SAVE_VERSION · 무접촉 파일 · ?v=177 ===');
+console.log('\n=== [G] 보존 — SAVE_KEY/SAVE_VERSION · 무접촉 파일 · ?v=178 ===');
 {
   const STORY = read('js/petland-v143-story.js');
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', STORY.includes("cube-pet-land-v37-save") && /SAVE_KEY = 'cube-pet-land-v37-save';/.test(STORY) && /SAVE_VERSION = 37;/.test(STORY) && /D\.SAVE_KEY = 'cube-pet-land-v37-save';/.test(read('js/petland-v96-core.js')) && /D\.SAVE_VERSION = 37;/.test(read('js/petland-v96-core.js')));
   ok('손댄 3파일에 SAVE_KEY / SAVE_VERSION 문자열 0', [WORLD, DUN, FX96].every(s => s.indexOf('SAVE_KEY') < 0 && s.indexOf('SAVE_VERSION') < 0));
-  ok('index.html ?v=177 유지 (캐시버스터 승격은 통합 머지 담당)', HTML.includes('js/petland-v101.js?v=177') && HTML.includes('js/petland-v143-vfx.js?v=177'));
+  ok('index.html ?v=178 유지 (캐시버스터 승격은 통합 머지 담당)', HTML.includes('js/petland-v101.js?v=178') && HTML.includes('js/petland-v143-vfx.js?v=178'));
   const NO_TOUCH = ['js/petland-v105.js', 'js/petland-wild-v93.js', 'js/petland-v125-hud.js', 'style-v144-title-hud.css', 'js/petland-v101.js', 'js/petland-v143-vfx.js', 'js/petland-v144-true3d-vfx.js', 'js/petland-v106-games.js', 'js/petland-v108-aqua3d.js', 'js/petland-v92.js', 'js/petland-v144-survival-evo.js', 'js/petland-v96-boss.js', 'js/petland-arcade.js'];
   try {
     /* v150 통합 머지: 형제 브랜치가 정당하게 수정하므로 v150 병렬2 브랜치 자체 커밋(63c6fc2) ↔ 기준 652bf37a 로 검사 (의미 보존) */

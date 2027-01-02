@@ -35,6 +35,7 @@ const TEST_PATH = 'tests/v178-intro.test.js';
 const MP4_PATH = 'assets/media/intro-15s.mp4';
 const POSTER_PATH = 'assets/media/intro-poster.jpg';
 const BASE = 'af344f3cd4e1496a451448efa1c67b6028b849e8';
+const TIP = '147c059226c42ab2be2d7f6f33783801b1db5ff1'; /* v178 통합: 이 브랜치 자체 커밋(147c059)의 변경 범위만 검사 — 캐시버스터 승격(?v=178)은 제외 */
 const MOD = read(MOD_PATH);
 const CSS = read(CSS_PATH);
 const HTML = read('index.html');
@@ -56,12 +57,12 @@ section('[0] 문법 · 신규 파일 · index.html 1줄씩(?v=178) · 번들 11�
 
   ok('index.html — petland-v178-intro.js?v=178 정확히 1줄 · 최후미(v177-2d-snappy 뒤 · </body> 앞)',
     (HTML.match(/petland-v178-intro\.js\?v=178/g) || []).length === 1 &&
-    HTML.indexOf('js/petland-v177-2d-snappy.js?v=177') < HTML.indexOf('js/petland-v178-intro.js?v=178') &&
+    HTML.indexOf('js/petland-v177-2d-snappy.js?v=178') < HTML.indexOf('js/petland-v178-intro.js?v=178') &&
     HTML.indexOf('js/petland-v178-intro.js?v=178') < HTML.indexOf('</body>'));
   ok('index.html — style-v178-intro.css?v=178 정확히 1줄 · id="v178-in-css" · 최후미 link',
     (HTML.match(/style-v178-intro\.css\?v=178/g) || []).length === 1 &&
     /<link rel="stylesheet" id="v178-in-css" href="style-v178-intro\.css\?v=178">/.test(HTML) &&
-    HTML.indexOf('style-v177-2d-snappy.css?v=177') < HTML.indexOf('style-v178-intro.css?v=178') &&
+    HTML.indexOf('style-v177-2d-snappy.css?v=178') < HTML.indexOf('style-v178-intro.css?v=178') &&
     HTML.indexOf('style-v178-intro.css?v=178') < HTML.indexOf('</head>'));
 
   /* 번들 11개 무접촉 — 기준 커밋 af344f3 의 원본과 sha256/바이트 완전 일치 */
@@ -76,7 +77,7 @@ section('[0] 문법 · 신규 파일 · index.html 1줄씩(?v=178) · 번들 11�
   ok('번들 11개 무접촉 — 기준 ' + BASE.slice(0, 8) + ' 원본 그대로(sha256·바이트 일치)', bad.length === 0, bad);
 
   /* 기준 대비 변경 = index.html 1줄+1줄(수정) + 신규 5파일(모듈·CSS·테스트·MP4·포스터) — 커밋 전(untracked)/커밋 후(added) 모두 성립 */
-  const nsRows = gitOut(['diff', '--name-status', BASE]).split('\n').filter(Boolean).map((l) => l.split('\t'));
+  const nsRows = gitOut(['diff', '--name-status', BASE + '..' + TIP]).split('\n').filter(Boolean).map((l) => l.split('\t'));
   const modifiedTracked = nsRows.filter((r) => /^M/.test(r[0])).map((r) => r[r.length - 1]).sort();
   const addedRows = nsRows.filter((r) => /^A/.test(r[0])).map((r) => r[r.length - 1]);
   const untracked = gitOut(['ls-files', '--others', '--exclude-standard']).split('\n').filter(Boolean);

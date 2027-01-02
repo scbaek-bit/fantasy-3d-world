@@ -54,14 +54,14 @@ section('[0] 문법 · index.html 로드 순서 · 수정 파일 규약');
     catch (e) { syn = false; err = f + ': ' + String(e.stderr || e).slice(0, 240); }
   }
   ok('node --check — 4구역 모듈 + QuestTame + 신규 테스트 통과', syn, err);
-  const i173 = HTML.indexOf('js/petland-v173-zones.js?v=177');
-  const ifp = HTML.indexOf('js/petland-v174-zones-fp.js?v=177');
-  const imeadow = HTML.indexOf('js/petland-v174-zones-meadow.js?v=177');
-  const iqt = HTML.indexOf('js/petland-v173-quest-tame.js?v=177');
-  const iruins = HTML.indexOf('js/petland-v174-zones-ruins.js?v=177');
+  const i173 = HTML.indexOf('js/petland-v173-zones.js?v=178');
+  const ifp = HTML.indexOf('js/petland-v174-zones-fp.js?v=178');
+  const imeadow = HTML.indexOf('js/petland-v174-zones-meadow.js?v=178');
+  const iqt = HTML.indexOf('js/petland-v173-quest-tame.js?v=178');
+  const iruins = HTML.indexOf('js/petland-v174-zones-ruins.js?v=178');
   ok('index.html — 5개 모듈 각 1줄 · 실제 로드 순서(v173 → fp → meadow → quest-tame → ruins) 유지 · 캐시버스터 그대로',
     i173 > 0 && ifp > i173 && imeadow > ifp && iqt > imeadow && iruins > iqt && iruins < HTML.indexOf('</body>') &&
-    [FILES.z173, FILES.fp, FILES.meadow, FILES.qt, FILES.ruins].every((f) => (HTML.match(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=177', 'g')) || []).length === 1));
+    [FILES.z173, FILES.fp, FILES.meadow, FILES.qt, FILES.ruins].every((f) => (HTML.match(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=178', 'g')) || []).length === 1));
   ok('버그 수정 마커 — 3개 모듈 카드 클릭이 전체 디스패처(Z.enterZone / D.Zones.enterZone)로 위임 · meadow 미개방 유지 가드',
     /Zsnow\.enterZone\('snow'/.test(SRC.z173) && /Z\.enterZone\(id, \{ via: viaCard \}\)/.test(SRC.fp) &&
     /Z\.enterZone\('meadow', \{ via: viaMeadow \}\)/.test(SRC.meadow) && /Z\.enterZone\('ruins', \{ via: viaRuins \}\)/.test(SRC.ruins) &&

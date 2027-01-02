@@ -61,7 +61,7 @@ section('[0] 문법·파일·보존');
   ok('변경 파일 허용 목록 — 승리 연출(2) · 합류 썸네일(2) · 월드 버튼(2) · 테스트(2) 외 0 (커밋 후 clean 포함)', changed.every(f => allowed.has(f)) && (changed.length === 0 || changed.length <= allowed.size), changed.length ? changed : 'clean');
 
   ok('SAVE_KEY / SAVE_VERSION 불변 — cube-pet-land-v24-save · 24 (petland-data.js 무접촉)', /D\.SAVE_KEY = 'cube-pet-land-v24-save';/.test(DATA) && /D\.SAVE_VERSION = 24;/.test(DATA));
-  ok('index.html — v153-world-hub.js?v=177 1줄 유지 · 새 스크립트 0 (v168 은 link 1줄만 추가)', (HTML.match(/petland-v153-world-hub\.js\?v=177/g) || []).length === 1 && (HTML.match(/<script src="js\/petland-v153-world-hub\.js/g) || []).length === 1);
+  ok('index.html — v153-world-hub.js?v=178 1줄 유지 · 새 스크립트 0 (v168 은 link 1줄만 추가)', (HTML.match(/petland-v153-world-hub\.js\?v=178/g) || []).length === 1 && (HTML.match(/<script src="js\/petland-v153-world-hub\.js/g) || []).length === 1);
   ok('petland-data.js 무접촉 — 펫 저장 구조·모델 매핑 변경 0', !changed.includes('js/petland-data.js'));
   ok('CSS 파일은 style-v153-world-hub.css · style-v168-worldhub-44425.css 만 변경', changed.filter(f => /\.css$/.test(f)).every(f => f === 'style-v153-world-hub.css' || f === 'style-v168-worldhub-44425.css'));
 }
@@ -172,7 +172,7 @@ section('[1b] 승리 연출 실행 — 승리 펫 선택 · 포즈 곡선 · 폭
 section('[2] #44259 «여우 새 친구 합류!» 썸네일 — 원인(3D 모델 = 날개 몹) 과 종 아트 1:1');
 {
   ok('원인 확인 — petland-data D.PET_MON.fox = flying/alpaking(날개 몹) · grants 여우(fox)', /fox: 'flying\/alpaking'/.test(DATA) && /fox:\s*\{ ko: '여우',/.test(DATA) && /reward: \{ coins: 60, treats: 2, pet: 'fox' \}/.test(DATA));
-  ok('해결 — UI.PET_JOIN_ART.fox = assets/artpack/suika/apple_fox.webp?v=177 (도감 CX_PET_ART·카페 VIP 와 같은 여우 아트)', /UI\.PET_JOIN_ART = \{ fox: 'assets\/artpack\/suika\/apple_fox\.webp\?v=177' \};/.test(UCODE));
+  ok('해결 — UI.PET_JOIN_ART.fox = assets/artpack/suika/apple_fox.webp?v=178 (도감 CX_PET_ART·카페 VIP 와 같은 여우 아트)', /UI\.PET_JOIN_ART = \{ fox: 'assets\/artpack\/suika\/apple_fox\.webp\?v=178' \};/.test(UCODE));
   ok('여우 아트 파일 실제 존재(255×255 WebP · 투명) — 결과 카드 54×54 썸네일', fs.existsSync(P('assets/artpack/suika/apple_fox.webp')) && fs.statSync(P('assets/artpack/suika/apple_fox.webp')).size > 2000);
   ok('결과 카드 — res-pet/res-pet.bonus 이미지가 UI.petJoinArt 우선 → 없으면 W.portrait (joinImg)', /const joinImg = \(k\) => UI\.petJoinArt\(k\) \|\| W\.portrait\(k\);/.test(UCODE) && /'<div class="res-pet"><img src="' \+ joinImg\(petKey\) \+ '" alt="' \+ esc\(D\.PETS\[petKey\]\.ko\) \+ '">/.test(UCODE) && /'<div class="res-pet bonus"><img src="' \+ joinImg\(res\.bonusPet\) \+ '" alt="/.test(UCODE));
   ok('도감·카페 VIP 도 같은 여우 아트 — 1:1 통일 (petland-v96-codex CX_PET_ART.fox · cafe VIP_GUEST_ART.fox)', /fox: CX_ART \+ 'suika\/apple_fox\.webp'/.test(read('js/petland-v96-codex.js')) && /fox: 'assets\/artpack\/suika\/apple_fox\.webp'/.test(read('js/petland-cafe-3d.js')));
@@ -220,7 +220,7 @@ section('[2b] showArenaResult 실행 — 승리 1400ms 지연 · 카드에 여�
   ok('승리 — 1.4초 뒤 카드 표시: #arenaResult.show · #arenaUI.result · aria-hidden=false · _arenaResWait 해제', resEl.classList.contains('show') && au.classList.contains('result') && resEl.getAttribute('aria-hidden') === 'false' && UIx._arenaResWait === false);
   const html = resEl.innerHTML;
   ok('카드 — "브론즈 컵 우승!" · "트로피 획득!" 문구 유지', /브론즈 컵 우승!/.test(html) && /트로피 획득!/.test(html));
-  ok('카드 «여우 새 친구 합류!» 썸네일 = apple_fox.webp (W.portrait(fox)=날개 몹 아님) · alt="여우"', /<div class="res-pet"><img src="assets\/artpack\/suika\/apple_fox\.webp\?v=177" alt="여우"><b>여우<\/b><small>새 친구 합류!<\/small><\/div>/.test(html) && !/data:portrait-fox/.test(html));
+  ok('카드 «여우 새 친구 합류!» 썸네일 = apple_fox.webp (W.portrait(fox)=날개 몹 아님) · alt="여우"', /<div class="res-pet"><img src="assets\/artpack\/suika\/apple_fox\.webp\?v=178" alt="여우"><b>여우<\/b><small>새 친구 합류!<\/small><\/div>/.test(html) && !/data:portrait-fox/.test(html));
   ok('카드 — 여우가 아닌 다른 펫은 3D 포트레이트(W.portrait) 그대로(회귀 0)', (() => {
     const r2 = { win: true, cup: 'master', first: true, coins: 10, treats: 1, streakMult: 1, streak: 1, rareOdds: 0.1, petKey: 'tiger', dupPet: false, bonusPet: null, fighters: [] };
     UIx._arenaResWait = false; timers.length = 0;

@@ -1,6 +1,6 @@
 # 🏆 v167 병렬 3 — 결투장 승리 연출 완치(F1·F2·F3) + 360×640 필드 겹침(F5)
 
-- **베이스**: `origin/main` 로컬 = `e370f3b` (`?v=177`) · **브랜치**: `dev/pickle-v167-arena-f5` · **워크트리**: `/workspace/work-v167-arena-f5`
+- **베이스**: `origin/main` 로컬 = `e370f3b` (`?v=178`) · **브랜치**: `dev/pickle-v167-arena-f5` · **워크트리**: `/workspace/work-v167-arena-f5`
 - **감사 근거**: `/workspace/v167-audit/REPORT.md` §4 P1 4건(F1·F2·F3·F5) — 푸시 없음, 로컬 커밋만.
 - **커밋**: `04a620c` (코드·테스트·해시 핀) · 이 문서·v155 허용목록은 후속 커밋.
 
@@ -75,4 +75,4 @@
 - 해시 핀 재계산: `js/petland-world.js` `23521cd7…` → `ed6fa2bd05cc561fb600c810254f2c6337d0d6dd42170793b7f21d95123dd55d` (`tests/v153-mobile-perf.test.js`, `tests/v153-perf-fixes.test.js`).
 - `tests/v155-wardrobe-attach.test.js` 허용 목록에 v167 병렬3 소유 파일(`style-v92.css`, `tests/v167-arena-f5.test.js`, `docs/V167-ARENA-F5.md`) 등록.
 - `tests/*.test.js` 전수 실행 결과는 최종 보고에 기재.
-- `index.html` 무변경(?v=177 유지 · 해시 `893bd79f…`) · `SAVE_KEY/SAVE_VERSION` 불변.
+- `index.html` 무변경(?v=178 유지 · 해시 `893bd79f…`) · `SAVE_KEY/SAVE_VERSION` 불변.

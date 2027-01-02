@@ -73,9 +73,9 @@ console.log('\n=== [A] 문법 · style-v172-minigame-ui.css · index 링크 · �
   ok('CSS 중괄호 균형 (150쌍 이상)', ob === cb && ob >= 150, { ob, cb });
   ok('CSS 외부 요청 0 — @import 0 · http(s) url() 0 · url() 0 · fonts 0', !/@import/i.test(CSS) && !/url\(/i.test(CSS) && !/fonts\./.test(CSS));
 
-  ok('index.html — style-v172-minigame-ui.css?v=177 정확히 1회 · v171-aqua-root 바로 다음 · </head> 직전',
+  ok('index.html — style-v172-minigame-ui.css?v=178 정확히 1회 · v171-aqua-root 바로 다음 · </head> 직전',
     (HTML.match(/style-v172-minigame-ui\.css/g) || []).length === 1 &&
-    HTML.includes('<link rel="stylesheet" href="style-v171-aqua-root.css?v=177">\n<link rel="stylesheet" href="style-v172-cream-sweep.css?v=177">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=177">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=177">\n</head>'));
+    HTML.includes('<link rel="stylesheet" href="style-v171-aqua-root.css?v=178">\n<link rel="stylesheet" href="style-v172-cream-sweep.css?v=178">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=178">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=178">\n</head>'));
 
   /* 승인 토큰 — v169/v170/v171 과 동일 */
   ok('다크 슬레이트 글래스 rgba(16, 24, 38, .94/.96) + HUD 칩 rgba(12, 20, 30, .68)',
@@ -388,11 +388,11 @@ console.log('\n=== [E] 유지 계약 ===');
     ['arenaLadder', 'dungeonUI', 'dgMapPanel', '.lw-board', '.lw-buy', '.lw-card', '.lw-res-'].every((s) => CSS.indexOf(s) < 0));
   ok('v171-aqua-root z-index 사다리 무접촉 — 이 파일에 z-index 선언 0 · --z- 변수 0', !/z-index\s*:/i.test(CSS) && !/--z-/.test(CSS));
   const _V170M = read('style-v170-genshin-modals.css');
-  ok('기존 v169/v170/v171 CSS 무수정 — v172 문자열 0 (style-v170-genshin-modals.css 는 병렬 6 8-B 절 append 전까지 0 · 캐시버스터 ?v=177 제외)', ['style-v169-genshin-hud.css', 'style-v170-aqua-modals.css', 'style-v171-field-modals.css', 'style-v171-aqua-root.css', 'style-v153-match-tile-skins.css', 'style-v153-vs-classic.css'].every((f) => !/v172/.test(read(f).replace(/\?v=177/g, ''))) && !/v172/.test(_V170M.split('8-B) v172 병렬 6')[0]));
+  ok('기존 v169/v170/v171 CSS 무수정 — v172 문자열 0 (style-v170-genshin-modals.css 는 병렬 6 8-B 절 append 전까지 0 · 캐시버스터 ?v=178 제외)', ['style-v169-genshin-hud.css', 'style-v170-aqua-modals.css', 'style-v171-field-modals.css', 'style-v171-aqua-root.css', 'style-v153-match-tile-skins.css', 'style-v153-vs-classic.css'].every((f) => !/v172/.test(read(f).replace(/\?v=178/g, ''))) && !/v172/.test(_V170M.split('8-B) v172 병렬 6')[0]));
   const CORE = read('js/petland-v96-core.js');
   ok('SAVE_KEY · SAVE_VERSION 불변', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE));
-  ok('index.html 캐시버스터 ?v=177 유지 · 스크립트/링크 추가는 style-v172-minigame-ui.css 1줄뿐',
-    (HTML.match(/\?v=177/g) || []).length >= 150 && (HTML.match(/style-v172-minigame-ui\.css/g) || []).length === 1);
+  ok('index.html 캐시버스터 ?v=178 유지 · 스크립트/링크 추가는 style-v172-minigame-ui.css 1줄뿐',
+    (HTML.match(/\?v=178/g) || []).length >= 150 && (HTML.match(/style-v172-minigame-ui\.css/g) || []).length === 1);
 }
 
 console.log('\n==================================================');

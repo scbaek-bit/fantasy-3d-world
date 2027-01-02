@@ -253,7 +253,7 @@ const DYNAMIC_17 = [
 const HTML = read('index.html');
 /* v173 통합 기준: 기준 12링크 + v173 신규 2링크(avatar → quest-tame) = 14링크 */
 const V173_NEW = ['style-v173-avatar.css', 'style-v173-quest-tame.css'];
-const LOCAL_LINK_RE = /<link[^>]*rel="stylesheet"[^>]*href="([^"?]+)\?v=177"[^>]*>/g;
+const LOCAL_LINK_RE = /<link[^>]*rel="stylesheet"[^>]*href="([^"?]+)\?v=178"[^>]*>/g;
 const ALL_LOCAL = [...HTML.matchAll(LOCAL_LINK_RE)].map((m) => m[1]);
 const NEW_ORDER = ALL_LOCAL.filter((f) => !V173_NEW.includes(f));
 
@@ -299,14 +299,14 @@ ok('index.html 로컬 스타일시트 <link> 수 = 14 (기존 72 → 기준 12 +
 ok('링크 순서 = 기준 12링크(번들7 + v96 + arcade-play + v172 3종) + 최후미 v173 2종', JSON.stringify(NEW_ORDER) === JSON.stringify(EXPECTED_NEW_ORDER) && JSON.stringify(ALL_LOCAL) === JSON.stringify([...EXPECTED_NEW_ORDER, ...V173_NEW]), ALL_LOCAL);
 ok('모든 링크 파일 존재', ALL_LOCAL.every((f) => fs.existsSync(P(f))), ALL_LOCAL.filter((f) => !fs.existsSync(P(f))));
 ok('중복 링크 0', new Set(ALL_LOCAL).size === ALL_LOCAL.length);
-ok('원본 67파일 index.html 잔재 0', BASELINE_72.filter((f) => !KEPT_STANDALONE.includes(f)).every((f) => !HTML.includes(f + '?v=177') && !HTML.includes('"' + f + '"')));
+ok('원본 67파일 index.html 잔재 0', BASELINE_72.filter((f) => !KEPT_STANDALONE.includes(f)).every((f) => !HTML.includes(f + '?v=178') && !HTML.includes('"' + f + '"')));
 ok('병합된 원본 67파일 디스크에서 제거됨(미사용 CSS 정리)', BASELINE_72.filter((f) => !KEPT_STANDALONE.includes(f)).every((f) => !fs.existsSync(P(f))));
 ok('최후미 v172 3종 원본 유지 — cream-sweep → minigame-ui → light-sweep → v173 avatar → quest-tame → </head>',
-  HTML.includes('<link rel="stylesheet" href="style-v172-cream-sweep.css?v=177">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=177">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=177">\n<link rel="stylesheet" href="style-v173-avatar.css?v=177">\n<link rel="stylesheet" id="v173-qt-css" href="style-v173-quest-tame.css?v=177">\n</head>'));
+  HTML.includes('<link rel="stylesheet" href="style-v172-cream-sweep.css?v=178">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=178">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=178">\n<link rel="stylesheet" href="style-v173-avatar.css?v=178">\n<link rel="stylesheet" id="v173-qt-css" href="style-v173-quest-tame.css?v=178">\n</head>'));
 ok('외부 Google Fonts 링크 + preconnect 유지(블록 A 번들과 블록 B 번들 사이 상대 위치 동일)',
-  /style-bundle-v98-109\.css\?v=177">\n<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">\n<link rel="preconnect" href="https:\/\/fonts\.gstatic\.com" crossorigin>\n<link href="https:\/\/fonts\.googleapis\.com\/css2\?family=/.test(HTML)
-  && HTML.indexOf('style-bundle-v98-109.css?v=177') < HTML.indexOf('fonts.googleapis.com/css2?family=') && HTML.indexOf('fonts.googleapis.com/css2?family=') < HTML.indexOf('arcade-play.css?v=177'));
-ok('캐시버스터 ?v=177 유지', NEW_ORDER.every((f) => HTML.includes('href="' + f + '?v=177"')));
+  /style-bundle-v98-109\.css\?v=178">\n<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">\n<link rel="preconnect" href="https:\/\/fonts\.gstatic\.com" crossorigin>\n<link href="https:\/\/fonts\.googleapis\.com\/css2\?family=/.test(HTML)
+  && HTML.indexOf('style-bundle-v98-109.css?v=178') < HTML.indexOf('fonts.googleapis.com/css2?family=') && HTML.indexOf('fonts.googleapis.com/css2?family=') < HTML.indexOf('arcade-play.css?v=178'));
+ok('캐시버스터 ?v=178 유지', NEW_ORDER.every((f) => HTML.includes('href="' + f + '?v=178"')));
 
 /* ================================================================ [B] 캐스케이드 순서 100% 동일 */
 section('[B] 캐스케이드 순서 100% 동일 — 새 링크를 번들 원본으로 펼치면 기존 72순서와 동치');

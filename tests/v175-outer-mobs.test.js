@@ -50,12 +50,12 @@ section('[0] 문법 · index.html 로드 1줄(ruins 바로 뒤) · 2D Sprite 0 �
     catch (e) { syn = false; err = f + ': ' + String(e.stderr || e).slice(0, 300); }
   }
   ok('node --check — 모듈 + 테스트 통과', syn, err);
-  ok('index.html — petland-v175-outer-mobs.js?v=177 정확히 1줄 · ruins 바로 뒤 · </body> 앞',
-    (HTML.match(/petland-v175-outer-mobs\.js\?v=177/g) || []).length === 1 &&
-    HTML.indexOf('js/petland-v174-zones-ruins.js?v=177') < HTML.indexOf('js/petland-v175-outer-mobs.js?v=177') &&
-    HTML.indexOf('js/petland-v175-outer-mobs.js?v=177') < HTML.indexOf('</body>') &&
-    HTML.indexOf('js/petland-v174-zones-ruins.js?v=177') > 0 &&
-    /petland-v174-zones-ruins\.js\?v=177"><\/script>\s*<script src="js\/petland-v175-outer-mobs\.js\?v=177">/.test(HTML));
+  ok('index.html — petland-v175-outer-mobs.js?v=178 정확히 1줄 · ruins 바로 뒤 · </body> 앞',
+    (HTML.match(/petland-v175-outer-mobs\.js\?v=178/g) || []).length === 1 &&
+    HTML.indexOf('js/petland-v174-zones-ruins.js?v=178') < HTML.indexOf('js/petland-v175-outer-mobs.js?v=178') &&
+    HTML.indexOf('js/petland-v175-outer-mobs.js?v=178') < HTML.indexOf('</body>') &&
+    HTML.indexOf('js/petland-v174-zones-ruins.js?v=178') > 0 &&
+    /petland-v174-zones-ruins\.js\?v=178"><\/script>\s*<script src="js\/petland-v175-outer-mobs\.js\?v=178">/.test(HTML));
   ok('2D Sprite/SpriteMaterial 0 · InstancedMesh + DynamicDrawUsage 사용 · 외부 요청/CDN 0',
     !/new\s+THREE\.Sprite\s*\(/.test(CODE) && !/SpriteMaterial/.test(CODE) && /InstancedMesh/.test(CODE) &&
     /DynamicDrawUsage/.test(CODE) && !/https?:\/\//.test(CODE));

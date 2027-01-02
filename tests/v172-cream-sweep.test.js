@@ -69,9 +69,9 @@ console.log('\n=== [A] 문법 · style-v172-cream-sweep.css · index 링크 · �
   ok('CSS 중괄호 균형 (120쌍 이상)', ob === cb && ob >= 120, { ob, cb });
   ok('CSS 외부 요청 0 — @import 0 · http(s) url() 0 · fonts 0', !/@import/i.test(CSS) && !/url\(\s*["']?https?:/i.test(CSS) && !/fonts\./.test(CSS));
 
-  ok('index.html — style-v172-cream-sweep.css?v=177 정확히 1회 · v171-aqua-root 바로 다음 · </head> 직전',
+  ok('index.html — style-v172-cream-sweep.css?v=178 정확히 1회 · v171-aqua-root 바로 다음 · </head> 직전',
     (HTML.match(/style-v172-cream-sweep\.css/g) || []).length === 1 &&
-    HTML.includes('<link rel="stylesheet" href="style-v171-aqua-root.css?v=177">\n<link rel="stylesheet" href="style-v172-cream-sweep.css?v=177">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=177">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=177">\n</head>'));
+    HTML.includes('<link rel="stylesheet" href="style-v171-aqua-root.css?v=178">\n<link rel="stylesheet" href="style-v172-cream-sweep.css?v=178">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=178">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=178">\n</head>'));
 
   /* 승인 토큰 — v171-field-modals 와 동일 */
   ok('다크 슬레이트 글래스 rgba(16, 24, 38, .95)', CSS.includes('rgba(16, 24, 38, .95)'));
@@ -256,11 +256,11 @@ console.log('\n=== [E] 유지 계약 ===');
 {
   ok('기존 LAST WAR CSS(style-v152-lastwar.css) 무수정 — v172 미포함 · 정의(.lw-board) 존재', !/v172/.test(read('style-v152-lastwar.css')) && read('style-v152-lastwar.css').includes('.lw-board {'));
   ok('기존 v171 CSS 3종 무수정 — v172 미포함', !/v172/.test(read('style-v171-field-modals.css')) && !/v172/.test(read('style-v171-aqua-root.css')) && !/v172/.test(read('style-v171-hud-map.css')));
-  const _no172 = (p) => !/v172/.test(read(p).replace(/\?v=177/g, ''));
-  ok('저장/런타임 JS 무수정 — v172 문자열 0 (petland-v152-lastwar · petland-match3 · ?v=177 캐시버스터 제외 · petland-dungeon.js 는 병렬 7 보행 gait 담당)', _no172('js/petland-v152-lastwar.js') && _no172('js/petland-match3.js'));
+  const _no172 = (p) => !/v172/.test(read(p).replace(/\?v=178/g, ''));
+  ok('저장/런타임 JS 무수정 — v172 문자열 0 (petland-v152-lastwar · petland-match3 · ?v=178 캐시버스터 제외 · petland-dungeon.js 는 병렬 7 보행 gait 담당)', _no172('js/petland-v152-lastwar.js') && _no172('js/petland-match3.js'));
   const CORE = read('js/petland-v96-core.js');
   ok('SAVE_KEY · SAVE_VERSION 불변', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE));
-  ok('index.html 캐시버스터 ?v=177 유지 · 다른 링크/스크립트 수정 0 (v172 link 1줄만 추가)', (HTML.match(/\?v=177/g) || []).length >= 150 && HTML.indexOf('style-v172-cream-sweep.css?v=177') > 0 && (HTML.match(/style-v172-cream-sweep\.css/g) || []).length === 1);
+  ok('index.html 캐시버스터 ?v=178 유지 · 다른 링크/스크립트 수정 0 (v172 link 1줄만 추가)', (HTML.match(/\?v=178/g) || []).length >= 150 && HTML.indexOf('style-v172-cream-sweep.css?v=178') > 0 && (HTML.match(/style-v172-cream-sweep\.css/g) || []).length === 1);
 }
 
 console.log('\n==================================================');

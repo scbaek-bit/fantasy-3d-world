@@ -46,12 +46,12 @@ section('[0] 문법 · 파일 · index.html 로드 · 기존 파일 무접촉');
   }
   ok('node --check — 변경 JS + 신규 테스트 통과', syn, err);
   ok('신규 테스트 파일 존재 — tests/v177-qtracker.test.js', fs.existsSync(P(TEST_PATH)));
-  ok('index.html — petland-v173-quest-tame.js?v=177 · style-v173-quest-tame.css?v=177 각 1줄 유지(캐시버스터 177)',
-    (HTML.match(/petland-v173-quest-tame\.js\?v=177/g) || []).length === 1 &&
-    (HTML.match(/style-v173-quest-tame\.css\?v=177/g) || []).length === 1);
+  ok('index.html — petland-v173-quest-tame.js?v=178 · style-v173-quest-tame.css?v=178 각 1줄 유지(캐시버스터 177)',
+    (HTML.match(/petland-v173-quest-tame\.js\?v=178/g) || []).length === 1 &&
+    (HTML.match(/style-v173-quest-tame\.css\?v=178/g) || []).length === 1);
   ok('이 브랜치 수정 파일 — v173 모듈·CSS·테스트 + 신규 v177 테스트만 (index.html · 다른 js/style 무접촉)', (() => {
     const BASE = 'a8e4d0e0f8595409f894795337da1a829a792375';
-    /* v177 통합: 이 브랜치 자체 커밋(9fc0354)의 변경 범위만 검사 — 타 브랜치 머지·캐시버스터 승격(?v=177)은 제외 */
+    /* v177 통합: 이 브랜치 자체 커밋(9fc0354)의 변경 범위만 검사 — 타 브랜치 머지·캐시버스터 승격(?v=178)은 제외 */
     const TIP = '9fc0354';
     let out = '';
     try { out = execFileSync('git', ['diff', '--name-only', BASE + '..' + TIP], { cwd: ROOT, stdio: 'pipe' }).toString(); } catch (e) { return false; }

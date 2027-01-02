@@ -49,11 +49,11 @@ console.log('=== [2] index.html — style-v144-cafe.css · petland-cafe-3d.js ==
   const html = fs.readFileSync(INDEX, 'utf8');
   const iCss = html.indexOf('style-v144-cafe.css');
   ok(iCss > 0, 'style-v144-cafe.css 링크', { iCss });
-  ok(/style-v144-cafe\.css\?v=177/.test(html), 'style-v144-cafe.css?v=177 캐시버스터');
+  ok(/style-v144-cafe\.css\?v=178/.test(html), 'style-v144-cafe.css?v=178 캐시버스터');
   const iOpen = html.indexOf('js/petland-v143-opening.js');
   const iMod = html.indexOf('js/petland-cafe-3d.js');
   ok(iOpen > 0 && iMod > 0, 'petland-cafe-3d.js · petland-v143-opening.js 로드', { iOpen, iMod });
-  ok(/js\/petland-cafe-3d\.js\?v=177/.test(html), 'petland-cafe-3d.js?v=177 캐시버스터');
+  ok(/js\/petland-cafe-3d\.js\?v=178/.test(html), 'petland-cafe-3d.js?v=178 캐시버스터');
   /* life.js 훅 — 선택/해제 · 요리 독점 · 토글 독점 · 음식 버튼 독점 */
   const life = fs.readFileSync(LIFE, 'utf8');
   ok(/W\.cafeSelect = function\(uid\)\{ AI\.selected = uid; try \{ if \(W\.cafe3dFocusEnter\) W\.cafe3dFocusEnter\(uid\); \}/.test(life), 'life.js — cafeSelect → cafe3dFocusEnter 훅');
