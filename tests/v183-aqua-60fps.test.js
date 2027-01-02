@@ -40,7 +40,8 @@ section('[0] 문법 · blur( 0 · 번들 11개 무접촉 · index.html 무접촉
   }
   ok('blur( 0건 유지 — v106 · v108 · HUD', !/blur\(/.test(S106) && !/blur\(/.test(S108) && !/blur\(/.test(HUD.replace(/\/\*[\s\S]*?\*\//g, '')));
   const bundles = fs.readdirSync(P('js')).filter((n) => /^bundle-.*\.js$/.test(n));
-  const leaked = bundles.filter((n) => /v183|_aqMob183|AQ183_|V183_DPR_CAP|__v183Aqua/.test(read('js/' + n)));
+  /* v183 통합 릴리스 정규화: 병렬 3(데미지 숫자)이 번들 4개를 정당 수정(v183 주석 포함) — 병렬 1 상수·헬퍼 한정으로 검사 */
+  const leaked = bundles.filter((n) => /_aqMob183|AQ183_|V183_DPR_CAP|__v183Aqua|tier183/.test(read('js/' + n)));
   ok('번들 11개 무접촉 — v183 상수·헬퍼는 단독 JS 에만(번들 내 0건)', bundles.length === 11 && leaked.length === 0, leaked);
   ok('index.html 무접촉 — petland-v182-fps-hud.js <script> 1줄(?v=182) 그대로', (HTML.match(/<script src="js\/petland-v182-fps-hud\.js\?v=182"><\/script>/g) || []).length === 1);
   ok('HUD 신규 코드 — setInterval/MutationObserver/shadowBlur 0 유지', !/setInterval\(|MutationObserver|shadowBlur\s*=/.test(HUD.replace(/\/\*[\s\S]*?\*\//g, '')));
@@ -79,10 +80,11 @@ section('[1] FpsHud v183 — 활성 렌더러·씬 정확히 · perfTier(CPL.W.a
   /* 2D 게임 — fps · ms · dpr · t (V96.ctxOf DPR 1.0 기록) */
   win.CPL.W.arcade = { active: 'match3' }; H.installMobilePerfGuards(); win.CPL.V96.ctxOf({}, 412, 915, 2);
   const tM3 = H.refresh();
-  ok('스위트 팡팡!(2D) 배지 — fps·ms·dpr·t 만: "' + tM3 + '" (dc/tri/sm 없음 · 2D DPR 1.0)', /^12fps · 83ms · dpr1\.0 · t2$/.test(tM3), tM3);
+  /* v183 통합 릴리스 정규화: 병렬 4 형식(dc0 · tri0 · sm0 + fps·ms·dpr·t) 으로 병합 */
+  ok('스위트 팡팡!(2D) 배지 — dc0·tri0·sm0 + fps·ms·dpr·t: "' + tM3 + '" (3D 수치 0 · 2D DPR 1.0)', /^12fps · 83ms · dc0 · tri0 · sm0 · dpr1\.0 · t2$/.test(tM3), tM3);
   win.CPL.W.arcade = { active: null }; win.CPL.V96.rt = { active: 'tileking' };
   const tTk = H.refresh();
-  ok('타일 트리오!(V96 루프·2D) 배지 — "' + tTk + '"', /^12fps · 83ms · dpr1\.0 · t2$/.test(tTk) && H.activeGame() === 'tileking', tTk);
+  ok('타일 트리오!(V96 루프·2D) 배지 — "' + tTk + '"', /^12fps · 83ms · dc0 · tri0 · sm0 · dpr1\.0 · t2$/.test(tTk) && H.activeGame() === 'tileking', tTk);
   /* 모바일 공통 가드 플래그 */
   ok('모바일 가드 — W.__v182AquaDpr · __v183AquaShadowOff · __v183AquaMobile · V96.__ctxDpr 1.0', win.CPL.W.__v182AquaDpr === true && win.CPL.W.__v183AquaShadowOff === true && win.CPL.W.__v183AquaMobile === true && win.CPL.V96.__ctxDpr === 1);
   ok('상수 V183_DPR_CAP = [1.5, 1.25, 1.0] · 인라인 검증', /var V183_DPR_CAP = \[1\.5, 1\.25, 1\.0\];/.test(HUD) && H.mobileDprCap() === 1.0);

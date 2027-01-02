@@ -39,12 +39,13 @@ function nowMs(){ try { return (typeof performance !== 'undefined' && performanc
 function doc(){ try { return (typeof document !== 'undefined' && document) ? document : null; } catch (e) { return null; } }
 function W(){ try { return (C && C.W) || null; } catch (e) { return null; } }
 
-/* 지금 활성 미니게임 id — W.arcade.active 우선, 없으면 V96 루프 rt.active */
+/* 지금 활성 미니게임 id — W.arcade.active 우선, 없으면 V96 루프 rt.active, 없으면 ActiveMode */
 function activeGame(){
   try {
     var w = W(); var A = w && w.arcade;
-    if (A && A.active) return String(A.active);
-    var V96 = C && C.V96; if (V96 && V96.rt && V96.rt.active) return String(V96.rt.active);
+    if (A && A.active) return String(A.active).toLowerCase();
+    var V96 = C && C.V96; if (V96 && V96.rt && V96.rt.active) return String(V96.rt.active).toLowerCase();
+    var am = C && C.ActiveMode; if (am && am.current) { var m = am.current(); if (m) return String(m).toLowerCase(); }
   } catch (e) {}
   return null;
 }
@@ -52,7 +53,16 @@ function aqua3D(){
   try { return (C && ((C.V106 && C.V106.aqua3D) || (C.V108 && C.V108.aqua3D))) || null; } catch (e) { return null; }
 }
 function is3DGame(g){ return g === 'rush' || g === 'survival' || g === 'aqua'; }
-function is2DGame(g){ return !!g && !is3DGame(g); }
+/* v183 병합: 3D 미니게임(rush·survival·aqua)이 아닌 활성 미니게임은 전부 2D — 이 동안에는 본게임 renderer.info 잔존값을 읽지 않고 dc0·tri0·sm0 으로 표시 */
+var GAMES_2D = ['match3', 'tileking', 'suika', 'mole', 'petdoku', 'bungeo', 'blockblast', 'arrow', 'potionsort', 'helix', 'tidy'];
+function is2DGame(g){
+  try {
+    if (g === undefined) g = activeGame();
+    if (g) return !is3DGame(g);
+    var am = C && C.ActiveMode; if (am && am.current) { var m = String(am.current() || '').toLowerCase(); if (GAMES_2D.indexOf(m) >= 0) return true; }
+    return false;
+  } catch (e) { return false; }
+}
 function resolveRenderer(){
   try {
     var w = W(); if (!w) return null;
@@ -63,11 +73,12 @@ function resolveRenderer(){
 }
 function resolveScene(){
   try {
+    if (is2DGame()) return null;   /* v183: 2D 게임에서는 본게임/아케이드 3D 씬을 세지 않는다(sm 0) */
     var w = W(); if (!w) return null;
     var A = w.arcade;
+    if (A && A.active === 'aqua') { var a = aqua3D(); return (a && a.scene && a.active) ? a.scene : null; }   /* v183: 아쿠아 씬만 센다 — 들판 씬 165개 혼입 금지 */
     if (A && A.active === 'rush' && A.rush && A.rush.scene) return A.rush.scene;
     if (A && A.active === 'survival' && A.sv && A.sv.scene) return A.sv.scene;
-    if (A && A.active === 'aqua') { var a = aqua3D(); return (a && a.scene && a.active) ? a.scene : null; }   /* v183: 아쿠아 씬만 센다 — 들판 씬 165개 혼입 금지 */
     if (A && A.active) return null;   /* 2D 미니게임 — 본게임 씬 카운트 금지 */
     if (w.field && w.field.scene) return w.field.scene;
     if (w.title && w.title.scene) return w.title.scene;
@@ -98,9 +109,19 @@ function perfTier(){
   } catch (e) {}
   return 0;
 }
-/* 2D 미니게임 캔버스 실효 DPR — V96.ctxOf 가드가 기록(V96.__ctxDpr), 없으면 devicePixelRatio */
+/* v183: 오션 먹방! 은 자체 렌더러(V106/V108.aqua3D.renderInfo 또는 aqua renderer.info.render)의 dc/tri/dpr 을 사용 — 본게임 renderer.info 잔존값 표시 0 */
+function aquaRenderInfo(){
+  try {
+    var a = aqua3D();
+    if (a && a.renderInfo) return a.renderInfo;
+    if (a && a.renderer && a.renderer.info && a.renderer.info.render) return a.renderer.info.render;
+  } catch (e) {}
+  return null;
+}
+/* 2D 미니게임 캔버스 실효 DPR — V96.ctxOf 가드가 기록(V96.__ctxDpr) → 활성 렌더러 DPR → devicePixelRatio */
 function dpr2D(){
   try { var V96 = C && C.V96; if (V96 && +V96.__ctxDpr > 0) return +V96.__ctxDpr; } catch (e) {}
+  try { var rr = resolveRenderer(); if (rr && rr.getPixelRatio) { var p = +rr.getPixelRatio(); if (p > 0) return p; } } catch (e) {}
   try { return Math.min(2, +root.devicePixelRatio || 1); } catch (e) { return 1; }
 }
 function buildText(){
@@ -109,17 +130,23 @@ function buildText(){
   var fps = Math.round(fpsAvg), ms = Math.round(msAvg);
   stats.lastGame = g; stats.lastFps = fps; stats.lastMs = ms; stats.lastTier = tier;
   if (is2DGame(g)) {
-    /* 2D 미니게임(스위트 팡팡! · 타일 트리오! 등) — 3D 렌더러 통계 없음: fps · ms · dpr · t */
+    /* 2D 미니게임(스위트 팡팡! · 타일 트리오! 등) — 3D 렌더러 통계 없음: dc0 · tri0 · sm0 · fps · ms · dpr · t */
     var d2 = dpr2D();
     stats.lastDc = 0; stats.lastTri = 0; stats.lastSm = 0; stats.lastDpr = d2;
-    return fps + 'fps · ' + ms + 'ms · dpr' + d2.toFixed(1) + ' · t' + tier;
+    return fps + 'fps · ' + ms + 'ms · dc0 · tri0 · sm0 · dpr' + d2.toFixed(1) + ' · t' + tier;
   }
   var dc = 0, tri = 0, dpr = 1;
   try {
     var rr = resolveRenderer();
     if (rr) {
-      if (rr.info && rr.info.render) { dc = rr.info.render.calls | 0; tri = rr.info.render.triangles | 0; }
       if (rr.getPixelRatio) dpr = +rr.getPixelRatio() || 1;
+      if (g === 'aqua') {
+        var ari = aquaRenderInfo();
+        if (ari) { dc = ari.calls | 0; tri = (ari.tris != null ? ari.tris : ari.triangles) | 0; if (ari.dpr) dpr = +ari.dpr || dpr; }   /* 자체 렌더러 실측 — 없으면 0 */
+      } else if (rr.info && rr.info.render) { dc = rr.info.render.calls | 0; tri = rr.info.render.triangles | 0; }
+    } else if (g === 'aqua') {
+      var ari2 = aquaRenderInfo();
+      if (ari2) { dc = ari2.calls | 0; tri = (ari2.tris != null ? ari2.tris : ari2.triangles) | 0; if (ari2.dpr) dpr = +ari2.dpr || dpr; }
     } else { var d0 = dpr2D(); dpr = d0; }   /* v183: 아쿠아 3D 실패(2D 폴백) 등 렌더러 없음 → 2D DPR */
   } catch (e) {}
   var sm = countSkinned();
@@ -297,7 +324,7 @@ var API = {
     return { version: VERSION, started: started, shown: shown, hasEl: !!el, updateMs: UPDATE_MS, tapNeed: TAP_NEED, tapWindowMs: TAP_WINDOW_MS,
       lastText: lastText, msAvg: +msAvg.toFixed(2), fpsAvg: +fpsAvg.toFixed(1), stats: Object.assign({}, stats), game: activeGame(), dprGuard: { cap: dprGuard.cap, applied: dprGuard.applied, hits: dprGuard.hits } };
   },
-  _internals: { buildText: buildText, countSkinned: countSkinned, ensureEl: ensureEl, updateBadge: updateBadge, sample: sample, onPointerDown: onPointerDown, resolveScene: resolveScene, resolveRenderer: resolveRenderer, perfTier: perfTier, dpr2D: dpr2D }
+  _internals: { buildText: buildText, countSkinned: countSkinned, ensureEl: ensureEl, updateBadge: updateBadge, sample: sample, onPointerDown: onPointerDown, resolveScene: resolveScene, resolveRenderer: resolveRenderer, is2DGame: is2DGame, perfTier: perfTier, dpr2D: dpr2D, aquaRenderInfo: aquaRenderInfo }
 };
 C.FpsHud = API;
 if (root) root.CPLFpsHud = API;
