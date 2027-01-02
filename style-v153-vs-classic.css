@@ -721,3 +721,207 @@ html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft 
   border: 1.5px solid #8E7645 !important;
   border-radius: 24px !important;
 }
+
+/* ================================================================ v170 (#44514) — LEVEL UP! 이중·삼중 금테두리 정리
+   · #svDraftCards 바깥 큰 금테두리(1.5px + 라운드 박스) 제거 → 카드 3장 자체의 얇은 골드 림만 남긴다.
+     (바깥 박스 테두리와 카드 테두리가 1.5px 간격으로 나란히 붙어 이중 선처럼 보이던 원인)
+   · Lv.2 배지(.vs-draft-lv)가 위 조합식 박스 상단 테두리선에 닿지 않도록 세로 여백 확보.
+   · 카드 안 작은 칩(패시브/무기 태그 em · Lv.1 vs-lvb · 수치 svc-stat · 진화 svc-evo · 짝꿍 sv-pair)의
+     겹겹 border 를 전부 제거하고 은은한 반투명 면(플랫)만 — 선 3~4겹 0. */
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards#svDraftCards#svDraftCards {
+  background: transparent !important; background-image: none !important;
+  border: 0 !important; border-radius: 0 !important;
+  box-shadow: none !important;
+}
+@media (orientation: portrait) {
+  html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft .svd-head {
+    padding-bottom: 12px !important;
+  }
+  html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft .svd-head .vs-draft-lv {
+    margin: 6px 0 0 0 !important;
+  }
+}
+/* 소형 세로(360×640 · 375×667): 스크롤 0 유지 — 여백만 최소한으로 */
+@media (orientation: portrait) and (max-height: 700px) {
+  html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft .svd-head { padding-bottom: 7px !important; }
+  html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft .svd-head .vs-draft-lv { margin: 3px 0 0 0 !important; }
+}
+/* 카드 3장 — 바깥 박스가 사라진 자리를 카드 자체의 또렷한 얇은 골드 림이 맡는다 */
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card,
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card:first-child {
+  border: 1.5px solid #C9A45C !important;
+  box-shadow: 0 4px 0 #07040F, inset 0 1px 0 rgba(255, 255, 255, .08) !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card.k-wup,
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card.k-wnew { border-color: #E4BE66 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card.k-pup { border-color: #8A6AF0 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card.k-evo { border-color: #FFD86B !important; }
+
+/* ① 종류 태그(패시브 · 무기 · 진화!) — 흰 테두리 제거 · 반투명 플랫 면 */
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card > em {
+  border: 0 !important; box-shadow: none !important; text-shadow: none !important;
+  background: rgba(216, 177, 91, .18) !important; background-image: none !important; color: #FFE9A8 !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card.k-wup > em,
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card.k-wnew > em {
+  background: rgba(216, 177, 91, .18) !important; color: #FFE9A8 !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card.k-pup > em {
+  background: rgba(124, 92, 224, .26) !important; color: #E4DBFF !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card.k-evo > em {
+  background: rgba(255, 216, 107, .24) !important; color: #FFE9B0 !important;
+}
+/* ② Lv.1 / 진화! 뱃지(.vs-lvb) — 테두리 없이 은은한 반투명 면 */
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card .vs-lvb {
+  border: 0 !important; box-shadow: none !important;
+  background: rgba(216, 177, 91, .14) !important; background-image: none !important; color: #F2D58A !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card .vs-lvb[data-kind="passive"] {
+  background: rgba(124, 92, 224, .24) !important; color: #E4DBFF !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card .vs-lvb[data-kind="evo"] {
+  background: rgba(255, 216, 107, .22) !important; color: #FFE9B0 !important;
+}
+/* ③ 수치 칩(피해 9 · 범위 11m · 최대HP +15 …) — 골드 테두리 제거 · 반투명 골드 면 */
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card .svc-stat {
+  background: rgba(216, 177, 91, .12) !important; background-image: none !important;
+  border: 0 !important; box-shadow: none !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card .svc-stat .svc-k { color: #E6D6A6 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card .svc-stat .svc-v { color: #FFE9A8 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card.k-evo .svc-stat {
+  background: rgba(255, 216, 107, .16) !important; border: 0 !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card.k-evo .svc-stat .svc-k { color: #FFE9A8 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card.k-evo .svc-stat .svc-v { color: #FFF3C8 !important; }
+/* ④ 진화 조합식 칩(달빛 오라 · 매의 눈 …) — 퍼플 테두리 제거 · 반투명 퍼플 면 */
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card .svc-evo {
+  background: rgba(124, 92, 224, .14) !important; background-image: none !important;
+  border: 0 !important; box-shadow: none !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card .svc-evo .svc-op { color: #C9B8FF !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card .svc-evo .svc-tx { color: #E4DBFF !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card .svc-evo.r-ready,
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card .svc-evo.r-evo {
+  background: rgba(255, 216, 107, .20) !important; background-image: none !important;
+  border: 0 !important; box-shadow: none !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card .svc-evo.r-ready .svc-tx,
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card .svc-evo.r-evo .svc-tx { color: #FFE9A8 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card .svc-evo.r-ready .svc-op,
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card .svc-evo.r-evo .svc-op { color: #FFD86B !important; }
+/* ⑤ 진화 짝꿍! — 테두리 제거 · 반투명 로즈 면 */
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft#svDraft #svDraftCards .sv-card .sv-pair {
+  border: 0 !important; box-shadow: none !important;
+  background: rgba(138, 42, 74, .55) !important; background-image: none !important; color: #FFE9C4 !important;
+}
+
+/* ================================================================ v170 (#70492) — 궁극 진화 완성 풀 연출 레이어 (#svEvoFx · petland-v144-survival-evo.js)
+   골드+퍼플 방사형 글로우 · 회전 빛살 · 3겹 충격 링 · 별 스파크 · 「ULTIMATE EVOLUTION / 궁극 진화! / 무기명」 타이틀. */
+html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx {
+  position: absolute !important; inset: 0 !important; z-index: 60 !important;
+  display: none; pointer-events: none !important; overflow: hidden !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx.on {
+  display: block !important; animation: svEvoFxLife 3.2s ease-out forwards !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic:has(.sv-evofx.on) #svEvoBanner.sv-evobanner { opacity: 0 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-glow {
+  position: absolute !important; left: 50% !important; top: 50% !important; width: 170vmax !important; height: 170vmax !important;
+  transform: translate(-50%, -50%) !important; border-radius: 50% !important;
+  background: radial-gradient(circle, rgba(255, 246, 200, .85) 0%, rgba(255, 212, 94, .55) 14%, rgba(199, 139, 255, .38) 30%, rgba(120, 70, 220, .18) 46%, rgba(20, 10, 48, 0) 64%) !important;
+  animation: svEvoFxGlow 1.0s ease-out forwards !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-rays {
+  position: absolute !important; left: 50% !important; top: 52% !important; width: 190vmax !important; height: 190vmax !important;
+  margin: -95vmax 0 0 -95vmax !important; border-radius: 50% !important;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 224, 138, .42) 0deg 5deg, rgba(255, 224, 138, 0) 5deg 16deg, rgba(197, 139, 255, .34) 16deg 20deg, rgba(197, 139, 255, 0) 20deg 32deg) !important;
+  -webkit-mask-image: radial-gradient(circle, #000 0 22%, rgba(0, 0, 0, .55) 42%, transparent 68%) !important;
+  mask-image: radial-gradient(circle, #000 0 22%, rgba(0, 0, 0, .55) 42%, transparent 68%) !important;
+  animation: svEvoFxRays 3.0s linear forwards !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-ring {
+  position: absolute !important; left: 50% !important; top: 52% !important; width: 24vmin !important; height: 24vmin !important;
+  margin: -12vmin 0 0 -12vmin !important; border-radius: 50% !important; opacity: 0;
+  border: 6px solid rgba(255, 224, 138, .95) !important;
+  box-shadow: 0 0 22px rgba(255, 212, 94, .75), inset 0 0 18px rgba(255, 236, 170, .55) !important;
+  animation: svEvoFxRing 1.25s cubic-bezier(.16, .72, .3, 1) forwards !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-ring.r2 { border-color: rgba(197, 139, 255, .9) !important; animation-delay: .14s !important; }
+html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-ring.r3 { border-color: rgba(255, 246, 216, .9) !important; animation-delay: .28s !important; }
+html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-spark {
+  position: absolute !important; width: 10px !important; height: 10px !important; border-radius: 50% !important;
+  background: #FFF3C4 !important; box-shadow: 0 0 12px 4px rgba(255, 224, 138, .9) !important; opacity: 0;
+  animation: svEvoFxSpark 1.5s ease-out forwards !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-spark.s1 { left: 18% !important; top: 58% !important; animation-delay: .05s !important; }
+html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-spark.s2 { left: 30% !important; top: 34% !important; animation-delay: .16s !important; background: #E4DBFF !important; box-shadow: 0 0 12px 4px rgba(197, 139, 255, .9) !important; }
+html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-spark.s3 { left: 74% !important; top: 30% !important; animation-delay: .1s !important; }
+html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-spark.s4 { left: 82% !important; top: 62% !important; animation-delay: .24s !important; background: #E4DBFF !important; box-shadow: 0 0 12px 4px rgba(197, 139, 255, .9) !important; }
+html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-spark.s5 { left: 46% !important; top: 18% !important; animation-delay: .2s !important; }
+html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-spark.s6 { left: 62% !important; top: 78% !important; animation-delay: .3s !important; }
+html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-title {
+  position: absolute !important; left: 50% !important; top: 40% !important; transform: translate(-50%, -50%) !important;
+  display: flex !important; flex-direction: column !important; align-items: center !important; gap: 2px !important;
+  text-align: center !important; white-space: nowrap !important;
+  animation: svEvoFxTitle 3.1s cubic-bezier(.2, 1.3, .3, 1) forwards !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-title small {
+  font: 900 11px/1 'Jalnan', 'yg-jalnan', sans-serif !important; letter-spacing: 3px !important; color: #FFE9B0 !important;
+  text-shadow: 0 2px 0 #3A1F5E, 0 0 14px rgba(255, 216, 107, .85) !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-title b {
+  font: 900 40px/1.05 'Jalnan', 'yg-jalnan', sans-serif !important; color: #FFF6D8 !important; -webkit-text-stroke: 0 !important;
+  text-shadow: 0 4px 0 #4A2A08, 0 0 24px rgba(255, 200, 70, .95), 0 0 46px rgba(197, 139, 255, .8) !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-title .ef-name {
+  font: 900 18px/1.2 'Jalnan', 'yg-jalnan', sans-serif !important; color: #EDE2FF !important;
+  text-shadow: 0 2px 0 #2A1848, 0 0 16px rgba(197, 139, 255, .9) !important;
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-title { top: 36% !important; }
+  html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-title b { font-size: 30px !important; }
+  html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-title .ef-name { font-size: 14px !important; }
+}
+@keyframes svEvoFxLife { 0% { opacity: 0; } 4% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes svEvoFxGlow { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.35); } 22% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.12); } }
+@keyframes svEvoFxRays { 0% { opacity: 0; transform: rotate(0deg) scale(.6); } 12% { opacity: 1; } 100% { opacity: 0; transform: rotate(70deg) scale(1.05); } }
+@keyframes svEvoFxRing { 0% { opacity: 0; transform: scale(.2); } 12% { opacity: 1; } 100% { opacity: 0; transform: scale(5.4); } }
+@keyframes svEvoFxSpark { 0% { opacity: 0; transform: translateY(10px) scale(.4); } 25% { opacity: 1; transform: translateY(-6px) scale(1.35); } 100% { opacity: 0; transform: translateY(-26px) scale(.6); } }
+@keyframes svEvoFxTitle { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.45); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1.16); } 20% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; transform: translate(-50%, -50%) scale(1.02); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.06); } }
+
+/* ================================================================ v170 (#44567) — LEVEL UP! 진화 조합식 더보기 간격 + 남는 공간 중앙 정렬
+   · ① 조합식 헤더 «더보기 ∨» 버튼이 위쪽 금테두리선에 바짝 붙던 문제 → 헤더 padding-top 으로 테두리와 ≥8px 띄운다.
+     (상자 padding-top 0 + sticky 헤더는 스크롤 틈 0px 유지 그대로 — 헤더 자신의 padding-top 만 올린다. 배경이 그 여백을 덮어 스크롤해도 틈 0)
+   · ② 세로가 남을 때: LEVEL UP! 타이틀(.svd-head)은 상단 고정, 그 아래 #svDraftEvo + #svDraftCards 는
+     margin-top:auto · margin-bottom:auto 로 남은 공간의 정확한 중앙에 놓는다. 내용이 화면보다 길면 auto 여백은 0 으로 접혀 스크롤 그대로. */
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo#svDraftEvo .svf-head {
+  padding: 10px 0 8px !important;            /* 상자 테두리 ↔ 더보기 버튼 10px (≥8px) */
+  min-height: 0 !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft.sv-draft.on {
+  justify-content: flex-start !important;    /* 타이틀 상단 고정 */
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft.sv-draft.on #svDraftEvo#svDraftEvo#svDraftEvo {
+  margin-top: auto !important;
+  flex: 0 0 auto !important;
+}
+html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft.sv-draft.on #svDraftCards#svDraftCards#svDraftCards {
+  margin-bottom: auto !important;
+  flex: 0 0 auto !important;
+}
+/* 소형 세로(≤700px) — v167 의 상자 padding-top 2px + 헤더 0 → 헤더 padding-top 6px 로 합 8px (스크롤 0 예산 유지) */
+@media (orientation: portrait) and (max-height: 700px) {
+  html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo#svDraftEvo .svf-head {
+    padding: 6px 0 0 0 !important;
+    min-height: 38px !important;
+  }
+}
+/* 가로(짧은 높이) — 상자 padding-top 2px + 헤더 padding-top 6px = 8px */
+@media (orientation: landscape) and (max-height: 560px) {
+  html body #arcadePlay[data-game="survival"].vs-classic #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo#svDraftEvo .svf-head {
+    padding: 6px 0 0 0 !important;
+    min-height: 38px !important;
+  }
+}

@@ -3,7 +3,7 @@
    검증:
      [1] 정적 — 구문 · SAVE_KEY/SAVE_VERSION 불변 · LEVEL UP 고대비 잉크 CSS · :first-child 활성 제거 · pointer-events(auto) 터치 수신
      [2] 진화 조합식 펼침 — #svDraftEvo 내부 스크롤 계약(overflow-y auto · touch-action pan-y · overscroll-behavior contain) · svf-open 모달 잠금 · JS svSyncDraftEvoLayout
-     [3] 자석(Attractorb) 원작 단계식 — 기본 1.0m · Lv.1→5 +20%p · 플레이어 레벨 보너스 0 (v148 테스트에서 상세)
+     [3] 자석(Attractorb) 원작 단계식 — 기본 1.0m · Lv.1→5 +50/100/150/200/300%(v170) · 플레이어 레벨 보너스 0 (v148 테스트에서 상세)
      [4] 해상도 하한 — SV_SAFE_MIN_DPR 1.15 · basePr 1.5 저사양 하향에도 픽셀비 1.15 미만 0
      [5] 하얀 네모 회전 조각 — 오라 별가루 3D 팔면체 교체 · W.vfxTex 그라데이션 중심(translate) 버그 수정
      [6] 정예 즉사 밸런스 — 피격 무적 0.5초 · 초반 3분 정예 동시 1마리 상한 · 접촉 피해 -15% */
@@ -118,17 +118,17 @@ function makeEnv() {
 }
 
 /* ================================================================ [3] 자석(Attractorb) 단계식 */
-console.log('\n[3] 자석(Attractorb) — 기본 1.0m · Lv.1→5 +20%p 계단식 · 레벨 보너스 0');
+console.log('\n[3] 자석(Attractorb) — 기본 1.0m · Lv.1→5 +50/100/150/200/300% (v170) · 레벨 보너스 0');
 const env = makeEnv();
 const { W, THREE, DBG, S } = env;
 {
   const v = DBG.v160;
   const m = DBG.v148;
-  ok(v.magnetBase === 1.0 && v.magnetStep === 0.2 && v.magnetLvMax === 5 && v.magnetHawkAdd === 0.15, '상수 — 기본 1.0m · +20%p/단계 · Lv.5 상한 · 매의 눈 +0.15m');
+  ok(v.magnetBase === 1.0 && v.magnetLvMax === 5 && v.magnetHawkAdd === 0.15 && JSON.stringify(v.magnetLvBonus) === JSON.stringify([0, 0.5, 1, 1.5, 2, 3]), '상수 — 기본 1.0m · v170 뱀서 정석 +50/100/150/200/300% · Lv.5 상한 · 매의 눈 +0.15m');
   ok(m.magnetRAt({ lvl: 1 }) === 1.0 && m.magnetRAt({ lvl: 20 }) === 1.0, '미보유 = 1.0m · 플레이어 레벨(Lv.1/Lv.20)로 커지지 않는다');
   const steps = [0, 1, 2, 3, 4, 5].map(l => +m.magnetRAt({ magnet: l }).toFixed(2));
-  ok(JSON.stringify(steps) === JSON.stringify([1, 1.2, 1.4, 1.6, 1.8, 2]), '0 → Lv.5 계단식: 1.0 · 1.2 · 1.4 · 1.6 · 1.8 · 2.0m', steps);
-  ok(v.passiveMax('magnet') === 5 && v.passiveMax('might') === 3 && W.SV_PASSIVES.magnet.desc.indexOf('+20%') >= 0 && W.SV_PASSIVES.hawk.desc.indexOf('+0.15m') >= 0, '자석 문장 최대 Lv.5 · 설명 문구 갱신');
+  ok(JSON.stringify(steps) === JSON.stringify([1, 1.5, 2, 2.5, 3, 4]), 'v170(#70482·#70487) 0 → Lv.5: 1.0 · 1.5 · 2.0 · 2.5 · 3.0 · 4.0m (뱀서 Attractorb)', steps);
+  ok(v.passiveMax('magnet') === 5 && v.passiveMax('might') === 3 && W.SV_PASSIVES.magnet.desc.indexOf('+50/100/150/200/300%') >= 0 && W.SV_PASSIVES.hawk.desc.indexOf('+0.15m') >= 0, '자석 문장 최대 Lv.5 · 설명 문구 갱신');
   /* 드래프트 카드 — 자석 Lv.5 도달 시 더 이상 제안되지 않는다 */
   S.passives = { magnet: 5 };
   for (let i = 0; i < 6; i++) { const cs = DBG.svLevelUp(); if (cs) { const hasMag = cs.cards.some(c => c.pid === 'magnet'); if (hasMag) { ok(false, '자석 Lv.5 인데 드래프트에 자석 카드 제안'); break; } W.arcadeDraftPick(0); } }

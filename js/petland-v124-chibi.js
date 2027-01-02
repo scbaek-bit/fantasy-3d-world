@@ -46,7 +46,10 @@ window.CPL = window.CPL || {};
     fish_clown: 'fish_clown', fish_puffer: 'fish_puffer', sea_turtle: 'sea_turtle', whale_cute: 'whale_cute',
     seahorse_gold: 'seahorse_gold', jellyfish_pink: 'jellyfish_pink', crab_red: 'crab_red', shark_mini: 'shark_mini',
     shadow_scythe: 'shadow_scythe', holy_hammer: 'holy_hammer', wind_dagger: 'wind_dagger', star_wand: 'star_wand',
-    golden_armor: 'golden_armor', wing_boots: 'wing_boots', angel_ring: 'angel_ring', phoenix_shield: 'phoenix_shield'
+    golden_armor: 'golden_armor', wing_boots: 'wing_boots', angel_ring: 'angel_ring', phoenix_shield: 'phoenix_shield',
+    /* v170(44522): 오락실 허브 초록 선 아이콘 3종 → 컬러 치비 PNG 1:1 통일
+       (오락실 티켓·보석·스타터 번들과 같은 .ico.chibi-ico 이미지 — 초록 선 SVG 0) */
+    gift: 'chest_treasure', pass: 'crown_rank', calendar: 'timer_watch'
   };
   var orig = UI.icon;
   UI.icon = function (name, cls) {
