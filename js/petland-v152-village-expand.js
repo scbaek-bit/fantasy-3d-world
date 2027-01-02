@@ -819,7 +819,8 @@ function buildPlot(p, low) {
     var ss = [[0.12, 2.05], [-0.12, 2.8]];
     var stp = W(ss[gs][0], ss[gs][1]);
     if (!freeSpot(stp[0], stp[1], 0.35, false)) continue;
-    add('cyl', zone, 'gardenStone', stp[0], 0.035, stp[1], { ry: yaw + gs, sx: 0.85, sy: 0.07, sz: 0.76, color: 0xCFC6B2 });
+    /* v171(44579): 마당(상면 0.080)과 같은 높이(y 0.035 → 상면 0.070)로 겹쳐 깜빡이던 정원 디딤돌 — 상면을 마당 위 0.02+ 로 올리고 두 개 높이를 0.012 엇갈어 겹침 0 */
+    add('cyl', zone, 'gardenStone', stp[0], 0.068 + gs * 0.012, stp[1], { ry: yaw + gs, sx: 0.85, sy: 0.07, sz: 0.76, color: 0xCFC6B2 });
   }
   reserve(p.x, p.z, 3.15, zone, 'house');
 }
@@ -883,7 +884,7 @@ function genPond(low) {
     var ry = R() * TAU;
     var matCols = [0xE76F6F, 0x5FB89A, 0xE5B84B, 0x7C9FE0];
     add('box', zone, 'mat', x, 0.055, z, { ry: ry, sx: 1.95, sy: 0.06, sz: 1.5, color: matCols[k % matCols.length] });
-    add('box', zone, 'matStripe', x, 0.09, z, { ry: ry, sx: 1.95, sy: 0.02, sz: 0.34, color: 0xFFF6E4 });
+    add('box', zone, 'matStripe', x, 0.105, z, { ry: ry, sx: 1.95, sy: 0.02, sz: 0.34, color: 0xFFF6E4 });   /* v171(44579): 0.09 → 0.105 — 피크닉 매트(상면 0.085) 위 Δ0.03 */
     var b1 = rotXZ(0.55, -0.3, ry);
     add('box', zone, 'basket', x + b1[0], 0.24, z + b1[1], { ry: ry + 0.3, sx: 0.5, sy: 0.34, sz: 0.36, color: 0xB07A45 });
     add('box', zone, 'basketLid', x + b1[0], 0.44, z + b1[1], { ry: ry + 0.3, sx: 0.54, sy: 0.05, sz: 0.4, color: 0x8C5F34 });
@@ -1224,7 +1225,9 @@ function genVillageOuter(low) {
         var ta2 = (g + thrRows[tri][1][tci]) * D2R, trr = thrRows[tri][0];
         var qxp = Math.cos(ta2) * trr, qzp = Math.sin(ta2) * trr;
         if (outerBlocked(qxp, qzp, 0.34)) continue;
-        add('cyl', zone, 'vGateThreshold', qxp, 0.045, qzp, { ry: -ta2 + 0.35, sx: 0.9, sy: 0.09, sz: 0.74, color: GB.paver[(gi + tri + tci) % GB.paver.length] });
+        /* v171(44579): 문턱 돌 2줄(46.10·46.72)이 같은 상면 y=0.09 에서 안쪽 0.4m 가량 겹쳐 z-fighting → 대문을 지날 때마다 밝은 돌이 번쩍였다.
+           로컬 X 를 정확히 방사 방향으로 맞추고(ry -ta2) 방사 반지름을 0.28m 로 줄여 두 줄 사이 0.06m 틈을 만든다(겹침 0 · 상면 0.09) */
+        add('cyl', zone, 'vGateThreshold', qxp, 0.045, qzp, { ry: -ta2, sx: 0.56, sy: 0.09, sz: 0.74, color: GB.paver[(gi + tri + tci) % GB.paver.length] });
         reserve(qxp, qzp, 0.3, zone, 'vGateThreshold');
       }
     }
@@ -1236,7 +1239,8 @@ function genVillageOuter(low) {
         var oa = (g + outCols[oci]) * D2R, orr = outRows[ori];
         var oxp = Math.cos(oa) * orr, ozp = Math.sin(oa) * orr;
         if (oxp * oxp + ozp * ozp > 48.95 * 48.95 || outerBlocked(oxp, ozp, 0.3)) continue;
-        add('cyl', zone, 'vGateForestBand', oxp, 0.022, ozp, { ry: -oa + 0.2, sx: 0.86, sy: 0.045, sz: 0.72, color: GB.soil[(gi + ori + oci) % GB.soil.length] });
+        /* v171(44579): 숲 경계 띠 2줄(47.70·48.26)도 같은 상면 0.0445 에서 0.3m 겹침 + 잔디와 Δ0.0445 로 겹쳐 깜빡 — 방사 방향 정렬(ry -oa) · sx 0.48 로 겹침 0 · 상면 0.06(≥0.05) */
+        add('cyl', zone, 'vGateForestBand', oxp, 0.03, ozp, { ry: -oa, sx: 0.48, sy: 0.06, sz: 0.72, color: GB.soil[(gi + ori + oci) % GB.soil.length] });
         reserve(oxp, ozp, 0.26, zone, 'vGateForestBand');
       }
     }
