@@ -51,6 +51,8 @@ var FILL_ID = 'v178IntroFill';
 var REPLAY_ID = 'v178IntroReplay';
 var START_ID = 'v178StartBtn';
 var START_LABEL_ID = 'v178StartLabel';
+var NEW_ID = 'v178NewBtn';
+var NEW_LABEL_ID = 'v178NewLabel';
 var EMBLEM_ID = 'v178IntroEmblem';
 
 var state = {
@@ -149,7 +151,10 @@ function buildOverlay(){
       '<button type="button" id="' + SOUND_ID + '" class="v178-intro-chip v178-intro-sound" aria-pressed="false" aria-label="소리 켜기">소리 켜기</button>' +
       '<button type="button" id="' + SKIP_ID + '" class="v178-intro-chip v178-intro-skip" aria-label="건너뛰기">건너뛰기</button>' +
     '</div>' +
-    '<button type="button" id="' + START_ID + '" class="v178-intro-start" data-ready="false" aria-label="게임 시작하기"><span id="' + START_LABEL_ID + '" class="v178-intro-start-label">시작하기</span></button>' +
+    '<div class="v178-intro-actions">' +
+      '<button type="button" id="' + START_ID + '" class="v178-intro-start" data-ready="false" aria-label="게임 시작하기"><span id="' + START_LABEL_ID + '" class="v178-intro-start-label">시작하기</span></button>' +
+      '<button type="button" id="' + NEW_ID + '" class="v178-intro-new" aria-label="처음부터 새로 시작" hidden><span id="' + NEW_LABEL_ID + '" class="v178-intro-new-label">처음부터</span></button>' +
+    '</div>' +
     '<div id="' + BAR_ID + '" class="v178-intro-bar" aria-hidden="true"><i id="' + FILL_ID + '" class="v178-intro-fill"></i></div>';
   doc.body.appendChild(ov);
   return ov;
@@ -267,7 +272,21 @@ function isGameReady(){
   return true;
 }
 
+/* v181: 3슬롯 저장소가 있으면 저장 캐릭터 수로 라벨 결정(0명 = 시작하기 / 1명 이상 = 이어하기) */
+function savedCharCount(){
+  try {
+    var S = C.V181Slots;
+    if (S && typeof S.count === 'function') {
+      var n = Number(S.count());
+      if (isFinite(n) && n >= 0) return n;
+    }
+  } catch (e) {}
+  return -1;
+}
+
 function computeStartLabel(){
+  var saved = savedCharCount();
+  if (saved >= 0) return saved > 0 ? '이어하기' : '시작하기';
   var src = q('titleStartLabel');
   var t = src ? String(src.textContent || '') : '';
   if (t.indexOf('이어하기') >= 0) return '이어하기';
@@ -288,6 +307,15 @@ function syncTitleUi(){
     btn.setAttribute('data-ready', ready ? 'true' : 'false');
     var al = label === '이어하기' ? '게임 이어하기' : '게임 시작하기';
     if (btn.getAttribute('aria-label') !== al) btn.setAttribute('aria-label', al);
+  }
+  /* v181: 저장 캐릭터가 1명 이상일 때만 '처음부터' 세컨더리 버튼 표시 */
+  var nb = q(NEW_ID);
+  if (nb) {
+    var showNew = savedCharCount() > 0;
+    if (nb.hidden !== !showNew) nb.hidden = !showNew;
+    try { if (showNew) nb.removeAttribute('hidden'); else nb.setAttribute('hidden', ''); } catch (e) {}
+    var na = showNew ? 'false' : 'true';
+    if (nb.getAttribute('aria-hidden') !== na) nb.setAttribute('aria-hidden', na);
   }
   suppressOpening();
   return label;
@@ -624,7 +652,20 @@ function bindUi(){
     if (state.integrated) { requestStart('skip'); return; }
     finish('skip');
   });
-  bindButton(q(START_ID), function(){ requestStart('start'); });
+  bindButton(q(START_ID), function(){
+    /* v181: 3슬롯 저장소가 있으면 캐릭터 선택 모달 / 새 캐릭터 생성으로 위임 */
+    var S = C.V181Slots;
+    if (S && S.__installed && typeof S.onTitleMain === 'function') {
+      var saved = savedCharCount();
+      if (saved > 0 || state.integrated) { S.onTitleMain(); return; }
+    }
+    requestStart('start');
+  });
+  bindButton(q(NEW_ID), function(){
+    var S = C.V181Slots;
+    if (S && S.__installed && typeof S.onTitleNew === 'function') { S.onTitleNew(); return; }
+    requestStart('new');
+  });
   bindButton(q(REPLAY_ID), function(){ play({ replay: true }); });
   bindEmblem();
   bindVideo();
@@ -669,6 +710,7 @@ var API = {
   LOAD_TIMEOUT_MS: LOAD_TIMEOUT_MS,
   POLL_MS: POLL_MS,
   START_ID: START_ID,
+  NEW_ID: NEW_ID,
   EMBLEM_ID: EMBLEM_ID,
   boot: boot,
   play: play,
