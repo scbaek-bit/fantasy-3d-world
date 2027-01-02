@@ -361,7 +361,7 @@
 }
 #titleScr #v178IntroReplay:active { transform: translateY(1px); }
 #titleScr #v178IntroReplay[hidden] { display: none !important; }
-/* 기존 규칙(.gds-title-secondary:has(#titleReplay[hidden]) -> 숨김)보다 우선해 '인트로' 칩이 있으면 항상 보이게 */
+/* 기존 규칙(.gds-title-secondary:has (#titleReplay[hidden]) -> 숨김)보다 우선해 '인트로' 칩이 있으면 항상 보이게 */
 html body #titleScr .gds-title-secondary.v178-has-replay { display: flex !important; }
 
 /* ================================================================ 7) 모션 최소화 */

@@ -335,7 +335,7 @@ html.is-landscape body.mode-cafe #cafeUI #cafeNext {
   height: 20px !important; max-height: 20px !important; padding: 2px 10px !important;
   max-width: 42vw !important; font-size: 10.5px !important; line-height: 16px !important;
 }
-html.is-landscape body.mode-cafe #cafeUI:has(#cafeTop3:not(.collapsed)) #cafeNext { display: none !important; }
+html.is-landscape body.mode-cafe #cafeUI:is(#v184none.v184-h-cafe-top3-open, .v184-h-cafe-top3-open) #cafeNext { display: none !important; }
 html.is-landscape body.mode-cafe #cafeUI.cafe-menu-open #cafeNext { visibility: hidden !important; }
 /* VIP 카드 — 우상단 1줄 슬림 */
 html.is-landscape body.mode-cafe #cafeUI#cafeUI #cafeVip {
@@ -357,7 +357,7 @@ html.is-landscape body.mode-cafe #cafeUI #cafeVip #vipServeBtn.vip-serve {
 }
 /* 인기 3 접힘 칩 — 우상단 (VIP 있으면 그 아래) */
 html.is-landscape body.mode-cafe #cafeUI#cafeUI #cafeTop3.collapsed { top: 4px !important; right: 8px !important; left: auto !important; }
-html.is-landscape body.mode-cafe #cafeUI#cafeUI:has(#cafeVip.on) #cafeTop3.collapsed { top: 42px !important; }
+html.is-landscape body.mode-cafe #cafeUI#cafeUI:is(#v184none.v184-h-cafe-vip-on, .v184-h-cafe-vip-on) #cafeTop3.collapsed { top: 42px !important; }
 html.is-landscape body.mode-cafe #cafeUI #cafeTop3.collapsed .ct3-bar,
 html.is-landscape body.mode-cafe #cafeUI #cafeTop3.collapsed .ct3-bar.ct3-chip {
   height: 30px !important; min-height: 30px !important; padding: 4px 10px !important; font-size: 12px !important;

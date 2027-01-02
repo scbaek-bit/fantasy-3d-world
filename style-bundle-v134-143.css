@@ -1748,7 +1748,7 @@ html body #cafeUI .cafe-tools .cp-btn {
 /* 2-1) 위치 122px → 148px
         슬롯 줄(.v59-slots 100~140) · 뒤로가기(104~136) 아래로 내려
         .v59-slot.wpill × #cplFtueTip 겹침 0 (상단 HUD 16~92 아래, 하단 게이지 771 위의 빈 띠) */
-html body:has(#arcadePlay.show[data-game="rush"]) #cplFtueTip.on {
+html body:is(#v184none.v184-h-rush-play-show.v184-h-rush-play-show, .v184-h-rush-play-show.v184-h-rush-play-show) #cplFtueTip.on {
   top: calc(env(safe-area-inset-top, 0px) + 148px) !important;
 }
 
@@ -1906,7 +1906,7 @@ html body #arcadePlay#arcadePlay#arcadePlay.v59 #tileHud#tileHud#tileHud .v96-tk
       arcadePlay.v59 클래스 없이 static 으로 흘러나와 화면 위(−2px)에서 잘리고
       서로 겹치던 문제 → 물고기 선택 중에만 #v59Hud 숨김 (출발 후엔 그대로 표시)
    ================================================================ */
-html body:has(#aquaFishPick.open) #arcadePlay #v59Hud {
+html body:is(#v184none.v184-h-aqua-fish-open, .v184-h-aqua-fish-open) #arcadePlay #v59Hud {
   display: none !important;
 }
 
@@ -3397,8 +3397,8 @@ html body #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#a
 /* ================================================================ v150 — 무기 진화 피드백(겹침 0) · 게이트 숫자 대비 강화 */
 /* 진화 배너는 항상 다른 안내(보너스 게이지·위기/도박 배지)보다 위 레이어 — 배너가 떠 있는 0.62s 동안 아래 배지들을 숨겨 겹침 0 */
 html body #arcadePlay #rush143Hud #rushEvoBanner { z-index: 6; }
-html body #arcadePlay #rush143Hud:has(#rushEvoBanner.on) #rushBonusGauge,
-html body #arcadePlay #rush143Hud:has(#rushEvoBanner.on) #rushSideBadge {
+html body #arcadePlay #rush143Hud:is(#v184none.v184-h-rush-evo-banner-on, .v184-h-rush-evo-banner-on) #rushBonusGauge,
+html body #arcadePlay #rush143Hud:is(#v184none.v184-h-rush-evo-banner-on, .v184-h-rush-evo-banner-on) #rushSideBadge {
   opacity: 0 !important; visibility: hidden !important;
 }
 html body #arcadePlay #rush143Hud #rushWpnChip[data-tier="4"] .r143-ico img { filter: drop-shadow(0 0 6px rgba(255, 224, 80, .85)) drop-shadow(0 1px 2px rgba(0, 0, 0, .55)); }
@@ -3414,15 +3414,15 @@ html body #arcadePlay[data-game="rush"] #arcadeFloatLayer { top: calc(var(--hud-
    · 보스 바를 2행(←·무기 칩·▾) 아래로 (기존 top safe+94 → 칩·←·▾ 위를 덮었다)
    · 보스 바 on: 토스트 r2+134 · 보너스 게이지 r2+176 · 사이드 배지 r2+222 (NEW BEST 는 50% 로 내려 충돌 0) */
 html:not(.is-landscape) body #arcadePlay[data-game="rush"]#arcadePlay #lwBossBar { top: calc(var(--hud-r2, 104px) + 56px) !important; }
-html body:has(#arcadePlay #lwBossBar.on) #arcadePlay[data-game="rush"] #arcadeFloatLayer { top: calc(var(--hud-r2, 104px) + 130px) !important; }
-html body:has(#arcadePlay #lwBossBar.on) #arcadePlay #rush143Hud #rushBonusGauge { top: calc(var(--hud-r2, 104px) + 164px) !important; }
-html body:has(#arcadePlay #lwBossBar.on) #arcadePlay #rush143Hud #rushSideBadge { top: calc(var(--hud-r2, 104px) + 252px) !important; }
+html body:is(#v184none#v184none.v184-h-lw-boss-on, .v184-h-lw-boss-on) #arcadePlay[data-game="rush"] #arcadeFloatLayer { top: calc(var(--hud-r2, 104px) + 130px) !important; }
+html body:is(#v184none#v184none.v184-h-lw-boss-on, .v184-h-lw-boss-on) #arcadePlay #rush143Hud #rushBonusGauge { top: calc(var(--hud-r2, 104px) + 164px) !important; }
+html body:is(#v184none#v184none.v184-h-lw-boss-on, .v184-h-lw-boss-on) #arcadePlay #rush143Hud #rushSideBadge { top: calc(var(--hud-r2, 104px) + 252px) !important; }
 /* 웨이브 배지 — 중심 상단(safe+86)은 중앙 %·무기 칩과 겹쳤다 → 좌상단 무기 칩 바로 아래(좌 12 · r2+56) */
 html:not(.is-landscape) body #arcadePlay #rush143Hud #rushWaveBadge { left: 12px; top: calc(var(--hud-r2, 104px) + 56px); transform: none; }
 /* 보스 바 on: 웨이브 배지·토스트 모두 r2+130 행(배지 좌 · 토스트 중앙) — 보스 바(r2+56..126) 아래 */
-html:not(.is-landscape) body:has(#arcadePlay #lwBossBar.on) #arcadePlay #rush143Hud #rushWaveBadge { top: calc(var(--hud-r2, 104px) + 130px); }
+html:not(.is-landscape) body:is(#v184none#v184none.v184-h-lw-boss-on, .v184-h-lw-boss-on) #arcadePlay #rush143Hud #rushWaveBadge { top: calc(var(--hud-r2, 104px) + 130px); }
 /* 웨이브 중(보스 없음) 토스트는 배지 아래 r2+90 */
-html:not(.is-landscape) body:has(#arcadePlay #rushWaveBadge.on):not(:has(#arcadePlay #lwBossBar.on)) #arcadePlay[data-game="rush"] #arcadeFloatLayer { top: calc(var(--hud-r2, 104px) + 90px) !important; }
+html:not(.is-landscape) body:is(#v184none#v184none.v184-h-rush-wave-on, .v184-h-rush-wave-on):not(:is(#v184none#v184none.v184-h-lw-boss-on, .v184-h-lw-boss-on)) #arcadePlay[data-game="rush"] #arcadeFloatLayer { top: calc(var(--hud-r2, 104px) + 90px) !important; }
 /* 짧은 세로 화면(≤740px) — 보스 바를 좌측 8px 기준·우측 진행도 바(52px) 밖으로: 진행도 바·NEW BEST 와 겹침 0 */
 @media (orientation: portrait) and (max-height: 740px) {
   html body #arcadePlay[data-game="rush"]#arcadePlay #lwBossBar { left: 8px !important; transform: none !important; width: calc(100vw - 76px) !important; }
@@ -3852,6 +3852,6 @@ html body #v143SkillSheet .v143-ss-desc { margin: 6px 0 0; font-size: 11px; line
 
 /* ---------------------------------------------------------------- ⑥ 하단 상향(+12) 동반 보정 — 온보딩 말풍선(#poke)을 새 클러스터 위로 (#43931) */
 html body.mode-field #poke { --guide-clearance: 296px !important; } /* 기존 220 → 점프 버튼 상단(284)+12 여유 · 390×844·360×640 모두 겹침 0 */
-html body.mode-field:has(#btnContext.show) #poke { --guide-clearance: 304px !important; }
+html body.mode-field:is(#v184none.v184-h-btncontext-show, .v184-h-btncontext-show) #poke { --guide-clearance: 304px !important; }
 /* 펼친 HUD 카드(높이 261~241px)와 새 클러스터(상단 284px) 사이 70px 틈에는 말풍선이 못 들어간다 → 펼침 동안만 말풍선 숨김, 접으면 즉시 복귀 */
 html body.mode-field:not(.chips-collapsed) #poke { display: none !important; }

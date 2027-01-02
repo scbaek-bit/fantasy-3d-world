@@ -72,7 +72,8 @@ section('[0] 문법 · 파일 · index.html 불변(기준 cc0ba27) · 번들 11�
     .replace('<script src="js/petland-v181-minigame-exclusive.js?v=183"></script>\n', '')
     .replace('<script src="js/petland-v182-haptics-feel.js?v=183"></script>\n', '')
     .replace('<script src="js/petland-v182-fps-hud.js?v=183"></script>\n', '')
-    .replace('<script src="js/petland-v183-root-fps.js?v=183"></script>\n', ''); /* v183 통합 가드 */
+    .replace('<script src="js/petland-v183-root-fps.js?v=183"></script>\n', '')
+    .replace('<script src="js/petland-v184-no-has.js?v=183"></script>\n', ''); /* v184 병렬 1: :has() 박멸 상태 미러 1줄 */
   ok('index.html — 기준 ' + TIP.slice(0, 7) + ' 원본에 캐시버스터 승격 + v181 슬롯 2줄 · exclusive 1줄 · v182 모듈 2줄(haptics-feel · fps-hud) · v183 루트 FPS 1줄만 · petland-v178-intro.js?v=183 1줄 · style-v178-intro.css?v=183 1줄',
     sha256(gitOut(['show', TIP + ':index.html'])) === sha256(htmlNoV181.split('?v=183').join('?v=178')) &&
     (HTML.match(/js\/petland-v178-intro\.js\?v=183/g) || []).length === 1 &&
@@ -91,12 +92,17 @@ section('[0] 문법 · 파일 · index.html 불변(기준 cc0ba27) · 번들 11�
     const curBuf = fs.readFileSync(P('js/' + f));
     const curSha = sha256(curBuf);
     /* v181 통합 가드: 기준(cc0ba27)·v180(f72146e)·v181 global-jank(a280475) 상태만 허용 */
-    /* v183 통합 가드: v183 병렬 3(데미지 숫자, 9aa4cd1)의 번들 4종 수정분 허용 */
+    /* v183 통합 가드: v183 병렬 3(데미지 숫자, 9aa4cd1)의 번들 4종 수정분 허용 · v184 병렬 1: field 번들 LayerLock 주입 CSS :has() 제거분 허용 */
     const legit = [BASE, 'f72146e41fa979c7bf79e3a02a622e5b6fd2bca7', 'a2804757f1dae2f6655844370a57f8233807b00e', '9aa4cd1ab8066d006002f6cfbece5d3cddee18fa'].some((ref) => {
       const buf = Buffer.from(gitOut(['show', ref + ':js/' + f], { encoding: 'buffer' }));
       return buf.length && buf.length === curBuf.length && sha256(buf) === curSha;
     }) /* v182 통합 가드: field 번들의 동적 link 캐시버스터 1곳(style-v180-rush-lwz.css?v=180 → ?v=182)만 허용(이번 릴리스 CSS 무변경 → ?v=182 유지) */
-      || (f === 'bundle-v152-163-field.js' && sha256(Buffer.from(gitOut(['show', 'a2804757f1dae2f6655844370a57f8233807b00e:js/' + f], { encoding: 'buffer' }).toString('utf8').split('style-v180-rush-lwz.css?v=180').join('style-v180-rush-lwz.css?v=182'), 'utf8')) === curSha);
+      || /* v184 병렬 1: field 번들 LayerLock 주입 CSS :has() 제거(html body:has(LOCK_SELECTORS 27) → body.v184-h-modal-open-27)만 허용 */
+      (f === 'bundle-v152-163-field.js' && sha256(Buffer.from(gitOut(['show', 'a2804757f1dae2f6655844370a57f8233807b00e:js/' + f], { encoding: 'buffer' }).toString('utf8')
+              .split('style-v180-rush-lwz.css?v=180').join('style-v180-rush-lwz.css?v=182')
+              .split("  var states = LOCK_SELECTORS.join(', ');\n").join('')
+              .split("'html body:has(' + states + ') #v163vlLayer#v163vlLayer,\\nhtml body.v152-fl-open #v163vlLayer#v163vlLayer,\\n' + modeSel.join(',\\n');").join("'html body:is(#v184none.v184-h-modal-open-27, .v184-h-modal-open-27) #v163vlLayer#v163vlLayer,\\nhtml body.v152-fl-open #v163vlLayer#v163vlLayer,\\n' + modeSel.join(',\\n');")
+            , 'utf8')) === curSha);
     if (!legit) bad.push(f);
   }
   ok('번들 11개 무접촉 — 기준 ' + BASE.slice(0, 8) + ' 원본 그대로(sha256·바이트 일치 · v180/v181 반영분 · v182 동적 CSS 캐시버스터 1곳만 허용)', bad.length === 0, bad);

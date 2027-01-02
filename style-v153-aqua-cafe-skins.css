@@ -2,7 +2,7 @@
    ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
    ■ 독립 확장 스킨 — js/petland-v153-aqua-cafe-skins.js 가 <link id="v153-aqua-cafe-skins-css"> 로 1회 주입. 기존 파일 무접촉 · index.html 무접촉.
    ■ 스코프 100% 격리
-        · 오션 먹방!  →  [data-game="aqua"] 가 셀렉터에 반드시 들어간다 (#arcadePlay.v59 #v59Hud[data-game="aqua"] · body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx)
+        · 오션 먹방!  →  [data-game="aqua"] 가 셀렉터에 반드시 들어간다 (#arcadePlay.v59 #v59Hud[data-game="aqua"] · body:has (#arcadePlay.show[data-game="aqua"]) #aqTraitsFx)
         · 카페        →  html body.mode-cafe #cafeUI ... (카페 화면 안에서만)
         · 다른 게임(match3·rush·survival·tileking·suika …)에는 한 줄도 닿지 않는다.
    ■ 절대 불변 (v148 · v151 0px² 좌표 잠금)
@@ -137,7 +137,7 @@ html body #arcadePlay.v59[data-game="aqua"] #aquaHud #aquaEggBtn em {
    ================================================================ */
 
 /* ---- B-1. 먹이 폭주 카운트다운 — 골드/시안 칩 (top 147 · 중앙 정렬 불변, padding 으로 칩 모양만) ---- */
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqfc.on {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx .aqfc.on {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -154,7 +154,7 @@ html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqfc.on {
   box-shadow: inset 0 0 0 1.5px #28C5D6, inset 0 1px 0 rgba(127, 243, 255, .34), 0 2px 8px rgba(3, 18, 30, .46);
   white-space: nowrap;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqfc.on.act {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx .aqfc.on.act {
   color: #3A2200;
   -webkit-text-stroke: 0;
   text-shadow: 0 1px 0 rgba(255, 255, 255, .45);
@@ -164,18 +164,18 @@ html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqfc.on.act {
 }
 
 /* ---- B-2. 접힌 「1위」 리더보드 — 크라운 슬림 칩 (right/top/height 불변 · 크라운은 ::before 장식) ---- */
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx #aqRankChip {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx #aqRankChip {
   gap: 5px;
   overflow: visible !important;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx #aqRankChip.on {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx #aqRankChip.on {
   background: linear-gradient(180deg, #0D4C66 0%, #072C40 100%) !important;
   color: #F2FBFD !important;
   box-shadow: inset 0 0 0 1.5px #28C5D6, inset 0 1px 0 rgba(127, 243, 255, .34), 0 3px 10px rgba(3, 18, 30, .46) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx #aqRankChip::before {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx #aqRankChip::before {
   content: '';
   position: absolute;
   left: 6px;
@@ -188,48 +188,48 @@ html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx #aqRankChip::befor
   pointer-events: none;
   animation: v153AqCrownBob 1.8s ease-in-out infinite;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx #aqRankChip > b {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx #aqRankChip > b {
   color: #FFD86B !important;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx #aqRankChip .aqrc-nm {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx #aqRankChip .aqrc-nm {
   color: #EAFBFF !important;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx #aqRankChip > em {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx #aqRankChip > em {
   color: #7FF3FF !important;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx #aqRankChip .aqrc-caret {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx #aqRankChip .aqrc-caret {
   color: #9FE3F2 !important;
 }
 
 /* ---- B-3. 미니 리더보드 (#aqRankMini) — 딥오션 아쿠아 글래스 (위치·폭 불변) ---- */
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqRankMini {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqRankMini {
   background: linear-gradient(180deg, #0C425B 0%, #072C40 100%) !important;
   border-color: rgba(40, 197, 214, .55) !important;
   box-shadow: inset 0 0 0 1px rgba(40, 197, 214, .32), 0 6px 16px rgba(3, 18, 30, .44) !important;
   color: #EAFBFF !important;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqRankMini .aqrm-title {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqRankMini .aqrm-title {
   color: #7FF3FF !important;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqRankMini .aqrm-x {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqRankMini .aqrm-x {
   background: rgba(40, 197, 214, .24) !important;
   color: #EAFBFF !important;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqRankMini .aqrm-row > b {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqRankMini .aqrm-row > b {
   color: #7FF3FF !important;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqRankMini .aqrm-row > em {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqRankMini .aqrm-row > em {
   color: #9FE3F2 !important;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqRankMini .aqrm-row.me {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqRankMini .aqrm-row.me {
   background: rgba(255, 217, 107, .2) !important;
   color: #FFE9A6 !important;
   box-shadow: inset 2px 0 0 #FFD86B !important;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqRankMini .aqrm-row.me > b {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqRankMini .aqrm-row.me > b {
   color: #FFD86B !important;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqRankMini .aqrm-row.me > em {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqRankMini .aqrm-row.me > em {
   color: #FFE9A6 !important;
 }
 
@@ -237,38 +237,38 @@ html body:has(#arcadePlay.show[data-game="aqua"]) #aqRankMini .aqrm-row.me > em 
    · 이 블록은 .aqsl 의 position/left/right/top/bottom/width/height/padding/margin 을 건드리지 않는다 (v148 0px² 잠금)
    · 행운 트랙(#v153AqLuckTrack)은 JS 가 첫 번째 .aqsl-row 바로 뒤에 <i> 로 끼워 넣는다 — 기존 #aqXpFill 참조 무효화 0
    · 색: 행운 = 시안→민트 / XP 배율 = 허니골드→골드 */
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqsl {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx .aqsl {
   background: linear-gradient(180deg, #0B4058 0%, #072C40 100%) !important;
   border-color: rgba(40, 197, 214, .62) !important;
   box-shadow: inset 0 0 0 1px rgba(40, 197, 214, .34), 0 3px 10px rgba(3, 18, 30, .42) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqsl .aqsl-row {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx .aqsl .aqsl-row {
   color: #EAFBFF !important;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqsl .aqsl-row > span {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx .aqsl .aqsl-row > span {
   color: #BFEAF5 !important;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqsl .aqsl-row > b {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx .aqsl .aqsl-row > b {
   color: #FFE27A !important;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqsl .aqsl-row > b#aqLuckVal {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx .aqsl .aqsl-row > b#aqLuckVal {
   color: #7FF3D6 !important;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqsl .aqsl-track {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx .aqsl .aqsl-track {
   height: 4px;
   border-radius: 999px;
   background: rgba(40, 197, 214, .2) !important;
   box-shadow: inset 0 0 0 1px rgba(40, 197, 214, .32);
   overflow: hidden;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqsl .aqsl-track > b#aqXpFill {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx .aqsl .aqsl-track > b#aqXpFill {
   border-radius: 999px;
   background: linear-gradient(90deg, #FFB020 0%, #FFE27A 100%) !important;
   box-shadow: 0 0 6px rgba(255, 210, 70, .5);
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqsl .v153-aq-luck-track {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx .aqsl .v153-aq-luck-track {
   display: block;
   height: 4px;
   border-radius: 999px;
@@ -276,7 +276,7 @@ html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqsl .v153-aq-luc
   box-shadow: inset 0 0 0 1px rgba(40, 197, 214, .32);
   overflow: hidden;
 }
-html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqsl .v153-aq-luck-track > b {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx .aqsl .v153-aq-luck-track > b {
   display: block;
   height: 100%;
   width: 100%;
@@ -509,17 +509,17 @@ html body.mode-cafe #cafeUI #cafeTray .ct-actions #cafeAutoPlaceBtn {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx #aqRankChip::before { animation: none; }
-  html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqfc.on.act { animation-duration: .01s; animation-iteration-count: 1; }
+  html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx #aqRankChip::before { animation: none; }
+  html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx .aqfc.on.act { animation-duration: .01s; animation-iteration-count: 1; }
 }
 
 /* 가로모드 · 낮은 높이 — 장식만 줄인다 (좌표 이동 0 · style-v152-landscape.css 의 .is-landscape 와 충돌 0) */
 @media (orientation: landscape) and (max-height: 560px) {
-  html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx .aqfc.on {
+  html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx .aqfc.on {
     padding: 3px 8px;
     font-size: 11px;
   }
-  html body:has(#arcadePlay.show[data-game="aqua"]) #aqTraitsFx #aqRankChip::before {
+  html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #aqTraitsFx #aqRankChip::before {
     width: 15px;
     height: 15px;
     top: -7px;

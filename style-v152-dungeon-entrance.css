@@ -195,7 +195,7 @@ html body.hand-swap.mode-field #hud #actionCluster #btnContext.v152-de-badge[dat
 }
 
 /* ================================================================ 4) 온보딩 말풍선(#poke) — 배지 위로 올려 겹침 0 (배지 상단 416 + 14 여유 = 430) */
-html body.mode-field:has(#btnContext.show[data-type="dungeon"]) #poke {
+html body.mode-field:is(#v184none.v184-h-btncontext-dungeon.v184-h-btncontext-dungeon, .v184-h-btncontext-dungeon.v184-h-btncontext-dungeon) #poke {
   --guide-clearance: 430px !important;
 }
 

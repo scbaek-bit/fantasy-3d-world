@@ -454,8 +454,8 @@ html body.mode-field #hud #actionCluster, html body.mode-dungeon #hud #actionClu
   font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif;
 }
 body:is(.mode-field,.mode-dungeon) #v105Quick { display: flex; }
-body.mode-field:has(#poke.on) #v105Quick,
-body:has(.v9-modal.open) #v105Quick { opacity: .0; pointer-events: none; }
+body.mode-field:is(#v184none.v184-h-poke-on, .v184-h-poke-on) #v105Quick,
+body.v184-h-v9modal-open.v184-h-v9modal-open #v105Quick { opacity: .0; pointer-events: none; }
 body.hand-swap #v105Quick { right: auto; left: 12px; }
 .v105-qslot{
   position: relative; width: 42px; height: 42px; padding: 0; border-radius: 14px; cursor: pointer;
@@ -532,9 +532,9 @@ body:not(.mode-field) #v105ChatLayer .v105-chatb { display: none; }
 #v105MiniFeed .v105-feed-row span{ min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #v105MiniFeed .v105-feed-row.me b{ color: #FFE27A; }
 #v105MiniFeed .v105-feed-row.out{ opacity: 0; transition: opacity .5s ease; }
-body:has(#chatDrawer.open) #v105MiniFeed { display: none; }
+body:is(#v184none.v184-h-chatdrawer-open, .v184-h-chatdrawer-open) #v105MiniFeed { display: none; }
 /* v109: 미니게임 플레이 중(#arcadePlay.show)에는 떠 있는 미니 피드를 숨겨 상단 HUD(타이머·이동 수)와 겹침 0px */
-body:has(#arcadePlay.show) #v105MiniFeed { display: none !important; }
+body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #v105MiniFeed { display: none !important; }
 @keyframes v105FeedIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
 
 /* ================================================================ ④ 드랍 합산 팝 */
@@ -1088,8 +1088,8 @@ html body #fieldRaidBanner .frb-x {
 }
 html body #fieldRaidBanner .frb-x:active { background: rgba(252, 250, 247, .30) !important; }
 /* 미니게임(러시·서바이벌·아쿠아·매치-3·타일 킹) 플레이·결과 중에는 돌발 레이드 배너 절대 표시 금지 */
-html body:has(#arcadePlay.show) #fieldRaidBanner,
-html body:has(#arcadeResult.show) #fieldRaidBanner {
+html body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #fieldRaidBanner,
+html body:is(#v184none.v184-h-arcade-result-show, .v184-h-arcade-result-show) #fieldRaidBanner {
   display: none !important;
 }
 
@@ -1126,40 +1126,40 @@ html body #arcadeResult .res-card .res-cause {
    ========================================================================== */
 
 /* ---------------------------------------------------------------- ① 모달 열림 중 알림 정리 */
-html body:has(.v9-modal.open) #v105MiniFeed,
-html body:has(.v9-modal[aria-hidden="false"]) #v105MiniFeed { display: none !important; }
-html body:has(.v9-modal.open) #toastLayer,
-html body:has(.v9-modal[aria-hidden="false"]) #toastLayer {
+html body.v184-h-v9modal-open.v184-h-v9modal-open #v105MiniFeed,
+html body.v184-h-v9modal-aria-false.v184-h-v9modal-aria-false #v105MiniFeed { display: none !important; }
+html body.v184-h-v9modal-open.v184-h-v9modal-open #toastLayer,
+html body.v184-h-v9modal-aria-false.v184-h-v9modal-aria-false #toastLayer {
   top: calc(env(safe-area-inset-top, 0px) + 8px) !important;
   z-index: 130 !important;
   width: auto !important;
   max-width: calc(100vw - 20px) !important;
 }
-html body:has(.v9-modal.open) #toastLayer .v9-toast,
-html body:has(.v9-modal[aria-hidden="false"]) #toastLayer .v9-toast {
+html body.v184-h-v9modal-open.v184-h-v9modal-open #toastLayer .v9-toast,
+html body.v184-h-v9modal-aria-false.v184-h-v9modal-aria-false #toastLayer .v9-toast {
   max-width: calc(100vw - 20px) !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
 }
 /* FTUE 가이드 배지·펄스 링·팁은 모달 위에 겹치지 않는다 (출전 모험가 선택·오락실 허브 등) */
-html body:has(.v9-modal.open) :is(#cplFtueBadge, #cplFtueRing, #cplFtueToast, #cplFtueTip),
-html body:has(.v9-modal[aria-hidden="false"]) :is(#cplFtueBadge, #cplFtueRing, #cplFtueToast, #cplFtueTip) {
+html body.v184-h-v9modal-open.v184-h-v9modal-open :is(#cplFtueBadge, #cplFtueRing, #cplFtueToast, #cplFtueTip),
+html body.v184-h-v9modal-aria-false.v184-h-v9modal-aria-false :is(#cplFtueBadge, #cplFtueRing, #cplFtueToast, #cplFtueTip) {
   opacity: 0 !important; visibility: hidden !important; pointer-events: none !important;
 }
 /* 모달(오락실 허브 · 미니게임 단계 · 출전 준비 · 도감 등)가 열려 있으면 돌발 레이드 배너가 모달 위를 가리지 않는다 */
-html body:has(.v9-modal.open) #fieldRaidBanner,
-html body:has(.v9-modal[aria-hidden="false"]) #fieldRaidBanner { display: none !important; }
+html body.v184-h-v9modal-open.v184-h-v9modal-open #fieldRaidBanner,
+html body.v184-h-v9modal-aria-false.v184-h-v9modal-aria-false #fieldRaidBanner { display: none !important; }
 /* v150(#44069): 오락실 허브(#arcadeHubModal.open)·어떤 모달/시트/미니게임/메뉴/채팅 드로어가 열려 있을 때
    월드 말풍선을 100% 숨김. #v105ChatLayer(z-index 64)·#emoteLayer(z-index 30, body 자식)은
    #hud(z-index 30) 안의 모달보다 위에 있어 '큐비2 / 캐캬' 말풍선이 모달 가운데를 뚫고 나왔다. */
-html body:has(#arcadeHubModal.open, .v9-modal.open, .v9-modal[aria-hidden="false"], .sheet.open, .modal.open, #arcadePlay.show, #arenaUI.show, #creatorScr.open, #hudMenu.open, #chatDrawer.open) :is(#v105ChatLayer, #emoteLayer, #bars),
-html body:has(#arcadeHubModal.open, .v9-modal.open, .v9-modal[aria-hidden="false"], .sheet.open, .modal.open, #arcadePlay.show, #arenaUI.show, #creatorScr.open, #hudMenu.open, #chatDrawer.open) :is(#v105ChatLayer .v105-chatb, #emoteLayer .bubble3d, #emoteLayer .pet-emote, #emoteLayer .fairy-say, #bars .bubble, #bars .wbub) {
+html body:is(#v184none.v184-h-modal-open-10, .v184-h-modal-open-10) :is(#v105ChatLayer, #emoteLayer, #bars),
+html body:is(#v184none.v184-h-modal-open-10, .v184-h-modal-open-10) :is(#v105ChatLayer .v105-chatb, #emoteLayer .bubble3d, #emoteLayer .pet-emote, #emoteLayer .fairy-say, #bars .bubble, #bars .wbub) {
   display: none !important; opacity: 0 !important; visibility: hidden !important; pointer-events: none !important;
 }
 
 /* ---------------------------------------------------------------- ② 타일킹 시작 1회성 팁 — 1줄 슬림 + 1.5초 페이드 */
-html body #toastLayer:has(.v9-toast.tip-brief) { width: auto !important; max-width: calc(100vw - 24px) !important; }
+html body #toastLayer.v184-h-tip-brief-toast.v184-h-tip-brief-toast { width: auto !important; max-width: calc(100vw - 24px) !important; }
 html body #toastLayer .v9-toast.tip-brief {
   display: inline-flex !important; align-items: center !important; justify-content: center !important;
   height: 30px !important; min-height: 0 !important; max-height: 30px !important;
@@ -1284,12 +1284,12 @@ html body:is(.mode-field,.mode-dungeon) #hudTR #btnArena::before {
 html body.mode-field #comboHud { top: calc(max(134px, env(safe-area-inset-top, 0px) + 132px)) !important; }
 
 /* ---------------------------------------------------------------- ⑩ 오락실 허브 펼침 카드 — 1열 스택 강제 (옛 .arc-stages auto-fill 그리드로 3열 찌그러짐 방치) */
-html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-stages:has(.v114-route-props) {
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-stages.v184-h-route-props {
   display: flex !important; flex-direction: column !important; align-items: stretch !important;
   grid-template-columns: minmax(0, 1fr) !important;
   width: 100% !important; gap: 8px !important; padding: 0 !important; border-top: 0 !important;
 }
-html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-stages:has(.v114-route-props) > * { width: 100% !important; min-width: 0 !important; flex: 0 0 auto !important; }
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-stages.v184-h-route-props > * { width: 100% !important; min-width: 0 !important; flex: 0 0 auto !important; }
 html body #arcadeHubModal #arcadeBody .arc-card.v98-row .route-heading.v114-route-head {
   display: flex !important; align-items: center !important; justify-content: space-between !important;
   gap: 10px !important; width: 100% !important; box-sizing: border-box !important;
@@ -1344,10 +1344,10 @@ html body #svPrepModal .svp-modes .svp-mode:active { transform: scale(.96) !impo
    ========================================================================== */
 
 /* ---------------------------------------------------------------- ① Audit 3 A2 — 모달 열림 중 일반 토스트 복구
-   style-v96.css:600 · style-v98-hub.css:215 의 `body:has(.v9-modal.open) #toastLayer .v9-toast{display:none!important}` 덮어쓰기
+   style-v96.css:600 · style-v98-hub.css:215 의 `body:has (.v9-modal.open) #toastLayer .v9-toast{display:none!important}` 덮어쓰기
    (#hud(z30) 안에서 #toastLayer(z130) > .v9-modal(z100) 이므로 같은 스태킹 컨텍스트에서 모달 위에 뜬다) */
-html body:has(.v9-modal.open) #toastLayer .v9-toast,
-html body:has(.v9-modal[aria-hidden="false"]) #toastLayer .v9-toast {
+html body.v184-h-v9modal-open.v184-h-v9modal-open #toastLayer .v9-toast,
+html body.v184-h-v9modal-aria-false.v184-h-v9modal-aria-false #toastLayer .v9-toast {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -4002,7 +4002,7 @@ html body:is(.mode-field,.mode-dungeon) #hudTR #petRing .pr-lv {
 
 /* ③ 펫 러시 TIP 배너(#cplFtueTip, onboarding 3.5초 일회성) ↔ 상단 HUD(뒤로가기·가문 연사 칩) 겹침 해소
    — 러시 플레이 중에만 TIP 를 상단 HUD 줄 아래(122px)로 내려 어떤 HUD 와도 겹치지 않게 한다 */
-html body:has(#arcadePlay.show[data-game="rush"]) #cplFtueTip.on {
+html body:is(#v184none.v184-h-rush-play-show.v184-h-rush-play-show, .v184-h-rush-play-show.v184-h-rush-play-show) #cplFtueTip.on {
   top: calc(env(safe-area-inset-top, 0px) + 122px) !important;
 }
 
@@ -4161,14 +4161,14 @@ html body #v105Quick {
 html body:is(.mode-field,.mode-dungeon) #v105Quick { display: flex !important; }
 html body #v105Quick > * { pointer-events: auto !important; }
 /* 메뉴·모달·인트로 대화 중에는 흐림 + 터치 차단 (자식까지) */
-html body:has(#hudMenu.open) #v105Quick,
-html body:has(.v9-modal.open) #v105Quick,
-html body.mode-field:has(#poke.on) #v105Quick,
-html body.mode-dungeon:has(#poke.on) #v105Quick { opacity: 0 !important; pointer-events: none !important; }
-html body:has(#hudMenu.open) #v105Quick > *,
-html body:has(.v9-modal.open) #v105Quick > *,
-html body.mode-field:has(#poke.on) #v105Quick > *,
-html body.mode-dungeon:has(#poke.on) #v105Quick > * { pointer-events: none !important; }
+html body:is(#v184none.v184-h-hudmenu-open, .v184-h-hudmenu-open) #v105Quick,
+html body.v184-h-v9modal-open.v184-h-v9modal-open #v105Quick,
+html body.mode-field:is(#v184none.v184-h-poke-on, .v184-h-poke-on) #v105Quick,
+html body.mode-dungeon:is(#v184none.v184-h-poke-on, .v184-h-poke-on) #v105Quick { opacity: 0 !important; pointer-events: none !important; }
+html body:is(#v184none.v184-h-hudmenu-open, .v184-h-hudmenu-open) #v105Quick > *,
+html body.v184-h-v9modal-open.v184-h-v9modal-open #v105Quick > *,
+html body.mode-field:is(#v184none.v184-h-poke-on, .v184-h-poke-on) #v105Quick > *,
+html body.mode-dungeon:is(#v184none.v184-h-poke-on, .v184-h-poke-on) #v105Quick > * { pointer-events: none !important; }
 
 /* 펼침 목록 — 접힘(기본)에는 완전히 숨김 */
 html body #v105Quick .v105-qlist {
@@ -4412,7 +4412,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill:not(.ready
   background: conic-gradient(rgba(10, 16, 24, .55) var(--gds-cd, 0%), rgba(10, 16, 24, .12) 0) !important;
   pointer-events: none !important; z-index: 1 !important;
 }
-html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill:has(.gds-combat-count:not(:empty))::before { opacity: .9 !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill.v184-h-combat-count-nonempty.v184-h-combat-count-nonempty::before { opacity: .9 !important; }
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill .gds-combat-count,
 html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnSkill.ready .gds-combat-count {
   color: #FAF8F4 !important; font-size: 15px !important; font-weight: 900 !important; z-index: 2 !important;

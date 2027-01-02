@@ -500,9 +500,9 @@ html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row.is-ready { background
 html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row.is-evo { background: #EAF7F4 !important; box-shadow: inset 0 0 0 2px #109386 !important; }
 
 /* ②-4 펼침(상세 목록) 상태 — 44vh 스크롤 박스 + 카드 3장이 한 화면에 들어오도록 머리말만 살짝 압축(잘림 0) */
-html body #svDraft#svDraft.sv-draft.on:has(#svDraftEvo .svf-detail:not([hidden])) { padding-top: max(20px, calc(env(safe-area-inset-top, 0px) + 8px)) !important; }
-html body #svDraft#svDraft:has(#svDraftEvo .svf-detail:not([hidden])) .svd-head b { font-size: 28px !important; }
-html body #svDraft#svDraft:has(#svDraftEvo .svf-detail:not([hidden])) .svd-head { padding: 2px 16px 4px !important; }
+html body #svDraft#svDraft.sv-draft.on:is(#v184none.v184-h-svdraft-evo-detail.v184-h-svdraft-evo-detail, .v184-h-svdraft-evo-detail.v184-h-svdraft-evo-detail) { padding-top: max(20px, calc(env(safe-area-inset-top, 0px) + 8px)) !important; }
+html body #svDraft#svDraft:is(#v184none.v184-h-svdraft-evo-detail.v184-h-svdraft-evo-detail, .v184-h-svdraft-evo-detail.v184-h-svdraft-evo-detail) .svd-head b { font-size: 28px !important; }
+html body #svDraft#svDraft:is(#v184none.v184-h-svdraft-evo-detail.v184-h-svdraft-evo-detail, .v184-h-svdraft-evo-detail.v184-h-svdraft-evo-detail) .svd-head { padding: 2px 16px 4px !important; }
 @media (max-height: 720px) {
   html body #svDraft#svDraft #svDraftEvo#svDraftEvo { max-height: 34vh !important; }
   html body #svDraft#svDraft #svDraftCards .sv-card { padding: 28px 7px 8px !important; }
@@ -704,7 +704,7 @@ html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnContext {
 }
 /* 온보딩 말풍선(#poke) — 다이얼 상단(294) 위 12px · 상황 버튼 표시 시 346 */
 html body.mode-field #poke { --guide-clearance: 306px !important; }
-html body.mode-field:has(#btnContext.show) #poke { --guide-clearance: 350px !important; }
+html body.mode-field:is(#v184none.v184-h-btncontext-show, .v184-h-btncontext-show) #poke { --guide-clearance: 350px !important; }
 
 /* ================================================================ ⑥ 상단 HUD 슬림 — 미니맵 48 · 좌측 버튼 34 · 우상단 34 (#65374) */
 html body:is(.mode-field,.mode-dungeon) .v9-tl { left: max(12px, env(safe-area-inset-left, 0px)) !important; gap: 6px !important; }
@@ -1680,7 +1680,7 @@ html body.mode-cafe #cafeTop3.collapsed {
   align-items: flex-end !important;
 }
 /* VIP 카드(#cafeVip.on)가 뜨는 순간 — petland-life.js 의 .vip 클래스 갱신(1초 틱)을 기다리지 않고 바로 아래(208px)로 비켜 겹침 0 */
-html body.mode-cafe #cafeUI:has(#cafeVip.on) #cafeTop3.collapsed { top: calc(env(safe-area-inset-top, 0px) + 208px) !important; }
+html body.mode-cafe #cafeUI:is(#v184none.v184-h-cafe-vip-on, .v184-h-cafe-vip-on) #cafeTop3.collapsed { top: calc(env(safe-area-inset-top, 0px) + 208px) !important; }
 html body.mode-cafe #cafeTop3.collapsed .ct3-bar,
 html body.mode-cafe #cafeTop3.collapsed .ct3-bar.ct3-chip {
   display: inline-flex !important;
@@ -1785,13 +1785,13 @@ html body.mode-cafe #v96Npc.v96-npc.on {
   transform: translateY(0) !important;
 }
 /* 인기 3 펼침·꾸미기 중엔 자막 칩 숨김 (카드/트레이 위 겹침 0) */
-html body.mode-cafe:has(#cafeUI.cafe-menu-open) #v96Npc.v96-npc,
+html body.mode-cafe:is(#v184none.v184-h-cafe-menu-open, .v184-h-cafe-menu-open) #v96Npc.v96-npc,
 html body.mode-cafe.cafe-editing #v96Npc.v96-npc {
   display: none !important;
 }
 
 /* ---------------------------------------------------------------- ② 하단 음식 바 ↔ 우측 도구 3버튼 수직 레인 분리 */
-html body.mode-cafe #cafeUI:has(.cafe-bottom.open) .cafe-tools {
+html body.mode-cafe #cafeUI.v184-h-cafe-bottom-open.v184-h-cafe-bottom-open .cafe-tools {
   bottom: calc(env(safe-area-inset-bottom, 0px) + 92px) !important;
 }
 /* 음식 바 1줄 — 좁은 폭(350px)에서도 왼쪽 대상 카드·3버튼 전부 안 잘리게 */
@@ -1848,7 +1848,7 @@ html body.mode-cafe #cafeUI .cafe-feed .dish-btn small {
 }
 
 /* ---------------------------------------------------------------- ③ 인기 3 코너 칩 ↔ OPEN 간판 — VIP 카드가 뜰 때 208 → 226px */
-html body.mode-cafe #cafeUI:has(#cafeVip.on) #cafeTop3.collapsed {
+html body.mode-cafe #cafeUI:is(#v184none.v184-h-cafe-vip-on, .v184-h-cafe-vip-on) #cafeTop3.collapsed {
   top: calc(env(safe-area-inset-top, 0px) + 226px) !important;
 }
 
@@ -2133,7 +2133,7 @@ html body.mode-cafe #cafeTray .ct-card {
   overflow: visible !important;
 }
 /* 배치 배지가 카드 안쪽 상단/우상단(6px) 안전 여백에 들어가도록 카드 위쪽 여백 확보 — 잘림 0 */
-html body.mode-cafe #cafeTray .ct-card:has(.ct-badge) { padding-top: 28px !important; }
+html body.mode-cafe #cafeTray .ct-card.v184-h-ct-badge { padding-top: 28px !important; }
 html body.mode-cafe #cafeTray .ct-card.full { opacity: 1 !important; }
 html body.mode-cafe #cafeTray .ct-card.full b { color: #6E787C !important; }
 html body.mode-cafe #cafeTray .ct-card.full small { color: #8A9498 !important; }
@@ -2290,14 +2290,14 @@ html body #loading #loadFullscreen.gds-full-btn:active {
   box-shadow: inset 0 1px 0 rgba(255, 231, 163, .18), 0 1px 0 rgba(6, 32, 37, .85), 0 2px 6px rgba(3, 14, 20, .34) !important;
 }
 /* 전체화면 아이콘 — 살구색 클레이 PNG 대신 크림골드 라인 SVG (펼침 ↗↙ · 18px)
-   v146 전체화면 라인 SVG 트랙과 합쳤을 때는 인라인 SVG(:has(svg))만 보이도록 배경을 끈다 */
+   v146 전체화면 라인 SVG 트랙과 합쳤을 때는 인라인 SVG(:has (svg))만 보이도록 배경을 끈다 */
 html body #loading #loadFullscreen.gds-full-btn .gds-full-icon {
   width: 18px !important; height: 18px !important; flex: none !important;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFE7A3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='15 3 21 3 21 9'/%3E%3Cpolyline points='9 21 3 21 3 15'/%3E%3Cline x1='21' y1='3' x2='14' y2='10'/%3E%3Cline x1='3' y1='21' x2='10' y2='14'/%3E%3C/svg%3E") center / contain no-repeat !important;
   background-color: transparent !important;
   filter: drop-shadow(0 1px 1px rgba(3, 14, 20, .55)) !important;
 }
-html body #loading #loadFullscreen.gds-full-btn .gds-full-icon:has(svg) {
+html body #loading #loadFullscreen.gds-full-btn .gds-full-icon.v184-h-gds-icon-svg {
   background: none !important; filter: none !important;
   display: flex !important; align-items: center !important; justify-content: center !important;
 }
@@ -2636,14 +2636,14 @@ html body #titleScr .gds-title-toolbar .gds-icon-button:active {
   box-shadow: inset 0 1px 0 rgba(255, 231, 163, .18), 0 1px 0 rgba(6, 32, 37, .85), 0 2px 6px rgba(3, 14, 20, .34) !important;
 }
 /* 전체화면 아이콘 — 살구색 클레이 PNG 대신 크림골드 라인 SVG (펼침 ↗↙ · 18px · 소리 버튼과 같은 굵기)
-   v146 전체화면 라인 SVG 트랙과 합쳤을 때는 인라인 SVG(:has(svg))만 보이도록 배경을 끈다 */
+   v146 전체화면 라인 SVG 트랙과 합쳤을 때는 인라인 SVG(:has (svg))만 보이도록 배경을 끈다 */
 html body #titleScr .gds-title-toolbar .gds-full-btn .gds-full-icon {
   width: 18px !important; height: 18px !important; flex: none !important;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFE7A3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='15 3 21 3 21 9'/%3E%3Cpolyline points='9 21 3 21 3 15'/%3E%3Cline x1='21' y1='3' x2='14' y2='10'/%3E%3Cline x1='3' y1='21' x2='10' y2='14'/%3E%3C/svg%3E") center / contain no-repeat !important;
   background-color: transparent !important;
   filter: drop-shadow(0 1px 1px rgba(3, 14, 20, .55)) !important;
 }
-html body #titleScr .gds-title-toolbar .gds-full-btn .gds-full-icon:has(svg) {
+html body #titleScr .gds-title-toolbar .gds-full-btn .gds-full-icon.v184-h-gds-icon-svg {
   background: none !important; filter: none !important;
   display: flex !important; align-items: center !important; justify-content: center !important;
 }
@@ -2869,8 +2869,8 @@ html body #titleScr #openingScr{
 
 /* ================================================================ ⓪ 스플래시 딥틸 바탕 (v162 #68640) */
 /* 로딩이 끝난 뒤의 기본 바탕은 기존 웜크림(#F5EFE4 · style-v134-fixes.css) 그대로 복원 */
-html:has(#loading.done),
-html:has(#loading.done) body { background-color: #F5EFE4 !important; }
+html:is(#v184none.v184-h-loading-done, .v184-h-loading-done),
+html:is(#v184none.v184-h-loading-done, .v184-h-loading-done) body { background-color: #F5EFE4 !important; }
 html body #loading.gds-loading {
   background: #0D454C !important;
   color-scheme: light only !important;
@@ -3012,7 +3012,7 @@ html body #titleScr .gds-title-secondary {
   grid-row: 3 !important; grid-column: 1 / -1 !important; justify-content: center !important;
   margin-top: 0 !important; gap: 0 !important;
 }
-html body #titleScr .gds-title-secondary:has(#titleReplay[hidden]) { display: none !important; }
+html body #titleScr .gds-title-secondary:is(#v184none.v184-h-title-replay-hidden, .v184-h-title-replay-hidden) { display: none !important; }
 html body #titleScr #titleReplay.gds-text-action {
   position: relative !important; isolation: isolate !important;
   display: inline-flex !important; align-items: center !important; justify-content: center !important;
@@ -3039,11 +3039,11 @@ html body #titleScr #titleReplay.gds-text-action:active::before { background: rg
 
 /* ③-d 신규 유저(`시작하기!` 하나뿐) — 같은 48px 컴팩트 버튼을 정중앙에
    v149: 이 상태는 grid-column 1 / -1(메뉴 전체 폭)이라 width:100% 를 그대로 두면 370px 로 늘어난다 → 기존 컴팩트 폭 유지 */
-html body #titleScr .gds-title-menu:has(#btnTitleReset[hidden]) #btnStart.title-start.gds-action {
+html body #titleScr .gds-title-menu:is(#v184none.v184-h-title-reset-hidden, .v184-h-title-reset-hidden) #btnStart.title-start.gds-action {
   grid-row: 1 !important; grid-column: 1 / -1 !important;
   width: min(260px, 78vw) !important;
 }
-html body #titleScr .gds-title-menu:has(#btnTitleReset[hidden]) .gds-title-secondary { grid-row: 2 !important; }
+html body #titleScr .gds-title-menu:is(#v184none.v184-h-title-reset-hidden, .v184-h-title-reset-hidden) .gds-title-secondary { grid-row: 2 !important; }
 
 /* v151(#66767·#66770): `.pp-pulse` 계속 커졌다 작아지는 애니메이션 제거 — 차분하게 고정 */
 html body.mode-title #titleScr #btnStart.pp-pulse,

@@ -1,16 +1,16 @@
 /* ⚔️ v163 병렬 5 — 44261(#69099) 「팡팡 러시!」 보스 HP 숫자 ↔ 잡몹 이름표('빅 디노') 겹침 0px² 분리
    · 보스전(#lwBossBar.on) 중에는 보스 HP 바가 우선순위를 갖는다 → 세계 라벨 레이어(.v96-hpbars.rush-hp)의 잡몹 HP 바·이름표를 숨김
-   · :has() 지원 브라우저는 CSS 만으로, 구형은 JS(petland-v163-chest-rush-themes.js)가 #arcadePlay.lw-boss-labels-off 클래스를 토글
+   · :has () 지원 브라우저는 CSS 만으로, 구형은 JS(petland-v163-chest-rush-themes.js)가 #arcadePlay.lw-boss-labels-off 클래스를 토글
    · 보스 바 숫자(.lw-boss-hp)는 어떤 라벨보다 위(불투명 #0F172A 칩 유지) */
 
 /* ① 보스전 — 잡몹 이름표·HP 바(빅 디노 등) 숨김: 보스 HP 숫자와 겹침 0px² */
-html body:has(#arcadePlay #lwBossBar.on) .v96-hpbars.rush-hp .v96-hpbar,
+html body:is(#v184none#v184none.v184-h-lw-boss-on, .v184-h-lw-boss-on) .v96-hpbars.rush-hp .v96-hpbar,
 html body #arcadePlay.lw-boss-labels-off .v96-hpbars.rush-hp .v96-hpbar,
 html body #arcadePlay.lw-boss-labels-off .v96-hpbars.rush-hp .v96-hpbar .hb-name {
   display: none !important;
 }
 /* 라벨 레이어 자체도 보스 바보다 아래(이미 z 87 이지만 명시) */
-html body:has(#arcadePlay #lwBossBar.on) .v96-hpbars.rush-hp,
+html body:is(#v184none#v184none.v184-h-lw-boss-on, .v184-h-lw-boss-on) .v96-hpbars.rush-hp,
 html body #arcadePlay.lw-boss-labels-off .v96-hpbars.rush-hp {
   z-index: 86 !important;
 }
@@ -28,12 +28,12 @@ html body #arcadePlay #lwBossBar .lw-boss-head {
 
 /* ③ v164 — 「팡팡 러시!」 보스 HP 바 단일화 + NEW BEST! 배지 정렬
    · 보스전(#lwBossBar.on)에서는 LAST WAR · 워로드 HP 바 1개만 — 구 「보스 1페이즈 99/99」 바(#rushBoss)는 숨김
-     (:has() 지원 브라우저는 CSS, 구형은 JS 가 토글하는 .lw-boss-labels-off 폴백 · #lwProg 는 lastwar 설치 표식)
+     (:has () 지원 브라우저는 CSS, 구형은 JS 가 토글하는 .lw-boss-labels-off 폴백 · #lwProg 는 lastwar 설치 표식)
    · 단일 보스 바(#lwBossBar)는 r2 행(← · 무기 칩) 아래 r2+56 → #rushWpnChip(좌 60 · r2 · 158×48)과 0px²
    · NEW BEST! 배지: 진행도 바 중간(top 50%)은 보스전에서 HELP! 판 · 레드 데몬 실루엣을 덮었다 →
      우측 진행도 바 하단(진행 % 알약과 같은 줄) 기준으로 정렬(right 60 유지 · bottom 0) */
-html body:has(#arcadePlay #lwBossBar.on) #arcadePlay[data-game="rush"] #rushBoss,
-html body:has(#arcadePlay #lwProg) #arcadePlay[data-game="rush"] #rushBoss,
+html body:is(#v184none#v184none.v184-h-lw-boss-on, .v184-h-lw-boss-on) #arcadePlay[data-game="rush"] #rushBoss,
+html body:is(#v184none#v184none, .v184-h-lw-prog) #arcadePlay[data-game="rush"] #rushBoss,
 html body #arcadePlay.lw-boss-labels-off #rushBoss {
   display: none !important;
 }
@@ -57,23 +57,23 @@ html body #arcadePlay #lwFx .lw-pop.on { display: flex; }
   78% { opacity: 1; transform: translate(-50%, -3px) scale(1); }
   100% { opacity: 0; transform: translate(-50%, -10px) scale(.96); }
 }
-html body:has(#arcadePlay #lwBossBar.on) #arcadePlay #lwFx .lw-pop,
+html body:is(#v184none#v184none.v184-h-lw-boss-on, .v184-h-lw-boss-on) #arcadePlay #lwFx .lw-pop,
 html body #arcadePlay.lw-boss-labels-off #lwFx .lw-pop {
   top: calc(var(--hud-r2, 104px) + 136px) !important;
   transform: translate(-50%, 0);
   transform-origin: 50% 0;
   animation-name: lwPopUpTop;
 }
-html body:has(#arcadePlay #lwBossBar.on) #arcadePlay #lwFx .lw-pop.victory,
+html body:is(#v184none#v184none.v184-h-lw-boss-on, .v184-h-lw-boss-on) #arcadePlay #lwFx .lw-pop.victory,
 html body #arcadePlay.lw-boss-labels-off #lwFx .lw-pop.victory {
   top: calc(var(--hud-r2, 104px) + 136px) !important;
 }
 /* 세로 보스전에서 상단 토스트(#arcadeFloatLayer span · 보스전 r2+130 행)가 떠 있으면 그 아래(r2+166)로 내려
    토스트와의 교차도 0px² — 토스트가 없으면 보스 바·HP 라벨 바로 아래 10px 여백(r2+136)에 붙인다 */
-html body:has(#arcadePlay #lwBossBar.on):has(#arcadePlay #arcadeFloatLayer > span) #arcadePlay #lwFx .lw-pop,
-html body:has(#arcadePlay #lwBossBar.on):has(#arcadePlay #arcadeFloatLayer > span) #arcadePlay #lwFx .lw-pop.victory,
-html body #arcadePlay.lw-boss-labels-off:has(#arcadeFloatLayer > span) #lwFx .lw-pop,
-html body #arcadePlay.lw-boss-labels-off:has(#arcadeFloatLayer > span) #lwFx .lw-pop.victory {
+html body:is(#v184none#v184none.v184-h-lw-boss-on, .v184-h-lw-boss-on):is(#v184none#v184nonev184none, .v184-h-float-span) #arcadePlay #lwFx .lw-pop,
+html body:is(#v184none#v184none.v184-h-lw-boss-on, .v184-h-lw-boss-on):is(#v184none#v184nonev184none, .v184-h-float-span) #arcadePlay #lwFx .lw-pop.victory,
+html body #arcadePlay.lw-boss-labels-off:is(#v184nonev184none, .v184-h-float-span) #lwFx .lw-pop,
+html body #arcadePlay.lw-boss-labels-off:is(#v184nonev184none, .v184-h-float-span) #lwFx .lw-pop.victory {
   top: calc(var(--hud-r2, 104px) + 166px) !important;
 }
 @keyframes lwPopUpTopR {
@@ -86,14 +86,14 @@ html body #arcadePlay.lw-boss-labels-off:has(#arcadeFloatLayer > span) #lwFx .lw
 /* 가로(높이≤560): 보스 바·HP 라벨 하단(safe+108) + 8px = top-edge safe+116 · 보스 바와 같은 오른쪽 정렬(right 48)
    → 중앙 토스트(레드 데몬 등장!)·보너스 게이지(x 중앙)와 가로로 분리 · transform-origin 100% 0 으로 우측 끝 고정(진행도 바 798 불침범) */
 @media (orientation: landscape) and (max-height: 560px) {
-  html body:has(#arcadePlay #lwBossBar.on) #arcadePlay #lwFx .lw-pop,
+  html body:is(#v184none#v184none.v184-h-lw-boss-on, .v184-h-lw-boss-on) #arcadePlay #lwFx .lw-pop,
   html body #arcadePlay.lw-boss-labels-off #lwFx .lw-pop,
-  html body:has(#arcadePlay #lwBossBar.on) #arcadePlay #lwFx .lw-pop.victory,
+  html body:is(#v184none#v184none.v184-h-lw-boss-on, .v184-h-lw-boss-on) #arcadePlay #lwFx .lw-pop.victory,
   html body #arcadePlay.lw-boss-labels-off #lwFx .lw-pop.victory,
-  html body:has(#arcadePlay #lwBossBar.on):has(#arcadePlay #arcadeFloatLayer > span) #arcadePlay #lwFx .lw-pop,
-  html body:has(#arcadePlay #lwBossBar.on):has(#arcadePlay #arcadeFloatLayer > span) #arcadePlay #lwFx .lw-pop.victory,
-  html body #arcadePlay.lw-boss-labels-off:has(#arcadeFloatLayer > span) #lwFx .lw-pop,
-  html body #arcadePlay.lw-boss-labels-off:has(#arcadeFloatLayer > span) #lwFx .lw-pop.victory {
+  html body:is(#v184none#v184none.v184-h-lw-boss-on, .v184-h-lw-boss-on):is(#v184none#v184nonev184none, .v184-h-float-span) #arcadePlay #lwFx .lw-pop,
+  html body:is(#v184none#v184none.v184-h-lw-boss-on, .v184-h-lw-boss-on):is(#v184none#v184nonev184none, .v184-h-float-span) #arcadePlay #lwFx .lw-pop.victory,
+  html body #arcadePlay.lw-boss-labels-off:is(#v184nonev184none, .v184-h-float-span) #lwFx .lw-pop,
+  html body #arcadePlay.lw-boss-labels-off:is(#v184nonev184none, .v184-h-float-span) #lwFx .lw-pop.victory {
     top: calc(var(--safe, 8px) + 116px) !important;
     left: auto !important;
     right: 48px !important;

@@ -69,7 +69,7 @@ html body #hud #flMini.v152-fl-chip .v152-fl-txt {
 /* 표시: 필드 + #hud 표시 중 */
 html body.mode-field #hud:not(.hidden) #flMini.v152-fl-chip { display: inline-flex !important; }
 /* v167 F5: 360×640 마을 필드 — 대화 카드(#poke.on)가 떠 있는 동안 미션 미니 칩을 숨겨 #poke/#pokeNext 와 0px² (v122 #v105Quick 과 동일 처리) */
-html body.mode-field:has(#poke.on) #hud #flMini.v152-fl-chip { display: none !important; }
+html body.mode-field:is(#v184none.v184-h-poke-on, .v184-h-poke-on) #hud #flMini.v152-fl-chip { display: none !important; }
 
 /* 가로모드 — 왼쪽 아래(좌상단 HUD 아래) 앵커. JS placeUI 가 vw>vh 일 때 부여 */
 html body #hud #flMini.v152-fl-chip.v152-fl-left { left: 8px !important; right: auto !important; }
@@ -89,11 +89,11 @@ html body #hud #flMini.v152-fl-chip.alldone { border-color: #0F766E !important; 
 /* 숨김 규칙 — 표시 규칙보다 뒤(같은/높은 특이도) */
 html body.mode-field #hud:not(.hidden) #flMini.v152-fl-chip.v152-fl-off,
 html body #hud #flMini.v152-fl-chip.v152-fl-off { display: none !important; }
-html body:has(.v9-modal.open) #hud #flMini.v152-fl-chip.v152-fl-mini,
-html body:has(.v9-modal[aria-hidden="false"]) #hud #flMini.v152-fl-chip.v152-fl-mini,
-html body:has(#arcadePlay.show) #hud #flMini.v152-fl-chip.v152-fl-mini,
-html body:has(#arcadeResult.show) #hud #flMini.v152-fl-chip.v152-fl-mini,
-html body:has(#hudMenu.open) #hud #flMini.v152-fl-chip.v152-fl-mini,
+html body.v184-h-v9modal-open.v184-h-v9modal-open #hud #flMini.v152-fl-chip.v152-fl-mini,
+html body.v184-h-v9modal-aria-false.v184-h-v9modal-aria-false #hud #flMini.v152-fl-chip.v152-fl-mini,
+html body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #hud #flMini.v152-fl-chip.v152-fl-mini,
+html body:is(#v184none.v184-h-arcade-result-show, .v184-h-arcade-result-show) #hud #flMini.v152-fl-chip.v152-fl-mini,
+html body:is(#v184none.v184-h-hudmenu-open, .v184-h-hudmenu-open) #hud #flMini.v152-fl-chip.v152-fl-mini,
 html body.hud-edit #hud #flMini.v152-fl-chip.v152-fl-mini { display: none !important; }
 
 /* ================================================================ 2) 황금 리워드 팝 (콤보 · 미션 완료 · 받기 · 깜짝 상자) */
@@ -144,11 +144,11 @@ html body.mode-field #hud:not(.hidden) #flPop.v152-fl-pop.on {
 /* 숨김 — 표시 규칙 뒤 */
 html body.mode-field #hud:not(.hidden) #flPop.v152-fl-pop.v152-fl-off,
 html body #hud #flPop.v152-fl-pop.v152-fl-off { display: none !important; }
-html body:has(.v9-modal.open) #hud #flPop.v152-fl-pop.on,
-html body:has(.v9-modal[aria-hidden="false"]) #hud #flPop.v152-fl-pop.on,
-html body:has(#arcadePlay.show) #hud #flPop.v152-fl-pop.on,
-html body:has(#arcadeResult.show) #hud #flPop.v152-fl-pop.on,
-html body:has(#hudMenu.open) #hud #flPop.v152-fl-pop.on,
+html body.v184-h-v9modal-open.v184-h-v9modal-open #hud #flPop.v152-fl-pop.on,
+html body.v184-h-v9modal-aria-false.v184-h-v9modal-aria-false #hud #flPop.v152-fl-pop.on,
+html body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #hud #flPop.v152-fl-pop.on,
+html body:is(#v184none.v184-h-arcade-result-show, .v184-h-arcade-result-show) #hud #flPop.v152-fl-pop.on,
+html body:is(#v184none.v184-h-hudmenu-open, .v184-h-hudmenu-open) #hud #flPop.v152-fl-pop.on,
 html body.hud-edit #hud #flPop.v152-fl-pop.on { display: none !important; }
 
 /* 좁은 화면(≤380px) — 팝 아이콘 숨기고 11px 로 줄여 최대폭(100vw-208) 안에 글이 온전히 들어간다 */
@@ -179,11 +179,11 @@ html body #hud #flCard.v152-fl-card {
   pointer-events: auto !important; z-index: 90 !important;
 }
 html body.mode-field #hud:not(.hidden) #flCard.v152-fl-card.open { display: block !important; }
-html body:has(.v9-modal.open) #hud #flCard.v152-fl-card.open,
-html body:has(.v9-modal[aria-hidden="false"]) #hud #flCard.v152-fl-card.open,
-html body:has(#arcadePlay.show) #hud #flCard.v152-fl-card.open,
-html body:has(#arcadeResult.show) #hud #flCard.v152-fl-card.open,
-html body:has(#hudMenu.open) #hud #flCard.v152-fl-card.open,
+html body.v184-h-v9modal-open.v184-h-v9modal-open #hud #flCard.v152-fl-card.open,
+html body.v184-h-v9modal-aria-false.v184-h-v9modal-aria-false #hud #flCard.v152-fl-card.open,
+html body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #hud #flCard.v152-fl-card.open,
+html body:is(#v184none.v184-h-arcade-result-show, .v184-h-arcade-result-show) #hud #flCard.v152-fl-card.open,
+html body:is(#v184none.v184-h-hudmenu-open, .v184-h-hudmenu-open) #hud #flCard.v152-fl-card.open,
 html body.hud-edit #hud #flCard.v152-fl-card.open { display: none !important; }
 
 html body #hud #flCard.v152-fl-card .v152-fl-head {

@@ -31,13 +31,13 @@ ok('이전 left 84px 규칙이 남아 있지 않음(충돌 재발 방지)', !/#a
 
 console.log('\n[B] 아쿠아 플레이 중 온보딩 1줄 팁 숨김');
 ok('CSS — body:has(#arcadePlay.show[data-game="aqua"]) #cplFtueTip · body:has(#aquaHud.on) #cplFtueTip → display none !important',
-  /html body:has\(#arcadePlay\.show\[data-game="aqua"\]\) #cplFtueTip,\s*html body:has\(#aquaHud\.on\) #cplFtueTip \{[^}]*display:\s*none !important/.test(CSS));
+  /html body:is\(#v184none\.v184-h-aqua-play-show\.v184-h-aqua-play-show, \.v184-h-aqua-play-show\.v184-h-aqua-play-show\) #cplFtueTip,\s*html body:is\(#v184none\.v184-h-aqua-hud-on, \.v184-h-aqua-hud-on\) #cplFtueTip \{[^}]*display:\s*none !important/.test(CSS));
 
 console.log('\n[C] 접힌 순위 1위 슬림 칩');
 ok('CSS #aqRankChip — top safe+144 · right 8 · 30px 칩(안여백 5/10 · line-height 1.25) · 반투명 다크 알약 · pointer-events auto',
   /#aqTraitsFx #aqRankChip \{[^}]*top:\s*calc\(env\(safe-area-inset-top, 0px\) \+ 144px\)[^}]*height:\s*30px[^}]*padding:\s*5px 10px !important[^}]*line-height:\s*1\.25 !important[^}]*pointer-events:\s*auto/.test(CSS));
 ok('CSS — #aqRankMini.collapsed 일 때만 #aqRankChip.on 표시 · 로딩 커튼 중 숨김',
-  /html body:has\(#aqRankMini\.collapsed\) #aqTraitsFx #aqRankChip\.on \{ display: inline-flex; \}/.test(CSS) && /html body:has\(#aquaCurtain:not\(\.off\)\) #aqTraitsFx #aqRankChip \{ display: none !important; \}/.test(CSS));
+  /html body:is\(#v184none\.v184-h-aqrank-collapsed, \.v184-h-aqrank-collapsed\) #aqTraitsFx #aqRankChip\.on \{ display: inline-flex; \}/.test(CSS) && /html body:is\(#v184none\.v184-h-aqua-curtain-nonoff, \.v184-h-aqua-curtain-nonoff\) #aqTraitsFx #aqRankChip \{ display: none !important; \}/.test(CSS));
 ok('JS rankChipHtml — 1위 + 3D 물고기 아이콘 + 닉네임 + cm + ⌄ (보드 rankRowsHtml 과 같은 아이콘 매핑)',
   /function rankChipHtml\(st\) \{[\s\S]{0,900}?return '<b>1위<\/b>' \+[\s\S]{0,400}?aqrc-ic[\s\S]{0,200}?aqrc-nm[\s\S]{0,120}?<em>' \+ (?:fmtCm\(e\.cm\) \+ 'cm'|fmtSize\(e\.cm\)) \+ '<\/em>' \+[\s\S]{0,120}?aqrc-caret/.test(SAT));
 ok('JS updateRankMini — 접혀도 칩 내용·on 클래스 갱신 (#aqRankMini.collapsed 여부와 무관)', /if \(hc && RUN\.rankChipHtml !== hc\) \{ RUN\.rankChipHtml = hc; chip\.innerHTML = hc; \}/.test(SAT) && /if \(chip\.className !== 'aqrc-pill on'\) chip\.className = 'aqrc-pill on';/.test(SAT));
