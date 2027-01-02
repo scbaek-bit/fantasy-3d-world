@@ -1,0 +1,3102 @@
+/* ════════════════════════════════════════════════════════════════════════
+   v173 병렬 4 — style-bundle-v144-148.css (정적 <link> 번들 통합 · 캐스케이드 순서 100% 보존)
+   원본 10장 연속 Concat (v172 기준 aa67521):
+     [1/10] style-v144-survival-evo.css
+     [2/10] style-v144-title-hud.css
+     [3/10] style-v144-park.css
+     [4/10] style-v148-hud-ult.css
+     [5/10] style-v148-sv-horde.css
+     [6/10] style-v144-cafe.css
+     [7/10] style-v145-loading.css
+     [8/10] style-v145-emblem-title.css
+     [9/10] style-v146-opening.css
+     [10/10] style-v148-title-returning.css
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ─── [1/10] style-v144-survival-evo.css ─── */
+/* ================================================================
+   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=172 — style-v144-survival-evo.css
+   펫 서바이벌 '몬스터 웨이브!' — 보스 등장 경고 띠 · 웨이브 전환 · 보스 HP 바 ·
+   레벨업 3택 카드 핵심 수치/진화 짝 칩 · 정예/보물 상자/황금 몹 알림 뱃지
+   (신규 CSS 1개 + js/petland-v144-survival-evo.js 1개 · 기존 파일 무접촉)
+
+   좌표 근거 — 390×844 실측(style-v105-hud --hud-r* · style-v138-sweep-zero 배너 190) 기준
+     · v59 상단 HUD : Lv/칩·타이머 r1 16~97 · ← 104~136 (r2+4·40) · 슬롯 148~184 (r3·36)
+     · 플로트 알약  : 118~146 (top 118 + 28)
+     · 배너/진화배너: 190~224 (v138 서바이벌 배너 top 190 + 34)
+     · 보스 경고 띠 : 234~290  → ←(136) 아래 98px · 슬롯(184) 아래 50px · 플로트(146) 아래 88px · 배너(224) 아래 10px (0px² 비겹침)
+     · 알림 뱃지    : 300~       → 경고 띠(290) 아래 10px · 우측 정렬(right 10)
+     · 보스 HP 바   : #svBoss.on bottom = var(--v59-bot) + 53 (v142) — 위치/높이 불변, 색·링만 강화
+     (safe-area-inset-top 은 --v59-top = env(safe-area-inset-top) 로 모든 좌표에 동일 가산)
+   ================================================================ */
+
+/* ----------------------------------------------------------------
+   ① 레벨업 3택 카드 — 핵심 수치 칩 · 진화 짝 조합식 칩
+   ---------------------------------------------------------------- */
+/* 일반 수치/설명 문구로 대체되는 원본 desc 만 숨김 (아이콘 래퍼 .svc-ico 는 유지) */
+html body #svDraftCards .sv-card.svc-no-desc > span:not(.svc-ico) {
+  display: none !important;
+}
+
+html body #svDraftCards .sv-card .svc-chips {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 3px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin-top: 1px !important;
+}
+
+html body #svDraftCards .sv-card .svc-stat {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 5px 9px !important;
+  border-radius: 999px !important;
+  background: rgba(13, 122, 112, .10) !important;
+  border: 1px solid rgba(13, 122, 112, .18) !important;
+  font-family: 'Jalnan', 'yg-jalnan', sans-serif !important;
+  line-height: 1.28 !important;
+  white-space: nowrap !important;
+  -webkit-text-box-trim: none !important;
+  text-box-trim: none !important;
+}
+html body #svDraftCards .sv-card .svc-stat .svc-k {
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  color: #3C6F68 !important;
+  letter-spacing: 0 !important;
+  word-break: keep-all !important;
+  line-height: 1.28 !important;
+}
+html body #svDraftCards .sv-card .svc-stat .svc-v {
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  color: #0B6E65 !important;
+  letter-spacing: 0 !important;
+  line-height: 1.28 !important;
+}
+/* 진화 카드(황금) — 수치 칩도 골드 톤 */
+html body #svDraftCards .sv-card.k-evo .svc-stat {
+  background: rgba(240, 162, 42, .16) !important;
+  border-color: rgba(240, 162, 42, .40) !important;
+}
+html body #svDraftCards .sv-card.k-evo .svc-stat .svc-k { color: #7A4A00 !important; }
+html body #svDraftCards .sv-card.k-evo .svc-stat .svc-v { color: #6A3A00 !important; }
+
+/* 진화 짝 조합식 칩 — [무기]+[패시브]=[진화] 아이콘 3개 + 짧은 문구 */
+html body #svDraftCards .sv-card .svc-evo {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 2px !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 4px 7px !important;
+  border-radius: 12px !important;
+  background: rgba(124, 77, 255, .08) !important;
+  border: 1px solid rgba(124, 77, 255, .22) !important;
+  font-family: 'Jalnan', 'yg-jalnan', sans-serif !important;
+  -webkit-text-box-trim: none !important;
+  text-box-trim: none !important;
+}
+html body #svDraftCards .sv-card .svc-evo .svc-eq {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  line-height: 1 !important;
+}
+html body #svDraftCards .sv-card .svc-evo .svc-ic {
+  width: 16px !important;
+  height: 16px !important;
+  display: block !important;
+  flex: 0 0 auto !important;
+  object-fit: contain !important;
+  filter: drop-shadow(0 1px 1px rgba(40, 50, 40, .18)) !important;
+}
+html body #svDraftCards .sv-card .svc-evo .svc-op {
+  font-size: 10px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  color: #7C4DFF !important;
+}
+html body #svDraftCards .sv-card .svc-evo .svc-tx {
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0 !important;
+  color: #5B3BB5 !important;
+  word-break: keep-all !important;
+  white-space: nowrap !important;
+  max-width: 100% !important;
+}
+/* 진화 가능! — 골드 강조 */
+html body #svDraftCards .sv-card .svc-evo.r-ready,
+html body #svDraftCards .sv-card .svc-evo.r-evo {
+  background: linear-gradient(180deg, #FFF3C2 0%, #FFD86B 100%) !important;
+  border-color: #F0A22A !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), 0 2px 8px rgba(255, 170, 40, .32) !important;
+}
+html body #svDraftCards .sv-card .svc-evo.r-ready .svc-tx,
+html body #svDraftCards .sv-card .svc-evo.r-evo .svc-tx { color: #6A3A00 !important; }
+html body #svDraftCards .sv-card .svc-evo.r-ready .svc-op,
+html body #svDraftCards .sv-card .svc-evo.r-evo .svc-op { color: #A35A00 !important; }
+
+/* ----------------------------------------------------------------
+   ② 보스 등장 경고 띠 — WARNING · 보스 출현! + 보스 이름
+   ---------------------------------------------------------------- */
+html body #arcadePlay #svBossWarn.sv-boss-warn {
+  position: fixed !important;
+  left: 50% !important;
+  top: calc(var(--v59-top, env(safe-area-inset-top, 0px)) + 234px) !important;
+  transform: translateX(-50%) !important;
+  display: none !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  box-sizing: border-box !important;
+  width: max-content !important;
+  max-width: calc(100vw - 24px) !important;
+  padding: 8px 16px 7px !important;
+  border-radius: 16px !important;
+  border: 1.5px solid #FFD45E !important;
+  background: linear-gradient(180deg, #7A0E1C 0%, #C81E32 55%, #8E1020 100%) !important;
+  box-shadow: 0 0 0 2px rgba(255, 212, 94, .30), 0 0 22px rgba(255, 60, 60, .52), 0 6px 16px rgba(0, 0, 0, .42) !important;
+  font-family: 'Jalnan', 'yg-jalnan', sans-serif !important;
+  pointer-events: none !important;
+  z-index: 94 !important;
+  -webkit-text-box-trim: none !important;
+  text-box-trim: none !important;
+}
+html body #arcadePlay #svBossWarn.sv-boss-warn.on {
+  display: flex !important;
+  animation: v144BossWarnIn .22s ease-out both !important;
+}
+html body #arcadePlay #svBossWarn .svbw-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+}
+html body #arcadePlay #svBossWarn .svbw-kick {
+  box-sizing: border-box !important;
+  padding: 3px 8px !important;
+  border-radius: 7px !important;
+  background: #FFD45E !important;
+  color: #6A1200 !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  letter-spacing: .6px !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+}
+html body #arcadePlay #svBossWarn .svbw-sep {
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  color: rgba(255, 214, 102, .92) !important;
+}
+html body #arcadePlay #svBossWarn .svbw-title {
+  font-size: 16px !important;
+  font-weight: 900 !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0 !important;
+  color: #FFF6DE !important;
+  text-shadow: 0 2px 0 rgba(60, 6, 10, .6) !important;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+}
+html body #arcadePlay #svBossWarn .svbw-name {
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0 !important;
+  color: #FFE9B8 !important;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+}
+/* 최종 보스 — 크림슨+골드 */
+html body #arcadePlay #svBossWarn.final {
+  border-color: #FFE066 !important;
+  background: linear-gradient(180deg, #3E0A2E 0%, #7C1030 48%, #4A0B3A 100%) !important;
+  box-shadow: 0 0 0 2px rgba(255, 224, 102, .44), 0 0 26px rgba(255, 70, 90, .62), 0 6px 16px rgba(0, 0, 0, .45) !important;
+}
+html body #arcadePlay #svBossWarn.final .svbw-kick {
+  background: #FF8A5E !important;
+  color: #3A0A08 !important;
+}
+html body #arcadePlay #svBossWarn.final .svbw-name { color: #FFE3A6 !important; }
+
+@keyframes v144BossWarnIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-10px) scale(.94); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+/* ----------------------------------------------------------------
+   ③ 웨이브 전환 배너 (.sv-banner.wave) — 앰버 링 · 골드 타이틀 · 글로우 펄스
+   ---------------------------------------------------------------- */
+html body #arcadePlay .sv-banner.wave.on {
+  border-color: rgba(255, 214, 102, .92) !important;
+  background: rgba(13, 74, 66, .94) !important;
+  animation: v144WaveGlow 1.1s ease-in-out infinite alternate !important;
+}
+html body #arcadePlay .sv-banner.wave.on b { color: #FFF3C4 !important; }
+html body #arcadePlay .sv-banner.wave.on span { color: rgba(255, 240, 200, .88) !important; }
+@keyframes v144WaveGlow {
+  from { box-shadow: 0 4px 14px rgba(12, 32, 28, .30), 0 0 0 2px rgba(255, 196, 64, .16), 0 0 10px rgba(255, 170, 50, .28); }
+  to   { box-shadow: 0 4px 14px rgba(12, 32, 28, .30), 0 0 0 2px rgba(255, 196, 64, .30), 0 0 22px rgba(255, 170, 50, .55); }
+}
+
+/* ----------------------------------------------------------------
+   ④ 보스 HP 바 — 빨강→금빛 필 · 금빛 링/글로우 (위치·높이는 v142 그대로)
+   ---------------------------------------------------------------- */
+html body #arcadePlay.v59[data-game="survival"] #svBoss#svBoss.on {
+  border: 1.5px solid rgba(255, 205, 110, .92) !important;
+  background: linear-gradient(180deg, rgba(52, 10, 14, .86), rgba(20, 8, 12, .80)) !important;
+  box-shadow: 0 0 0 1px rgba(255, 212, 94, .30), 0 0 14px rgba(255, 90, 60, .45), 0 3px 10px rgba(0, 0, 0, .45) !important;
+}
+html body #arcadePlay.v59[data-game="survival"] #svBoss#svBoss .bar {
+  background: rgba(255, 255, 255, .16) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35) !important;
+}
+html body #arcadePlay.v59[data-game="survival"] #svBoss#svBoss .bar i {
+  background: linear-gradient(90deg, #E02B2B 0%, #FF6A3D 55%, #FFD45E 100%) !important;
+  box-shadow: 0 0 8px rgba(255, 150, 60, .75) !important;
+}
+html body #arcadePlay.v59[data-game="survival"] #svBoss#svBoss b {
+  color: #FFE2A6 !important;
+  text-shadow: 0 1px 0 rgba(60, 6, 10, .8) !important;
+}
+html body #arcadePlay.v59[data-game="survival"] #svBoss#svBoss span:last-child { color: #FFF6E0 !important; }
+html body #arcadePlay.v59[data-game="survival"] #svBoss#svBoss.final {
+  border-color: #FFE066 !important;
+  box-shadow: 0 0 0 1px rgba(255, 224, 102, .45), 0 0 18px rgba(255, 80, 80, .60), 0 3px 10px rgba(0, 0, 0, .45) !important;
+}
+html body #arcadePlay.v59[data-game="survival"] #svBoss#svBoss.final .bar i {
+  background: linear-gradient(90deg, #7A0F2A 0%, #E84545 38%, #FFB43A 72%, #FFE066 100%) !important;
+}
+
+/* ----------------------------------------------------------------
+   ⑤ 정예 · 보물 상자 · 황금 몹 알림 뱃지 스택 (우측 정렬 · 최대 3 · 2.4초)
+   ---------------------------------------------------------------- */
+html body #arcadePlay #svNotiLayer.sv-noti-layer {
+  position: fixed !important;
+  right: 10px !important;
+  top: calc(var(--v59-top, env(safe-area-inset-top, 0px)) + 300px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end !important;
+  gap: 6px !important;
+  max-width: calc(100vw - 20px) !important;
+  pointer-events: none !important;
+  z-index: 94 !important;
+}
+html body #arcadePlay #svNotiLayer.sv-noti-layer.is-hidden { display: none !important; }
+html body #arcadePlay #svNotiLayer .sv-noti {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  box-sizing: border-box !important;
+  max-width: 100% !important;
+  padding: 5px 10px 5px 6px !important;
+  border-radius: 999px !important;
+  background: rgba(10, 16, 24, .74) !important;
+  border: 1.5px solid rgba(255, 212, 94, .55) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .36) !important;
+  font-family: 'Jalnan', 'yg-jalnan', sans-serif !important;
+  -webkit-text-box-trim: none !important;
+  text-box-trim: none !important;
+  animation: v144NotiIn .22s ease-out both !important;
+}
+html body #arcadePlay #svNotiLayer .sv-ni-img {
+  width: 22px !important;
+  height: 22px !important;
+  flex: 0 0 auto !important;
+  display: block !important;
+  object-fit: contain !important;
+}
+html body #arcadePlay #svNotiLayer .sv-ni-col {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 1px !important;
+  min-width: 0 !important;
+}
+html body #arcadePlay #svNotiLayer .sv-ni-k {
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+  letter-spacing: .2px !important;
+  color: rgba(255, 226, 122, .92) !important;
+  white-space: nowrap !important;
+}
+html body #arcadePlay #svNotiLayer .sv-ni-tx {
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1.3 !important;
+  color: #FCFAF7 !important;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+}
+html body #arcadePlay #svNotiLayer .sv-ni-v {
+  margin-left: 2px !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  line-height: 1.25 !important;
+  color: #FFE27A !important;
+  white-space: nowrap !important;
+}
+html body #arcadePlay #svNotiLayer .sv-noti.tone-elite { border-color: rgba(186, 140, 255, .78) !important; }
+html body #arcadePlay #svNotiLayer .sv-noti.tone-elite .sv-ni-k { color: #D9C2FF !important; }
+html body #arcadePlay #svNotiLayer .sv-noti.tone-chest { border-color: rgba(255, 212, 94, .88) !important; }
+html body #arcadePlay #svNotiLayer .sv-noti.tone-chest .sv-ni-k { color: #FFE27A !important; }
+
+@keyframes v144NotiIn {
+  from { opacity: 0; transform: translateY(-6px) scale(.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 서바이벌 플레이 중에만 표시 — 게임 종료·다른 미니게임 진입 시 잔상 0 */
+html body #arcadePlay:not(.show) #svBossWarn,
+html body #arcadePlay:not(.show) #svNotiLayer,
+html body #arcadePlay:not([data-game="survival"]) #svBossWarn,
+html body #arcadePlay:not([data-game="survival"]) #svNotiLayer {
+  display: none !important;
+}
+
+/* ================================================================ v150: 보스 출현 2초 전 예고 박동 강조 + 보물 상자 보상 카드/수치 가독성
+   (enemyCap 유지 — 몹 수는 그대로, 연출·가독성만 강화) */
+html body #arcadePlay #svBossWarn.sv-boss-warn.pre {
+  display: flex !important;
+  animation: v150BossPre .42s ease-in-out infinite alternate !important;
+  border-color: #FFE066 !important;
+  background: linear-gradient(180deg, #8E1020 0%, #D92638 52%, #A01024 100%) !important;
+  box-shadow: 0 0 0 2px rgba(255, 224, 102, .55), 0 0 26px rgba(255, 70, 70, .68), 0 6px 16px rgba(0, 0, 0, .45) !important;
+}
+@keyframes v150BossPre {
+  0% { transform: translateX(-50%) scale(1); }
+  100% { transform: translateX(-50%) scale(1.055); }
+}
+html body #arcadePlay #svBossWarn.pre .svbw-kick { background: #FF4D4F !important; color: #FFFFFF !important; }
+html body #arcadePlay #svBossWarn.pre .svbw-title { color: #FFF3B0 !important; }
+html body #arcadePlay #svBossWarn.pre .svbw-name { color: #FFFFFF !important; font-weight: 900 !important; font-size: 13.5px !important; }
+/* 보물 상자 보상 카드 — 이름·수치·부가 설명 가독성(수치 크게·굵게·고대비) */
+html body #svChest .sv-rw { font-size: 14px !important; font-weight: 900 !important; padding: 6px 13px !important; gap: 6px !important; line-height: 1.25 !important; }
+html body #svChest .sv-rw b { font-size: 14px !important; font-weight: 900 !important; color: #143A2E !important; }
+html body #svChest .sv-rw em { font-style: normal !important; font-size: 18px !important; font-weight: 900 !important; color: #C2410C !important; letter-spacing: -.01em !important; text-shadow: 0 1px 0 rgba(255, 255, 255, .7) !important; font-variant-numeric: tabular-nums !important; }
+html body #svChest .sv-rw small { font-size: 11.5px !important; font-weight: 800 !important; color: #4B5A58 !important; line-height: 1.25 !important; }
+html body #svChest .sv-rw img.sv-boost-ic { width: 22px !important; height: 22px !important; }
+html body #svChest .sv-jackpot { font-size: 17px !important; font-weight: 900 !important; color: #0D7A70 !important; }
+html body #svChest .sv-jackpot.hot { color: #B45309 !important; }
+html body #svChest .sv-evolved { font-size: 22px !important; font-weight: 900 !important; }
+html body #svChest .sv-chest-result { background: #FCFAF7 !important; }
+
+/* ================================================================ v151 (#66584 · #66596 · #66609 · #66650)
+   ① LEVEL UP! 3택 — 100% 불투명 웜크림(#FAF5EA) · 카드 3장 행 수평 1:1 정렬 · '진화 짝꿍!' 배지 잘림 0 · 조합식 7번째 균등 정렬
+   ② 진화 조합식 — 컨테이너 자체 내부 스크롤(max-height 44vh) + 보유 현황(무기/짝꿍 Lv.X · 진화 가능! 금빛)
+   ③ 결과창 — 100% 불투명 웜크림 · '모험가 EXP' 별 1개(치비 .ico 숨김 → 3D 별 ::before 하나) · 칩 안에 가둠 · 버튼 위 여백
+   ================================================================ */
+
+/* ①-1 레벨업 모달 바탕 — 반투명 글라스 제거: 뒤 FEVER · 190/190 · 상단 HUD 비침 0 */
+html body #svDraft#svDraft#svDraft.sv-draft.on {
+  background: rgba(8, 24, 22, .92) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body #svDraft#svDraft #svDraftCards#svDraftCards,
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo {
+  background: #FAF5EA !important; background-image: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border: 0 !important;
+}
+
+/* ①-2 카드 3장 — grid 3열 stretch(같은 높이) · 행마다 고정 높이로 1:1 수평 정렬 */
+html body #svDraft#svDraft #svDraftCards#svDraftCards {
+  display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  align-items: stretch !important; justify-content: center !important; gap: 9px !important;
+  padding: 10px 14px 16px !important;
+}
+html body #svDraft#svDraft #svDraftCards .sv-card {
+  position: relative !important;
+  display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important;
+  width: 100% !important; max-width: none !important; min-width: 0 !important; height: 100% !important; min-height: 0 !important; max-height: none !important;
+  padding: 30px 7px 10px !important; gap: 4px !important; overflow: hidden !important; box-sizing: border-box !important;
+  background: #F3EFE8 !important; background-image: none !important;
+  border: 1.5px solid rgba(16, 147, 134, .16) !important;
+}
+/* v160(#68163): 첫 카드만 미리 활성(:first-child) 표시하던 규칙 제거 — 3장 전부 동등한 기본 상태(탭할 때만 :active 강조) */
+html body #svDraft#svDraft #svDraftCards .sv-card.k-evo { background: #FFF3D1 !important; box-shadow: inset 0 0 0 2px #F0A22A !important; }
+/* 타입 배지 (order -1 · 맨 위) — 높이 22 고정 */
+html body #svDraft#svDraft #svDraftCards .sv-card em {
+  order: -1 !important; flex: 0 0 auto !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 22px !important; margin: 0 !important; padding: 0 10px !important;
+  font-size: 11px !important; line-height: 1 !important; border-radius: 999px !important; white-space: nowrap !important;
+}
+/* '진화 짝꿍!' 배지 — 카드 안쪽 top 6px 중앙 고정 (padding-top 30 안에 들어가 상단 잘림 0px) */
+html body #svDraft#svDraft #svDraftCards .sv-card .sv-pair {
+  position: absolute !important; top: 6px !important; left: 50% !important; transform: translateX(-50%) !important;
+  margin: 0 !important; order: 0 !important; z-index: 2 !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 20px !important; padding: 0 9px !important; border-radius: 999px !important;
+  font-style: normal !important; font-size: 10.5px !important; font-weight: 900 !important; line-height: 1 !important; white-space: nowrap !important;
+  background: linear-gradient(180deg, #FF6B57 0%, #E2402A 100%) !important; color: #fff !important;
+  border: 1.5px solid rgba(255, 255, 255, .92) !important; box-shadow: 0 1px 2px rgba(90, 20, 0, .32) !important;
+}
+/* 행 고정 높이 — 아이콘 54 · 제목 2줄 31 · 수치 칩 2행 55 · 진화 칩 46 */
+html body #svDraft#svDraft #svDraftCards .sv-card .svc-ico { flex: 0 0 54px !important; width: 54px !important; height: 54px !important; margin: 0 !important; }
+html body #svDraft#svDraft #svDraftCards .sv-card .svc-ico img { width: 52px !important; height: 52px !important; }
+html body #svDraft#svDraft #svDraftCards .sv-card b {
+  flex: 0 0 auto !important; display: flex !important; align-items: center !important; justify-content: center !important;
+  min-height: 31px !important; width: 100% !important; text-align: center !important;
+  font-size: 12px !important; line-height: 1.28 !important; word-break: keep-all !important;
+}
+html body #svDraft#svDraft #svDraftCards .sv-card .svc-chips { flex: 0 0 auto !important; min-height: 55px !important; justify-content: flex-start !important; margin-top: 0 !important; }
+html body #svDraft#svDraft #svDraftCards .sv-card .svc-chips .svc-stat { height: 26px !important; box-sizing: border-box !important; }
+html body #svDraft#svDraft #svDraftCards .sv-card .svc-evo { flex: 0 0 auto !important; min-height: 46px !important; justify-content: center !important; max-width: 100% !important; }
+
+/* ②-1 진화 조합식 컨테이너 — 자체 내부 스크롤 고정(펼쳐도 상단이 화면 밖으로 밀리지 않는다) + 헤더 sticky */
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo {
+  max-height: 44vh !important; overflow-y: auto !important; overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; touch-action: pan-y !important;
+  padding: 10px 14px 8px !important;
+  scrollbar-width: thin; scrollbar-color: rgba(13, 122, 112, .45) transparent;
+}
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo::-webkit-scrollbar { width: 6px !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo::-webkit-scrollbar-thumb { background: rgba(13, 122, 112, .45) !important; border-radius: 999px !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-head {
+  position: sticky !important; top: 0 !important; z-index: 3 !important;
+  background: #FAF5EA !important; padding: 2px 0 6px !important; margin: 0 !important;
+}
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-detail { max-height: none !important; overflow: visible !important; flex: 0 0 auto !important; }
+/* ②-2 접힌 조합식 7칩 — 2열 균등, 홀수 마지막(7번째)은 가운데 정렬(같은 폭) */
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 5px 6px !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-chip:last-child:nth-child(odd) { grid-column: 1 / -1 !important; justify-self: center !important; width: calc(50% - 3px) !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-chip.own { background: #E3F5F2 !important; box-shadow: inset 0 0 0 1.5px rgba(13, 122, 112, .35) !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-chip.ready { background: #FFF3C2 !important; box-shadow: inset 0 0 0 2px #F0A22A !important; }
+/* ②-3 조합식 행 보유 현황 배지 — 보유 Lv.X(틸) · 미보유(회색) · 진화 완료(골드) · 진화 가능!(강조 금빛) */
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-own { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 4px !important; margin-top: 3px !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ol {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 20px !important; padding: 0 8px !important; border-radius: 999px !important; border: 0 !important;
+  font-size: 11px !important; font-weight: 900 !important; font-style: normal !important; line-height: 1 !important; white-space: nowrap !important; letter-spacing: 0 !important;
+  background: #EAE5DB !important; color: #8A9498 !important;
+}
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ol.on { background: #D9F3EE !important; color: #0B6E65 !important; box-shadow: inset 0 0 0 1px rgba(13, 122, 112, .35) !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ol.evo { background: linear-gradient(180deg, #FFF3C2 0%, #FFD86B 100%) !important; color: #6A3A00 !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ready {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 20px !important; padding: 0 8px !important; border-radius: 999px !important;
+  font-size: 11px !important; font-weight: 900 !important; font-style: normal !important; line-height: 1 !important; white-space: nowrap !important;
+  background: linear-gradient(180deg, #FFE066 0%, #FFB02E 100%) !important; color: #5A2600 !important;
+  box-shadow: 0 0 0 1.5px #F0A22A, 0 2px 6px rgba(255, 150, 30, .45) !important;
+}
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row.is-ready { background: #FFF7DF !important; box-shadow: inset 0 0 0 2px #F0A22A !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row.is-evo { background: #EAF7F4 !important; box-shadow: inset 0 0 0 2px #109386 !important; }
+
+/* ②-4 펼침(상세 목록) 상태 — 44vh 스크롤 박스 + 카드 3장이 한 화면에 들어오도록 머리말만 살짝 압축(잘림 0) */
+html body #svDraft#svDraft.sv-draft.on:has(#svDraftEvo .svf-detail:not([hidden])) { padding-top: max(20px, calc(env(safe-area-inset-top, 0px) + 8px)) !important; }
+html body #svDraft#svDraft:has(#svDraftEvo .svf-detail:not([hidden])) .svd-head b { font-size: 28px !important; }
+html body #svDraft#svDraft:has(#svDraftEvo .svf-detail:not([hidden])) .svd-head { padding: 2px 16px 4px !important; }
+@media (max-height: 720px) {
+  html body #svDraft#svDraft #svDraftEvo#svDraftEvo { max-height: 34vh !important; }
+  html body #svDraft#svDraft #svDraftCards .sv-card { padding: 28px 7px 8px !important; }
+}
+
+/* ③ 결과창 — 100% 불투명 웜크림 · 뒤 HUD(Lv.X) 비침 0 · '모험가 EXP' 별 1개만 · 버튼 위 여백 */
+html body #arcadeResult#arcadeResult { background: rgba(8, 24, 22, .86) !important; }
+html body #arcadeResult#arcadeResult .res-card,
+html body #arcadeResult#arcadeResult .res-card.survival,
+html body #arcadeResult#arcadeResult .res-card.v96-fever-card {
+  background: #FAF5EA !important; background-image: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body #arcadeResult#arcadeResult .res-card.survival .res-btns { position: relative !important; z-index: 2 !important; margin-top: 8px !important; }
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip {
+  display: grid !important; grid-template-columns: 26px minmax(0, 1fr) !important; grid-template-rows: auto auto !important;
+  align-items: center !important; gap: 1px 6px !important;
+  min-height: 44px !important; max-height: none !important; padding: 6px 9px !important; overflow: hidden !important; box-sizing: border-box !important;
+}
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip > i {
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  grid-row: 1 / span 2 !important; align-self: center !important;
+  width: 24px !important; height: 24px !important; margin: 0 !important; overflow: hidden !important;
+  background: transparent !important; border-radius: 0 !important;
+}
+/* '모험가 EXP' 칩 별 — 치비 .ico(star_gold PNG) + svg + img 숨김 → 3D 별 ::before 하나만 (별 2개가 세로로 쌓여 버튼을 덮던 겹침 원천 차단) */
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip.exp > i > .ico,
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip.exp > i > .ico *,
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip.exp > i svg,
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip.exp > i img { display: none !important; }
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip.exp > i::before { content: '' !important; display: block !important; width: 22px !important; height: 22px !important; flex: 0 0 22px !important; }
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip > i img { display: block !important; width: 22px !important; height: 22px !important; object-fit: contain !important; }
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip b { min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; line-height: 1.25 !important; }
+html body #arcadeResult#arcadeResult .res-card.survival .v96-unified .vu-chip > span { display: block !important; margin: 0 !important; line-height: 1.2 !important; }
+
+/* ================================================================ v160 (#44188·#44190·#44192·#44194·#68163)
+   ① LEVEL UP! 가독성 — 크림 카드(#F3EFE8) 위에 다크 고딕 규칙(vs-classic 흰 글씨·연금 헤더)이 침범해 글씨가 사라지던 문제 → 고대비 잉크색
+   ② 첫 카드(:first-child) 미리 활성 제거 — 3장 전부 동등한 기본 상태, 누를 때(:active)만 강조
+   ③ 카드 하단 두꺼운 검정 줄(box-shadow 4px) → 얇은 라인
+   ④ #svDraft 터치 수신(.arc-hud pointer-events:none 상속 차단 — 터치가 캔버스로 빠져 조합식 목록이 스크롤되지 않던 원인)
+   ⑤ 조합식 펼침(svf-open) — #svDraftEvo 박스 내부만 스크롤 · 모달 전체는 잠금(overscroll-behavior:contain) → 하단 칩 충돌·안드로이드 바운스 0 */
+
+/* ④ 터치 수신 — 레벨업 모달은 화면 전체를 덮으므로 터치를 직접 받는다 */
+html body #svDraft#svDraft { pointer-events: auto !important; }
+
+/* ①②③ 카드 3장 — 동등한 기본 상태 · 고대비 잉크 · 얇은 라인 */
+html body #svDraft#svDraft #svDraftCards .sv-card,
+html body #svDraft#svDraft #svDraftCards .sv-card:first-child {
+  background: #F3EFE8 !important; background-image: none !important;
+  border: 1px solid rgba(42, 33, 24, .16) !important;
+  box-shadow: 0 1px 0 rgba(42, 33, 24, .20), inset 0 1px 0 rgba(255, 255, 255, .78) !important;
+}
+html body #svDraft#svDraft #svDraftCards .sv-card.k-evo {
+  background: #FFF3D1 !important; background-image: none !important;
+  border-color: rgba(240, 162, 42, .55) !important;
+  box-shadow: inset 0 0 0 2px #F0A22A, 0 1px 0 rgba(42, 33, 24, .20) !important;
+}
+html body #svDraft#svDraft #svDraftCards .sv-card:active {
+  background: #FFF7DE !important;
+  box-shadow: inset 0 0 0 2px #0F8A7C, 0 1px 0 rgba(42, 33, 24, .20) !important;
+  transform: scale(.975) !important;
+}
+html body #svDraft#svDraft #svDraftCards .sv-card b { color: #2A2118 !important; text-shadow: none !important; }
+html body #svDraft#svDraft #svDraftCards .sv-card > span:not(.svc-ico) { color: #4A3B2C !important; }
+html body #svDraft#svDraft #svDraftCards .sv-card em { text-shadow: none !important; }
+html body #svDraft#svDraft #svDraftCards .sv-card.k-pup em { background: #5A3FB8 !important; color: #FFFFFF !important; }
+html body #svDraft#svDraft #svDraftCards .sv-card.k-wup em,
+html body #svDraft#svDraft #svDraftCards .sv-card.k-wnew em { background: #D8B15B !important; color: #2A1B00 !important; }
+/* 카드 수치 칩 라벨·연산자 — 크림 카드 위 4.5:1 이상 */
+html body #svDraft#svDraft #svDraftCards .sv-card .svc-stat .svc-k { color: #1F544E !important; }
+html body #svDraft#svDraft #svDraftCards .sv-card .svc-evo .svc-op { color: #4B2FA8 !important; }
+
+/* ① 진화 조합식 헤더 — 연한 노랑/연보라(1.3:1) → 딥틸·다크브론즈 잉크 */
+html body #svDraft#svDraft #svDraftEvo .svf-head span { color: #0F5C55 !important; }
+html body #svDraft#svDraft #svDraftEvo .svf-head em { color: #6B4C12 !important; }
+html body #svDraft#svDraft #svDraftEvo .svf-more { color: #F2D58A !important; background: #2A2148 !important; }
+/* 접힌 조합식 칩 연산자 */
+html body #svDraft#svDraft #svDraftEvo .svf-chip i { color: #3F4C50 !important; }
+/* 펼친 상세 목록 — 본문/설명/보유 배지 */
+html body #svDraft#svDraft #svDraftEvo .svf-row b { color: #232B2E !important; }
+html body #svDraft#svDraft #svDraftEvo .svf-row b em { color: #0F5C55 !important; }
+html body #svDraft#svDraft #svDraftEvo .svf-row small,
+html body #svDraft#svDraft #svDraftEvo .svf-row i { color: #3F4C50 !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ol { color: #445155 !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ol.on { color: #0B6E65 !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ol.evo { color: #6A3A00 !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ready { color: #5A2600 !important; }
+
+/* ⑤ 조합식 펼침 — #svDraftEvo 단일 스크롤 박스(내부 터치 스크롤) · 모달 전체 스크롤 잠금(바운스·칩 충돌 0) */
+html body #svDraft#svDraft.svf-open { overflow-y: hidden !important; overscroll-behavior: none !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo {
+  overflow-y: auto !important; overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch !important; touch-action: pan-y !important; overscroll-behavior: contain !important;
+  pointer-events: auto !important;
+}
+html body #svDraft#svDraft.svf-open #svDraftEvo#svDraftEvo { min-height: 0 !important; }
+html body #svDraft#svDraft #svDraftEvo#svDraftEvo .svf-detail { pointer-events: auto !important; }
+html body #svDraft#svDraft.svf-open #svDraftMore { display: none !important; }
+
+/* ─── [2/10] style-v144-title-hud.css ─── */
+/* ============================================================================
+   🌟 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=172 — style-v144-title-hud.css (마지막 로드)
+   v146 (#65283 · #65291 · #65295 · #65316 · #65343 · #65374) —
+   ⓐ 타이틀 3D 로고 자리 · ⓑ 본게임 HUD 누수 가드 · ⓒ v144 인라인 SVG 실루엣 폐기 → 치비 PNG + 엄지 원호 다이얼
+   ⓓ 메인 HUD 20% 슬림(미니맵 48 · 상단 원형 34 · 지역 알약 34 · 물약 36 · HP/MP 148×26)
+   ⓔ 필드 토스트 2줄 정면 겹침 근본 수정(22px 고정 높이 + 반폭 줄바꿈 + line-height 1 제거)
+   ========================================================================== */
+
+/* ================================================================ ① 타이틀 — 3D 로고 자리 · 평면 로고 숨김 */
+html body #titleScr .title-logo-wrap {
+  visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
+  width: min(34vw, 470px) !important; max-width: none !important;
+  min-height: calc(min(34vw, 470px) * 0.527) !important; margin: 0 !important;
+}
+@media (max-aspect-ratio: 4/5) {
+  html body #titleScr .title-logo-wrap {
+    width: min(86vw, 380px) !important;
+    min-height: calc(min(86vw, 380px) * 0.527) !important;
+    margin: 0 auto !important;
+  }
+}
+/* 오프닝 오버레이의 평면 CSS 로고(글자 span)는 숨긴다 — 3D 로고가 같은 타임라인에 맞춰 등장 */
+html body #titleScr #openingScr .pp-logo,
+html body #titleScr #openingScr .pp-logo * { display: none !important; }
+/* 타이틀 셰이드 — 칙칙한 초록 안개 대신 얇은 네이비(상·하단만 살짝) */
+html body #titleScr[data-scene="live"] .gds-title-shade {
+  background: linear-gradient(90deg, rgba(8,22,46,.70) 0%, rgba(8,22,46,.38) 24%, rgba(8,22,46,.10) 46%, rgba(8,22,46,0) 68%) !important;
+}
+@media (max-aspect-ratio: 4/5) {
+  html body #titleScr[data-scene="live"] .gds-title-shade {
+    background: linear-gradient(180deg, rgba(8,22,46,.40) 0%, rgba(8,22,46,.12) 13%, rgba(8,22,46,0) 26%, rgba(8,22,46,0) 60%, rgba(8,22,46,.50) 84%, rgba(6,16,36,.90) 100%) !important;
+  }
+}
+html body #titleScr .gds-title-secondary { justify-content: center !important; }
+
+/* ================================================================ ② #43947 — 본게임 하단 HUD 누수 가드 (필드·던전 전용) */
+html body:not(.mode-field):not(.mode-dungeon) #v105Quick,
+html body:not(.mode-field):not(.mode-dungeon) #v105Quick *,
+html body:not(.mode-field):not(.mode-dungeon) #heroHud,
+html body:not(.mode-field):not(.mode-dungeon) #actionCluster,
+html body:not(.mode-field):not(.mode-dungeon) #hudBottom { display: none !important; }
+
+/* ================================================================ ③ 하단 중앙 HP/MP 바 — 슬림 148×26 (#65374) */
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud,
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL .v9-tl-col > #heroHud,
+html body:is(.mode-field,.mode-dungeon) #hudTL .v9-tl-col > #heroHud {
+  bottom: max(30px, calc(env(safe-area-inset-bottom, 0px) + 24px)) !important;
+  width: 148px !important; max-width: 148px !important; min-width: 148px !important;
+  height: 26px !important; min-height: 26px !important; max-height: 26px !important;
+  padding: 3px 6px !important;
+  border-radius: 13px !important;
+  gap: 1px !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud .hh-top { height: 12px !important; gap: 2px !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud #heroLv {
+  height: 12px !important; min-height: 12px !important; padding: 0 4px !important;
+  font-size: 8.5px !important; line-height: 1 !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud #heroHpNum,
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud #heroMpNum {
+  height: 12px !important; min-height: 12px !important; padding: 0 4px !important;
+  font-size: 8.5px !important; line-height: 1 !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud .hh-bars { height: 8px !important; gap: 1px !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud .hh-bars i.hh-hp { height: 4px !important; }
+html body:is(.mode-field,.mode-dungeon) #hud #hudTL #heroHud .hh-bars i.hh-mp { height: 3px !important; }
+
+/* ================================================================ ④ 물약 3칸 — 36px 슬림 · 원탭 즉시 (132..246 · bottom 60) */
+html body:is(.mode-field,.mode-dungeon) #v105Quick {
+  left: max(132px, calc(50% - 57px)) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 60px + var(--v118-vvbot, 0px)) !important;
+  width: 114px !important; height: 36px !important;
+}
+html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qlist {
+  gap: 3px !important; width: 114px !important; height: 36px !important;
+}
+html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot,
+html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot.v9-roundbtn {
+  width: 36px !important; height: 36px !important; min-width: 36px !important; flex: 0 0 36px !important;
+}
+html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot img {
+  width: 22px !important; height: 22px !important;
+}
+html body:is(.mode-field,.mode-dungeon) #v105Quick .v105-qslot .v105-qn {
+  right: -1px !important; bottom: -1px !important;
+  min-width: 14px !important; height: 14px !important; padding: 0 3px !important;
+  font-size: 8px !important; border-width: 1px !important;
+}
+
+/* ================================================================ ⑤ 우하단 엄지 원호 다이얼 — v146 (#65316 · #65343) */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster {
+  right: 0 !important; bottom: 0 !important;
+  width: 240px !important; height: 340px !important;
+}
+/* 상황 버튼(간식 주기 등) — 다이얼 맨 위(ULT 위 8px 여유) */
+html body:is(.mode-field,.mode-dungeon) #hud #actionCluster #btnContext {
+  right: 4px !important; bottom: 302px !important; left: auto !important; top: auto !important;
+  height: 36px !important; min-height: 36px !important; max-width: 232px !important;
+}
+/* 온보딩 말풍선(#poke) — 다이얼 상단(294) 위 12px · 상황 버튼 표시 시 346 */
+html body.mode-field #poke { --guide-clearance: 306px !important; }
+html body.mode-field:has(#btnContext.show) #poke { --guide-clearance: 350px !important; }
+
+/* ================================================================ ⑥ 상단 HUD 슬림 — 미니맵 48 · 좌측 버튼 34 · 우상단 34 (#65374) */
+html body:is(.mode-field,.mode-dungeon) .v9-tl { left: max(12px, env(safe-area-inset-left, 0px)) !important; gap: 6px !important; }
+html body:is(.mode-field,.mode-dungeon) .v9-tr {
+  right: max(10px, env(safe-area-inset-right, 0px)) !important;
+  padding-top: max(22px, calc(env(safe-area-inset-top, 0px) + 8px)) !important;
+}
+html body:is(.mode-field,.mode-dungeon) .v9-tl { padding-top: max(22px, calc(env(safe-area-inset-top, 0px) + 8px)) !important; }
+
+/* 미니맵 62 → 48 · 좌측 원형(채팅·도감) 40 → 34 */
+html body:is(.mode-field,.mode-dungeon) #hudTL .v9-mini-col { width: 48px !important; gap: 6px !important; }
+html body:is(.mode-field,.mode-dungeon) #hudTL #mapBtn.v9-minimap {
+  width: 48px !important; height: 48px !important; min-width: 48px !important;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .10), 0 2px 8px rgba(6, 28, 36, .24), inset 0 1px 0 rgba(255, 255, 255, .55) !important;
+  border-width: 1px !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud#hud #hudTL#hudTL .v9-roundbtn#chatBtn,
+html body:is(.mode-field,.mode-dungeon) #hud#hud #hudTL#hudTL .v9-roundbtn#codexChip {
+  width: 34px !important; height: 34px !important;
+  min-width: 34px !important; max-width: 34px !important;
+  min-height: 34px !important; max-height: 34px !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud#hud #hudTL#hudTL #chatBtn.v9-roundbtn::before,
+html body:is(.mode-field,.mode-dungeon) #hud#hud #hudTL#hudTL #codexChip.v9-roundbtn::before {
+  width: 22px !important; height: 22px !important; min-width: 0 !important;
+  background-size: 22px 22px !important;
+  left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important;
+}
+
+/* 지역 알약 — 접힘 기본: 160×34 · 지역 칩 28 · 꺾쇠 28 */
+html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col { width: 160px !important; max-width: 160px !important; }
+html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > .v9-chiprow {
+  width: 160px !important; max-width: 160px !important;
+  height: 34px !important; min-height: 34px !important;
+  padding: 0 3px 0 10px !important; gap: 4px !important;
+}
+html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > .v9-chiprow #zoneChip {
+  height: 28px !important; min-height: 28px !important; padding: 0 !important;
+}
+html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit) #hud#hud #hudTL#hudTL .v9-chiprow #zoneChip #zoneChipTx {
+  font-size: 12px !important; line-height: 1.3 !important;
+}
+html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > .v9-chiprow #chipsToggle#chipsToggle {
+  flex: 0 0 28px !important; width: 28px !important; height: 28px !important;
+  min-width: 28px !important; min-height: 28px !important; max-height: 28px !important;
+}
+html body:is(.mode-field,.mode-dungeon).chips-collapsed:not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > .v9-chiprow #chipsToggle#chipsToggle::before {
+  width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important;
+  background-size: 18px 18px !important;
+  left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important;
+}
+
+/* 우상단 2열 — 34px 셀 · 5px 간격 · 아이콘 22px(65%) · 펫링 34(내부 22) */
+html body:is(.mode-field,.mode-dungeon) #hud#hud #hudTR#hudTR {
+  grid-template-columns: repeat(2, 34px) !important;
+  gap: 5px !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud#hud #hudTR#hudTR :is(.v9-iconbtn,.v9-iconbtn.arcade) {
+  width: 34px !important; height: 34px !important; min-width: 34px !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud#hud #hudTR#hudTR :is(#btnArcade,#btnArena,#btnCafe,#btnBag,#btnMenu,#btnHudMenu)::before {
+  width: 22px !important; height: 22px !important; min-width: 22px !important; max-width: 22px !important;
+  background-size: 22px 22px !important;
+  transform: translate(-50%, -50%) !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud#hud #hudTR#hudTR #optFullscreenTop#optFullscreenTop::before,
+html body:is(.mode-field,.mode-dungeon) #hud#hud #hudTR#hudTR #optFullscreenTop#optFullscreenTop.on::before {
+  width: 22px !important; height: 22px !important;
+  background-size: 22px 22px !important;
+  transform: translate(-50%, -50%) !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud#hud #hudTR#hudTR #petRing.v9-petring {
+  width: 34px !important; height: 34px !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud#hud #hudTR#hudTR #petRing.v9-petring img {
+  width: 22px !important; height: 22px !important;
+}
+html body #hud #hudTR #trToggle {
+  width: 34px !important; height: 34px !important; min-width: 34px !important; min-height: 34px !important;
+}
+html body #hud #hudTR #trToggle::before {
+  width: 34px !important; height: 34px !important;
+  background-size: 22px 22px !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud#hud #hudTR#hudTR .v9-iconbtn .hot-badge {
+  font-size: 8px !important; line-height: 11px !important; padding: 0 3px !important;
+}
+html body:is(.mode-field,.mode-dungeon) #hud#hud #hudTR#hudTR #petRing .pr-lv {
+  font-size: 9px !important; line-height: 1.2 !important; padding: 0 3px !important; bottom: -4px !important;
+}
+
+/* ================================================================ ⑦ 필드 토스트 — 2줄 정면 겹침 0 (#65295)
+   원인: v113 필드 토스트가 height 22px 고정 + line-height 1 인데, v95 absolute(left:50%) 라
+   max-width(340)가 아니라 컨테이너 반폭(≈167px)으로 줄바꿈 → 긴 문장이 3줄로 접혀 22px 안에서 글리프가 겹쳤다.
+   수정: width:max-content(최대 화면폭-20) + height:auto + line-height 1.32 · 한 번에 1개(UI.toast 가 이전 토스트 즉시 제거) */
+html body.mode-field #toastLayer {
+  /* v149(#44059): 기본 162px 은 그대로 두고, JS(petland-v125-hud.js placeFieldToast)가 계산한
+     --v142-toast-top(접힘 = hudTL/TR bottom+12 · 돌발 레이드 배너가 보이면 배너 bottom+10)을 우선 적용 */
+  top: var(--v142-toast-top, calc(env(safe-area-inset-top, 0px) + 162px)) !important;
+  width: calc(100vw - 20px) !important; max-width: 370px !important;
+}
+html body.mode-field #toastLayer .v9-toast {
+  left: 50% !important; right: auto !important;
+  width: max-content !important; max-width: min(360px, calc(100vw - 20px)) !important;
+  height: auto !important; min-height: 0 !important; max-height: none !important;
+  padding: 6px 14px !important;
+  display: inline-block !important; text-align: center !important;
+  font-size: 12px !important; line-height: 1.32 !important; letter-spacing: 0 !important;
+  white-space: normal !important; word-break: keep-all !important; overflow-wrap: anywhere !important;
+  -webkit-text-box-trim: none !important; text-box-trim: none !important;
+  box-sizing: border-box !important;
+  border-radius: 16px !important;
+}
+html body.mode-field #toastLayer .v9-toast.on { transform: translate(-50%, 0) !important; }
+html body.mode-field #toastLayer .v9-toast:not(.on) { transform: translate(-50%, -6px) !important; }
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed) #hud #toastLayer { top: var(--v142-toast-top, 292px) !important; }
+
+/* ================================================================ ⑧ 우상단 접힘 기본 — 핵심(오락실·가방·더보기·토글)만 */
+html body:is(.mode-field,.mode-dungeon).tr-collapsed #hud #hudTR #btnBag { display: inline-flex !important; }
+
+/* ─── [3/10] style-v144-park.css ─── */
+/* ================================================================================
+   🎲 v144 병렬 7 — 오락실 파크 3D 리뉴얼 + 43937 오락실 허브 마감
+   --------------------------------------------------------------------------------
+   ① #cplArcadePark — 주사위 보드(5×3 슬림 링 · 1화면 고정 수납 · 진짜 3D 정육면체 주사위)
+      + 캡슐 뽑기 머신(입체 유리 돔 · 3D 캡슐 10개 · 회전 레버 · 슈트 · 3단계 개봉)
+   ② 43937 오락실 허브 최소 CSS — 5단계 칩 ↔ [바로 플레이][전체 지도] 10px 간격 ·
+      펼쳐진 카드 두꺼운 핑크 외곽선 제거(플랫 1px 톤) · 스크롤 경계 위 잘린 글씨 페이드 마스크
+   ※ 저장 키(cube-pet-land-v37-save)·SAVE_VERSION 무접촉 · 신규 AI 이미지 0
+   ※ v144 병렬 9(43970): 티켓=골드 CTA ↔ 코인=웜크림·딥틸 아웃라인(티켓 0장 시 코인 승격) ·
+      자판기 디테일(투톤 지붕 캡·골드 림·회전 다이얼·유리 슈트 덮개·코인 슬릿·PLAY!) ·
+      시트/본문 하단 safe-area 28px · 확률표 행 슬림화
+   ================================================================================ */
+
+/* ================================================================ 1) 오락실 파크 공통 */
+#cplArcadePark.pk-ov{position:fixed;inset:0;z-index:410;margin:0;padding:0;background:rgba(18,26,24,.58);display:flex;align-items:flex-end;justify-content:center;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;text-shadow:none;}
+#cplArcadePark .pk-sheet{width:100%;max-width:460px;max-height:94vh;max-height:94dvh;margin:0;padding-bottom:calc(28px + env(safe-area-inset-bottom, 0px));background:#FAF8F4;color:#1F2933;border:0;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;text-shadow:none;font-family:inherit;font-size:14px;line-height:1.35;text-align:left;}
+#cplArcadePark .pk-sheet *,#cplArcadePark .pk-sheet *::before,#cplArcadePark .pk-sheet *::after{box-sizing:border-box;border:0;text-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;}
+#cplArcadePark button{font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;appearance:none;-webkit-appearance:none;background:transparent;color:inherit;margin:0;padding:0;border:0;text-shadow:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;-webkit-tap-highlight-color:transparent;}
+#cplArcadePark button:focus-visible{outline:2px solid #1E5B52;outline-offset:2px;}
+#cplArcadePark img{max-width:100%;}
+
+/* 헤더 · 탭 */
+#cplArcadePark .pk-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 8px;background:#FAF8F4;flex-shrink:0;}
+#cplArcadePark .pk-titlewrap{min-width:0;display:flex;flex-direction:column;}
+#cplArcadePark .pk-title{margin:0;font-size:19px;line-height:1.2;font-weight:800;color:#1F2933;letter-spacing:-.01em;white-space:nowrap;}
+#cplArcadePark .pk-sub{margin:4px 0 0;font-size:12px;line-height:1.3;color:#6E787C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#cplArcadePark .pk-x{min-width:44px;min-height:44px;width:44px;height:44px;border-radius:12px;background:transparent;color:#1F2933;font-size:26px;line-height:1;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+#cplArcadePark .pk-x:active{background:#F3EFE8;}
+#cplArcadePark .pk-tabs{display:flex;gap:6px;margin:0 16px 8px;padding:4px;background:#F3EFE8;border-radius:14px;flex-shrink:0;}
+#cplArcadePark .pk-tab{flex:1;min-height:44px;border-radius:11px;background:transparent;color:#6E787C;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;}
+#cplArcadePark .pk-tab.is-on{background:#1E5B52;color:#FAF8F4;}
+#cplArcadePark .pk-tab img{width:20px;height:20px;object-fit:contain;display:block;flex-shrink:0;}
+#cplArcadePark .pk-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:4px 16px calc(28px + env(safe-area-inset-bottom, 0px));display:flex;flex-direction:column;gap:8px;}
+#cplArcadePark .pk-panel{display:none;flex-direction:column;gap:8px;}
+#cplArcadePark .pk-panel.is-on{display:flex;}
+
+/* 지갑 칩 */
+#cplArcadePark .pk-wallet{display:flex;gap:6px;flex-wrap:nowrap;overflow:hidden;flex-shrink:0;}
+#cplArcadePark .pk-wchip{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;min-height:34px;padding:0 4px;border-radius:12px;background:#F3EFE8;font-size:12px;font-weight:800;color:#1F2933;white-space:nowrap;font-variant-numeric:tabular-nums;overflow:hidden;}
+#cplArcadePark .pk-wchip img{width:20px;height:20px;object-fit:contain;display:block;flex-shrink:0;}
+#cplArcadePark .pk-wchip b{overflow:hidden;text-overflow:ellipsis;font-weight:800;}
+
+/* ================================================================ 2) 주사위 보드 — 5×3 슬림 링 (1화면 수납) */
+#cplArcadePark .pk-board-wrap{position:relative;width:100%;flex-shrink:0;}
+#cplArcadePark .pk-board{position:relative;width:100%;height:0;padding-top:73.529%;border-radius:20px;background:radial-gradient(120% 100% at 50% 0%, #B4EE93 0%, #72D27E 44%, #3CAB60 100%);overflow:hidden;box-shadow:inset 0 0 0 2px rgba(255,255,255,.30), inset 0 -12px 20px rgba(8,60,34,.22);}
+#cplArcadePark .pk-board.is-shake{animation:pkBoardShake .24s ease-in-out;}
+@keyframes pkBoardShake{0%,100%{transform:translate(0,0)}20%{transform:translate(-2px,1px)}45%{transform:translate(2px,-1px)}70%{transform:translate(-1px,1px)}88%{transform:translate(1px,0)}}
+#cplArcadePark .pk-board-svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;}
+#cplArcadePark .pk-prop{filter:drop-shadow(0 2px 1.6px rgba(10,28,26,.30));}
+#cplArcadePark .pk-board-laps{position:absolute;right:8px;top:5px;display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;background:rgba(255,255,255,.94);color:#14532D;font-size:11px;font-weight:900;white-space:nowrap;box-shadow:0 2px 4px rgba(10,30,26,.18);font-variant-numeric:tabular-nums;z-index:6;}
+#cplArcadePark .pk-board-foot{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);display:inline-flex;align-items:center;height:21px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.90);color:#14532D;font-size:11px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums;z-index:3;}
+
+/* 보드 타일 (입체 스텝 타일) */
+#cplArcadePark .pk-node{position:absolute;width:46px;height:46px;border-radius:50%;background:linear-gradient(180deg,#FFFFFF 0%,#EFE9DD 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;transform:translate(-50%,-50%);box-shadow:inset 0 0 0 3px var(--ring,#0D9488),0 3px 0 rgba(14,64,40,.34),0 5px 7px rgba(8,40,26,.26);z-index:2;pointer-events:none;}
+#cplArcadePark .pk-node img{width:24px;height:24px;object-fit:contain;display:block;pointer-events:none;}
+#cplArcadePark .pk-node .pk-no{font-size:10.5px;line-height:1;font-weight:900;color:#1E5B52;font-variant-numeric:tabular-nums;margin-top:1px;}
+#cplArcadePark .pk-node.is-trap{--ring:#E0524A;background:linear-gradient(180deg,#FFFFFF 0%,#FFE3DE 100%);}
+#cplArcadePark .pk-node.is-jackpot{--ring:#F0A81E;background:linear-gradient(180deg,#FFFFFF 0%,#FFF0C2 100%);}
+#cplArcadePark .pk-node.is-chance{--ring:#1E5B52;}
+#cplArcadePark .pk-node.is-gold{--ring:#E3A008;background:linear-gradient(180deg,#FFF9E0 0%,#FFE08A 100%);}
+#cplArcadePark .pk-node.is-corner{width:54px;height:54px;border-radius:16px;box-shadow:inset 0 0 0 3px var(--ring,#0D9488),0 4px 0 rgba(14,64,40,.36),0 6px 9px rgba(8,40,26,.28);}
+#cplArcadePark .pk-node.is-corner img{width:28px;height:28px;}
+#cplArcadePark .pk-node.is-corner .pk-no{font-size:11px;}
+#cplArcadePark .pk-node.is-cur{box-shadow:inset 0 0 0 3px var(--ring,#0D9488),0 0 0 3px #FFE066,0 0 16px 5px rgba(255,224,102,.72),0 3px 0 rgba(14,64,40,.34);z-index:3;}
+#cplArcadePark .pk-node.is-land{animation:pkLand .42s cubic-bezier(.34,1.56,.64,1);}
+@keyframes pkLand{0%{transform:translate(-50%,-50%) scale(1)}45%{transform:translate(-50%,-50%) scale(1.2)}100%{transform:translate(-50%,-50%) scale(1)}}
+
+/* 펫 토큰 */
+#cplArcadePark .pk-token{position:absolute;width:34px;height:34px;border-radius:50%;background:#FFFFFF;transform:translate(-50%,-50%);box-shadow:inset 0 0 0 2.4px #0D9488,0 3px 6px rgba(8,30,26,.32);z-index:4;display:flex;align-items:center;justify-content:center;pointer-events:none;}
+#cplArcadePark .pk-token.is-idle{animation:pkTokBob 1.5s ease-in-out infinite;}
+@keyframes pkTokBob{0%,100%{transform:translate(-50%,-50%) translateY(0)}50%{transform:translate(-50%,-50%) translateY(-3px)}}
+#cplArcadePark .pk-token::after{content:"";position:absolute;left:50%;bottom:-9px;width:26px;height:7px;margin-left:-13px;border-radius:50%;background:rgba(8,30,24,.26);}
+#cplArcadePark .pk-token img.pk-token-face{width:28px;height:28px;border-radius:50%;object-fit:cover;display:block;}
+#cplArcadePark .pk-token .pk-token-crown{position:absolute;left:50%;top:-15px;width:18px;height:18px;margin-left:-9px;object-fit:contain;display:block;}
+#cplArcadePark .pk-token-dot{width:12px;height:12px;border-radius:50%;background:#1E5B52;display:block;}
+
+/* ================================================================ 3) 진짜 3D 주사위 (CSS 정육면체 6면) + 스파크 */
+#cplArcadePark .pk-die-stage{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;perspective:460px;perspective-origin:50% 50%;z-index:5;pointer-events:none;}
+#cplArcadePark .pk-die-shadow{position:absolute;left:50%;bottom:-13px;width:44px;height:12px;margin-left:-22px;border-radius:50%;background:radial-gradient(ellipse at center, rgba(6,28,20,.46) 0%, rgba(6,28,20,.22) 45%, rgba(6,28,20,0) 72%);transform-origin:50% 50%;}
+#cplArcadePark .pk-die3d{position:absolute;left:0;top:0;width:64px;height:64px;transform-style:preserve-3d;will-change:transform;}
+#cplArcadePark .pk-cube{position:absolute;left:4px;top:4px;width:56px;height:56px;transform-style:preserve-3d;will-change:transform;}
+#cplArcadePark .pk-face{position:absolute;left:-1px;top:-1px;width:58px;height:58px;border-radius:9px;background:linear-gradient(145deg,#FFFFFF 0%,#F4EFE5 58%,#E2DACC 100%);box-shadow:inset 0 0 0 2px #1E5B52, inset 0 0 0 4px #FFFDF8;}
+#cplArcadePark .pk-face i{position:absolute;width:16%;height:16%;border-radius:50%;background:radial-gradient(circle at 35% 30%, #2B7A6E 0%, #12443D 70%);transform:translate(-50%,-50%);display:block;}
+#cplArcadePark .pk-cube.is-gold .pk-face{background:linear-gradient(145deg,#FFF6C9 0%,#FFD554 55%,#E8A41C 100%);box-shadow:inset 0 0 0 2px #A86A00, inset 0 0 0 4px #FFF3C0;}
+#cplArcadePark .pk-cube.is-gold .pk-face i{background:radial-gradient(circle at 35% 30%, #A3561F 0%, #5E2B00 70%);}
+#cplArcadePark .pk-f1{transform:translateZ(28px);}
+#cplArcadePark .pk-f6{transform:rotateY(180deg) translateZ(28px);}
+#cplArcadePark .pk-f3{transform:rotateY(90deg) translateZ(28px);}
+#cplArcadePark .pk-f4{transform:rotateY(-90deg) translateZ(28px);}
+#cplArcadePark .pk-f5{transform:rotateX(90deg) translateZ(28px);}
+#cplArcadePark .pk-f2{transform:rotateX(-90deg) translateZ(28px);}
+#cplArcadePark .pk-sparks{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:6;}
+#cplArcadePark .pk-spark{position:absolute;left:0;top:0;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:2px;background:var(--sc,#FFE066);display:block;animation:pkSpark .52s cubic-bezier(.2,.7,.3,1) forwards;}
+@keyframes pkSpark{0%{transform:translate(0,0) rotate(0deg) scale(1);opacity:1}100%{transform:translate(var(--dx,18px),var(--dy,-18px)) rotate(var(--sr,180deg)) scale(.3);opacity:0}}
+
+/* 도착 팝 (+코인) */
+#cplArcadePark .pk-hop-pop{position:absolute;transform:translate(-50%,-50%);font-size:13px;font-weight:900;color:#14532D;background:#FFF7D6;border-radius:999px;padding:2px 9px;white-space:nowrap;box-shadow:0 2px 0 rgba(14,64,40,.25),0 3px 8px rgba(8,40,26,.2);z-index:6;pointer-events:none;animation:pkHopPop .74s ease-out forwards;}
+@keyframes pkHopPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}18%{opacity:1;transform:translate(-50%,-118%) scale(1.08)}75%{opacity:1;transform:translate(-50%,-158%) scale(1)}100%{opacity:0;transform:translate(-50%,-195%) scale(.94)}}
+
+/* 결과 카드 (컴팩트 보드 안에 수납) */
+#cplArcadePark .pk-result{position:absolute;left:50%;top:50%;width:82%;max-width:264px;transform:translate(-50%,-50%);background:#FAF8F4;border-radius:18px;padding:11px 12px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;z-index:8;box-shadow:0 10px 26px rgba(8,26,24,.40),inset 0 0 0 1.5px rgba(30,91,82,.14);animation:pkResultIn .28s cubic-bezier(.34,1.56,.64,1) both;}
+#cplArcadePark .pk-result[hidden]{display:none;}
+@keyframes pkResultIn{0%{transform:translate(-50%,-50%) scale(.78);opacity:0}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+#cplArcadePark .pk-result-ico{width:46px;height:46px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#F3EFE8;flex-shrink:0;}
+#cplArcadePark .pk-result-ico img{width:34px;height:34px;object-fit:contain;display:block;}
+#cplArcadePark .pk-result-kicker{font-size:11.5px;font-weight:900;color:#1E5B52;letter-spacing:.02em;line-height:1.2;}
+#cplArcadePark .pk-result.is-bad .pk-result-kicker{color:#C43F38;}
+#cplArcadePark .pk-result.is-jackpot .pk-result-kicker{color:#8A5A00;}
+#cplArcadePark .pk-result-title{margin:0;font-size:14px;line-height:1.25;font-weight:900;color:#1F2933;word-break:keep-all;}
+#cplArcadePark .pk-result-lines{display:flex;flex-direction:column;gap:1px;font-size:12.5px;font-weight:800;color:#1F2933;font-variant-numeric:tabular-nums;line-height:1.3;}
+#cplArcadePark .pk-result-double{font-size:11.5px;font-weight:900;color:#8A5A00;background:#FBEFCF;border-radius:999px;padding:2px 9px;line-height:1.2;}
+#cplArcadePark .pk-result-ok{width:100%;min-height:40px;margin-top:3px;border-radius:13px;background:#1E5B52;color:#FAF8F4;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;}
+#cplArcadePark .pk-result-ok:active{background:#16453F;}
+
+/* 주사위 액션 (첫 화면 하단 고정 수납) */
+#cplArcadePark .pk-actions{display:flex;flex-direction:column;gap:6px;}
+#cplArcadePark .pk-roll{width:100%;min-height:54px;border-radius:16px;background:#1E5B52;color:#FAF8F4;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 14px;flex-shrink:0;box-shadow:0 3px 0 #12433D;}
+#cplArcadePark .pk-roll:active{background:#16453F;transform:translateY(2px);box-shadow:0 1px 0 #12433D;}
+#cplArcadePark .pk-roll.is-off{background:#E4DFD5;color:#6E787C;cursor:default;box-shadow:none;}
+#cplArcadePark .pk-roll small{font-size:12px;font-weight:800;color:rgba(250,248,244,.86);font-variant-numeric:tabular-nums;white-space:nowrap;}
+#cplArcadePark .pk-roll.is-off small{color:#6E787C;}
+#cplArcadePark .pk-roll.is-busy{background:#16453F;}
+#cplArcadePark .pk-subrow{display:flex;gap:8px;}
+#cplArcadePark .pk-ghost{flex:1;min-width:0;min-height:46px;border-radius:14px;background:#E6F5F3;color:#1E5B52;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;white-space:nowrap;flex-shrink:0;}
+#cplArcadePark .pk-ghost:active{background:#D5ECE8;}
+#cplArcadePark .pk-ghost.is-off{background:#F3EFE8;color:#6E787C;cursor:default;}
+#cplArcadePark .pk-ghost img{width:22px;height:22px;object-fit:contain;display:block;flex-shrink:0;}
+#cplArcadePark .pk-ghost small{font-size:12px;font-weight:800;opacity:.78;font-variant-numeric:tabular-nums;}
+#cplArcadePark .pk-goldgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;background:#F3EFE8;border-radius:14px;padding:8px;}
+#cplArcadePark .pk-goldnum{min-height:48px;border-radius:12px;background:#FAF8F4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#1E5B52;font-size:13px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1;}
+#cplArcadePark .pk-goldnum:active{background:#E6F5F3;}
+#cplArcadePark .pk-goldnum b{font-size:16px;font-weight:900;color:#1E5B52;}
+#cplArcadePark .pk-goldnum small{font-size:11px;font-weight:800;color:#6E787C;line-height:1;}
+
+/* 내 아이템 · 안내 */
+#cplArcadePark .pk-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+#cplArcadePark .pk-item{background:#F3EFE8;border-radius:14px;padding:8px 4px 7px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;min-height:82px;}
+#cplArcadePark .pk-item-ico{width:28px;height:28px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+#cplArcadePark .pk-item-ico img{width:26px;height:26px;object-fit:contain;display:block;}
+#cplArcadePark .pk-item b{font-size:12px;font-weight:900;color:#1F2933;line-height:1.15;white-space:nowrap;}
+#cplArcadePark .pk-item span{font-size:12px;font-weight:800;color:#6E787C;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap;}
+#cplArcadePark .pk-item.is-has{background:#E6F5F3;}
+#cplArcadePark .pk-item.is-has span{color:#1E5B52;}
+#cplArcadePark .pk-hint{margin:0;font-size:12px;line-height:1.4;color:#6E787C;text-align:center;word-break:keep-all;}
+#cplArcadePark .pk-last{margin:0;font-size:12px;line-height:1.3;color:#1F2933;background:#F3EFE8;border-radius:12px;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;}
+
+/* 미니 주사위 그래픽 (버튼 · 아이템 칩) */
+#cplArcadePark .pk-die{position:relative;display:inline-block;flex-shrink:0;border-radius:24%;background:#FAF8F4;box-shadow:inset 0 0 0 2px #1E5B52,inset 0 -2px 0 rgba(30,91,82,.16);}
+#cplArcadePark .pk-die i{position:absolute;width:16%;height:16%;border-radius:50%;background:#1E5B52;transform:translate(-50%,-50%);display:block;}
+#cplArcadePark .pk-die.is-gold{background:#FFD46A;box-shadow:inset 0 0 0 2px #D99A1E,inset 0 -2px 0 rgba(160,100,0,.22);}
+#cplArcadePark .pk-die.is-gold i{background:#7A4400;}
+#cplArcadePark .pk-die.pk-die-sm{width:26px;height:26px;}
+#cplArcadePark .pk-die.pk-die-md{width:34px;height:34px;}
+#cplArcadePark .pk-die.pk-die-lg{width:44px;height:44px;}
+#cplArcadePark .pk-die.pk-die-node{width:24px;height:24px;}
+
+/* ================================================================ 4) 캡슐 뽑기 — 입체 머신 + 3단계 개봉 */
+#cplArcadePark .pk-machine-card{position:relative;border-radius:20px;background:radial-gradient(120% 90% at 50% 0%, #FFF4D8 0%, #FFE3AE 52%, #F8C77C 100%);padding:10px 12px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;overflow:hidden;flex-shrink:0;}
+#cplArcadePark .pk-machine-card::before{content:"";position:absolute;left:-30px;top:-40px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.34);pointer-events:none;}
+#cplArcadePark .pk-machine-card::after{content:"";position:absolute;right:-36px;top:30px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.22);pointer-events:none;}
+#cplArcadePark .pk-mchip{position:absolute;left:10px;top:9px;display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.94);color:#7A4400;font-size:12px;font-weight:900;white-space:nowrap;box-shadow:0 2px 4px rgba(90,50,10,.18);z-index:5;}
+#cplArcadePark .pk-machine{position:relative;width:200px;height:194px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;margin-top:22px;z-index:2;}
+#cplArcadePark .pk-machine.is-shake{animation:pkMachShake .42s ease-in-out;}
+@keyframes pkMachShake{0%,100%{transform:translate(0,0) rotate(0deg)}20%{transform:translate(-3px,1px) rotate(-1.6deg)}40%{transform:translate(3px,-1px) rotate(1.6deg)}60%{transform:translate(-2px,1px) rotate(-1deg)}80%{transform:translate(2px,0) rotate(1deg)}}
+#cplArcadePark .pk-dome{position:relative;width:146px;height:146px;border-radius:50%;background:radial-gradient(circle at 34% 24%, rgba(255,255,255,.88) 0%, rgba(255,255,255,.44) 30%, rgba(255,255,255,.20) 62%, rgba(180,220,214,.30) 100%);box-shadow:inset 0 0 0 4px rgba(255,255,255,.80),inset 0 -12px 16px rgba(30,91,82,.16),0 5px 12px rgba(80,50,10,.22);overflow:hidden;flex-shrink:0;z-index:2;}
+#cplArcadePark .pk-dome-shine{position:absolute;left:18px;top:12px;width:50px;height:24px;border-radius:50%;background:rgba(255,255,255,.80);transform:rotate(-30deg);pointer-events:none;z-index:3;}
+#cplArcadePark .pk-ball{position:absolute;border-radius:50%;display:block;background:radial-gradient(circle at 34% 26%, #FFFFFF 0%, #FFFFFF 8%, var(--c1,#FF6B6B) 24%, var(--c2,#FFB8B8) 62%, var(--c3,#C94848) 100%);box-shadow:inset -3px -4px 6px rgba(0,0,0,.18),0 3px 4px rgba(40,30,10,.22);z-index:1;}
+#cplArcadePark .pk-dome.is-shuffle .pk-ball{animation:pkBallJiggle .40s ease-in-out infinite;}
+@keyframes pkBallJiggle{0%,100%{transform:translate(0,0) rotate(0deg)}25%{transform:translate(var(--jx,-4px),var(--jy,-5px)) rotate(24deg)}50%{transform:translate(4px,3px) rotate(-20deg)}75%{transform:translate(-3px,-4px) rotate(12deg)}}
+#cplArcadePark .pk-base{position:relative;width:190px;height:60px;margin-top:-16px;border-radius:16px 16px 24px 24px;background:linear-gradient(180deg,#2E7F73 0%,#1E5B52 46%,#15443E 100%);box-shadow:inset 0 -5px 0 #103732,inset 0 2px 0 rgba(255,255,255,.22),0 5px 12px rgba(60,40,10,.30);display:block;z-index:3;flex-shrink:0;}
+/* 둥근 투톤 지붕 캡(상판) — 크림 상판 + 딥틸 하판 */
+#cplArcadePark .pk-roof{position:absolute;left:-6px;right:-6px;top:-14px;height:32px;border-radius:50%;background:linear-gradient(180deg,#FFF8E6 0%,#FFE7B4 42%,#EFB552 58%,#2A7168 60%,#16463F 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.85),inset 0 -2px 3px rgba(0,0,0,.22),0 3px 6px rgba(60,30,0,.28);display:block;z-index:3;}
+/* 크림/골드 금속 림 — 유리 돔 받침 */
+#cplArcadePark .pk-rim{position:absolute;left:50%;top:-1px;width:152px;height:16px;margin-left:-76px;border-radius:50%;background:linear-gradient(180deg,#FFF6D8 0%,#FFDC86 36%,#E8AA3C 70%,#B97A14 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(120,70,0,.35),0 2px 3px rgba(60,30,0,.30);display:block;z-index:4;}
+/* PLAY! 스티커 뱃지 */
+#cplArcadePark .pk-badge{position:absolute;left:10px;top:12px;transform:rotate(-7deg);padding:1px 7px 2px;border-radius:7px;background:linear-gradient(180deg,#FF7A6B 0%,#E8453C 100%);color:#FFF9EC;font-size:10px;font-weight:900;line-height:1.25;letter-spacing:.04em;white-space:nowrap;box-shadow:0 1px 0 #A92B24,0 2px 3px rgba(0,0,0,.28);display:inline-block;z-index:6;}
+/* 코인 투입구 — 골드 프레임 + 어두운 슬릿 */
+#cplArcadePark .pk-slot{position:absolute;left:98px;top:17px;width:16px;height:26px;border-radius:5px;background:linear-gradient(180deg,#FFE9A8 0%,#E0A53A 55%,#B2781A 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 2px 3px rgba(30,20,0,.35);display:block;z-index:5;}
+#cplArcadePark .pk-slot::after{content:"";position:absolute;left:50%;top:5px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#1E140A;box-shadow:inset 0 1px 1px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.45);display:block;}
+/* 출구 슈트 — 어두운 통로 + 투명 유리 덮개 */
+#cplArcadePark .pk-chute{position:absolute;left:12px;bottom:5px;width:66px;height:21px;border-radius:7px 7px 12px 12px;background:linear-gradient(180deg,#0C332E 0%,#12463F 60%,#1A544C 100%);box-shadow:inset 0 2px 3px rgba(0,0,0,.55),inset 0 0 0 1.5px rgba(255,224,150,.55);display:block;z-index:5;overflow:hidden;}
+#cplArcadePark .pk-chute-glass{position:absolute;left:2px;right:2px;top:2px;bottom:2px;border-radius:5px 5px 10px 10px;background:linear-gradient(115deg,rgba(255,255,255,.10) 0 34%,rgba(255,255,255,.58) 40%,rgba(255,255,255,.10) 47% 100%),linear-gradient(180deg,rgba(255,255,255,.46) 0%,rgba(255,255,255,.10) 42%,rgba(255,255,255,.28) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.8);display:block;}
+/* 입체 회전 다이얼 — 레버와 연결 */
+#cplArcadePark .pk-dial{position:absolute;right:10px;top:12px;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 34% 28%, #FFF4D2 0%, #FFD97A 22%, #E8A93A 48%, #B8781A 78%, #8A5A10 100%);box-shadow:inset 0 0 0 2px rgba(255,246,214,.55),inset 0 -3px 4px rgba(90,50,0,.45),0 3px 4px rgba(10,30,26,.45);display:flex;align-items:center;justify-content:center;z-index:5;transform-origin:50% 50%;}
+#cplArcadePark .pk-dial::before{content:"";position:absolute;left:3px;right:3px;top:3px;bottom:3px;border-radius:50%;background:repeating-conic-gradient(rgba(96,54,0,.40) 0deg 5deg, rgba(255,236,180,0) 5deg 30deg);display:block;}
+#cplArcadePark .pk-dial::after{content:"";position:absolute;left:50%;top:2px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:#5E3A00;display:block;}
+#cplArcadePark .pk-dial-hub{position:relative;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%, #FFFFFF 0%, #D8F0EA 28%, #2E7F73 68%, #17463F 100%);box-shadow:inset 0 -1px 2px rgba(0,0,0,.45),0 1px 1px rgba(0,0,0,.35);display:block;z-index:1;}
+#cplArcadePark .pk-dial.is-spin{animation:pkDial .52s cubic-bezier(.3,1.5,.5,1) both;}
+@keyframes pkDial{0%{transform:rotate(0deg)}38%{transform:rotate(46deg)}72%{transform:rotate(-8deg)}100%{transform:rotate(0deg)}}
+#cplArcadePark .pk-lever{position:absolute;right:20px;top:-13px;width:22px;height:46px;transform-origin:50% 100%;display:block;z-index:7;}
+#cplArcadePark .pk-lever-arm{position:absolute;left:7px;bottom:0;width:8px;height:32px;border-radius:4px;background:linear-gradient(180deg,#FFD46A,#E0A020);display:block;}
+#cplArcadePark .pk-lever-knob{position:absolute;left:1px;top:0;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%, #FFE6A6 0%, #F4B63F 45%, #C98A14 100%);box-shadow:0 1px 2px rgba(60,30,0,.35);display:block;}
+#cplArcadePark .pk-lever.is-pull{animation:pkLever .52s cubic-bezier(.3,1.5,.5,1) both;}
+@keyframes pkLever{0%{transform:rotate(0deg)}38%{transform:rotate(46deg)}72%{transform:rotate(-8deg)}100%{transform:rotate(0deg)}}
+
+/* 캡슐 무대 · 롤아웃 · 반갈라짐 */
+#cplArcadePark .pk-capsule-stage{position:relative;width:100%;min-height:76px;display:flex;align-items:center;justify-content:center;padding:2px 0;flex-shrink:0;z-index:4;}
+#cplArcadePark .pk-stage-hint{margin:0;font-size:12px;font-weight:800;color:#7A5A2E;text-align:center;line-height:1.45;word-break:keep-all;}
+#cplArcadePark .pk-cap{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-34px 0 0 -32px;z-index:3;display:block;}
+#cplArcadePark .pk-cap.pk-cap-wait{opacity:0;transform:scale(.3) translateY(-24px);}
+#cplArcadePark .pk-cap.pk-cap-roll{animation:pkCapDrop .62s cubic-bezier(.3,.7,.4,1) both;}
+@keyframes pkCapDrop{0%{transform:translate(0,-86px) scale(.42) rotate(0deg);opacity:0}14%{opacity:1}42%{transform:translate(0,8px) scale(1.08) rotate(210deg)}58%{transform:translate(0,-14px) scale(1) rotate(268deg)}74%{transform:translate(0,6px) scale(1.06) rotate(310deg)}88%{transform:translate(0,-4px) scale(1) rotate(334deg)}100%{transform:translate(0,0) scale(1.06) rotate(348deg)}}
+#cplArcadePark .pk-cap-top,#cplArcadePark .pk-cap-bot{position:absolute;left:0;width:64px;height:32px;display:block;transition:transform .42s cubic-bezier(.34,1.56,.64,1),opacity .42s ease;}
+#cplArcadePark .pk-cap-top{top:0;border-radius:32px 32px 0 0;background:radial-gradient(circle at 34% 20%, #FFFFFF 0%, #FFFFFF 10%, var(--cc,#FF6B6B) 34%, var(--cc,#FF6B6B) 100%);box-shadow:inset 0 -2px 0 rgba(0,0,0,.10);}
+#cplArcadePark .pk-cap-bot{bottom:0;border-radius:0 0 32px 32px;background:radial-gradient(circle at 34% 90%, #FFFFFF 0%, var(--cc2,#FFB8B8) 34%, var(--cc2,#FFB8B8) 100%);box-shadow:inset 0 2px 0 rgba(0,0,0,.10);}
+#cplArcadePark .pk-cap-shine{position:absolute;left:12px;top:7px;width:18px;height:9px;border-radius:50%;background:rgba(255,255,255,.78);transform:rotate(-26deg);display:block;}
+#cplArcadePark .pk-cap.is-open .pk-cap-top{transform:translate(-22px,-32px) rotate(-40deg);opacity:0;}
+#cplArcadePark .pk-cap.is-open .pk-cap-bot{transform:translate(22px,30px) rotate(36deg);opacity:0;}
+#cplArcadePark .pk-beam{position:absolute;left:50%;top:50%;width:62px;height:110px;margin:-56px 0 0 -31px;background:linear-gradient(to top, rgba(255,255,255,0) 0%, var(--bc,#FFF3B0) 40%, #FFFFFF 100%);clip-path:polygon(36% 0%, 64% 0%, 100% 100%, 0% 100%);transform-origin:50% 100%;animation:pkBeam .64s ease-out both;pointer-events:none;z-index:1;display:block;}
+@keyframes pkBeam{0%{transform:scaleY(.1) scaleX(.4);opacity:0}28%{transform:scaleY(1) scaleX(1);opacity:.95}100%{transform:scaleY(1.06) scaleX(1.3);opacity:0}}
+#cplArcadePark .pk-shard{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;background:var(--sc,#FFE066);clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);display:block;animation:pkShard .6s cubic-bezier(.2,.7,.3,1) both;pointer-events:none;z-index:2;}
+@keyframes pkShard{0%{transform:translate(0,0) rotate(0deg) scale(1);opacity:1}100%{transform:translate(var(--dx,24px),var(--dy,-24px)) rotate(var(--sr,180deg)) scale(.2);opacity:0}}
+#cplArcadePark .pk-reveal{position:relative;z-index:4;display:flex;align-items:center;gap:10px;width:100%;background:#FAF8F4;border-radius:16px;padding:9px 11px;box-shadow:0 4px 12px rgba(90,50,10,.18),inset 0 0 0 1.5px rgba(30,91,82,.12);animation:pkRevealIn .34s cubic-bezier(.34,1.56,.64,1) both;}
+@keyframes pkRevealIn{0%{transform:scale(.72);opacity:0}100%{transform:scale(1);opacity:1}}
+#cplArcadePark .pk-reveal-ico{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--rl,#E9E4DA);}
+#cplArcadePark .pk-reveal-ico img{width:36px;height:36px;object-fit:contain;display:block;}
+#cplArcadePark .pk-reveal-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+#cplArcadePark .pk-reveal-tier{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:900;color:var(--rc,#4A5559);letter-spacing:.02em;line-height:1.2;font-variant-numeric:tabular-nums;}
+#cplArcadePark .pk-reveal-tier i{width:8px;height:8px;border-radius:50%;display:block;flex-shrink:0;}
+#cplArcadePark .pk-reveal-label{margin:0;font-size:14px;line-height:1.25;font-weight:900;color:#1F2933;word-break:keep-all;}
+/* 캡슐 뽑기 버튼 — 티켓(골드 메인 CTA) ↔ 코인(웜크림 + 딥틸 아웃라인 서브) */
+#cplArcadePark .pk-pull-main,#cplArcadePark .pk-pull-alt{position:relative;width:100%;display:flex;align-items:center;flex-shrink:0;padding:0 14px;letter-spacing:-.01em;}
+#cplArcadePark .pk-pull-main{min-height:58px;border-radius:17px;background:linear-gradient(180deg,#FCD34D 0%,#F59E0B 46%,#D97706 100%);color:#3B2200;gap:10px;justify-content:flex-start;padding:0 62px 0 16px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(146,64,14,.35),0 4px 0 #9A5B00,0 8px 14px rgba(120,66,0,.24);}
+#cplArcadePark .pk-pull-main:active{background:linear-gradient(180deg,#F5C02F 0%,#E08A08 46%,#C06A04 100%);transform:translateY(3px);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),0 1px 0 #9A5B00;}
+#cplArcadePark .pk-pull-main.is-off{background:#E4DFD5;color:#7C868A;cursor:default;box-shadow:inset 0 0 0 1.5px rgba(110,120,124,.16);}
+#cplArcadePark .pk-pull-alt{min-height:48px;border-radius:15px;background:#FFFDF7;color:#0F766E;gap:7px;justify-content:center;box-shadow:inset 0 0 0 1.5px #0F766E,0 2px 0 rgba(15,118,110,.20);}
+#cplArcadePark .pk-pull-alt:active{background:#E9F6F4;transform:translateY(1px);}
+#cplArcadePark .pk-pull-alt.is-off{background:#F3EFE8;color:#8A9498;box-shadow:inset 0 0 0 1.5px rgba(110,120,124,.22);cursor:default;}
+/* 티켓이 없을 때 코인 버튼이 메인으로 승격 */
+#cplArcadePark .pk-pull-alt.is-lead{min-height:54px;background:linear-gradient(180deg,#FCD34D 0%,#F59E0B 46%,#D97706 100%);color:#3B2200;padding:0 62px 0 16px;justify-content:flex-start;gap:10px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(146,64,14,.35),0 4px 0 #9A5B00,0 8px 14px rgba(120,66,0,.24);}
+#cplArcadePark .pk-pull-alt.is-lead:active{background:linear-gradient(180deg,#F5C02F 0%,#E08A08 46%,#C06A04 100%);transform:translateY(3px);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),0 1px 0 #9A5B00;}
+#cplArcadePark .pk-pull-main img,#cplArcadePark .pk-pull-alt img{width:26px;height:26px;object-fit:contain;display:block;flex-shrink:0;}
+#cplArcadePark .pk-pull-alt img{width:22px;height:22px;}
+#cplArcadePark .pk-pull-lbl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;text-align:left;}
+#cplArcadePark .pk-pull-lbl b{font-size:17px;font-weight:900;line-height:1.2;white-space:nowrap;}
+#cplArcadePark .pk-pull-lbl small{font-size:12px;font-weight:800;line-height:1.25;opacity:.82;font-variant-numeric:tabular-nums;white-space:nowrap;}
+#cplArcadePark .pk-pull-alt .pk-pull-lbl{flex-direction:row;align-items:baseline;gap:7px;}
+#cplArcadePark .pk-pull-alt .pk-pull-lbl b{font-size:14px;}
+#cplArcadePark .pk-pull-alt .pk-pull-lbl small{opacity:.86;}
+#cplArcadePark .pk-pull-alt.is-lead .pk-pull-lbl{flex-direction:column;align-items:flex-start;gap:2px;}
+#cplArcadePark .pk-pull-alt.is-lead .pk-pull-lbl b{font-size:16px;}
+#cplArcadePark .pk-pull-flag{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;font-size:11px;font-weight:900;line-height:1.25;padding:4px 9px;border-radius:999px;background:#3B2200;color:#FFE9A8;letter-spacing:.02em;white-space:nowrap;}
+#cplArcadePark .pk-skip{position:absolute;right:8px;top:6px;min-height:36px;padding:0 12px;border-radius:999px;background:#FAF8F4;color:#1E5B52;font-size:12.5px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(80,50,10,.2);z-index:6;}
+#cplArcadePark .pk-skip[hidden]{display:none;}
+
+/* 확률표 · 최근 뽑기 */
+#cplArcadePark .pk-card{background:#F3EFE8;border-radius:16px;padding:12px;flex-shrink:0;}
+#cplArcadePark .pk-sec-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 6px;}
+#cplArcadePark .pk-sec-title b{font-size:14px;font-weight:800;color:#1F2933;white-space:nowrap;}
+#cplArcadePark .pk-sec-title span{font-size:12px;color:#6E787C;text-align:right;}
+#cplArcadePark .pk-rate{display:flex;align-items:center;gap:8px;background:#FAF8F4;border-radius:12px;padding:6px 10px;margin-top:5px;min-height:40px;}
+#cplArcadePark .pk-rate i{width:10px;height:10px;border-radius:50%;flex-shrink:0;display:block;}
+#cplArcadePark .pk-rate b{font-size:13px;font-weight:900;color:#1F2933;width:30px;flex-shrink:0;white-space:nowrap;}
+#cplArcadePark .pk-rate em{font-style:normal;font-size:13px;font-weight:900;color:#1F2933;width:40px;text-align:right;flex-shrink:0;font-variant-numeric:tabular-nums;white-space:nowrap;}
+#cplArcadePark .pk-rate small{flex:1;min-width:0;font-size:12px;line-height:1.3;color:#6E787C;word-break:keep-all;}
+#cplArcadePark .pk-empty{margin:0;font-size:12px;line-height:1.4;color:#6E787C;text-align:center;padding:6px 4px;word-break:keep-all;}
+#cplArcadePark .pk-recent-list{display:flex;flex-direction:column;gap:6px;}
+#cplArcadePark .pk-hrow{display:flex;align-items:center;gap:6px;background:#FAF8F4;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:800;color:#1F2933;min-height:34px;font-variant-numeric:tabular-nums;}
+#cplArcadePark .pk-hrow i{width:8px;height:8px;border-radius:50%;flex-shrink:0;display:block;}
+#cplArcadePark .pk-hrow b{flex-shrink:0;font-weight:900;}
+#cplArcadePark .pk-hrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;color:#3A464B;}
+
+@media (prefers-reduced-motion: reduce){
+  #cplArcadePark .pk-token.is-idle,#cplArcadePark .pk-dome.is-shuffle .pk-ball,#cplArcadePark .pk-machine.is-shake,#cplArcadePark .pk-board.is-shake,#cplArcadePark .pk-lever.is-pull,#cplArcadePark .pk-dial.is-spin,#cplArcadePark .pk-cap.pk-cap-roll,#cplArcadePark .pk-beam,#cplArcadePark .pk-shard,#cplArcadePark .pk-spark,#cplArcadePark .pk-hop-pop{animation:none;}
+}
+
+/* ================================================================ 5) 43937 오락실 허브 최소 마감 */
+/* (a) 1 2 3 4 5 단계 버튼 ↔ [바로 플레이][전체 지도] 위아래 간격 10px */
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-sel{ gap:10px!important; }
+/* (b) 펼쳐진 카드의 두꺼운 핑크 외곽선 제거 → 플랫 1px 톤 테두리 */
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row.open{ box-shadow:inset 0 0 0 1px #E0D9CD, 0 4px 12px rgba(16,44,40,.10)!important; }
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub .arc-card.v98-row.open .v98-thumb{ box-shadow:inset 0 0 0 1px rgba(16,44,40,.14)!important; }
+/* (c) 스크롤 상단 경계에서 이전 카드 글씨가 잘려 비치던 것 → 10px 페이드 마스크 + 스크롤 여백 */
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub{ -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 10px); mask-image:linear-gradient(to bottom, transparent 0, #000 10px); scroll-padding-top:10px; }
+
+/* ─── [4/10] style-v148-hud-ult.css ─── */
+/* ============================================================================
+   🐾 큐브 펫 랜드 ?v=172 — 병렬 2: HP/MP 바 상단 이동 & ULT 3단계 시네마틱
+   ────────────────────────────────────────────────────────────────────────────
+   ① 상단 HP/MP 바 (#heroHud) — 승철님 실기기 피드백 #65734 "hp mp바는 위에 광장 버튼 아래에"
+      · 접힘(.chips-collapsed): 상단 중앙 fixed · 📍 광장 알약(좌상단 카드) 바로 아래 — top 은 v148 모듈이
+        실측한 --v148-hp-top(카드 bottom + 4px) · 미측정 시 CSS fallback calc(safe-area + 알약 높이)
+      · 펼침(:not(.chips-collapsed)): 펼친 카드 안 2행(그리드 전폭) — 알약 바로 아래 · 겹침 0px²
+      · 크기·2단 바(HP 5px + MP 3px)는 v144/v143 그대로 유지
+   ② 펼친 상단 카드(#65750) — '공용 1번 · 2/8' → 초록 라이브 점 + '광장 1 · 2/8명' · 🪙 코인·🦴 간식과
+      같은 행(5행) 좌우 끝 · 수직 중앙 정렬(양쪽 align-self:center · 같은 높이 26px · nowrap)
+      · 카드 폭 min(206px, 100vw - 162px) — 390·360 모두 1줄 · 줄바꿈 0
+      · 행 재배치: 1 지역 알약 / 2 HP·MP 바 / 3 목표(+건너뛰기) / 4 미션 / 5 광장 인원 ↔ 코인·간식 / 6 VIP / 7 이벤트
+   ③ ULT 3단계 시네마틱(#v143UltFx.v148-cine) — 전조 0.38s → 폭발 0.15s+히트스탑 0.08s → 여운 0.65s
+      · 전조: 상하 시네마틱 바 58px 슬라이드 인 · 이름 34px · 비네트 상승
+      · 폭발(v148-impact): 비네트 풀 펄스 + 이름 순간 확대 (화면 흰 섬광 금지 — 비네트만)
+      · 여운(v148-recovery): 비네트 서서히 가라앉음 → 0.95s 바·이름 오프
+   ========================================================================== */
+
+/* ================================================================ ① 접힘 — 상단 중앙 HP/MP 바 (광장 알약 바로 아래) */
+html body:is(.mode-field,.mode-dungeon).chips-collapsed #hud #hudTL #heroHud,
+html body:is(.mode-field,.mode-dungeon).chips-collapsed #hud #hudTL .v9-tl-col > #heroHud,
+html body:is(.mode-field,.mode-dungeon).chips-collapsed #hudTL .v9-tl-col > #heroHud {
+  position: fixed !important;
+  left: 50% !important; right: auto !important;
+  top: var(--v148-hp-top, calc(max(22px, calc(env(safe-area-inset-top, 0px) + 8px)) + 48px)) !important;
+  bottom: auto !important;
+  transform: translateX(-50%) !important;
+  width: 148px !important; max-width: 148px !important; min-width: 148px !important;
+  height: 26px !important; min-height: 26px !important; max-height: 26px !important;
+  padding: 3px 6px !important; border-radius: 13px !important; gap: 1px !important;
+  z-index: 44 !important;
+}
+
+/* ================================================================ ② 펼침 — 카드 2행 전폭 HP/MP 바 (알약 바로 아래 · 정적 배치 = 겹침 0) */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud #hudTL .v9-tl-col > #heroHud {
+  position: static !important;
+  left: auto !important; right: auto !important; top: auto !important; bottom: auto !important;
+  transform: none !important;
+  grid-column: 1 / -1 !important; grid-row: 2 !important;
+  justify-self: stretch !important; align-self: center !important;
+  display: flex !important; flex-direction: column !important; justify-content: center !important; align-items: stretch !important;
+  gap: 1px !important;
+  width: auto !important; max-width: none !important; min-width: 0 !important;
+  height: 26px !important; min-height: 26px !important; max-height: 26px !important;
+  margin: 0 10px !important; padding: 3px 8px !important;
+  box-sizing: border-box !important;
+  background: #FFFFFF !important; background-image: none !important;
+  border: 0 !important; border-radius: 13px !important;
+  box-shadow: 0 1px 2px rgba(20, 40, 40, .14) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  overflow: visible !important;
+  z-index: auto !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud #hudTL .v9-tl-col > #heroHud .hh-top {
+  justify-content: space-between !important;
+}
+
+/* 펼친 카드 폭 — 390·360 모두 5행(광장 인원 ↔ 코인·간식)이 1줄로 들어가는 폭 (우상단 버튼과 간격 유지) */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud #hudTL .v9-tl-col {
+  width: min(206px, calc(100vw - 162px)) !important;
+  max-width: min(206px, calc(100vw - 162px)) !important;
+}
+
+/* 행 재배치 — 2행 HP/MP 바가 들어가며 뒤 행이 한 칸씩 내려간다 */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud #hudTL .v9-tl-col > #questLine {
+  grid-column: 1 !important; grid-row: 3 !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud #hudTL .v9-tl-col > :is(#v96FtueSkip,#v96FtueResume) {
+  grid-column: 2 !important; grid-row: 3 !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud #hudTL .v9-tl-col > #v96StoryChip {
+  grid-column: 1 / -1 !important; grid-row: 4 !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud #hudTL .v9-tl-col > #infoChips > #vipChip {
+  grid-row: 6 !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud #hudTL .v9-tl-col > #infoChips > #eventChip {
+  grid-row: 7 !important;
+}
+
+/* ================================================================ ③ 5행 — 광장 인원(왼쪽) ↔ 코인·간식(오른쪽) 한 줄 수직 중앙 정렬 */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #v103PubPill {
+  grid-column: 1 !important; grid-row: 5 !important;
+  justify-self: stretch !important; align-self: center !important;
+  display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; flex-wrap: nowrap !important;
+  gap: 5px !important;
+  height: 26px !important; min-height: 26px !important; max-height: 26px !important;
+  margin: 0 !important; padding: 0 4px 0 4px !important;
+  box-sizing: border-box !important;
+  background: transparent !important; background-image: none !important;
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  color: #1F2937 !important; text-shadow: none !important;
+  font-family: 'Jalnan', 'yg-jalnan', '여기어때 잘난체', sans-serif !important;
+  font-size: 11px !important; font-weight: 800 !important; line-height: 1.25 !important; letter-spacing: 0 !important;
+  white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important;
+}
+/* 초록 라이브 점 — '지금 이 광장에 접속 중' (장식: 배경색 점 · 이미지 아님) */
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #v103PubPill::before {
+  content: '' !important; display: inline-block !important; flex: 0 0 7px !important;
+  width: 7px !important; height: 7px !important; min-width: 7px !important;
+  margin: 0 !important; padding: 0 !important; border-radius: 50% !important;
+  background: #22C55E !important;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, .22) !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #coinChip {
+  grid-column: 2 !important; grid-row: 5 !important;
+  justify-self: end !important; align-self: center !important;
+  display: inline-flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-end !important; flex-wrap: nowrap !important;
+  gap: 6px !important;
+  height: 26px !important; min-height: 26px !important; max-height: 26px !important;
+  margin: 0 10px 0 4px !important; padding: 0 !important;
+  line-height: 1.25 !important;
+  box-sizing: border-box !important;
+  white-space: nowrap !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #coinChip .vc {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 18px !important; min-height: 18px !important; max-height: 18px !important; padding: 0 !important; gap: 2px !important; line-height: 1 !important; white-space: nowrap !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #coinChip .vc img.i3d {
+  width: 16px !important; height: 16px !important; object-fit: contain !important;
+}
+html body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col > #coinChip .vc b {
+  padding: 0 !important; line-height: 1 !important;
+}
+
+/* ================================================================ ④ ULT 3단계 시네마틱 — 바·이름·비네트 페이즈 (aria-hidden 장식 레이어) */
+html body #v143UltFx.v148-cine .v143-cine { transition: height .2s cubic-bezier(.16, .84, .3, 1), opacity .2s ease-out !important; }
+html body #v143UltFx.v148-cine.on .v143-cine.top { height: 58px !important; opacity: .88 !important; }
+html body #v143UltFx.v148-cine.on .v143-cine.bot { height: 58px !important; opacity: .88 !important; }
+html body #v143UltFx.v148-cine .v143-ult-name { font-size: 34px !important; letter-spacing: .02em !important; }
+html body #v143UltFx.v148-cine.on .v143-ult-name { transition: opacity .12s ease-out, transform .26s cubic-bezier(.2, 1.5, .4, 1) !important; }
+html body #v143UltFx.v148-impact .v143-ult-vig { opacity: 1 !important; transition: opacity .06s ease-out !important; }
+html body #v143UltFx.v148-impact .v143-ult-name { transform: translate(-50%, -50%) scale(1.14) !important; transition: transform .1s ease-out !important; }
+html body #v143UltFx.v148-recovery .v143-ult-vig { opacity: .5 !important; transition: opacity .5s ease-out !important; }
+
+/* ─── [5/10] style-v148-sv-horde.css ─── */
+/* ================================================================
+   🐾 큐브 펫 랜드 (CUBE PET LAND) ?v=172 — style-v148-sv-horde.css
+   몬스터 웨이브! 실기기 44012 4건 + 몹 수 유지 60fps·저사양
+   ① 상단 HUD 3분할 그리드 (Lv | 타이머 | 처치·골드) — 360/390px 겹침 구조적 0px²
+   ② 보물 상자·정예 알림 뱃지 ↔ 적 HP 바 레이어 z-index 역전 수정 (뱃지가 HP 바에 가리던 문제)
+   ③ 서바이벌 적 HP 바 슬림화 (개수 상한·최근 피격 우선은 petland-v96-boss.js)
+   ※ JS 수정 없이 CSS만으로: 기존 .v59-lv / .v59-center / .v59-chips 절대좌표를
+     #v59Hud[data-game="survival"].on 한 줄 그리드에 담아 서로 침범할 수 없게 한다.
+   ================================================================ */
+
+/* ---------------------------------------------------------------- ① 상단 HUD 그리드 */
+html body #arcadePlay.v59 #v59Hud#v59Hud[data-game="survival"].on {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto !important;
+  align-items: start !important;
+  column-gap: 4px !important;
+  padding: var(--hud-r1) 10px 0 12px !important;
+  box-sizing: border-box !important;
+}
+/* Lv.N — 1열 고정폭(auto) */
+html body #arcadePlay.v59 #v59Hud#v59Hud[data-game="survival"] .v59-lv {
+  position: static !important;
+  grid-column: 1 !important; grid-row: 1 !important;
+  justify-self: start !important; align-self: start !important;
+  left: auto !important; right: auto !important; top: auto !important;
+  margin: 0 !important;
+}
+/* 처치·골드 칩 2개 — 3열 끝 정렬 */
+html body #arcadePlay.v59 #v59Hud#v59Hud[data-game="survival"] .v59-chips {
+  position: static !important;
+  grid-column: 3 !important; grid-row: 1 !important;
+  justify-self: end !important; align-self: start !important;
+  left: auto !important; right: auto !important; top: auto !important;
+  margin: 0 !important;
+  gap: 3px !important;
+}
+/* 타이머 알약 — 남는 가운데 1fr 칸 안에서만 가운데 정렬 (양옆으로 절대 넘치지 않게 폭을 칸에 가둠) */
+html body #arcadePlay.v59 #v59Hud#v59Hud[data-game="survival"] .v59-center {
+  position: relative !important;
+  grid-column: 2 !important; grid-row: 1 !important;
+  justify-self: center !important; align-self: start !important;
+  left: auto !important; right: auto !important; top: auto !important;
+  transform: none !important;
+  width: auto !important; max-width: 100% !important; min-width: 0 !important;
+  padding: 4px 8px !important;
+  margin: 0 !important;
+}
+/* 타이머 숫자 — 뷰포트 폭에 맞춰 22~32px (360px에서 25.9px · 390px에서 28.1px · 444px+ 32px) */
+html body #arcadePlay.v59 #v59Hud#v59Hud[data-game="survival"] .v59-center b {
+  font-size: clamp(22px, 7.2vw, 32px) !important;
+  letter-spacing: 0 !important;
+}
+/* 챕터·맵 부제 — 알약 폭을 늘리지 않게 알약 아래 중앙에 절대 배치 (행 간격 r2=84px 안에 들어감) */
+html body #arcadePlay.v59 #v59Hud#v59Hud[data-game="survival"] .v59-center span {
+  position: absolute !important;
+  left: 50% !important; top: 100% !important;
+  transform: translateX(-50%) !important;
+  margin: 4px 0 0 0 !important;
+  max-width: calc(100vw - 24px) !important;
+}
+
+/* ---------------------------------------------------------------- ② 알림 뱃지 · 보스 경고 띠 ↔ HP 바 레이어 순서 */
+/* 적 HP 바(.v96-hpbars z-index 95)가 보물 상자 뱃지(94) 위에 그려져 '열기까지' 글씨를 덮던 문제 — 뱃지를 최상단으로 */
+html body #arcadePlay#arcadePlay #svNotiLayer.sv-noti-layer { z-index: 97 !important; }
+html body #arcadePlay#arcadePlay #svBossWarn.sv-boss-warn { z-index: 97 !important; }
+html body #arcadePlay#arcadePlay #svNotiLayer .sv-noti {
+  background: rgba(10, 16, 24, .92) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body #arcadePlay#arcadePlay #svNotiLayer .sv-noti.tone-chest { background: rgba(20, 15, 6, .94) !important; }
+/* 서바이벌 적 HP 바 레이어 — #v96HpBars 는 body 직속(z 95)이라 #arcadePlay(z 88) 안의 뱃지·HUD 보다 항상 위에 그려졌다.
+   #arcadePlay[data-game="survival"] 는 배경 transparent 이므로 레이어를 87(#arcadePlay 88 아래 · #scene 캔버스 위)로 내려
+   뱃지·상단 HUD·보스 바를 절대 가리지 않게 한다. */
+html body .v96-hpbars.survival-hp { z-index: 87 !important; }
+
+/* ---------------------------------------------------------------- ③ 서바이벌 잡몹 HP 바 슬림화 */
+html body .v96-hpbars.survival-hp .v96-hpbar.mob .hb-track {
+  width: 26px !important;
+  height: 5px !important;
+  border-width: 1.5px !important;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .32) !important;
+}
+html body .v96-hpbars.survival-hp .v96-hpbar.mob .hb-track i { border-radius: 999px !important; }
+html body .v96-hpbars.survival-hp .v96-hpbar.elite .hb-track { width: 44px !important; height: 7px !important; }
+html body .v96-hpbars.survival-hp .v96-hpbar.boss .hb-track { width: 88px !important; height: 10px !important; }
+
+/* ================================================================ v150(#66387 · 44073) 오락실 허브 — sticky 바 위쪽 틈 0 · 100% 불투명 웜크림 · 맵 칩 3×2
+   원인: v144-park 의 #arcadeBody.v117-hub 상단 10px 페이드 마스크 + v136 의 padding-top:6px 때문에
+   sticky 「주사위 파크 | 랭킹」 줄 위 10px 로 스크롤되는 카드가 비쳐 보였고, 맵 칩 6개가 2/3/1 로 흩어졌다 */
+html body #arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody.v117-hub {
+  -webkit-mask-image: none !important; mask-image: none !important;
+  scroll-padding-top: 0 !important;
+}
+html body #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub {
+  padding-top: 0 !important;
+}
+html body #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .v98-toprow {
+  position: sticky !important; top: 0 !important; z-index: 9 !important;
+  margin: 0 !important;
+  background: #FCFAF7 !important; background-color: #FCFAF7 !important;
+  opacity: 1 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border-radius: 0 0 12px 12px !important;
+  box-shadow: 0 1px 0 rgba(30, 91, 82, .16), 0 6px 10px -8px rgba(15, 23, 42, .28) !important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-sv-modes.arc-sv-maps {
+  display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 5px !important; align-items: stretch !important;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-sv-modes.arc-sv-maps > span {
+  grid-column: 1 / -1; white-space: nowrap;
+}
+html body #arcadeHubModal #arcadeBody .arc-card.v98-row .arc-sv-modes.arc-sv-maps button {
+  width: 100% !important; min-width: 0 !important; justify-content: center !important;
+  white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+}
+
+/* ================================================================ v151(#66618 · #66628) — 서바이벌 BOSS! (시간 무제한) 타이머
+   보스가 살아있는 동안(v59 모델 alert) 상단 타이머 자리에 'BOSS!' — 붉은-금빛 발광 + 박동. 보스를 쓰러뜨리면 타이머 재개 */
+html body #arcadePlay.v59 #v59Hud#v59Hud#v59Hud[data-game="survival"] .v59-center b.low {
+  color: #FFE066 !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: 0 2px 0 #7A0E1C, 0 0 10px rgba(255, 90, 50, .95), 0 0 20px rgba(255, 170, 60, .7) !important;
+  animation: sv151BossPulse .42s ease-in-out infinite alternate !important;
+}
+@keyframes sv151BossPulse { from { transform: scale(1); } to { transform: scale(1.07); } }
+html body #arcadePlay.v59 #v59Hud#v59Hud#v59Hud[data-game="survival"] .v59-center b.low + span { color: #FFF3B0 !important; text-shadow: 0 1px 0 #5A0A14, 0 0 6px rgba(120, 20, 10, .9) !important; }
+html body #arcadePlay #survivalHud#survivalHud.sv-bossmode #svTimer { color: #FFE066 !important; text-shadow: 0 1px 0 #7A0E1C, 0 0 8px rgba(255, 120, 50, .8) !important; }
+
+/* ================================================================ v164 — 3D 게임 전투 중 상시 노출 HUD/오버레이 backdrop-filter blur 제거 (모바일 GPU 필레이트 확보)
+   대상: 몬스터 웨이브!(#v59Hud · #svBoss) · 팡팡 러시!(#rushBoss) · 던전(#dungeonUI .dg-*) · 필드(#comboHud · #fieldRaidBanner) · 조이스틱(.v9-joybase)
+   박스 크기·레이아웃은 건드리지 않는다(시각 합성 비용만 제거) — ui-box-gate 기하 영향 0 */
+html body #arcadePlay #v59Hud .v59-chip,
+html body #arcadePlay #v59Hud .v59-back,
+html body #arcadePlay #v59Hud .v59-slot,
+html body #arcadePlay #v59Hud .v59-more,
+html body #arcadePlay #v59Hud .v59-boost::before,
+html body #arcadePlay #svBoss,
+html body #arcadePlay #rushBoss,
+html body #arcadePlay :is(#arcadeQuitBtn, #svExit, #m3Exit, #tileHud .v96-exit, #aquaHud .v96-exit),
+html body .v9-joybase,
+html body #comboHud,
+html body.mode-dungeon #dungeonUI .dg-top,
+html body.mode-dungeon #dungeonUI .dg-vitals,
+html body.mode-dungeon #dungeonUI .dg-boss,
+html body #fieldRaidBanner {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ─── [6/10] style-v144-cafe.css ─── */
+/* ================================================================
+   🐾 팡팡 펫 월드 v144 — 『펫 카페』 전면 다이어트 & 3D 펫 클로즈업·리액션
+   실기기 #43953 "하아 복잡 하다 복잡해 효과도 구리고"
+   실기기 #43957 "시비 재롱등 아니 보여야 보는거지 반응도 하아 진짜 아니 여기 그냥 텍스트 게임이야????"
+   ----------------------------------------------------------------
+   ① 본게임 물약 3칸(#v105Quick) 카페 스코프 100% 숨김
+   ② 검정 하단 토스트 폐지 → 상단 얇은 밝은 칩 1개(26px · 1줄 · keep-all · 1.6s)
+   ③ 한 번에 패널 1개만(배타 상태) — 펫 포커스 중 상단/하단 패널 전부 비움
+   ④ 거대 흰 정보 카드 → 맨 아래 슬림 액션 독(max-height 28vh · 중앙 3D 펫 절대 안 가림)
+   ⑤ 요리 '완벽!' 황금 스파크 + 팝 스케일
+   ================================================================ */
+
+/* ---------------------------------------------------------------- ① 본게임 물약 3칸 — 카페에서 100% 숨김 (안전 CSS 가드) */
+html body.mode-cafe #v105Quick,
+html body.mode-cafe #v105Quick * {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* ---------------------------------------------------------------- ② 카페 토스트 — 상단 얇은 밝은 칩 1개 (하단 메뉴 절대 안 가림)
+   · 자리: safe + 68px (cafe-top 아래 ~ cafe-vip(96px) 위 26px 칩 → 68+26=94 < 96, 겹침 0)
+   · 토스트가 떠 있는 동안 cafeNext(68~92)는 잠시 비워 '한 자리엔 1칩'만 (JS: body.cafe-toasting) */
+html body.mode-cafe #toastLayer {
+  top: calc(env(safe-area-inset-top, 0px) + 68px) !important;
+  bottom: auto !important;
+  left: 50% !important; right: auto !important;
+  transform: translateX(-50%) !important;
+  width: auto !important;
+  max-width: calc(100vw - 24px) !important;
+  align-items: center !important;
+  justify-content: center !important;
+  pointer-events: none !important;
+  z-index: 140 !important;
+}
+html body.mode-cafe #toastLayer .v9-toast,
+html body.mode-cafe #toastLayer .v9-toast.on {
+  position: static !important; left: auto !important; top: auto !important;
+  transform: none !important;
+  display: block !important;
+  width: auto !important;
+  max-width: calc(100vw - 24px) !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  max-height: 26px !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 5px 12px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: rgba(250, 248, 244, .97) !important;
+  background-image: none !important;
+  color: #0F5F58 !important;
+  box-shadow: 0 3px 10px rgba(24, 44, 42, .16) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  font-size: 12px !important; font-weight: 800 !important;
+  line-height: 16px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  word-break: keep-all !important;
+  text-align: center !important;
+  text-shadow: none !important;
+  opacity: 0;
+  transition: opacity .18s ease !important;
+}
+html body.mode-cafe #toastLayer .v9-toast.on { opacity: 1 !important; }
+html body.mode-cafe #toastLayer .v9-toast.good { color: #0F5F58 !important; }
+html body.mode-cafe #toastLayer .v9-toast.warn { color: #B23A2A !important; }
+html body.mode-cafe #toastLayer .v9-toast.skip-note { padding: 5px 12px !important; }
+html body.mode-cafe #toastLayer .v9-toast .vt-ico { display: none !important; }
+html body.mode-cafe #toastLayer .v9-toast .vt-tx { white-space: nowrap !important; }
+html body.mode-cafe.cafe-toasting #cafeNext { visibility: hidden !important; }
+
+/* ---------------------------------------------------------------- ③ 배타 패널 — 펫 포커스 중 중앙·하단 다른 패널 전부 비움 */
+html body.cafe-pet-focus #cafeTop3,
+html body.cafe-pet-focus #cafeMenuBoard,
+html body.cafe-pet-focus #cafeOrderLayer,
+html body.cafe-pet-focus .cafe-bottom,
+html body.cafe-pet-focus .cafe-tools,
+html body.cafe-pet-focus #v96Npc,
+html body.cafe-pet-focus #v96Retort {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+/* 펫 포커스 중에는 상단 '오늘의 인기 3·메뉴' 바도 잠시 숨김 — 3D 펫 무대만 남긴다 */
+html body.cafe-pet-focus #cafeNext { opacity: .0; pointer-events: none !important; }
+
+/* ---------------------------------------------------------------- ④ 슬림 하단 액션 독 (맨 아래 고정 · max-height 28vh · 중앙 3D 펫 절대 안 가림) */
+html body #cafePetCard.cafe-dock {
+  display: none;
+  position: absolute;
+  left: 8px; right: 8px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  max-width: 420px;
+  margin: 0 auto;
+  max-height: 28vh;
+  box-sizing: border-box;
+  padding: 8px 8px 8px !important;
+  border: 0 !important;
+  border-radius: 20px !important;
+  background: rgba(250, 248, 244, .97) !important;
+  background-image: none !important;
+  color: #232B2E !important;
+  box-shadow: 0 6px 20px rgba(24, 44, 42, .20) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  z-index: 96;
+  animation: cdUp .2s ease-out;
+}
+html body #cafePetCard.cafe-dock.on { display: block !important; }
+@keyframes cdUp { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* 짧은 대사 — 독 바로 위 작은 1줄 칩 */
+html body #cafePetCard.cafe-dock .cd-line {
+  margin: 0 0 6px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: #E6F5F3;
+  color: #0F5F58;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: keep-all;
+}
+
+/* 상단 1줄 — 이름/Lv/성격·기분 % + 초소형 게이지 4개(2×2) + × 닫기 */
+html body #cafePetCard.cafe-dock .cd-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+}
+html body #cafePetCard.cafe-dock .cd-id {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 4px;
+  line-height: 1.25;
+  overflow: hidden;
+}
+html body #cafePetCard.cafe-dock .cd-id b { flex: none; font-size: 14px; font-weight: 900; color: #232B2E; white-space: nowrap; }
+html body #cafePetCard.cafe-dock .cd-id em { flex: none; font-style: normal; font-size: 11px; font-weight: 800; color: #0F766E; white-space: nowrap; }
+html body #cafePetCard.cafe-dock .cd-id span { flex: 1 1 auto; min-width: 0; font-size: 11px; font-weight: 700; color: #6E787C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #cafePetCard.cafe-dock .cd-needs {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 62px 62px;
+  gap: 3px 6px;
+}
+html body #cafePetCard.cafe-dock .cd-need { display: flex; align-items: center; gap: 3px; min-width: 0; }
+html body #cafePetCard.cafe-dock .cd-need span { flex: none; font-size: 10px; font-weight: 800; color: #6E787C; line-height: 1.25; white-space: nowrap; }
+html body #cafePetCard.cafe-dock .cd-need i { flex: 1 1 auto; min-width: 0; height: 5px; border-radius: 999px; background: rgba(24, 44, 42, .12); overflow: hidden; display: block; }
+html body #cafePetCard.cafe-dock .cd-need em { display: block; height: 100%; border-radius: 999px; background: #ff9a5c; }
+html body #cafePetCard.cafe-dock .cd-need.fun em { background: #ffd23f; }
+html body #cafePetCard.cafe-dock .cd-need.social em { background: #5bb8f0; }
+html body #cafePetCard.cafe-dock .cd-need.energy em { background: #6fd67c; }
+html body #cafePetCard.cafe-dock .cd-close {
+  flex: none;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: 0 !important;
+  background: #ECEDEA !important;
+  color: #232B2E !important;
+  display: grid; place-items: center;
+  padding: 0;
+  box-shadow: none !important;
+}
+html body #cafePetCard.cafe-dock .cd-close svg { width: 13px; height: 13px; display: block; }
+
+/* 하단 슬림 버튼 5종 — 1줄 3개 + 2줄 2개(칸 꽉 채움) · 최소 40px · 안여백 9/14 */
+html body #cafePetCard.cafe-dock .cd-acts {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 7px;
+}
+html body #cafePetCard.cafe-dock .cd-act {
+  grid-column: span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 9px 14px;
+  box-sizing: border-box;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: #FFFFFF !important;
+  color: #232B2E !important;
+  box-shadow: 0 2px 6px rgba(24, 44, 42, .12) !important;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 900;
+  line-height: 1.25;
+  white-space: nowrap;
+  word-break: keep-all;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+html body #cafePetCard.cafe-dock .cd-act:nth-child(4),
+html body #cafePetCard.cafe-dock .cd-act:nth-child(5) { grid-column: span 3; }
+html body #cafePetCard.cafe-dock .cd-act .ico {
+  flex: none;
+  width: 16px; height: 16px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+html body #cafePetCard.cafe-dock .cd-act .ico img,
+html body #cafePetCard.cafe-dock .cd-act .ico svg { width: 16px; height: 16px; display: block; }
+html body #cafePetCard.cafe-dock .cd-act:active { transform: translateY(1px) scale(.97); }
+html body #cafePetCard.cafe-dock .cd-act[data-pet-act="tease"] { background: #FFF1EC !important; color: #B23A2A !important; }
+html body #cafePetCard.cafe-dock .cd-act[data-pet-act="pet"] { background: #FFEFF5 !important; color: #B23A6A !important; }
+html body #cafePetCard.cafe-dock .cd-act[data-pet-act="snack"] { background: #FFF7DE !important; color: #7A5C00 !important; }
+html body #cafePetCard.cafe-dock .cd-act[data-pet-act="trick"] { background: #EAF7FF !important; color: #0B5F86 !important; }
+html body #cafePetCard.cafe-dock .cd-act[data-pet-act="play"] { background: #EAF9F1 !important; color: #0F6B46 !important; }
+
+/* 좁은 화면(≤360px) — 독 글씨·칸을 살짝 조인다 */
+@media (max-width: 360px) {
+  html body #cafePetCard.cafe-dock .cd-needs { grid-template-columns: 58px 58px; gap: 3px 4px; }
+  html body #cafePetCard.cafe-dock .cd-act { font-size: 12px; padding: 9px 10px; gap: 3px; }
+}
+
+/* ---------------------------------------------------------------- ⑤ 요리 '완벽!' — 황금 스파크 + 팝 스케일 */
+#cafeCook .cck-res { position: relative; }
+#cafeCook.done.perfect .cck-res { animation: cckPopBig .5s cubic-bezier(.2, 1.7, .4, 1) both; }
+#cafeCook.done.perfect .cck-res::before {
+  content: '';
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 190px; height: 64px;
+  margin: -32px 0 0 -95px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(255, 218, 110, .55) 0%, rgba(255, 200, 61, .25) 45%, rgba(255, 200, 61, 0) 72%);
+  pointer-events: none;
+  z-index: -1;
+  animation: cckHalo .55s ease-out both;
+}
+@keyframes cckHalo {
+  0% { transform: scale(.4); opacity: 0; }
+  45% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1.25); opacity: 0; }
+}
+@keyframes cckPopBig {
+  0% { transform: scale(.5); opacity: 0; }
+  55% { transform: scale(1.32); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+#cafeCook .cck-spark {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 12px; height: 12px;
+  margin: -6px 0 0 -6px;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #FFF6C4 0%, #FFC83D 45%, rgba(255, 200, 61, 0) 72%);
+  animation: cckSpark .62s ease-out forwards;
+}
+@keyframes cckSpark {
+  0% { opacity: 1; transform: translate(0, 0) scale(.4) rotate(0deg); }
+  65% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx, 40px), var(--dy, -40px)) scale(1.15) rotate(var(--r, 120deg)); }
+}
+
+/* ---------------------------------------------------------------- ⑥ v145(#64984) 접힌 '오늘의 인기 3 · 메뉴' 바 → 우측 상단 초경량 반투명 미니 칩
+   실기기 #64984 "오늘의 인기메뉴 무거워 보여 ㅠㅠ"
+   · 접힘(.collapsed): 화면 가로를 꽉 채우던 바를 폐지 → 우측 상단 여백의 작은 반투명 칩('인기 3 ⌄' · 32px · fit-content)
+     → 창가·조명·3D 펫이 그대로 노출된다. 탭하면 기존 인기 3 + 전체 메뉴 카드가 그대로 펼쳐진다(펼침·VIP 이동·펫 포커스·편집 숨김은 기존 규칙 유지)
+   · 글자 '인기 3' · aria-label · .ct3-chip 클래스는 petland-cafe-3d.js 가 동기화
+   · 칩 안여백 6/12 · line-height 1.25 = 배지·칩 기준(5/10 · 1.25) 충족 */
+html body.mode-cafe #cafeTop3.collapsed {
+  left: auto !important;
+  right: 12px !important;
+  width: fit-content !important;
+  max-width: calc(100vw - 24px) !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  align-items: flex-end !important;
+}
+/* VIP 카드(#cafeVip.on)가 뜨는 순간 — petland-life.js 의 .vip 클래스 갱신(1초 틱)을 기다리지 않고 바로 아래(208px)로 비켜 겹침 0 */
+html body.mode-cafe #cafeUI:has(#cafeVip.on) #cafeTop3.collapsed { top: calc(env(safe-area-inset-top, 0px) + 208px) !important; }
+html body.mode-cafe #cafeTop3.collapsed .ct3-bar,
+html body.mode-cafe #cafeTop3.collapsed .ct3-bar.ct3-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  width: auto !important;
+  min-height: 32px !important;
+  height: 32px !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 6px 12px !important;
+  border: 1px solid rgba(15, 95, 88, .18) !important;
+  border-radius: 999px !important;
+  background: rgba(255, 253, 248, .86) !important;
+  background-image: none !important;
+  box-shadow: 0 2px 6px rgba(24, 44, 42, .10) !important;
+  color: #0F766E !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.1px !important;
+  white-space: nowrap !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body.mode-cafe #cafeTop3.collapsed .ct3-bar b {
+  display: inline-block !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+  color: #0F766E !important;
+  white-space: nowrap !important;
+}
+html body.mode-cafe #cafeTop3.collapsed .ct3-bar .ct3-chev {
+  flex: none !important;
+  width: 16px !important;
+  height: 16px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+html body.mode-cafe #cafeTop3.collapsed .ct3-bar .ct3-chev .ico.chibi-ico {
+  width: 14px !important;
+  height: 14px !important;
+  flex: 0 0 14px !important;
+}
+
+/* ================================================================
+   ?v=172 병렬 6 — 실기기 44114 · 44116 · 44118 (#66996 · #67008 · #67020 · #67032)
+   ----------------------------------------------------------------
+   ① 손님 자막(#v96Npc)을 하단 좌측 검정 배너 → 상단 웜크림/딥틸 1줄 칩
+      (top safe+186px · 하단 카드·음식 바·도구 0px² · 인기3 펼침/꾸미기 중엔 숨김)
+   ② 하단 음식 바(.cafe-bottom.open) ↔ 우측 도구 3버튼(.cafe-tools) 수직 레인 분리
+      · 도구 열을 음식 바 위(bottom safe+92px)로 올리고 · 음식 바 1줄에 꽉 맞춤(잘림 0)
+   ③ 인기 3 코너 칩 ↔ OPEN 간판 여백 — VIP 카드가 뜰 때 top 208 → 226px
+   ④ 대접! 미니게임 — 판정 라벨 5칸(좌우 회색=살짝 탐… / 민트=좋아! / 중앙 골드=완벽! ✨)
+      · 음식 치비 아이콘 56px · 준비(prep)/진행(play)/성공(success)/실패(fail) 4단계
+   ⑤ 카페 말풍선(.bubble3d) · +코인 팝(.float3d) — 웜크림/딥틸 톤 통일
+   ⑥ VIP 카드 기쁨(황금 하이라이트) / 시무룩(붉은 틴트 + 흔들림) 반응
+   ⑦ 가구 트레이 — 100% 불투명 웜크림(#FAF5EA) · 배치 배지 카드 안쪽(top 6/right 6) 잘림 0
+      · 같은 집 이모지 → 가구별 고유 아이콘 · 카페 패널 유리 비침 0 (플랫 웜크림)
+   ================================================================ */
+
+/* ---------------------------------------------------------------- ① 손님 자막 토스트(#v96Npc) — 상단 웜크림/딥틸 1줄 칩 */
+html body.mode-cafe #v96Npc.v96-npc {
+  position: fixed !important;
+  left: 12px !important;
+  right: 12px !important;
+  top: calc(env(safe-area-inset-top, 0px) + 186px) !important;
+  bottom: auto !important;
+  margin: 0 auto !important;
+  width: fit-content !important;
+  max-width: calc(100vw - 24px) !important;
+  height: auto !important;
+  box-sizing: border-box !important;
+  padding: 5px 12px !important;
+  border: 1px solid rgba(15, 95, 88, .18) !important;
+  border-radius: 999px !important;
+  background: rgba(250, 248, 244, .97) !important;
+  background-image: none !important;
+  color: #0F5F58 !important;
+  box-shadow: 0 3px 10px rgba(24, 44, 42, .16) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 16px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  word-break: keep-all !important;
+  text-align: center !important;
+  text-shadow: none !important;
+  transform: translateY(-6px) !important;
+  transition: opacity .22s ease, transform .22s ease !important;
+  z-index: 139 !important;
+  pointer-events: none !important;
+  opacity: 0;
+}
+html body.mode-cafe #v96Npc.v96-npc.on {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+}
+/* 인기 3 펼침·꾸미기 중엔 자막 칩 숨김 (카드/트레이 위 겹침 0) */
+html body.mode-cafe:has(#cafeUI.cafe-menu-open) #v96Npc.v96-npc,
+html body.mode-cafe.cafe-editing #v96Npc.v96-npc {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------- ② 하단 음식 바 ↔ 우측 도구 3버튼 수직 레인 분리 */
+html body.mode-cafe #cafeUI:has(.cafe-bottom.open) .cafe-tools {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 92px) !important;
+}
+/* 음식 바 1줄 — 좁은 폭(350px)에서도 왼쪽 대상 카드·3버튼 전부 안 잘리게 */
+html body.mode-cafe #cafeUI .cafe-feed {
+  gap: 3px !important;
+  padding: 5px 5px !important;
+  min-width: 0 !important;
+  overflow: visible !important;
+}
+html body.mode-cafe #cafeUI .cafe-feed .feed-target {
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  gap: 3px !important;
+  padding: 2px 6px 2px 2px !important;
+}
+html body.mode-cafe #cafeUI .cafe-feed .feed-target img {
+  width: 26px !important;
+  height: 26px !important;
+}
+html body.mode-cafe #cafeUI .cafe-feed .feed-target span { min-width: 0 !important; }
+html body.mode-cafe #cafeUI .cafe-feed .feed-target b {
+  display: block !important;
+  max-width: 118px !important;
+  font-size: 11px !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.2px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html body.mode-cafe #cafeUI .cafe-feed .feed-target small {
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+}
+html body.mode-cafe #cafeUI .cafe-feed .dish-btn {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  gap: 0 !important;
+  padding: 5px 2px !important;
+  justify-content: center !important;
+}
+html body.mode-cafe #cafeUI .cafe-feed .dish-btn b {
+  font-size: 11px !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.2px !important;
+  max-width: 100% !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html body.mode-cafe #cafeUI .cafe-feed .dish-btn small {
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+}
+
+/* ---------------------------------------------------------------- ③ 인기 3 코너 칩 ↔ OPEN 간판 — VIP 카드가 뜰 때 208 → 226px */
+html body.mode-cafe #cafeUI:has(#cafeVip.on) #cafeTop3.collapsed {
+  top: calc(env(safe-area-inset-top, 0px) + 226px) !important;
+}
+
+/* ---------------------------------------------------------------- ④ 대접! 미니게임 — 음식 아이콘 · 4단계 · 판정 라벨 5칸 정렬 */
+html body.mode-cafe #cafeCook .cck-head { gap: 8px !important; }
+html body.mode-cafe #cafeCook .cck-dish-wrap {
+  position: relative !important;
+  flex: none !important;
+  width: 56px !important;
+  height: 56px !important;
+  display: grid !important;
+  place-items: center !important;
+}
+html body.mode-cafe #cafeCook .cck-dish {
+  width: 56px !important;
+  height: 56px !important;
+  object-fit: contain !important;
+  display: block !important;
+  filter: drop-shadow(0 3px 4px rgba(24, 44, 42, .18)) !important;
+  transform-origin: 50% 60% !important;
+}
+html body.mode-cafe #cafeCook .cck-steam {
+  position: absolute !important;
+  left: 50% !important;
+  top: -4px !important;
+  width: 34px !important;
+  height: 18px !important;
+  margin-left: -17px !important;
+  pointer-events: none !important;
+}
+html body.mode-cafe #cafeCook .cck-steam i {
+  position: absolute !important;
+  bottom: 0 !important;
+  width: 5px !important;
+  height: 5px !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, .95) !important;
+  box-shadow: 0 0 4px rgba(15, 95, 88, .25) !important;
+  opacity: 0 !important;
+}
+html body.mode-cafe #cafeCook .cck-steam i:nth-child(1) { left: 3px !important; animation: cckSteam 1.1s ease-out infinite !important; }
+html body.mode-cafe #cafeCook .cck-steam i:nth-child(2) { left: 14px !important; animation: cckSteam 1.1s ease-out .35s infinite !important; }
+html body.mode-cafe #cafeCook .cck-steam i:nth-child(3) { left: 25px !important; animation: cckSteam 1.1s ease-out .7s infinite !important; }
+@keyframes cckSteam {
+  0% { opacity: 0; transform: translateY(2px) scale(.6); }
+  25% { opacity: .95; }
+  100% { opacity: 0; transform: translateY(-14px) scale(1.5); }
+}
+
+/* ① 준비(prep) — 짧은 요리 등장 바운스 + 김 모락모락 + "준비..." */
+html body.mode-cafe #cafeCook.stage-prep {
+  box-shadow: 0 0 0 2px rgba(255, 200, 61, .55), 0 8px 24px rgba(24, 44, 42, .20) !important;
+}
+html body.mode-cafe #cafeCook.stage-prep .cck-dish {
+  animation: cckDishPrep .42s cubic-bezier(.2, 1.6, .4, 1) both !important;
+}
+@keyframes cckDishPrep {
+  0% { transform: translateY(-10px) scale(.7); opacity: .2; }
+  55% { transform: translateY(2px) scale(1.12); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+
+/* ② 진행(play) — 타이밍 바 이동 중 음식 들썩 + 발광 + 골드 존 호흡 */
+html body.mode-cafe #cafeCook.stage-play .cck-dish {
+  animation: cckDishBob .5s ease-in-out infinite alternate !important;
+  filter: drop-shadow(0 0 6px rgba(255, 200, 61, .65)) drop-shadow(0 3px 4px rgba(24, 44, 42, .18)) !important;
+}
+@keyframes cckDishBob {
+  from { transform: translateY(0) rotate(-2deg) scale(1); }
+  to { transform: translateY(-3px) rotate(2deg) scale(1.04); }
+}
+html body.mode-cafe #cafeCook.stage-play .cck-zone.gold {
+  animation: cckGoldPulse .7s ease-in-out infinite alternate !important;
+}
+@keyframes cckGoldPulse {
+  from { box-shadow: inset 0 0 0 1px rgba(180, 120, 0, .28); }
+  to { box-shadow: inset 0 0 0 2px rgba(180, 120, 0, .55), 0 0 8px rgba(255, 200, 61, .55); }
+}
+
+/* ③ 성공(success) — 완성 요리 확대 + 황금 후광 (황금 스파크·팝은 아래 v144 규칙과 함께) */
+html body.mode-cafe #cafeCook.stage-success .cck-dish {
+  animation: cckDishDone .55s cubic-bezier(.2, 1.7, .4, 1) both !important;
+}
+@keyframes cckDishDone {
+  0% { transform: scale(.85); }
+  55% { transform: scale(1.28) rotate(-4deg); }
+  100% { transform: scale(1.12); }
+}
+html body.mode-cafe #cafeCook.stage-success .cck-dish-wrap::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, rgba(255, 222, 120, .7) 0%, rgba(255, 200, 61, .25) 45%, rgba(255, 200, 61, 0) 72%);
+  animation: cckDishHalo .7s ease-out both;
+  pointer-events: none;
+}
+@keyframes cckDishHalo {
+  0% { transform: scale(.5); opacity: 0; }
+  45% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1.3); opacity: 0; }
+}
+html body.mode-cafe #cafeCook.stage-success .cck-note { color: #0F766E !important; }
+
+/* ④ 실패(fail) — 어두운 틴트 + 좌우 흔들림 + 연기 CSS 파티클 + "살짝 탔어요 / 아쉬워요!" */
+html body.mode-cafe #cafeCook.stage-fail {
+  background: #F4EFE6 !important;
+  box-shadow: 0 0 0 2px rgba(178, 58, 42, .28), 0 8px 24px rgba(24, 44, 42, .20) !important;
+  animation: cckFailShake .42s ease-in-out 2 both !important;
+}
+@keyframes cckFailShake {
+  0%, 100% { translate: 0 0; }
+  20% { translate: -6px 0; }
+  40% { translate: 6px 0; }
+  60% { translate: -4px 0; }
+  80% { translate: 4px 0; }
+}
+html body.mode-cafe #cafeCook.stage-fail .cck-dish {
+  animation: cckDishFall .4s ease-out both !important;
+  filter: grayscale(.55) brightness(.82) drop-shadow(0 3px 4px rgba(24, 44, 42, .20)) !important;
+}
+@keyframes cckDishFall {
+  0% { transform: scale(1.05) rotate(0deg); }
+  100% { transform: translateY(3px) scale(.94) rotate(8deg); }
+}
+html body.mode-cafe #cafeCook .cck-smoke {
+  position: absolute !important;
+  left: 50% !important;
+  top: 24px !important;
+  width: 14px !important;
+  height: 14px !important;
+  margin: -7px 0 0 -7px !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle, rgba(120, 112, 104, .55) 0%, rgba(120, 112, 104, 0) 70%) !important;
+  pointer-events: none !important;
+  animation: cckSmoke .8s ease-out forwards !important;
+}
+@keyframes cckSmoke {
+  0% { opacity: .9; transform: translate(0, 0) scale(.5); }
+  100% { opacity: 0; transform: translate(var(--sx, 0px), var(--sy, -34px)) scale(1.8); }
+}
+html body.mode-cafe #cafeCook.stage-fail .cck-note { color: #B23A2A !important; }
+
+/* 결과 보조 문구 (성공: 완성 안내 / 실패: 살짝 탔어요·아쉬워요) */
+html body.mode-cafe #cafeCook .cck-note {
+  display: none;
+  margin-top: -2px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #0F5F58;
+  word-break: keep-all;
+}
+html body.mode-cafe #cafeCook.done .cck-note { display: block; }
+
+/* 판정 라벨 — 바로 위 존과 1:1 정렬 (회색 18% | 민트 21% | 골드 22% | 민트 21% | 회색 18%) */
+html body.mode-cafe #cafeCook:not(.done) .cck-legend {
+  display: grid !important;
+  grid-template-columns: 18% 21% 22% 21% 18% !important;
+  align-items: center !important;
+  justify-content: stretch !important;
+  gap: 0 !important;
+}
+html body.mode-cafe #cafeCook .cck-legend .cck-lg {
+  display: block !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.2px !important;
+}
+html body.mode-cafe #cafeCook .cck-legend .cck-lg.g { color: #B4520A !important; }
+html body.mode-cafe #cafeCook .cck-legend .cck-lg.m { color: #0F766E !important; }
+html body.mode-cafe #cafeCook .cck-legend .cck-lg.x { color: #8A9498 !important; }
+
+/* ---------------------------------------------------------------- ⑤ 카페 말풍선 · +코인 팝 — 웜크림/딥틸 톤 */
+html body.mode-cafe #emoteLayer .bubble3d {
+  background: #FAF8F4 !important;
+  color: #0F5F58 !important;
+  border: 0 !important;
+  box-shadow: 0 3px 10px rgba(24, 44, 42, .16) !important;
+  font-weight: 800 !important;
+}
+html body.mode-cafe #emoteLayer .bubble3d::after { border-top-color: #FAF8F4 !important; }
+html body.mode-cafe #emoteLayer .float3d {
+  color: #0F5F58 !important;
+  -webkit-text-stroke: 3px #FAF8F4 !important;
+  text-shadow: 0 2px 0 rgba(24, 44, 42, .18) !important;
+}
+
+/* ---------------------------------------------------------------- ⑥ VIP 카드 기쁨 / 시무룩 반응 (#67008) */
+html body.mode-cafe #cafeVip.cafe-vip-react.cafe-react-joy {
+  background: #FFF8E2 !important;
+  box-shadow: 0 0 0 2px #FFD45E, 0 6px 18px rgba(255, 196, 60, .45) !important;
+  animation: vipJoyPop .5s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+@keyframes vipJoyPop {
+  0% { transform: translateX(-50%) scale(.96); }
+  55% { transform: translateX(-50%) scale(1.04); }
+  100% { transform: translateX(-50%) scale(1); }
+}
+html body.mode-cafe #cafeVip.cafe-vip-react.cafe-react-upset {
+  background: #FFEFEA !important;
+  box-shadow: 0 0 0 2px #E4584B, 0 6px 18px rgba(180, 60, 40, .28) !important;
+  animation: vipUpsetShake .42s ease-in-out 2 both;
+}
+@keyframes vipUpsetShake {
+  0%, 100% { translate: 0 0; }
+  20% { translate: -5px 0; }
+  40% { translate: 5px 0; }
+  60% { translate: -3px 0; }
+  80% { translate: 3px 0; }
+}
+html body.mode-cafe #cafeVip.cafe-vip-react::after {
+  content: attr(data-react-line);
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translate(-50%, 6px);
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #FAF8F4;
+  color: #0F5F58;
+  border: 1px solid rgba(15, 95, 88, .18);
+  box-shadow: 0 3px 10px rgba(24, 44, 42, .16);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 3;
+}
+html body.mode-cafe #cafeVip.cafe-vip-react.cafe-react-upset::after {
+  background: #FFF1EC;
+  color: #B23A2A;
+  border-color: rgba(178, 58, 42, .28);
+}
+
+/* ---------------------------------------------------------------- ⑦ 카페 패널 — 유리 비침 0 (플랫 웜크림 100% 불투명) */
+html body.mode-cafe .cafe-top.glass,
+html body.mode-cafe .cafe-next.glass,
+html body.mode-cafe .cafe-vip.glass,
+html body.mode-cafe .cafe-feed.glass,
+html body.mode-cafe .cafe-furn.glass,
+html body.mode-cafe .cafe-editbar.glass,
+html body.mode-cafe .v9-cafe .glass {
+  background: #FAF8F4 !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* 우측 도구 3버튼(상점·꾸미기·음식) — 반투명 유리 → 플랫 웜크림 */
+html body.mode-cafe .cafe-tools .cp-btn {
+  background: #FAF8F4 !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ---------------------------------------------------------------- ⑧ 가구 트레이 (#67020) — 100% 불투명 웜크림 · 배지 내부 배치 · 가구별 아이콘 */
+html body.mode-cafe #cafeTray.cafe-tray,
+html body.mode-cafe .cafe-tray {
+  background: #FAF5EA !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 1px solid rgba(15, 95, 88, .16) !important;
+  box-shadow: 0 -6px 24px rgba(24, 44, 42, .18) !important;
+}
+html body.mode-cafe #cafeTray .ct-head b { color: #0F5F58 !important; }
+html body.mode-cafe #cafeTray .ct-head span { color: #5F6B6E !important; opacity: 1 !important; }
+html body.mode-cafe #cafeTray .ct-list { padding: 6px 4px 8px !important; }
+html body.mode-cafe #cafeTray .ct-card {
+  background: #FFFDF8 !important;
+  color: #232B2E !important;
+  border: 1px solid rgba(15, 95, 88, .16) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 2px 6px rgba(24, 44, 42, .10) !important;
+  padding: 8px 4px 8px !important;
+  overflow: visible !important;
+}
+/* 배치 배지가 카드 안쪽 상단/우상단(6px) 안전 여백에 들어가도록 카드 위쪽 여백 확보 — 잘림 0 */
+html body.mode-cafe #cafeTray .ct-card:has(.ct-badge) { padding-top: 28px !important; }
+html body.mode-cafe #cafeTray .ct-card.full { opacity: 1 !important; }
+html body.mode-cafe #cafeTray .ct-card.full b { color: #6E787C !important; }
+html body.mode-cafe #cafeTray .ct-card.full small { color: #8A9498 !important; }
+html body.mode-cafe #cafeTray .ct-card > img,
+html body.mode-cafe #cafeTray .ct-card .ct-ic {
+  width: 52px !important;
+  height: 52px !important;
+  object-fit: contain !important;
+  display: block !important;
+}
+html body.mode-cafe #cafeTray .ct-card .ct-badge {
+  position: absolute !important;
+  top: 6px !important;
+  right: 6px !important;
+  left: auto !important;
+  bottom: auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  max-width: calc(100% - 12px) !important;
+  padding: 3px 6px !important;
+  border: 1px solid #FFFFFF !important;
+  border-radius: 999px !important;
+  background: #2F9E78 !important;
+  color: #FFFFFF !important;
+  font-size: 10px !important;
+  font-style: normal !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+  z-index: 2 !important;
+}
+html body.mode-cafe #cafeTray .ct-card b { color: #232B2E !important; font-size: 12px !important; line-height: 1.25 !important; max-width: 74px !important; }
+html body.mode-cafe #cafeTray .ct-card small { color: #5F6B6E !important; font-size: 11px !important; line-height: 1.25 !important; }
+html body.mode-cafe #cafeTray .ct-card.pending {
+  box-shadow: 0 0 0 2px #0F766E, 0 2px 6px rgba(24, 44, 42, .12) !important;
+}
+html body.mode-cafe #cafeTray .ct-actions button,
+html body.mode-cafe #cafeTray .ct-shop {
+  background: #FFFFFF !important;
+  color: #0F5F58 !important;
+  border: 1px solid rgba(15, 95, 88, .16) !important;
+  border-radius: 12px !important;
+  min-height: 40px !important;
+  padding: 9px 10px !important;
+  line-height: 1.25 !important;
+  font-weight: 800 !important;
+  box-shadow: none !important;
+}
+html body.mode-cafe #cafeTray .ct-actions #cafeTrayDone {
+  background: #0F766E !important;
+  color: #FFFFFF !important;
+  border-color: #0F766E !important;
+}
+html body.mode-cafe #cafeTray .ct-actions #cafeAutoPlaceBtn {
+  background: #FFF7DE !important;
+  color: #7A5C00 !important;
+  border-color: rgba(232, 184, 74, .6) !important;
+}
+html body.mode-cafe #cafeTray .ct-actions button:disabled { opacity: .45 !important; }
+html body.mode-cafe #cafeTray .ct-empty { color: #3A4448 !important; }
+html body.mode-cafe #cafeTray .ct-empty button {
+  background: #0F766E !important;
+  color: #FFFFFF !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  padding: 8px 14px !important;
+  line-height: 1.25 !important;
+  font-weight: 800 !important;
+}
+
+/* ─── [7/10] style-v145-loading.css ─── */
+/* ============================================================================
+   🖼️ 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=172 — style-v145-loading.css (마지막 로드)
+   병렬 3 — 로딩 화면 전면 리뉴얼: 햇살 왕국·펫 일러스트 + 정중앙 로딩 바
+   v146 병렬 7 (#65425 · #65447) — 무왜곡 원본 배경 비율 복구 + 딥틸/골드 전체화면 버튼
+   ----------------------------------------------------------------------------
+   ① 풀블리드 일러스트 배경 — assets/ui/loading-bg-v145.webp (672×1454, 원본 비율 100%)
+      · v145 의 720×1280 억지 리사이즈(18% 가로 눌림) → 사용자 원본 672×1454 무손실로 교체
+      · background-size: cover · position: center — 화면 비율에 맞춰 잘라 보일 뿐 절대 찌그러지지 않음
+      · 기존 v109 평면 시트 + 20% 흐린 아트(opacity .20) 덮어쓰기 제거 → 선명 100%
+      · 딥틸 #0b2026 + 골드 : D · 클린 엠블럼 톤
+   ② 로딩 카드 = 화면 정중앙 (left 50% / top 50% / translate(-50%, -50%))
+      · 반투명 다크 딥틸 rgba(11,32,38,.72) + 얇은 골드 1px 테두리 + 둥근 모서리
+      · 상단: 타이틀과 동일한 D · 클린 엠블럼(assets/ui/title-emblem-v145.webp) + 팡팡 펫 월드
+      · 중앙: 두툼한(16px) 골드 그라데이션 진행률 바 + 퍼센트
+      · 하단: 짧은 팁 (word-break: keep-all)
+   ③ 기존 로딩 훅 100% 보존 — #loading · #loadFullscreen · #loadSub · #loadPercent
+      · #loadProgress · #loadFill · #loadTip · #loadRetry (ID/클래스/aria 무손상)
+   ④ color-scheme: light only — 삼성 인터넷 다크 모드 강제 반전 차단
+   ========================================================================== */
+
+/* ================================================================ ① 풀블리드 일러스트 배경 */
+html body #loading.gds-loading {
+  display: block !important;
+  padding: 0 !important;
+  background: #0b2026 !important;
+  color: #fff7e6 !important;
+  overflow: hidden !important;
+  color-scheme: light only !important;
+  -webkit-text-size-adjust: 100%;
+}
+html body #loading.gds-loading,
+html body #loading.gds-loading * { color-scheme: light only !important; }
+html body #loading .gds-loading-art {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  opacity: 1 !important;
+  filter: none !important;
+  background: #0b2026 url("assets/ui/loading-bg-v145.webp") center center / cover no-repeat !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  pointer-events: none !important;
+}
+/* 배경 위 얇은 딥틸 비네트 — 카드 가독성만 살짝 (허연 발광 0) */
+html body #loading .gds-loading-art::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  background:
+    radial-gradient(120% 70% at 50% 50%, rgba(6, 22, 28, 0) 42%, rgba(6, 22, 28, .34) 100%),
+    linear-gradient(180deg, rgba(6, 22, 28, .20) 0%, rgba(6, 22, 28, 0) 16%, rgba(6, 22, 28, 0) 78%, rgba(6, 22, 28, .26) 100%) !important;
+  pointer-events: none !important;
+}
+
+/* 우상단 전체화면 버튼 — 갤럭시 상단 상태 바(배터리) 아래 안전 여백 */
+html body #loading #loadFullscreen.gds-load-full {
+  position: absolute !important;
+  top: max(48px, calc(env(safe-area-inset-top, 0px) + 18px)) !important;
+  right: calc(14px + env(safe-area-inset-right, 0px)) !important;
+  z-index: 3 !important;
+}
+/* v146(#65447): 로딩 전체화면 버튼 — 타이틀과 동일한 딥틸 유리 + 얇은 골드 림 #E5BE66 + 크림/골드 아이콘 #FFE7A3 */
+html body #loading #loadFullscreen.gds-full-btn {
+  box-sizing: border-box !important;
+  background: rgba(10, 56, 62, 0.88) !important;
+  background-image: none !important;
+  border: 1.5px solid #E5BE66 !important;
+  border-radius: 16px !important;
+  color: #FFE7A3 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 231, 163, .22), 0 3px 0 rgba(6, 32, 37, .85), 0 6px 14px rgba(3, 14, 20, .38) !important;
+  -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important;
+  transition: transform .1s ease, background .15s ease, border-color .15s ease !important;
+}
+html body #loading #loadFullscreen.gds-full-btn:hover,
+html body #loading #loadFullscreen.gds-full-btn:focus-visible {
+  background: rgba(15, 75, 83, 0.94) !important; border-color: #F5D17A !important;
+}
+html body #loading #loadFullscreen.gds-full-btn:active {
+  transform: translateY(2px) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 231, 163, .18), 0 1px 0 rgba(6, 32, 37, .85), 0 2px 6px rgba(3, 14, 20, .34) !important;
+}
+/* 전체화면 아이콘 — 살구색 클레이 PNG 대신 크림골드 라인 SVG (펼침 ↗↙ · 18px)
+   v146 전체화면 라인 SVG 트랙과 합쳤을 때는 인라인 SVG(:has(svg))만 보이도록 배경을 끈다 */
+html body #loading #loadFullscreen.gds-full-btn .gds-full-icon {
+  width: 18px !important; height: 18px !important; flex: none !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFE7A3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='15 3 21 3 21 9'/%3E%3Cpolyline points='9 21 3 21 3 15'/%3E%3Cline x1='21' y1='3' x2='14' y2='10'/%3E%3Cline x1='3' y1='21' x2='10' y2='14'/%3E%3C/svg%3E") center / contain no-repeat !important;
+  background-color: transparent !important;
+  filter: drop-shadow(0 1px 1px rgba(3, 14, 20, .55)) !important;
+}
+html body #loading #loadFullscreen.gds-full-btn .gds-full-icon:has(svg) {
+  background: none !important; filter: none !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+}
+html body #loading #loadFullscreen.gds-full-btn .gds-full-icon svg {
+  display: block !important; width: 18px !important; height: 18px !important; color: #FFE7A3 !important;
+}
+
+/* ================================================================ ② 정중앙 로딩 카드 */
+html body #loading .gds-loading-content {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 2 !important;
+  margin: 0 !important;
+  width: min(84vw, 340px) !important;
+  max-width: 340px !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  align-items: center !important;
+  justify-items: stretch !important;
+  gap: 12px !important;
+  padding: 18px 22px 16px !important;
+  border-radius: 24px !important;
+  background: rgba(11, 32, 38, 0.72) !important;
+  border: 1px solid rgba(237, 208, 149, 0.78) !important;
+  box-shadow: 0 18px 40px rgba(3, 14, 20, 0.42), inset 0 1px 0 rgba(255, 240, 200, 0.14) !important;
+  text-align: center !important;
+}
+
+/* --- 상단: D · 클린 엠블럼 (타이틀과 100% 동일 로고 · 808×549) --- */
+html body #loading .gds-loading-content .gds-brand.gds-brand-small {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+  text-align: center !important;
+}
+html body #loading .gds-brand-small .gds-brand-logo {
+  display: block !important;
+  width: min(48vw, 184px) !important;
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  object-position: center center !important;
+  margin: 0 auto !important;
+  filter: drop-shadow(0 3px 4px rgba(3, 14, 20, 0.5)) !important;
+}
+html body #loading .gds-brand-small .gds-brand-ko {
+  display: block !important;
+  color: #F3DCA6 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.16em !important;
+  line-height: 1.3 !important;
+  text-shadow: 0 1px 2px rgba(3, 14, 20, 0.5) !important;
+}
+
+/* --- 중앙: 진행 상태 + 두툼한 골드 진행률 바 + 퍼센트 --- */
+html body #loading .gds-load-status {
+  display: grid !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+}
+html body #loading .gds-load-line {
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  min-width: 0 !important;
+  font-size: 13px !important;
+  line-height: 1.35 !important;
+}
+html body #loadSub {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  color: #EAF6F2 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  letter-spacing: -0.01em !important;
+  text-align: left !important;
+  overflow-wrap: anywhere !important;
+  text-shadow: 0 1px 2px rgba(3, 14, 20, 0.45) !important;
+}
+html body #loadPercent {
+  flex: none !important;
+  color: #FFD66B !important;
+  font-family: var(--gds-display, 'Jalnan', 'Jua', sans-serif) !important;
+  font-size: 22px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: 0 !important;
+  text-shadow: 0 2px 0 rgba(3, 14, 20, 0.5) !important;
+}
+html body #loading .gds-progress {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  height: 16px !important;
+  box-sizing: border-box !important;
+  border-radius: 999px !important;
+  background: rgba(3, 16, 20, 0.62) !important;
+  border: 1px solid rgba(237, 208, 149, 0.45) !important;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45) !important;
+  overflow: hidden !important;
+}
+html body #loadFill {
+  display: block !important;
+  height: 100% !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #FFF1BC 0%, #FFD45C 44%, #F0A81E 100%) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 0 rgba(146, 84, 8, 0.35), inset -1px 0 0 rgba(255, 240, 190, 0.35) !important;
+  transition: width 0.22s ease-out !important;
+}
+
+/* --- 하단: 짧은 팁 (줄 수 변동에도 카드 높이 고정) --- */
+html body #loadTip {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  min-height: calc(1 * 1.45em) !important;
+  color: #D7E8E3 !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.45 !important;
+  letter-spacing: -0.01em !important;
+  word-break: keep-all !important;
+  overflow-wrap: anywhere !important;
+  text-align: center !important;
+  text-wrap: balance;
+}
+
+/* ================================================================ ③ 오류 상태 — 카드 안에서 정리 */
+/* style-gds 오류 숨김 규칙을 v145 !important 표시 규칙이 덮지 않게 그대로 차단 */
+html body #loading[data-state="error"] .gds-progress,
+html body #loading[data-state="error"] #loadPercent,
+html body #loading[data-state="error"] #loadTip { display: none !important; }
+html body #loading[data-state="error"] .gds-load-status {
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  gap: 12px !important;
+}
+html body #loading[data-state="error"] #loadSub {
+  flex: 1 1 auto !important;
+  text-align: center !important;
+  font-size: 14px !important;
+  line-height: 1.45 !important;
+}
+html body #loading #loadRetry.gds-action[hidden] { display: none !important; }
+html body #loading #loadRetry.gds-action {
+  margin: 2px auto 0 !important;
+  width: 100% !important;
+  min-height: 46px !important;
+  padding: 11px 18px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #3A2106 !important;
+  font-size: 15px !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.01em !important;
+  background: linear-gradient(180deg, #FFE9A8 0%, #FFD24A 50%, #F2A51F 100%) !important;
+  border: 1px solid rgba(255, 240, 190, 0.6) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 4px 0 #9A5B08 !important;
+}
+html body #loading #loadRetry.gds-action:active {
+  transform: translateY(2px) !important;
+  box-shadow: 0 2px 0 #9A5B08 !important;
+}
+
+/* ================================================================ ④ 반응형 — 360×640 · 짧은 화면 · 가로 */
+@media (max-width: 374px) {
+  html body #loading .gds-loading-content {
+    width: min(88vw, 320px) !important;
+    padding: 16px 18px 14px !important;
+    gap: 10px !important;
+  }
+  html body #loading .gds-brand-small .gds-brand-logo { width: min(46vw, 162px) !important; }
+  html body #loadPercent { font-size: 21px !important; }
+  html body #loadTip { font-size: 12px !important; }
+}
+@media (max-height: 590px) {
+  html body #loading .gds-loading-content {
+    padding: 13px 18px 11px !important;
+    gap: 8px !important;
+    border-radius: 20px !important;
+  }
+  html body #loading .gds-brand-small .gds-brand-logo { width: min(38vw, 142px) !important; max-height: none !important; }
+  html body #loading .gds-brand-small .gds-brand-ko { font-size: 11px !important; }
+  html body #loadPercent { font-size: 19px !important; }
+  html body #loading .gds-progress { height: 14px !important; }
+  html body #loadTip { font-size: 12px !important; }
+}
+@media (max-height: 430px) {
+  html body #loading .gds-loading-content {
+    width: min(72vw, 340px) !important;
+    padding: 10px 16px 9px !important;
+    gap: 6px !important;
+  }
+  html body #loading .gds-brand-small .gds-brand-logo { width: 104px !important; max-height: none !important; }
+  html body #loading .gds-brand-small .gds-brand-ko { display: none !important; }
+  html body #loadTip { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body #loadFill { transition: none !important; }
+}
+
+/* ─── [8/10] style-v145-emblem-title.css ─── */
+/* ============================================================================
+   👑 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=172 — style-v145-emblem-title.css (마지막 로드)
+   병렬 1 — D · 클린 엠블럼 타이틀 · 딥틸+골드 시작 버튼 · 상단 바 안전 여백 · 풍경 살리기
+   v146 병렬 7 (#65437 · #65447) — 타이틀 버튼 세트를 D · 클린 엠블럼과 한 세트로 통일
+   ----------------------------------------------------------------------------
+   ① 타이틀 로고: v144 흐릿한 파스텔 3D 압출 글자 → 사용자 확정 D · 클린 엠블럼
+      (assets/ui/title-emblem-v145.webp · 투명 배경 · 딥틸 방패 + 골드 왕관)
+      · 미세한 숨쉬기 + 기울기 패럴랙스(--v145-rx/--v145-ry, petland-v145-title-emblem.js)
+      · 깔끔한 다크 드롭 섀도만 — 허연 발광/블룸 0
+   ② 우상단 전체화면 · 소리 → 갤럭시 상단 상태 바(배터리 88%) 아래 안전 여백
+      top: max(48px, env(safe-area-inset-top) + 18px)
+      · v146(#65447): 밋밋한 흰 사각형 → 딥틸 반투명 rgba(10,56,62,.88) + 얇은 골드 림 #E5BE66
+        + 크림/골드 아이콘 #FFE7A3 (전체화면 = 라인 SVG ↗↙ · 소리 = currentColor 스피커)
+   ③ `시작하기!` — v146(#65437): 쨍한 귤색 젤리 알약 → D · 클린 엠블럼과 한 세트
+      · 딥틸 그라데이션 바탕 #1C727A → #0F4B53 → #0A3439
+      · 앤티크 골드 이중 테두리 #B97C1C(바깥) / #F5D17A(안쪽 선) + 미세 다이아몬드 코너 4
+      · 묵직한 골드 입체 밑단 0 5px 0 #A66E16 · 0 8px 0 #6B4408 · 크림/골드 텍스트 #FFE9B0
+   ④ 하단 어두운 그라데이션 최소화 — 풍경(하늘·언덕·성·아케이드·펫)이 살아 있게
+   ========================================================================== */
+
+/* ================================================================ ① 타이틀 엠블럼 로고 */
+html body #titleScr .gds-brand.title-logo-wrap {
+  visibility: visible !important; opacity: 1 !important; pointer-events: none !important;
+  width: min(68vw, 300px) !important; max-width: none !important;
+  min-height: 0 !important; margin: 30px auto 0 !important; padding: 0 !important; gap: 0 !important;
+  align-items: center !important; justify-content: center !important;
+  perspective: 560px; perspective-origin: 50% 42%;
+}
+html body #titleScr .title-logo-wrap .gds-brand-heading {
+  margin: 0 !important; padding: 0 !important; line-height: 0 !important; width: 100% !important; max-width: none !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  transform-style: preserve-3d;
+}
+html body #titleScr .title-emblem {
+  display: block !important; width: 100% !important; height: auto !important;
+  max-width: none !important; max-height: none !important; object-fit: contain;
+  transform-origin: 50% 58%;
+  filter: drop-shadow(0 3px 2px rgba(5, 16, 30, .58)) drop-shadow(0 10px 16px rgba(5, 16, 30, .44));
+  animation: v145EmblemIdle 5.2s ease-in-out infinite;
+  will-change: transform;
+  -webkit-user-drag: none; user-select: none;
+}
+/* 엠블럼 아래 세계관 리본 — 「햇살 왕국 · 펫들의 놀이터」 (오프닝 3.8초에 슬라이드 업) */
+html body #titleScr .title-motto {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  margin-top: 7px !important; padding: 4px 13px !important; border-radius: 999px !important;
+  background: rgba(9, 34, 56, .80) !important; color: #FFF2C8 !important;
+  border: 1px solid rgba(255, 207, 90, .78) !important;
+  font-family: 'Jalnan', 'YGJalnan', '여기어때 잘난체', sans-serif !important;
+  font-size: 12px !important; font-weight: 400 !important; line-height: 1.35 !important; letter-spacing: .04em !important;
+  white-space: nowrap; text-shadow: none !important; visibility: visible !important; opacity: 1;
+  box-shadow: 0 3px 9px rgba(4, 16, 30, .38) !important;
+  animation: v145MottoIdle 5.2s ease-in-out infinite;
+}
+@keyframes v145MottoIdle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+html body #titleScr.pp-on .title-motto { opacity: 0; animation: v145MottoIn .42s cubic-bezier(.2, 1.35, .4, 1) 3.8s both; }
+html body #titleScr.pp-on.pp-low .title-motto { opacity: 1 !important; animation: none !important; }
+@keyframes v145MottoIn { 0% { opacity: 0; transform: translateY(10px) scale(.9); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+
+/* 숨쉬기 + 포인터 기울기 패럴랙스 (CSS 변수는 petland-v145-title-emblem.js 가 갱신) */
+@keyframes v145EmblemIdle {
+  0%, 100% {
+    transform: translateY(0) rotateX(calc(var(--v145-rx, 0deg) + 1.4deg)) rotateY(calc(var(--v145-ry, 0deg) - 2.2deg)) rotateZ(-0.7deg) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) rotateX(calc(var(--v145-rx, 0deg) - 1.0deg)) rotateY(calc(var(--v145-ry, 0deg) + 2.2deg)) rotateZ(0.7deg) scale(1.018);
+  }
+}
+/* 오프닝 5.4초 — 2.2초 「팡!」에 엠블럼이 통통 튀어나온다 (v143 오프닝 타임라인과 동기화) */
+html body #titleScr.pp-on .gds-brand.title-logo-wrap { visibility: visible !important; opacity: 1 !important; }
+html body #titleScr.pp-on .title-emblem {
+  opacity: 0;
+  animation: v145EmblemPop .66s cubic-bezier(.2, 1.45, .36, 1) 2.2s both;
+}
+html body #titleScr.pp-on.pp-low .title-emblem { opacity: 1 !important; animation: none !important; transform: none; }
+/* v162(#68665): 과장된 3D 뒤집힘 팝(-62° · 0.42× · 1.07× 바운스) → 차분한 딥틸/골드 시네마틱 상승 */
+@keyframes v145EmblemPop {
+  0% { opacity: 0; transform: translateY(16px) rotateX(-14deg) scale(.92); }
+  62% { opacity: 1; transform: translateY(0) rotateX(0deg) scale(1); }
+  100% { opacity: 1; transform: translateY(0) rotateX(0deg) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body #titleScr .title-emblem { animation: none !important; transform: none !important; }
+  html body #titleScr .title-motto { animation: none !important; }
+  html body #titleScr.pp-on .title-emblem { opacity: 1 !important; animation: none !important; transform: none !important; }
+}
+
+/* ================================================================ ② 우상단 전체화면 · 소리 — 상태 바 아래 안전 여백 + D · 클린 엠블럼 세트 */
+html body #titleScr .gds-title-toolbar {
+  top: max(48px, calc(env(safe-area-inset-top, 0px) + 18px)) !important;
+  right: calc(14px + env(safe-area-inset-right, 0px)) !important;
+  gap: 8px !important;
+  z-index: 3 !important;
+}
+/* v146(#65447): 밋밋한 흰 사각형 → 딥틸 유리 + 얇은 골드 림 #E5BE66 + 크림/골드 아이콘 #FFE7A3 */
+html body #titleScr .gds-title-toolbar .gds-full-btn,
+html body #titleScr .gds-title-toolbar .gds-icon-button {
+  box-sizing: border-box !important;
+  background: rgba(10, 56, 62, 0.88) !important;
+  background-image: none !important;
+  border: 1.5px solid #E5BE66 !important;
+  border-radius: 16px !important;
+  color: #FFE7A3 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 231, 163, .22), 0 3px 0 rgba(6, 32, 37, .85), 0 6px 14px rgba(3, 14, 20, .38) !important;
+  -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important;
+  transition: transform .1s ease, background .15s ease, border-color .15s ease !important;
+}
+html body #titleScr .gds-title-toolbar .gds-full-btn:hover,
+html body #titleScr .gds-title-toolbar .gds-full-btn:focus-visible,
+html body #titleScr .gds-title-toolbar .gds-icon-button:hover,
+html body #titleScr .gds-title-toolbar .gds-icon-button:focus-visible {
+  background: rgba(15, 75, 83, 0.94) !important; border-color: #F5D17A !important;
+}
+html body #titleScr .gds-title-toolbar .gds-full-btn:active,
+html body #titleScr .gds-title-toolbar .gds-icon-button:active {
+  transform: translateY(2px) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 231, 163, .18), 0 1px 0 rgba(6, 32, 37, .85), 0 2px 6px rgba(3, 14, 20, .34) !important;
+}
+/* 전체화면 아이콘 — 살구색 클레이 PNG 대신 크림골드 라인 SVG (펼침 ↗↙ · 18px · 소리 버튼과 같은 굵기)
+   v146 전체화면 라인 SVG 트랙과 합쳤을 때는 인라인 SVG(:has(svg))만 보이도록 배경을 끈다 */
+html body #titleScr .gds-title-toolbar .gds-full-btn .gds-full-icon {
+  width: 18px !important; height: 18px !important; flex: none !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFE7A3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='15 3 21 3 21 9'/%3E%3Cpolyline points='9 21 3 21 3 15'/%3E%3Cline x1='21' y1='3' x2='14' y2='10'/%3E%3Cline x1='3' y1='21' x2='10' y2='14'/%3E%3C/svg%3E") center / contain no-repeat !important;
+  background-color: transparent !important;
+  filter: drop-shadow(0 1px 1px rgba(3, 14, 20, .55)) !important;
+}
+html body #titleScr .gds-title-toolbar .gds-full-btn .gds-full-icon:has(svg) {
+  background: none !important; filter: none !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+}
+html body #titleScr .gds-title-toolbar .gds-full-btn .gds-full-icon svg {
+  display: block !important; width: 18px !important; height: 18px !important; color: #FFE7A3 !important;
+}
+html body #titleScr .gds-title-toolbar .gds-icon-button svg {
+  width: 18px !important; height: 18px !important; color: #FFE7A3 !important;
+}
+
+/* ================================================================ ③ `시작하기!` — D · 클린 엠블럼과 한 세트 (딥틸 + 앤티크 골드 이중 테두리 + 골드 입체 밑단) */
+html body .gds-title #btnStart.title-start.gds-action {
+  position: relative !important; overflow: hidden !important; box-sizing: border-box !important;
+  background: linear-gradient(180deg, #1C727A 0%, #0F4B53 52%, #0A3439 100%) !important;
+  border: 2px solid #B97C1C !important; border-radius: 20px !important;
+  min-height: 0 !important; height: 62px !important; padding: 0 22px !important;
+  display: flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important;
+  color: #FFE9B0 !important;
+  font-family: 'Jalnan', 'YGJalnan', '여기어때 잘난체', 'Jua', sans-serif !important;
+  font-size: 25px !important; font-weight: 400 !important; letter-spacing: .01em !important; line-height: 1 !important;
+  text-shadow: 0 1px 0 rgba(4, 26, 30, .92), 0 2px 6px rgba(3, 16, 20, .55) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: inset 0 2px 0 rgba(255, 240, 200, .30), inset 0 -5px 0 rgba(4, 26, 30, .48),
+              0 5px 0 #A66E16, 0 8px 0 #6B4408, 0 13px 18px rgba(4, 14, 18, .50) !important;
+  transition: transform .1s ease, box-shadow .1s ease, filter .15s ease !important;
+}
+html body .gds-title #btnStart.title-start.gds-action::before {
+  content: ""; position: absolute; left: 10px; right: 10px; top: 3px; height: 42%; border-radius: 16px 16px 50% 50% / 12px 12px 100% 100%;
+  background: linear-gradient(180deg, rgba(255, 244, 210, .30), rgba(255, 244, 210, .02));
+  pointer-events: none;
+}
+/* 안쪽 앤티크 골드 얇은 선 #F5D17A + 미세 다이아몬드 코너 4 */
+html body .gds-title #btnStart.title-start.gds-action::after {
+  content: ""; position: absolute; inset: 4px; border-radius: 13px;
+  border: 1.5px solid rgba(245, 209, 122, .80);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0L10 5L5 10L0 5Z' fill='%23F5D17A'/%3E%3C/svg%3E") 8px 3px / 5px 7px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0L10 5L5 10L0 5Z' fill='%23F5D17A'/%3E%3C/svg%3E") calc(100% - 8px) 3px / 5px 7px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0L10 5L5 10L0 5Z' fill='%23F5D17A'/%3E%3C/svg%3E") 8px calc(100% - 3px) / 5px 7px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0L10 5L5 10L0 5Z' fill='%23F5D17A'/%3E%3C/svg%3E") calc(100% - 8px) calc(100% - 3px) / 5px 7px no-repeat;
+  pointer-events: none;
+}
+html body .gds-title #btnStart.title-start.gds-action > * { position: relative; z-index: 1; }
+html body .gds-title #btnStart.title-start.gds-action .gds-arrow {
+  color: #F5D17A !important; font-size: 21px !important; line-height: 1 !important;
+  text-shadow: 0 1px 0 rgba(4, 26, 30, .85) !important; transform: translateY(-1px);
+}
+html body .gds-title #btnStart.title-start.gds-action:hover,
+html body .gds-title #btnStart.title-start.gds-action:focus-visible {
+  background: linear-gradient(180deg, #218089 0%, #135A63 52%, #0C3D43 100%) !important;
+  border-color: #E5BE66 !important; filter: brightness(1.04);
+}
+html body .gds-title #btnStart.title-start.gds-action:active {
+  transform: translateY(4px) scale(.985) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 240, 200, .22), inset 0 -3px 0 rgba(4, 26, 30, .42),
+              0 1px 0 #A66E16, 0 3px 0 #6B4408, 0 5px 8px rgba(4, 14, 18, .42) !important;
+  background: linear-gradient(180deg, #176067 0%, #0E464D 55%, #082B30 100%) !important;
+}
+html body .gds-title #btnStart.title-start.gds-action:disabled { opacity: .55 !important; filter: saturate(.65); }
+html body.mode-title #titleScr #btnStart.pp-pulse { transform-origin: 50% 55%; }
+
+/* ================================================================ ④ 하단 그라데이션 최소화 — 풍경이 살아 있게 */
+html body #titleScr[data-scene="live"] .gds-title-shade {
+  background: linear-gradient(180deg, rgba(6, 20, 44, .30) 0%, rgba(6, 20, 44, .10) 11%, rgba(6, 20, 44, 0) 23%, rgba(6, 20, 44, 0) 66%, rgba(6, 20, 44, .08) 83%, rgba(6, 20, 44, .26) 100%) !important;
+}
+html body #titleScr .gds-title-secondary { margin-top: 8px !important; }
+html body #titleScr .gds-version { text-shadow: 0 1px 3px rgba(6, 18, 34, .75) !important; }
+html body #titleScr .gds-text-action { text-shadow: 0 1px 6px rgba(6, 18, 34, .70) !important; }
+html body #titleScr .title-reset { text-shadow: 0 1px 6px rgba(6, 18, 34, .70) !important; }
+
+/* 짧은 화면(360×640) — 엠블럼·버튼이 서로 겹치지 않게 살짝 조인다 */
+@media (max-height: 680px) and (max-aspect-ratio: 4/5) {
+  html body #titleScr .gds-brand.title-logo-wrap { width: min(64vw, 260px) !important; margin-top: 26px !important; }
+  html body .gds-title #btnStart.title-start.gds-action { height: 58px !important; font-size: 23px !important; }
+}
+
+/* ─── [9/10] style-v146-opening.css ─── */
+/* ============================================================================
+   ✨ 팡팡 펫 월드 (PANGPANG PET WORLD) — style-v146-opening.css · ?v=172
+   v146 병렬 3 (#65237): 오프닝 컷신 풀블리드 — 위아래 딥틸 레터박스 바 100% 제거
+   · 3D 캔버스(#scene)가 100vw × 100dvh 끝까지 꽉 차게 (상단/하단 띠 배경 0)
+   · 일시정지 / 건너뛰기 = 배경 띠 없는 반투명 플로팅 알약
+     top: max(12px, env(safe-area-inset-top) + 10px)
+   · 진행선 = bottom: max(12px, env(safe-area-inset-bottom) + 10px) 의 4px 얇은 반투명 라인
+   · 자막 카드 = 하단 진행선 위에 떠 있는 딥틸 60% 글라스 (v105 톤 유지)
+   ========================================================================== */
+
+/* ── 1) 레터박스 바 완전 제거 + 3D 캔버스 풀블리드 ─────────────────────── */
+html body #v96Cutscene .cut-letterbox{ display: none !important; }
+html body #v96Cutscene{ background: transparent !important; }
+html body.cutting #scene{
+  position: fixed !important; inset: 0 !important;
+  width: 100vw !important; height: 100vh !important; height: 100svh !important; height: 100dvh !important;
+  max-width: none !important; max-height: none !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+  box-shadow: none !important; outline: 0 !important;
+  display: block !important;
+}
+/* 비네트 — 어둡게 조이던 딥틸 50% → 가장자리만 은은하게 (햇살 왕국 색 유지) */
+html body #v96Cutscene .cut-vignette{
+  box-shadow: inset 0 0 110px 14px rgba(14, 44, 38, .24) !important;
+}
+
+/* ── 2) 상단 플로팅 알약 (배경 띠 없음 · 38px 반투명) ──────────────────── */
+html body #v96Cutscene .cut-topbar{
+  position: absolute !important; left: 0 !important; right: 0 !important;
+  top: max(12px, calc(env(safe-area-inset-top, 0px) + 10px)) !important;
+  display: flex !important; align-items: center !important; justify-content: space-between !important;
+  gap: 8px; padding: 0 14px !important; background: none !important; z-index: 8 !important;
+  pointer-events: none;
+}
+html body #v96Cutscene .cut-topbar .cut-pause,
+html body #v96Cutscene .cut-topbar .cut-skip{
+  position: static !important; pointer-events: auto; cursor: pointer;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px;
+  height: 38px !important; min-height: 38px !important; padding: 0 16px !important;
+  border-radius: 999px !important;
+  background: rgba(16, 46, 42, .44) !important;
+  border: 1.5px solid rgba(255, 255, 255, .62) !important;
+  color: #FFFDF7 !important;
+  font-family: 'Jalnan', 'YGJalnan', '여기어때 잘난체', 'Jua', sans-serif !important;
+  font-size: 13px !important; font-weight: 800 !important; line-height: 1 !important; letter-spacing: .01em;
+  box-shadow: 0 3px 10px rgba(8, 28, 26, .26) !important;
+  -webkit-appearance: none; appearance: none;
+  text-shadow: 0 1px 2px rgba(8, 28, 26, .45) !important;
+  transition: background .15s ease, transform .12s ease;
+}
+html body #v96Cutscene .cut-topbar .cut-pause:hover,
+html body #v96Cutscene .cut-topbar .cut-skip:hover{ background: rgba(16, 46, 42, .62) !important; }
+html body #v96Cutscene .cut-topbar .cut-pause:active,
+html body #v96Cutscene .cut-topbar .cut-skip:active{ transform: translateY(1px); }
+html body #v96Cutscene .cut-topbar .cut-pause:focus-visible,
+html body #v96Cutscene .cut-topbar .cut-skip:focus-visible{ outline: 2px solid #FFE08A; outline-offset: 2px; }
+/* 일시정지 눌림 상태 → '계속 보기' 골드 알약 */
+html body #v96Cutscene .cut-topbar .cut-pause[aria-pressed="true"]{
+  background: rgba(255, 200, 61, .9) !important; color: #21453C !important;
+  border-color: #FFF4CF !important; text-shadow: none !important;
+}
+
+/* ── 3) 하단 진행선 — 4px 얇은 반투명 플로팅 라인 ──────────────────────── */
+html body #v96Cutscene .cut-progress{
+  position: absolute !important; left: 50% !important; transform: translateX(-50%) !important;
+  bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) + 10px)) !important;
+  width: min(84vw, 640px) !important; height: 4px !important;
+  border: 0 !important; border-radius: 999px !important; overflow: hidden !important; z-index: 7 !important;
+  background: rgba(16, 46, 42, .40) !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .32), 0 2px 6px rgba(8, 28, 26, .22) !important;
+}
+html body #v96Cutscene .cut-progress i{
+  display: block; height: 100%; width: 0; border-radius: 999px !important;
+  background: linear-gradient(90deg, #FFF3BE 0%, #FFE08A 45%, #FFC83D 100%) !important;
+  box-shadow: 0 0 6px rgba(255, 224, 138, .7);
+}
+
+/* ── 4) 자막 카드 — 진행선 위에 떠 있는 딥틸 60% 글라스 ────────────────── */
+html body #v96Cutscene .cut-caption{
+  position: absolute !important; left: 50% !important; transform: translateX(-50%) !important;
+  bottom: max(34px, calc(env(safe-area-inset-bottom, 0px) + 32px)) !important;
+  width: max-content; max-width: min(90vw, 540px) !important;
+  padding: 12px 18px 13px !important; box-sizing: border-box;
+  background: rgba(20, 62, 56, .58) !important;
+  border: 1px solid rgba(255, 255, 255, .22) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 8px 22px rgba(8, 28, 26, .22) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body #v96Cutscene .cut-caption[hidden]{ display: none !important; }
+
+/* ── 5) v160 병렬 3 (#44160) — 오프닝(건너뛰기 ▶) 사방 테두리 0px 풀블리드 하드닝 ──────
+   실기기 44160: 오프닝 내내 캔버스가 scale(0.97) 로 줄어 사방에 웜크림(#F5EFE4) 여백이 보였다.
+   원인은 petland-v143-opening.js 의 「팡!」 스쿼시 애니메이션(delay + fill:'both' → delay 구간에
+   0% 키프레임 scale(0.97) 적용 → 팬 애니메이션 덮음). JS 수정 + 아래 CSS 이중 안전망:
+   오프닝 컨테이너(#openingScr)와 #scene 캔버스는 fixed·inset 0·100vw×100dvh·테두리/여백/그림자 0. */
+html body #scene{
+  position: fixed !important; inset: 0 !important;
+  width: 100vw !important; height: 100vh !important; height: 100svh !important; height: 100dvh !important;
+  max-width: none !important; max-height: none !important; min-width: 0 !important; min-height: 0 !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+  box-shadow: none !important; outline: 0 !important;
+  transform-origin: 50% 50%;
+}
+html body #titleScr #openingScr{
+  position: absolute !important; inset: 0 !important;
+  width: 100% !important; height: 100% !important;
+  max-width: none !important; max-height: none !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* ─── [10/10] style-v148-title-returning.css ─── */
+/* ============================================================================
+   👑 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=172 — style-v148-title-returning.css (마지막 로드)
+   v148 병렬 1 — 실기기 44001: 저장 있는 유저(이어하기) 타이틀 슬림 재설계 + 초기 스플래시 녹색 바탕(#65720)
+   ----------------------------------------------------------------------------
+   문제(승철님 실기기 44001 · 삼성 인터넷 주소창+하단 바 포함 실가시 높이 ≈ 700px):
+     ① `이어하기 →` 62px 거대 버튼이 펫 얼굴/몸을 절반 이상 가림
+     ② `처음부터 시작` 투명 유리 외곽선 → 밝은 보도블록 바닥에 묻혀 글씨 안 보임
+     ③ `큐비2 · 전사 / Lv.1 · 펫 0/30` 칩 없이 펫 머리 위에 날글씨로 겹침
+     ④ 우상단 ↗↙/🔊 46×46 버튼이 살짝 큼
+     ⑤ 세 줄(이어하기·처음부터 시작·오프닝 다시 보기) 세로 스택 240px → 중앙 펫 통째로 가림
+   해결(엠블럼 D · 클린 엠블럼 · 딥틸+앤티크 골드 세트 정체성 100% 유지):
+     ① 엠블럼 폭 min(68vw,300) → min(60vw,264) · 위 여백 30 → 14px (중앙 공간 +36px)
+     ② 세이브 정보 = 리본/버튼 사이 한 줄 반투명 딥틸 미니 알약 (12px · `큐비2 · 전사 · Lv.1 · 펫 0/30`)
+     ③ 하단 메뉴 240px → ≈111px 그리드
+        · 1행(좌 `처음부터 시작` · 우 `이어하기 →`) — #66063 실기기 피드백으로 두 버튼을 **100% 동일 패밀리**의
+          플랫 슬림(46px · radius 14 · 1.5px 테두리 · 0 2px 0 립)으로 통일. `이어하기 →`의 두꺼운 황금 립 ·
+          내부 이중 테두리 · 광택 스윕 · 코너 다이아 4개는 전부 제거
+          · 좌 `처음부터 시작`: #FFF6E3 불투명 웜크림 · 1.5px #0E4B52 · 0 2px 0 rgba(9,54,59,.22) · #0E4B52 글씨
+          · 우 `이어하기 →`: #0F555D 딥틸 · 1.5px #D9B45B · 0 2px 0 #09363B · #FFF3CF 글씨
+        · 맨 아래 `오프닝 다시 보기` 12px 미니 반투명 칩(26px) — 두 버튼 전체 그룹 정중앙 아래
+        · 신규 유저(`시작하기!`)도 같은 46px 플랫 슬림 버튼 하나만 정중앙
+     ④ 우상단 ↗↙/🔊 46×46 → 38×38 (17% 축소 · 골드 림 유지 · 아이콘 15px)
+   스플래시(44242 #68640 "배경 경계없이 자연스럽게 로고 일체 배경 · 아래 텍스트 지우고"):
+     · v148(#65720)의 잔디 녹색 #5A9E43 → 앱 아이콘(icon-512 실측 가장자리 딥틸 #0D454C)과 같은 딥틸로 통일.
+       manifest background_color/theme_color · <meta theme-color> · head 인라인 초기 배경 · #loading ·
+       .gds-loading-art(이미지 로드 전 바탕) 모두 #0D454C → 스플래시(딥틸 아이콘) → 첫 페인트(딥틸) 경계 0 · 초록 플래시 0.
+     · 아이콘 5종 + favicon.ico: 바깥 라디얼 그라데이션 모서리(#0A383E)를 가장자리 샘플 #0D454C 로 평탄화 → 아이콘 사각 경계 0
+       (엠블럼 최대 반경 0.70 < 블렌드 시작 0.90 → 엠블럼 픽셀 무접촉).
+     · manifest name = "PANGPANG PET WORLD"(1줄) · short_name = "팡팡 펫 월드" · purpose "maskable" 항목 제거
+       (삼성 인터넷 PWA 스플래시는 마스커블 아이콘이 있으면 흰 박스 패딩을 씌우는 알려진 버그 — Progressier 2024-08-28).
+     · color-scheme: light only 유지 (삼성 인터넷 다크 강제 반전 차단)
+   ========================================================================== */
+
+/* ================================================================ ⓪ 스플래시 딥틸 바탕 (v162 #68640) */
+/* 로딩이 끝난 뒤의 기본 바탕은 기존 웜크림(#F5EFE4 · style-v134-fixes.css) 그대로 복원 */
+html:has(#loading.done),
+html:has(#loading.done) body { background-color: #F5EFE4 !important; }
+html body #loading.gds-loading {
+  background: #0D454C !important;
+  color-scheme: light only !important;
+}
+/* 배경 일러스트가 도착하기 전 0.1초 — 스플래시 아이콘 가장자리와 같은 딥틸이 먼저 깔린다 */
+html body #loading .gds-loading-art {
+  background: #0D454C url("assets/ui/loading-bg-v145.webp") center center / cover no-repeat !important;
+}
+
+/* ================================================================ ① 엠블럼 — 살짝 위로 · 컴팩트 */
+html body #titleScr .gds-brand.title-logo-wrap {
+  width: min(60vw, 264px) !important;
+  margin: 18px auto 0 !important;
+}
+html body #titleScr .title-motto { margin-top: 5px !important; }
+
+/* ================================================================ ② 우상단 ↗↙ · 🔊 — 46×46 → 38×38 (17% 축소) */
+html body #titleScr .gds-title-toolbar { gap: 6px !important; }
+html body #titleScr .gds-title-toolbar .gds-full-btn,
+html body #titleScr .gds-title-toolbar .gds-icon-button {
+  width: 38px !important; height: 38px !important;
+  min-width: 38px !important; min-height: 38px !important; max-height: 38px !important;
+  padding: 0 !important;
+  border-radius: 13px !important;
+}
+html body #titleScr .gds-title-toolbar .gds-full-btn .gds-full-icon { width: 15px !important; height: 15px !important; }
+html body #titleScr .gds-title-toolbar .gds-full-btn .gds-full-icon svg { width: 15px !important; height: 15px !important; }
+html body #titleScr .gds-title-toolbar .gds-icon-button svg { width: 15px !important; height: 15px !important; }
+/* v136(#titleMusic svg 18px) 보다 뒤에서 15px 로 — 아이콘 여백 (38-15)/2 = 11.5px */
+html body #titleScr #titleMusic.gds-icon-button svg { width: 15px !important; height: 15px !important; }
+
+/* ================================================================ ③ 하단 메뉴 — 240px 3줄 스택 → ≈111px 그리드 */
+html body #titleScr .gds-title-menu {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) !important;
+  align-items: center !important; justify-items: center !important;
+  column-gap: 0 !important; row-gap: 6px !important;
+  width: calc(100vw - 20px) !important; max-width: 372px !important;
+  align-self: center !important; margin: 0 0 2px !important; padding: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* ② 세이브 정보 칩 — 펫 머리 위 날글씨 → 한 줄 반투명 딥틸 미니 알약 */
+html body #titleScr #titleProfile {
+  grid-row: 1 !important; grid-column: 1 / -1 !important; justify-self: center !important;
+  display: inline-flex !important; flex-direction: row !important; align-items: center !important; justify-content: center !important;
+  gap: 0 !important; width: auto !important; max-width: 100% !important; min-width: 0 !important;
+  margin: 0 !important; padding: 4px 13px !important; box-sizing: border-box !important;
+  border-radius: 999px !important;
+  background: rgba(9, 34, 56, .80) !important;
+  border: 1px solid rgba(255, 207, 90, .70) !important;
+  box-shadow: 0 2px 8px rgba(4, 16, 30, .36) !important;
+  color: #FFF2C8 !important;
+  font-family: 'Jalnan', 'YGJalnan', '여기어때 잘난체', 'Jua', sans-serif !important;
+  font-size: 12px !important; font-weight: 400 !important; line-height: 1.25 !important; letter-spacing: 0 !important;
+  white-space: nowrap !important; text-align: center !important; text-shadow: none !important;
+}
+html body #titleScr #titleProfile[hidden] { display: none !important; }
+html body #titleScr #titlePlayer {
+  font-weight: 400 !important; color: #FFF2C8 !important;
+  overflow-wrap: normal !important; white-space: nowrap !important;
+}
+html body #titleScr #titleProgress { color: #FFE7A3 !important; font-size: 12px !important; white-space: nowrap !important; }
+html body #titleScr #titleProgress::before {
+  content: "·"; margin: 0 5px 0 3px; color: rgba(255, 207, 90, .85); font-size: 12px !important;
+}
+
+/* ③-a 주 버튼 `이어하기 →` / `시작하기!` — #66063 플랫 슬림(46px · radius 14)
+   과한 장식(두꺼운 황금 립 · 내부 이중 테두리 · 광택 스윕 · 코너 다이아 4개) 전부 제거 → 좌 보조 버튼과 100% 같은 패밀리
+   v149: 저장 유저 그리드의 2번째 열(실측 247.9px)을 260px 고정폭이 좌우 6px씩 넘어 `처음부터 시작`과 간격이 3~4.5px 로
+   빠듯하던 것을 width:100%(열 폭 그대로)로 맞춰 — 양쪽 바깥 여백 대칭 · `처음부터 시작`(margin-right 8px) 과 정확히 8px 간격 */
+html body .gds-title #btnStart.title-start.gds-action {
+  grid-row: 2 !important; grid-column: 2 !important; justify-self: center !important;
+  box-sizing: border-box !important;
+  width: 100% !important; max-width: 100% !important;
+  height: 46px !important; min-height: 0 !important; padding: 0 18px !important;
+  border-radius: 14px !important;
+  background: #0F555D !important; background-image: none !important;
+  border: 1.5px solid #D9B45B !important;
+  color: #FFF3CF !important;
+  font-size: 16px !important; line-height: 1 !important; gap: 7px !important; /* v151(#66767): 19px → 16px — `처음부터 시작` 과 균형 통일 */
+  text-shadow: 0 1px 0 rgba(4, 26, 30, .55) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: 0 2px 0 #09363B !important;
+}
+/* 광택 스윕(::before) · 내부 금선 + 코너 다이아(::after, url()) 완전 삭제 */
+html body .gds-title #btnStart.title-start.gds-action::before,
+html body .gds-title #btnStart.title-start.gds-action::after { content: none !important; display: none !important; background: none !important; border: 0 !important; }
+html body .gds-title #btnStart.title-start.gds-action .gds-arrow {
+  display: none !important; /* v151(#66767·#66770): `이어하기 →` 화살표 제거 */
+}
+/* v151: 화살표 대신 앞쪽에 어울리는 치비 아이템(검) 아이콘 1개 */
+html body .gds-title #btnStart.title-start.gds-action .gds-start-ico {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  width: 22px !important; height: 22px !important; flex: 0 0 22px !important;
+}
+html body .gds-title #btnStart.title-start.gds-action .gds-start-ico img {
+  width: 22px !important; height: 22px !important; object-fit: contain !important; display: block !important;
+  filter: drop-shadow(0 1px 1px rgba(4, 26, 30, .5)) !important;
+}
+html body .gds-title #btnStart.title-start.gds-action:hover,
+html body .gds-title #btnStart.title-start.gds-action:focus-visible {
+  background: #136068 !important; background-image: none !important; border-color: #E5BE66 !important; filter: none !important;
+}
+html body .gds-title #btnStart.title-start.gds-action:active {
+  transform: translateY(2px) !important; background: #0B464D !important; background-image: none !important;
+  box-shadow: 0 0 0 #09363B !important; filter: none !important;
+}
+
+/* ③-b 보조 버튼 `처음부터 시작` — 주 버튼과 100% 같은 패밀리(46px · radius 14 · 플랫)
+   투명 유리 금지 · 불투명 웜크림 #FFF6E3 + 1.5px 딥틸 테두리/글씨 #0E4B52 */
+html body #titleScr #btnTitleReset {
+  grid-row: 2 !important; grid-column: 1 !important; justify-self: end !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  width: auto !important; max-width: none !important;
+  height: 46px !important; min-height: 46px !important; max-height: 46px !important;
+  padding: 0 16px !important; margin: 0 8px 0 0 !important; gap: 4px !important;
+  box-sizing: border-box !important;
+  border: 1.5px solid #0E4B52 !important; border-radius: 14px !important;
+  background: #FFF6E3 !important; background-image: none !important;
+  color: #0E4B52 !important;
+  font-family: 'Jalnan', 'YGJalnan', '여기어때 잘난체', 'Jua', sans-serif !important;
+  font-size: 16px !important; font-weight: 400 !important; letter-spacing: -.01em !important; line-height: 1.2 !important; /* v151(#66767): 13px → 16px — 주 버튼과 글자 크기 통일 */
+  text-shadow: none !important; -webkit-text-stroke: 0 !important;
+  box-shadow: 0 2px 0 rgba(9, 54, 59, 0.22) !important;
+  white-space: nowrap !important;
+  transition: transform .1s ease, background .15s ease, box-shadow .1s ease !important;
+}
+html body #titleScr #btnTitleReset[hidden] { display: none !important; }
+html body #titleScr #btnTitleReset:hover { background: #FFFDF6 !important; }
+html body #titleScr #btnTitleReset:active {
+  transform: translateY(2px) !important; background: #F4E8CE !important;
+  box-shadow: 0 0 0 rgba(9, 54, 59, 0.22) !important;
+}
+html body #titleScr #btnTitleReset:focus-visible { outline: 3px solid #FFE7A3 !important; outline-offset: 2px !important; }
+
+/* ③-c `오프닝 다시 보기` — 맨 아래 12px 미니 반투명 칩 (26px · 알약은 ::before 로 그림) */
+html body #titleScr .gds-title-secondary {
+  grid-row: 3 !important; grid-column: 1 / -1 !important; justify-content: center !important;
+  margin-top: 0 !important; gap: 0 !important;
+}
+html body #titleScr .gds-title-secondary:has(#titleReplay[hidden]) { display: none !important; }
+html body #titleScr #titleReplay.gds-text-action {
+  position: relative !important; isolation: isolate !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  width: auto !important; height: 26px !important; min-height: 0 !important;
+  padding: 0 12px !important; margin: 0 !important;
+  background: none !important; background-image: none !important; border: 0 !important; box-shadow: none !important;
+  color: #FFF2C8 !important;
+  font-family: 'Jalnan', 'YGJalnan', '여기어때 잘난체', 'Jua', sans-serif !important;
+  font-size: 12px !important; font-weight: 400 !important; line-height: 1.3 !important; letter-spacing: .01em !important;
+  text-shadow: 0 1px 3px rgba(4, 16, 30, .90) !important; white-space: nowrap !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body #titleScr #titleReplay.gds-text-action[hidden] { display: none !important; }
+html body #titleScr #titleReplay.gds-text-action::before {
+  content: "" !important; position: absolute !important; inset: 0 !important; border-radius: 999px !important;
+  background: rgba(9, 34, 56, .62) !important; border: 1px solid rgba(255, 207, 90, .40) !important;
+  box-shadow: 0 2px 6px rgba(4, 16, 30, .28) !important;
+  z-index: -1 !important; pointer-events: none !important;
+}
+html body #titleScr #titleReplay.gds-text-action:hover,
+html body #titleScr #titleReplay.gds-text-action:focus-visible { color: #FFE7A3 !important; text-decoration: none !important; }
+html body #titleScr #titleReplay.gds-text-action:focus-visible { outline: 2px solid #FFE7A3 !important; outline-offset: 2px !important; }
+html body #titleScr #titleReplay.gds-text-action:active::before { background: rgba(15, 60, 78, .78) !important; }
+
+/* ③-d 신규 유저(`시작하기!` 하나뿐) — 같은 48px 컴팩트 버튼을 정중앙에
+   v149: 이 상태는 grid-column 1 / -1(메뉴 전체 폭)이라 width:100% 를 그대로 두면 370px 로 늘어난다 → 기존 컴팩트 폭 유지 */
+html body #titleScr .gds-title-menu:has(#btnTitleReset[hidden]) #btnStart.title-start.gds-action {
+  grid-row: 1 !important; grid-column: 1 / -1 !important;
+  width: min(260px, 78vw) !important;
+}
+html body #titleScr .gds-title-menu:has(#btnTitleReset[hidden]) .gds-title-secondary { grid-row: 2 !important; }
+
+/* v151(#66767·#66770): `.pp-pulse` 계속 커졌다 작아지는 애니메이션 제거 — 차분하게 고정 */
+html body.mode-title #titleScr #btnStart.pp-pulse,
+html body #titleScr #btnStart.pp-pulse { animation: none !important; }
+
+/* ================================================================ ④ 짧은 화면(360×640 · max-height 680) — 한 번 더 조인다 */
+@media (max-height: 680px) and (max-aspect-ratio: 4/5) {
+  html body #titleScr .gds-brand.title-logo-wrap { width: min(56vw, 232px) !important; margin-top: 12px !important; }
+  html body #titleScr .title-motto { margin-top: 4px !important; }
+  html body #titleScr.gds-title { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+
+/* ================================================================ ⑤ v162(#68665) 오프닝 → 타이틀 전환 — 한 호흡에 날카롭게 (딥틸/골드 시네마틱)
+   오버레이 페이드아웃(pp-out .26s) ↔ 타이틀 툴바·보조 버튼 인(.24~.26s)을 겹쳐 빈 화면·튀는 팝 없이 이어진다.
+   오프닝 중 이미 보이던 START(#btnStart)·엠블럼·리본은 다시 페이드인하지 않는다(blink 0). */
+@keyframes v162TitleIn{ 0%{ opacity:0; transform: translateY(-5px) scale(.985); } 100%{ opacity:1; transform: translateY(0) scale(1); } }
+html body #titleScr.pp-brand-in .gds-title-toolbar{ animation: v162TitleIn .24s cubic-bezier(.2,.7,.25,1) both !important; }
+html body #titleScr.pp-brand-in .gds-title-menu > :is(#titleProfile, #btnTitleReset){ animation: v162TitleIn .26s cubic-bezier(.2,.7,.25,1) .03s both !important; }
+html body #titleScr.pp-brand-in .gds-title-secondary{ animation: v162TitleIn .26s cubic-bezier(.2,.7,.25,1) .03s both !important; }
+@media (prefers-reduced-motion: reduce){
+  html body #titleScr.pp-brand-in .gds-title-toolbar,
+  html body #titleScr.pp-brand-in .gds-title-menu > :is(#titleProfile, #btnTitleReset),
+  html body #titleScr.pp-brand-in .gds-title-secondary{ animation: none !important; }
+}
+
+/* ================================================================ ⑥ v162(#68762·#68772) 기능성 폰트 기호 금지 — 균일 2.4px 선 인라인 SVG 전역 통일
+   < > ‹ › « » ⌄ ⌃ ▴ ▾ ▲ ▼ × ✕ ✖ ← → 를 버튼·탭·아코디언·닫기·정렬·네비에서 전부 svg.v162-gl 로 대체.
+   (게임 데이터 문자열·수식·데미지 숫자·대사/채팅·주석/테스트 단언은 대상 아님) */
+html body svg.v162-gl{
+  display: inline-block !important; width: 1em !important; height: 1em !important;
+  flex: none !important; vertical-align: -0.16em !important; margin: 0 !important;
+  fill: none !important; stroke: currentColor !important; stroke-width: 2.4 !important;
+  stroke-linecap: round !important; stroke-linejoin: round !important;
+  overflow: visible !important; pointer-events: none !important;
+}
+/* 닫기 버튼(JS 빌드) — 글자 0 버튼 안에서도 SVG 가 보이도록 px 고정 + 정중앙 정렬 */
+html body .v96-modal .v96-x svg.v162-gl{ width: 18px !important; height: 18px !important; }
+html body .v143-ss-close,
+html body .v101-rad-close,
+html body .v135-rm-cpop-x,
+html body .v96-modal .v96-x{ display: inline-flex !important; align-items: center !important; justify-content: center !important; padding: 0 !important; line-height: 0 !important; }
+/* 진화 조합식 더보기/접기 칩 — 글자 옆 14px 셰브론 */
+html body #svDraft #svDraftEvo .svf-more svg.v162-gl{ width: 14px !important; height: 14px !important; vertical-align: -0.18em !important; margin-left: 3px !important; }
+/* 오락실 허브 펼침 화살표(.v120-caret) — chibi PNG ::before 숨기고 인라인 SVG 셰브론 1종 통일(열림=위 / 닫힘=아래 회전은 기존 컨테이너가 담당) */
+html body #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-caret::before,
+html body #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row.open .v120-caret::before{ content: none !important; display: none !important; background: none !important; }
+html body #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-caret svg.v162-gl,
+html body #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row.open .v120-caret svg.v162-gl{
+  display: block !important; width: 22px !important; height: 22px !important; color: #0F766E !important; stroke: #0F766E !important;
+}
+/* 미션/출석 카드 닫기(#flClose — 치비 close_x PNG 15px) · 스킬 편성(.v143-ss-close) · 스킬 레이디얼(.v101-rad-close) · 레이드 배너(.frb-x) */
+html body #hud #flCard.v152-fl-card .v152-fl-x img{ width: 15px !important; height: 15px !important; display: block !important; object-fit: contain !important; }
+html body #v143SkillSheet .v143-ss-close svg.v162-gl{ width: 16px !important; height: 16px !important; }
+html body .v101-rad-close svg.v162-gl{ width: 17px !important; height: 17px !important; }
+html body #fieldRaidBanner .frb-x svg.v162-gl{ width: 13px !important; height: 13px !important; }
+html body .v135-rm-cpop-x svg.v162-gl{ width: 15px !important; height: 15px !important; }

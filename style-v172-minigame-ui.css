@@ -138,6 +138,10 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 
   backdrop-filter: none !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) :is(.v59-back, .v59-more) svg {
+  display: block !important;
+  width: 18px !important;
+  height: 18px !important;
+  opacity: 1 !important;
   color: #FFE9AE !important;
   filter: none !important;
 }
