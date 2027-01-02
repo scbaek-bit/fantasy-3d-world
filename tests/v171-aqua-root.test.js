@@ -52,7 +52,7 @@ section('[A] 문법 · style-v171-aqua-root.css · index 링크(최후미) · :r
   ok('CSS 외부 요청 0 — @import 0 · url( 0', !/@import/i.test(CSSX) && !/url\s*\(/i.test(CSSX));
   ok('index.html — style-v171-aqua-root.css 최후미(style-v171-field-modals.css 다음 · </head> 직전) 정확히 1회',
     (HTML.match(/style-v171-aqua-root\.css/g) || []).length === 1 &&
-    HTML.includes('<link rel="stylesheet" href="style-v170-aqua-modals.css?v=175">\n<link rel="stylesheet" href="style-v171-hud-map.css?v=175">\n<link rel="stylesheet" href="style-v171-field-modals.css?v=175">\n<link rel="stylesheet" href="style-v171-aqua-root.css?v=175">\n<link rel="stylesheet" href="style-v172-cream-sweep.css?v=175">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=175">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=175">\n</head>'));
+    HTML.includes('<link rel="stylesheet" href="style-v170-aqua-modals.css?v=176">\n<link rel="stylesheet" href="style-v171-hud-map.css?v=176">\n<link rel="stylesheet" href="style-v171-field-modals.css?v=176">\n<link rel="stylesheet" href="style-v171-aqua-root.css?v=176">\n<link rel="stylesheet" href="style-v172-cream-sweep.css?v=176">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=176">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=176">\n</head>'));
 
   const ladder = [
     ['--z-canvas', '0'], ['--z-hud', '100'], ['--z-hud-pop', '200'], ['--z-drawer', '500'], ['--z-modal', '700'], ['--z-dialog', '900'], ['--z-toast', '1100']

@@ -54,14 +54,14 @@ section('[0] 문법 · index.html 로드 순서 · 수정 파일 규약');
     catch (e) { syn = false; err = f + ': ' + String(e.stderr || e).slice(0, 240); }
   }
   ok('node --check — 4구역 모듈 + QuestTame + 신규 테스트 통과', syn, err);
-  const i173 = HTML.indexOf('js/petland-v173-zones.js?v=174');
-  const ifp = HTML.indexOf('js/petland-v174-zones-fp.js?v=174');
-  const imeadow = HTML.indexOf('js/petland-v174-zones-meadow.js?v=174');
-  const iqt = HTML.indexOf('js/petland-v173-quest-tame.js?v=174');
-  const iruins = HTML.indexOf('js/petland-v174-zones-ruins.js?v=174');
+  const i173 = HTML.indexOf('js/petland-v173-zones.js?v=176');
+  const ifp = HTML.indexOf('js/petland-v174-zones-fp.js?v=176');
+  const imeadow = HTML.indexOf('js/petland-v174-zones-meadow.js?v=176');
+  const iqt = HTML.indexOf('js/petland-v173-quest-tame.js?v=176');
+  const iruins = HTML.indexOf('js/petland-v174-zones-ruins.js?v=176');
   ok('index.html — 5개 모듈 각 1줄 · 실제 로드 순서(v173 → fp → meadow → quest-tame → ruins) 유지 · 캐시버스터 그대로',
     i173 > 0 && ifp > i173 && imeadow > ifp && iqt > imeadow && iruins > iqt && iruins < HTML.indexOf('</body>') &&
-    [FILES.z173, FILES.fp, FILES.meadow, FILES.qt, FILES.ruins].every((f) => (HTML.match(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=174', 'g')) || []).length === 1));
+    [FILES.z173, FILES.fp, FILES.meadow, FILES.qt, FILES.ruins].every((f) => (HTML.match(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=176', 'g')) || []).length === 1));
   ok('버그 수정 마커 — 3개 모듈 카드 클릭이 전체 디스패처(Z.enterZone / D.Zones.enterZone)로 위임 · meadow 미개방 유지 가드',
     /Zsnow\.enterZone\('snow'/.test(SRC.z173) && /Z\.enterZone\(id, \{ via: viaCard \}\)/.test(SRC.fp) &&
     /Z\.enterZone\('meadow', \{ via: viaMeadow \}\)/.test(SRC.meadow) && /Z\.enterZone\('ruins', \{ via: viaRuins \}\)/.test(SRC.ruins) &&
@@ -69,8 +69,10 @@ section('[0] 문법 · index.html 로드 순서 · 수정 파일 규약');
   ok('수정 파일 규약 — 기준 24a1b36 이후 변경은 4구역 js + 신규 테스트뿐 (index.html · QuestTame · CSS 무변경)', (() => {
     try {
       const BASE = '24a1b36';
+      /* v176 통합: 이 브랜치 자체 커밋(507397a)의 변경 범위만 검사 — 타 브랜치 머지·캐시버스터 승격은 제외 */
+      const TIP = '507397a';
       const allowed = new Set([FILES.z173, FILES.fp, FILES.meadow, FILES.ruins, 'tests/v175-zone-qa.test.js']);
-      const committed = execFileSync('git', ['diff', '--name-only', BASE + '..HEAD'], { cwd: ROOT, stdio: 'pipe' }).toString().replace(/\n+$/, '').split('\n').filter(Boolean);
+      const committed = execFileSync('git', ['diff', '--name-only', BASE + '..' + TIP], { cwd: ROOT, stdio: 'pipe' }).toString().replace(/\n+$/, '').split('\n').filter(Boolean);
       const untracked = execFileSync('git', ['ls-files', '--others', '--exclude-standard'], { cwd: ROOT, stdio: 'pipe' }).toString().replace(/\n+$/, '').split('\n').filter(Boolean);
       const files = Array.from(new Set(committed.concat(untracked)));
       return files.length > 0 && files.every((f) => allowed.has(f));

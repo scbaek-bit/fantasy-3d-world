@@ -32,15 +32,15 @@ const contrast = (a, b) => { const l1 = lum(a), l2 = lum(b); return (Math.max(l1
 const over = (fg, a, bg) => [fg[0] * a + bg[0] * (1 - a), fg[1] * a + bg[1] * (1 - a), fg[2] * a + bg[2] * (1 - a)];
 
 /* ================================================================ A) 정적 스캔 */
-console.log('\n=== [A] 정적 스캔 — 31장 · 활성 text-stroke · blur 0 · paint-order ===');
+console.log('\n=== [A] 정적 스캔 — 33장(v175 신규 2장 포함) · 활성 text-stroke · blur 0 · paint-order ===');
 {
-  ok('루트 CSS 31장', CSS_FILES.length === 31, CSS_FILES.length);
+  ok('루트 CSS 33장 (v175 econ-loop·pause-card 신규 2장 포함)', CSS_FILES.length === 33, CSS_FILES.length);
   const tmp = path.join(os.tmpdir(), 'v175-text-audit-' + process.pid + '.json');
   execFileSync(process.execPath, [P('tools-fantasy3d/text-audit-v175.mjs'), '--json', tmp], { cwd: ROOT, stdio: 'pipe' });
   const scan = JSON.parse(fs.readFileSync(tmp, 'utf8'));
   try { fs.unlinkSync(tmp); } catch (e) { }
 
-  ok('13,000+ 규칙 전수 파싱', scan.ruleCount >= 13000 && scan.files.length === 31, { rules: scan.ruleCount, files: scan.files.length });
+  ok('13,000+ 규칙 전수 파싱', scan.ruleCount >= 13000 && scan.files.length === 33, { rules: scan.ruleCount, files: scan.files.length });
   ok('활성 -webkit-text-stroke(>0) 는 정확히 2건 — #openingScr .pp-rim / .pp-wh (라틴 로고 외곽선 레이어)', scan.strokes.length === 2 && scan.strokes.every((s) => s.file === 'style-bundle-v134-143.css' && /#openingScr\s+\.pp-(rim|wh)\b/.test(s.selector)), scan.strokes.map((s) => s.selector));
   ok('로고 외 활성 text-stroke 0건 (한글·HUD·플로팅·배너 포함)', scan.strokes.filter((s) => !/pp-(rim|wh)/.test(s.selector)).length === 0);
   ok('≥ 2px 굵은 외곽선은 로고 9px/5.5px 뿐', scan.strokes.filter((s) => s.width >= 2 && !/pp-(rim|wh)/.test(s.selector)).length === 0, scan.strokes.map((s) => s.width));

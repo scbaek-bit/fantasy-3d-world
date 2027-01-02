@@ -1,12 +1,12 @@
 # 🧹 v175 병렬 3 — 런타임 JS 번들 대통합(113 → 36) + 성능 긴급 패치(blur 0 · DPR 충돌 제거)
 
-> 브랜치 `dev/pickle-v175-js-bundle` · 베이스 `origin/main` = `24a1b36` (`?v=175`)
+> 브랜치 `dev/pickle-v175-js-bundle` · 베이스 `origin/main` = `24a1b36` (`?v=176`)
 > 검증: 순수 Node 정적 검사 + `node --check` + `tests/v175-js-bundle.test.js` (Playwright/Chromium/스크린샷 0)
 > 작성: 2027-01-02
 
 ## 0. 한눈 요약
 
-| 항목 | 전 (`?v=175`, 24a1b36) | 후 | 변화 |
+| 항목 | 전 (`?v=176`, 24a1b36) | 후 | 변화 |
 |---|---:|---:|---:|
 | `index.html` 런타임 `<script src>` | **113** (lib 4 + kk-pack 1 + js 108) | **36** (lib 4 + kk-pack 1 + js 31) | **-77 (-68%)** |
 | js 요청 수 | 108 | 31 (번들 11 + 단독 20) | -77 |
@@ -49,7 +49,7 @@
 `lib/three.min.js → GLTFLoader → SkeletonUtils → peerjs.min → assets/kk-pack → audio → sakuga-vfx → data → bundle-v170-shell → world → bundle-v121-perf → hero → dungeon → bundle-v153-155-world → arcade → ui → arcade-ui → bundle-v92-153-legacy → pop-text → bundle-minigames-v92-151 → bundle-v96-mega → bundle-v98-101-hub → v106-games → v108-aqua3d → bundle-v105-168-systems → bundle-v114-125-hud → bundle-v134-163-fx → cafe-3d → bundle-v152-163-field → v171-field-life → v173-zones → v174-zones-fp → v174-zones-meadow → v173-avatar → v173-quest-tame → v174-zones-ruins`
 
 - 번들을 원본 목록으로 펼치면 기존 113줄과 **배열 100% 일치**(순서·중복·누락 0) — `tests/v175-js-bundle.test.js` [A].
-- 캐시버스터는 기존과 동일하게 `?v=175` 유지(통합 배포 때 일괄 승격).
+- 캐시버스터는 기존과 동일하게 `?v=176` 유지(통합 배포 때 일괄 승격).
 - 전 원본이 IIFE 래핑(최상위 `let/const` 0 — `petland-arcade-ui.js` 외)임을 사전 스캔해 top-level 스코프 충돌 없음 확인. 청크 경계 `\n;\n` 으로 ASI 누락 방지.
 
 ## 2. 성능 긴급 패치 (사용자 보고 "게임 다느려")

@@ -49,10 +49,10 @@ section('[0] 문법 · index.html 로드 1줄 · 2D Sprite 0');
     catch (e) { syn = false; err = f + ': ' + String(e.stderr || e).slice(0, 200); }
   }
   ok('node --check — 모듈 + 테스트 통과', syn, err);
-  ok('index.html — petland-v171-field-life.js?v=175 정확히 1줄 · body 끝(village-life 뒤)',
-    (HTML.match(/petland-v171-field-life\.js\?v=175/g) || []).length === 1 &&
-    HTML.indexOf('js/petland-v163-village-life.js?v=175') < HTML.indexOf('js/petland-v171-field-life.js?v=175') &&
-    HTML.indexOf('js/petland-v171-field-life.js?v=175') > 0);
+  ok('index.html — petland-v171-field-life.js?v=176 정확히 1줄 · body 끝(village-life 뒤)',
+    (HTML.match(/petland-v171-field-life\.js\?v=176/g) || []).length === 1 &&
+    HTML.indexOf('js/petland-v163-village-life.js?v=176') < HTML.indexOf('js/petland-v171-field-life.js?v=176') &&
+    HTML.indexOf('js/petland-v171-field-life.js?v=176') > 0);
   ok('2D Sprite/SpriteMaterial/Sakuga 0 · InstancedMesh 사용 · KayKit(W.ASSETS.kk + W.cloneGltf) 랜드마크',
     !/new\s+THREE\.Sprite\s*\(/.test(CODE) && !/SpriteMaterial/.test(CODE) && !/Sakuga/.test(CODE) &&
     /InstancedMesh/.test(CODE) && /W\.ASSETS.*kk/.test(CODE) && /W\.cloneGltf/.test(CODE));

@@ -449,7 +449,7 @@
 
 ## 9. v141 — 마지막 4슬롯 60/60 완성 (기존 161 GLB ASM 조립·틴트, 새 에셋 0)
 
-> `?v=175` 병렬 2 (`dev/pickle-v141-weapons-60-complete`) — `js/petland-v134-weapons3d.js` 의 `ASM` 맵 · `assets/models/weapons/manifest.json` `v141Delta` · 아이콘 4장 추가 렌더(§6-1 렌더러, headless Chromium WebGL) → **GLB 슬롯 60/60 · 1:1 3D 아이콘 60장 · 프로시저럴 폴백 0**.
+> `?v=176` 병렬 2 (`dev/pickle-v141-weapons-60-complete`) — `js/petland-v134-weapons3d.js` 의 `ASM` 맵 · `assets/models/weapons/manifest.json` `v141Delta` · 아이콘 4장 추가 렌더(§6-1 렌더러, headless Chromium WebGL) → **GLB 슬롯 60/60 · 1:1 3D 아이콘 60장 · 프로시저럴 폴백 0**.
 
 | 슬롯 | 장비명 | 치비 아이콘(대체 전) | ASM 조립(기존 GLB 부품) | 틴트/리컬러 | 아이콘 카메라 rot (yaw, pitch, roll) | 일치도 |
 |---|---|---|---|---|---|---|
@@ -467,7 +467,7 @@
 
 ## 10. v142 — 마지막 불일치 2슬롯 해소 (60/60 · 불일치 0)
 
-> `?v=175` 기반 병렬 4 (`dev/pickle-v142-weapons-zero-mismatch`, `main` 무접촉) — `js/petland-v134-weapons3d.js` 의 `ASM` 맵에 2슬롯 추가 · `assets/models/weapons/manifest.json` `v142Delta` · 아이콘 2장 재렌더(§6-1 렌더러, headless Chromium WebGL) → **GLB 슬롯 60/60 · 1:1 3D 아이콘 60장 · 불일치 0**.
+> `?v=176` 기반 병렬 4 (`dev/pickle-v142-weapons-zero-mismatch`, `main` 무접촉) — `js/petland-v134-weapons3d.js` 의 `ASM` 맵에 2슬롯 추가 · `assets/models/weapons/manifest.json` `v142Delta` · 아이콘 2장 재렌더(§6-1 렌더러, headless Chromium WebGL) → **GLB 슬롯 60/60 · 1:1 3D 아이콘 60장 · 불일치 0**.
 
 | 슬롯 | 장비명 | v141까지(불일치 원인) | ASM 조립(기존 GLB 부품) | 틴트/리컬러 | 아이콘 카메라 rot (yaw, pitch, roll) | 일치도 |
 |---|---|---|---|---|---|---|

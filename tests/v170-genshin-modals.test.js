@@ -53,9 +53,9 @@ console.log('\n=== [A] 문법 · style-v170-genshin-modals.css · index 링크 �
   const ob = (CSS.match(/\{/g) || []).length, cb = (CSS.match(/\}/g) || []).length;
   ok('CSS 중괄호 균형 (250쌍 이상)', ob === cb && ob >= 250, { ob, cb });
   ok('CSS 외부 요청 0 — @import 0 · http(s) url() 0', !/@import/i.test(CSS) && !/url\(\s*["']?https?:/i.test(CSS) && !/fonts\./.test(CSS));
-  ok('index.html — style-v170-genshin-modals.css?v=175 정확히 1회 · v169 아쿠아 HUD 링크 바로 다음 · v170 아쿠아 모달 CSS 바로 앞',
+  ok('index.html — style-v170-genshin-modals.css?v=176 정확히 1회 · v169 아쿠아 HUD 링크 바로 다음 · v170 아쿠아 모달 CSS 바로 앞',
     (HTML.match(/style-v170-genshin-modals\.css/g) || []).length === 1 &&
-    HTML.includes('<link rel="stylesheet" href="style-v169-aqua-genshin.css?v=175">\n<link rel="stylesheet" href="style-v170-genshin-modals.css?v=175">\n<link rel="stylesheet" href="style-v170-aqua-modals.css?v=175">\n<link rel="stylesheet" href="style-v171-hud-map.css?v=175">\n<link rel="stylesheet" href="style-v171-field-modals.css?v=175">\n<link rel="stylesheet" href="style-v171-aqua-root.css?v=175">\n<link rel="stylesheet" href="style-v172-cream-sweep.css?v=175">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=175">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=175">\n</head>'));
+    HTML.includes('<link rel="stylesheet" href="style-v169-aqua-genshin.css?v=176">\n<link rel="stylesheet" href="style-v170-genshin-modals.css?v=176">\n<link rel="stylesheet" href="style-v170-aqua-modals.css?v=176">\n<link rel="stylesheet" href="style-v171-hud-map.css?v=176">\n<link rel="stylesheet" href="style-v171-field-modals.css?v=176">\n<link rel="stylesheet" href="style-v171-aqua-root.css?v=176">\n<link rel="stylesheet" href="style-v172-cream-sweep.css?v=176">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=176">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=176">\n</head>'));
 
   /* 승인 토큰 (#70579) */
   ok('다크 슬레이트 글래스 rgba(16, 24, 38, .94)', CSS.includes('rgba(16, 24, 38, .94)'));
@@ -150,7 +150,7 @@ console.log('\n=== [F] 유지 계약 — v144 파크 코어/타이밍 · 세이�
   ok('lastReveal 경로 · 스킵 버튼 · 티켓/코인 승격 계약 보존', PARK.includes('if (lastReveal) return \'<div class="pk-capsule-stage" id="pkStage">\' + revealHTML(lastReveal) + \'</div>\';') && PARK.includes('>건너뛰기</button>') && PARK.includes('var coinLead = !canTicket && canCoin;') && PARK.includes("(canTicket ? ' is-lead' : ' is-off')"));
   ok('세이브 키/버전 무접촉 — cube-pet-land-v37-save · SAVE_VERSION 문자열 없음', PARK.indexOf('cube-pet-land-v37-save') < 0 && PARK.indexOf('SAVE_VERSION') < 0 && PARK.includes("STORE_KEY = 'cpl-arcade-park-v1'"));
   ok('v96 닫기 × SVG 계약 보존 (v162 테스트) — class="v9-back v96-x" data-v96-close="1" aria-label="닫기"><svg', META.includes('class="v9-back v96-x" data-v96-close="1" aria-label="닫기"><svg '));
-  ok('index.html 다른 링크/스크립트 수정 0 — ?v=175 캐시버스터 승격', (HTML.match(/\?v=175/g) || []).length >= 150 && HTML.includes('style-v170-genshin-modals.css?v=175'));
+  ok('index.html 다른 링크/스크립트 수정 0 — ?v=176 캐시버스터 승격', (HTML.match(/\?v=176/g) || []).length >= 150 && HTML.includes('style-v170-genshin-modals.css?v=176'));
 }
 
 /* ================================================================ G) jsdom 실동작 */

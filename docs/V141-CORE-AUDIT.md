@@ -1,6 +1,6 @@
 # v141 병렬 4 — 저장 호환·오디오 피크·WSS 8인 멀티 전수 점검 리포트
 
-- 기준: `scbaek-bit/fantasy-3d-world` `origin/main` **`7699541926b652be1d89e9d8fd925514973a3abd`** (`?v=175`)
+- 기준: `scbaek-bit/fantasy-3d-world` `origin/main` **`7699541926b652be1d89e9d8fd925514973a3abd`** (`?v=176`)
 - 작업 브랜치: `dev/pickle-v141-save-audio-wss-audit` (worktree `/workspace/work-v141-core-audit`, `main` 무접촉 · 로컬 커밋만)
 - 검증 하네스: **`tests/v141-core-resilience.test.js`** — 브라우저 0 · Node 20 `vm` 전용
   ```

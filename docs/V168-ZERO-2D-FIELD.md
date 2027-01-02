@@ -1,7 +1,7 @@
-# ?v=175 병렬 2 — 필드·전역 잔여 2D Sprite · Sakuga "진짜 0화"
+# ?v=176 병렬 2 — 필드·전역 잔여 2D Sprite · Sakuga "진짜 0화"
 
 ## 배경
-`?v=175` 라이브에서 승철님이 **"왜 2d 효과 안걷어네 ㅡㅡ"** · **"본게임 기본 공격만해보 보인다 ㅡㅡ"** 라고 지적했다.
+`?v=176` 라이브에서 승철님이 **"왜 2d 효과 안걷어네 ㅡㅡ"** · **"본게임 기본 공격만해보 보인다 ㅡㅡ"** 라고 지적했다.
 `work-v167-deploy/js` 전수 검색으로 남은 잔여는 `petland-hero.js` 16건(필드 3연타·스킬·던전) · `petland-sakuga-vfx.js` 7건(2D 플립북 엔진 자체) ·
 `petland-v105.js` 5건(필드 드랍 Sprite) · `petland-v143-vfx.js` 4건 · `petland-dungeon.js` 3건 · `petland-v101.js` 2건 · `petland-world.js` 2건 ·
 `petland.js` 2건 · `petland-arcade.js` 1건 · `petland-v143-skills.js` 1건이었다. `js/game.js`(97건)는 `index.html` 로드 목록에 없는 죽은 구버전 파일이다.
