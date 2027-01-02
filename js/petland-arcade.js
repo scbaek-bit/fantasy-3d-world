@@ -1294,7 +1294,7 @@ function svShock144(S, x, z, o){
   const col = o.color != null ? o.color : 0xffe08a;
   const _low = svLowSpec(S);
   /* v148 저사양: 3D 충격파·버스트를 90ms에 1회로 제한(같은 프레임 연쇄 호출 시 스프라이트 폭주 방지) */
-  if (_low) { const _n = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); if (S && S._shockLowT && _n - S._shockLowT < 90) return null; if (S) S._shockLowT = _n; }
+  if (_low) { const _n = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); if (S && S._shockLowT && _n - S._shockLowT < 90) return null; if (S && S._shockLowT && rush182Mobile() && _n - S._shockLowT < SV_V183_SHOCK_GAP_MS) return null; if (S) S._shockLowT = _n; }
   try {
     const V = D.V144VFX;
     if (V && V.shockwave && S && S.scene) {
@@ -2838,6 +2838,15 @@ const RUSH_V182_PARTICLE_K = [1, 0.5, 0.25]; /* perfTier 별 파티클 스폰 �
 const RUSH_V182_DECOR_NEAR = [14, 8, 2];     /* perfTier 별 장식 IM 시야 근거리(z < near) */
 const RUSH_V182_DECOR_FAR = [-82, -72, -60]; /* perfTier 별 장식 IM 시야 원거리(z > far) */
 const _RUSH182_PERF = { tier: 0, last: 0, slowAcc: 0, fastAcc: 0, ms: 16.7, fps: 60, ups: 0, downs: 0, frames: 0 };
+/* ================================================================ v183 병렬 4 — 몬스터 웨이브! 실기기 44742 (7fps·149ms) CPU/스킨 수술
+   44742(플레이 7fps·149ms · dc86 · tri108.6k · sm36) vs 44744(일시정지 37fps·27ms) → GPU 드로우콜이 아니라
+   업데이트/스킨/생성 루프 비용. ① 모바일 적 상한 58→32 ② 모바일 적 mixer 10Hz 통일(전: 26마리 이하 매 프레임)
+   ③ V144 충격파 신규 BufferGeometry+ShaderMaterial 생성 간격 90→130ms ④ 데미지 숫자/Sakuga DOM·스프라이트 예산 축소 */
+const SV_V183_MOBILE_ENEMY_CAP = 32;     /* 모바일 동시 적(SkinnedMesh) 상한 — 58 → 32 */
+const SV_V183_MOBILE_MIXER_STEP = 0.1;   /* 모바일 적·보스 mixer 10Hz (RUSH_V182_ENEMY_ANIM_STEP 과 동일) */
+const SV_V183_MOBILE_FAR2 = 625;         /* 25m 밖 적 스킨 갱신 정지(모바일) */
+const SV_V183_SHOCK_GAP_MS = 130;        /* 모바일 V.shockwave 생성 최소 간격(신규 지오·재질 → dispose churn 절감) */
+function sv183MobileCap(S){ try { return rush182Mobile() ? Math.min(S.enemyCap || 58, SV_V183_MOBILE_ENEMY_CAP) : (S.enemyCap || 58); } catch (e) { return 58; } }
 function rush182Mobile(){ try { return !!(W && W.isMobile); } catch (e) { return false; } }
 function rush182SquadVisCap(){ return rush182Mobile() ? RUSH_V182_MOBILE_SQUAD_VIS_CAP : RUSH_SQUAD_VIS_CAP; }
 function rush182Tier(){ return _RUSH182_PERF.tier; }
@@ -5895,6 +5904,8 @@ function startSurvival(stage, mode, opts){
   S.fever = 0; S.feverT = 0; S.feverCount = 0; S.feverCombo = 0; S.feverComboT = 0; S.preBossWarned = false; S._feverFxT = 0;
   S._dmgNumT = 0; S._qMul = 1; S._qAcc = 0; S._qN = 0; S._qLast = 0; S._qDownAt = 0; S._qFastAcc = 0; try { const _dprRaw = window.devicePixelRatio || 1; const _uaA = (typeof navigator !== 'undefined' && navigator.userAgent) || ''; const _andMob = /Android/i.test(_uaA) || rush182Mobile(); const _capS = _andMob ? RUSH_V182_MOBILE_DPR : (W.quality === 'low' ? 1 : (W.dprCap || 2.25)); W.renderer.setPixelRatio(Math.min(_dprRaw, _capS)); S._basePr = W.renderer.getPixelRatio(); } catch (e) {} /* v90: 모바일 1.5 · 데스크톱 2.0 DPR 캡 · v151: ultra DPR 1 강제 제거(low 만 1 · 기본 2.25) · v182: 모바일 DPR 1.0 고정(픽셀 채움률 폭주 차단) */
   S.waveT = 13; S.waveN = 0; S.breaks = 0; /* v114(#57883): 첫 웨이브 11→13초 (초반 여유) */
+  /* v183 병렬 4: 새 판은 perfTier t0 리셋(44742 배지 t0 고정 원인) · 서바이벌 모바일 DPR 하한/상한 1.0 계약 고정 */
+  try { rush182ResetPerf(); S._qPr = 0; S._v183ShockT = 0; if (rush182Mobile()) { W.arcadeMinDpr = RUSH_V182_MOBILE_DPR; W.arcadeMaxDpr = RUSH_V182_MOBILE_DPR; } } catch (e) {}
   /* v108(#56344): 돌발 보너스 몹 타이머 · 30초 웨이브 클라이맥스 · 진화 히트스톱 */
   S.hitstopT = 0; S.bonusMobT = rnd(22, 30); S.bonusMob = null; S.bonusMobsKilled = 0; S.bonusFlip = 0; S.bonusLog = null;
   S.climaxN = 0; S.climaxWarnFor = 0; S.climax = null; S.climaxCleared = 0; S.climaxLast = null;
@@ -7326,7 +7337,7 @@ function svSpawnEnemy(x, z, opt){
   const S = AR.sv; opt = opt || {};
   const role = opt.boss ? 'boss' : (opt.role || svPickRole());
   const RT = SV_ROLES[role] || SV_ROLES.minion;
-  const e = S.enemies.find(q => !q.alive) || (S.enemies.length < S.enemyCap ? (S.enemies.push({ alive: false }) && S.enemies[S.enemies.length - 1]) : null);
+  const e = S.enemies.find(q => !q.alive) || (S.enemies.length < sv183MobileCap(S) ? (S.enemies.push({ alive: false }) && S.enemies[S.enemies.length - 1]) : null);
   if (!e) return null;
   const pool = svPoolTake(role); if (!pool) return null;
   e.alive = true; e.x = x; e.z = z; e.elite = !!opt.elite && role !== 'boss'; e.boss = role === 'boss'; e.role = role; e.kind = role; e.pool = pool; pool.enemyRef = e;
@@ -7379,8 +7390,10 @@ function svDamageEnemy(e, dmg, col){
   /* v44 최적화: 데미지 숫자 DOM 생성 스로틀 — 치명타만 즉시, 일반 숫자는 90ms 간격(초당 ~11개)으로 제한
      v164: 치명타 즉시 생성도 프레임당 3개 예산(_dmgDomN) — 대량 AoE 치명타로 DOM 노드가 한 프레임에 수십 개 생기던 스파이크 차단 */
   const _nowP = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
-  const _domOk = (S._dmgDomN || 0) < 3;
-  if ((crit && _domOk) || _nowP - (S._dmgNumT || 0) >= 90) {
+  /* v183: 모바일은 치명타 숫자 프레임당 1개 · 일반 숫자 140ms 간격(전 3개/90ms) — DOM·스타일 쓰기 절감 */
+  const _mob183 = rush182Mobile();
+  const _domOk = (S._dmgDomN || 0) < (_mob183 ? 1 : 3);
+  if ((crit && _domOk) || _nowP - (S._dmgNumT || 0) >= (_mob183 ? 140 : 90)) {
     S._dmgNumT = _nowP; S._dmgDomN = (S._dmgDomN || 0) + 1;
     try { if (D.UI && D.UI.floatTextWorld && S.cam) D.UI.floatTextWorld((crit ? '★' : '') + Math.round(dmg), e.x + rnd(-0.2, 0.2), (e.boss ? 6.4 : 1.35) + (e.elite ? 0.2 : 0), e.z, crit ? '#ffd23a' : '#ffffff', S.cam, { dur: crit ? 0.9 : 0.55, big: crit }); } catch (er) {}
   }
@@ -7391,7 +7404,7 @@ function svDamageEnemy(e, dmg, col){
     const _pal = D.Sakuga.palForHex ? D.Sakuga.palForHex(col || 0xffe066) : 'impact_amber';
     const _hy = e.boss ? 3.2 : 1.0;
     if (crit) { W.svSak(S.scene, 'critical_hit', { x: e.x, y: _hy, z: e.z, pal: _pal, size: e.boss ? 5.8 : 3.7, add: true }); S._sakHitT = _nowP; }
-    else if (_nowP - (S._sakHitT || 0) >= 65) { S._sakHitT = _nowP; W.svSak(S.scene, (e.boss || e.elite) ? 'hit_spark_heavy' : 'hit_spark_light', { x: e.x + rnd(-0.25, 0.25), y: _hy, z: e.z + rnd(-0.25, 0.25), pal: _pal, size: e.boss ? 5.0 : e.elite ? 3.0 : 1.7, add: true }); }
+    else if (_nowP - (S._sakHitT || 0) >= (_mob183 ? 130 : 65)) { S._sakHitT = _nowP; W.svSak(S.scene, (e.boss || e.elite) ? 'hit_spark_heavy' : 'hit_spark_light', { x: e.x + rnd(-0.25, 0.25), y: _hy, z: e.z + rnd(-0.25, 0.25), pal: _pal, size: e.boss ? 5.0 : e.elite ? 3.0 : 1.7, add: true }); }
   }
   if (e.hp <= 0) {
     e.alive = false; S.kills++;
@@ -7554,7 +7567,7 @@ function svUpdateAuraVisual(){
       const rr = r * fr; sp.position.set(P.x + Math.cos(a) * rr, 0.30 + 0.26 * Math.sin(t * 2.4 + i * 1.3), P.z + Math.sin(a) * rr);
       const sz = (ev ? 0.24 : 0.17) * (0.65 + 0.45 * Math.sin(t * 5.2 + i * 2.1)); sp.scale.setScalar(Math.max(0.05, sz));
       sp.rotation.set(t * 1.15 + i * 1.3, t * 1.8 + i * 0.7, t * 0.6 + i);   /* 3D 팔면체가 굴러가며 반짝 — 평면 스프라이트 회전 0 */
-      sp.material.opacity = 0.45 + 0.4 * Math.sin(t * 3.7 + i * 1.9); sp.material.color.setHex(ev ? (i % 3 ? 0xffe08a : 0xc9a4ff) : (i % 3 ? 0xe8f8ff : 0xb8c8ff));
+      sp.material.opacity = 0.45 + 0.4 * Math.sin(t * 3.7 + i * 1.9); { const _ch = ev ? (i % 3 ? 0xffe08a : 0xc9a4ff) : (i % 3 ? 0xe8f8ff : 0xb8c8ff); if (sp._v183c !== _ch) { sp._v183c = _ch; sp.material.color.setHex(_ch); } }
     }
   }
 }
@@ -7774,7 +7787,11 @@ function svAdaptQuality(dt, S){
         /* v179: 절대 하한 = min(기본 해상도, 1.15) — low 등급(기본 DPR 1.0)을 1.15 로 억지 상향해 lowspec 가드와 매 프레임 충돌하던 것을 바로잡는다.
            mid/high(기본 1.5~1.75)는 그대로 1.15 하한 유지 → 해상도 추락 0. */
         const pr = Math.max(Math.min(S._basePr, SV_SAFE_MIN_DPR), S._basePr * mul);
-        W.renderer.setPixelRatio(pr);
+        /* v183: 같은 값이면 setPixelRatio 호출 생략 — three r149 setPixelRatio→setSize 가 캔버스 버퍼를 재할당(모바일 GPU 스톨)
+           · 모바일 DPR 은 _basePr 1.0 고정이라 mul 이 내려가도 pr 은 1.0 불변 → 호출 0 */
+        { let _curPr = 0; try { _curPr = (W.renderer && typeof W.renderer.getPixelRatio === 'function') ? (+W.renderer.getPixelRatio() || 0) : 0; } catch (e2) {}
+          if (_curPr <= 0.001 || Math.abs(_curPr - pr) > 0.001) W.renderer.setPixelRatio(pr); }
+        S._qPr = pr;
       }
     }
   } catch (e) {}
@@ -8364,11 +8381,11 @@ function svUpdateModels(dt){
   const _lowM = svLowSpec(S); /* v148 저사양: 모델 애니메이션 격프레임 기준 26→16마리 · 0.033→0.045s */
   for (const p of S.pool) {
     if (!p.active) { if (p.group.visible) p.group.visible = false; continue; }
-    if (p.dying) { p.dieT -= dt; if (p.dieT > 0) { p.group.position.y = Math.max(0, p.group.position.y - dt * 0.6); p.mixer.update(dt); } else { p.dying = false; p.active = false; p.group.visible = false; p.group.position.y = 0; if (p._goldSnap) svRestorePoolTint(p); if (p.enemyRef) p.enemyRef.pool = null; } continue; }
+    if (p.dying) { p.dieT -= dt; if (p.dieT > 0) { p.group.position.y = Math.max(0, p.group.position.y - dt * 0.6); if (rush182Mobile()) { p._dieAcc = (p._dieAcc || 0) + dt; if (p._dieAcc >= SV_V183_MOBILE_MIXER_STEP) { p.mixer.update(p._dieAcc); p._dieAcc = 0; } } else p.mixer.update(dt); } else { p.dying = false; p.active = false; p.group.visible = false; p.group.position.y = 0; if (p._goldSnap) svRestorePoolTint(p); if (p.enemyRef) p.enemyRef.pool = null; } continue; }
     const e = p.enemyRef; if (!e || !e.alive) { p.active = false; p.group.visible = false; continue; }
     if (e.golden && e.bonusKind === 'chest') { if (p.group.visible) p.group.visible = false; continue; } /* v108: 보물 상자 몹은 3D 상자 메시(bonusChestMesh)로 표시 */
     /* v44 최적화: 화면 밖(>30m) 스켈레톤은 그리기/애니메이션 스킵 + 적이 많으면 애니메이션 30Hz 격프레임 갱신 */
-    const _edx = e.x - P.x, _edz = e.z - P.z; const _far = (_edx * _edx + _edz * _edz) > 900;
+    const _edx = e.x - P.x, _edz = e.z - P.z; const _far = (_edx * _edx + _edz * _edz) > (rush182Mobile() ? SV_V183_MOBILE_FAR2 : 900);
     if (p.group.visible === _far) p.group.visible = !_far;
     if (_far) { p._mdAcc = 0; continue; }
     const sc = e.elite ? 1.28 : (e.golden ? 1.26 : 1); /* boss 는 모델 자체 h 6.4m */
@@ -8377,8 +8394,9 @@ function svUpdateModels(dt){
     if (Math.abs(p.group.scale.x - scNow) > 0.002) p.group.scale.setScalar(scNow);
     if (p.glowSp && (e.role === 'bomber' || e.role === 'boss' || e.role === 'mage')) p.glowSp.material.opacity = (e.role === 'boss' ? 0.6 : 0.45) + 0.3 * Math.sin(t * (e.role === 'bomber' ? 13 : 5) + (e.ph || 0));
     const face = Math.atan2(P.x - e.x, P.z - e.z); p.group.rotation.y = face;
-    /* v164: 40마리 초과 혼잡 시 스킨 애니메이션 20Hz(0.05s)까지 상한 — 스켈레톤·본 행렬 갱신 비용 절감 */
-    if ((S._aliveCount || 0) > (_lowM ? 16 : 26)) { p._mdAcc = (p._mdAcc || 0) + dt; const _mi = (S._aliveCount || 0) > 40 ? 0.05 : (_lowM ? 0.045 : 0.033); if (p._mdAcc >= _mi) { p.mixer.update(p._mdAcc); p._mdAcc = 0; } } else { p.mixer.update(dt); }
+    /* v164: 40마리 초과 혼잡 시 스킨 애니메이션 20Hz(0.05s)까지 상한 — 스켈레톤·본 행렬 갱신 비용 절감
+       v183: 모바일은 적 수와 무관하게 10Hz(0.1s) 통일 — 44742 7fps(스킨 36·매 프레임 mixer) 대응 */
+    { const _mi = sv183MobMixerStep(S, _lowM); if (_mi > 0) { p._mdAcc = (p._mdAcc || 0) + dt; if (p._mdAcc >= _mi) { p.mixer.update(p._mdAcc); p._mdAcc = 0; } } else { p.mixer.update(dt); } }
     if (p.flashT > 0) { p.flashT -= dt; if (p.flashT <= 0) { if (e.golden) { for (const mm of p.mats) if (mm.emissive) { mm.emissive.setHex(0xaa6a00); mm.emissiveIntensity = 1.1; } } else for (const mm of p.mats) if (mm.emissive) { mm.emissive.setHex(mm.userData.baseEmissive || 0); mm.emissiveIntensity = mm.userData.baseEmissiveI != null ? mm.userData.baseEmissiveI : 1; } } }
   }
   // 직선 투사체(단검·화살) 비주얼
@@ -8391,6 +8409,12 @@ function svUpdateModels(dt){
     }
     S._projHad = pi > 0;
   }
+}
+/* v183: 모바일 0.1s(10Hz) · 데스크톱은 기존 혼잡 상한(26마리↑ 0.033/0.045/0.05s) 그대로 */
+function sv183MobMixerStep(S, _lowM){
+  if (rush182Mobile()) return SV_V183_MOBILE_MIXER_STEP;
+  if ((S._aliveCount || 0) > (_lowM ? 16 : 26)) return (S._aliveCount || 0) > 40 ? 0.05 : (_lowM ? 0.045 : 0.033);
+  return 0;
 }
 let _svScr = null;
 function svScratch(){ if (!_svScr) _svScr = { m4: new THREE.Matrix4(), q4: new THREE.Quaternion(), q4b: new THREE.Quaternion(), p4: new THREE.Vector3(), s4: new THREE.Vector3(), e4: new THREE.Euler(), col: new THREE.Color() }; return _svScr; } // v10.8: 프레임마다 new THREE.Vector3/Matrix4/Color 6개씩 생성하던 GC 쓰레기 제거 (모듈 스크래치 재사용)

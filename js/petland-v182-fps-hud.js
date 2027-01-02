@@ -32,10 +32,22 @@ function W(){ try { return (C && C.W) || null; } catch (e) { return null; } }
 function resolveRenderer(){
   try { var w = W(); return (w && w.renderer) || null; } catch (e) { return null; }
 }
+/* v183 병렬 4: 2D 미니게임 목록 — 이 동안에는 본게임 renderer.info(직전 3D 프레임 잔존값)를 읽지 않고 dc0·tri0·sm0 으로 표시 */
+var GAMES_2D = ['match3', 'tileking', 'suika', 'mole', 'petdoku', 'bungeo', 'blockblast', 'arrow', 'potionsort', 'helix', 'tidy'];
+function arcadeGame(){ try { var w = W(); var A = w && w.arcade; return (A && A.active) ? String(A.active).toLowerCase() : ''; } catch (e) { return ''; } }
+function is2DGame(){
+  try {
+    var g = arcadeGame(); if (g && GAMES_2D.indexOf(g) >= 0) return true;
+    if (!g) { var am = C && C.ActiveMode; if (am && am.current) { var m = String(am.current() || '').toLowerCase(); if (GAMES_2D.indexOf(m) >= 0) return true; } }
+    return false;
+  } catch (e) { return false; }
+}
 function resolveScene(){
   try {
+    if (is2DGame()) return null;   /* v183: 2D 게임에서는 본게임/아케이드 3D 씬을 세지 않는다(sm 0) */
     var w = W(); if (!w) return null;
     var A = w.arcade;
+    if (A && A.active === 'aqua') return null;   /* v183: 아쿠아는 자체 렌더러 — 본게임 씬 스킨을 세지 않는다 */
     if (A && A.active === 'rush' && A.rush && A.rush.scene) return A.rush.scene;
     if (A && A.active === 'survival' && A.sv && A.sv.scene) return A.sv.scene;
     if (w.field && w.field.scene) return w.field.scene;
@@ -59,19 +71,40 @@ function countSkinned(){
   return n;
 }
 function perfTier(){
-  try { var D = C; if (D && D.arcadeDebug && D.arcadeDebug.v182 && D.arcadeDebug.v182.tier) return D.arcadeDebug.v182.tier() | 0; } catch (e) {}
+  try {
+    var D = C;
+    /* v183: 실제 perfTier 는 W.arcadeDebug(CPL.W.arcadeDebug)에 있다 — v182 는 CPL.arcadeDebug 만 읽어 항상 t0 이었다 */
+    var ad = (D && D.arcadeDebug) || (D && D.W && D.W.arcadeDebug) || null;
+    if (ad && ad.v182 && ad.v182.tier) return ad.v182.tier() | 0;
+    var w = W(); var a2 = w && w.arcadeDebug;
+    if (a2 && a2.v182 && a2.v182.tier) return a2.v182.tier() | 0;
+  } catch (e) {}
   return 0;
+}
+/* v183: 오션 맛방! 은 자체 렌더러(V108.aqua3D.renderInfo)의 dc/tri/dpr 을 사용 — 본게임 renderer.info 잔존값 표시 0 */
+function aquaRenderInfo(){
+  try {
+    var D = C; var V108 = D && D.V108; var A3 = V108 && V108.aqua3D;
+    if (!A3) { var w = W(); var V106 = w && w.V106; A3 = V106 && V106.aqua3D; }
+    if (A3 && A3.renderInfo) return A3.renderInfo;
+  } catch (e) {}
+  return null;
 }
 function buildText(){
   var dc = 0, tri = 0, dpr = 1;
+  var game = arcadeGame();
+  var twoD = is2DGame();
   try {
     var rr = resolveRenderer();
     if (rr) {
-      if (rr.info && rr.info.render) { dc = rr.info.render.calls | 0; tri = rr.info.render.triangles | 0; }
       if (rr.getPixelRatio) dpr = +rr.getPixelRatio() || 1;
+      if (game === 'aqua') {
+        var ari = aquaRenderInfo();
+        if (ari) { dc = ari.calls | 0; tri = ari.tris | 0; if (ari.dpr) dpr = +ari.dpr || dpr; }   /* 자체 렌더러 실측 — 없으면 0 */
+      } else if (!twoD && rr.info && rr.info.render) { dc = rr.info.render.calls | 0; tri = rr.info.render.triangles | 0; }
     }
   } catch (e) {}
-  var sm = countSkinned();
+  var sm = (twoD || game === 'aqua') ? 0 : countSkinned();
   var tier = perfTier();
   var fps = Math.round(fpsAvg), ms = Math.round(msAvg);
   var triTxt = tri >= 1000 ? Math.round(tri / 100) / 10 + 'k' : String(tri);
@@ -226,7 +259,7 @@ var API = {
     return { version: VERSION, started: started, shown: shown, hasEl: !!el, updateMs: UPDATE_MS, tapNeed: TAP_NEED, tapWindowMs: TAP_WINDOW_MS,
       lastText: lastText, msAvg: +msAvg.toFixed(2), fpsAvg: +fpsAvg.toFixed(1), stats: Object.assign({}, stats) };
   },
-  _internals: { buildText: buildText, countSkinned: countSkinned, ensureEl: ensureEl, updateBadge: updateBadge, sample: sample, onPointerDown: onPointerDown, resolveScene: resolveScene }
+  _internals: { buildText: buildText, countSkinned: countSkinned, ensureEl: ensureEl, updateBadge: updateBadge, sample: sample, onPointerDown: onPointerDown, resolveScene: resolveScene, is2DGame: is2DGame, perfTier: perfTier }
 };
 C.FpsHud = API;
 if (root) root.CPLFpsHud = API;
