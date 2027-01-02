@@ -9147,13 +9147,21 @@ W.arcadeDebug = {
     plateCacheHolders(){ let n = 0; _RUSH181_PLATE_CACHE.forEach(function (e) { n += (e.holders || 0); }); return n; },
     instInfo(){ const R = AR.rush; if (!R) return null; const o = {}; for (const k in R) { if (/^v181/.test(k) && R[k] && R[k].isInstancedMesh) o[k] = { count: R[k].count, cap: R[k].instanceMatrix.count, visible: R[k].visible, mat: R[k].material.type, transparent: !!R[k].material.transparent }; } return o; }
   },
-  /* v185 병렬 2 (#73335) — 팡팡 러시! 명중 수 모델 · 순백 플래시·스쿼시·Scale Pop · 처치 코인·연쇄 처치 검증 훅 */
+  /* v185 — 그래픽 복원(병렬 1: 등급별 DPR 절약 1.0·자동 1.5·높음 2.0 · 접지 그림자 · 조명 · 캡) + 팡팡 러시! 타격감·TTK(병렬 2: 명중 수 모델 · 순백 플래시·스쿼시·Scale Pop · 처치 코인·연쇄 처치) 통합 검증 훅 */
   v185: {
     hit: RUSH_V185_HIT, flashCol: RUSH_V185_FLASH_COL, flashI: RUSH_V185_FLASH_I, flashT: RUSH_V185_FLASH_T,
     hitSquash: RUSH_V185_HIT_SQUASH, diePop: RUSH_V185_DIE_POP, starN: RUSH_V185_STAR_N, starBrute: RUSH_V185_STAR_BRUTE,
     coinMax: RUSH_V185_COIN_MAX, coinMaxMobile: RUSH_V185_COIN_MAX_MOBILE, chainThr: RUSH_V185_CHAIN_THR.slice(), chainWin: RUSH_V185_CHAIN_WIN,
     shotDmg(){ return rushV185ShotDmg(AR.rush); }, hits(role, elite){ return rushV185Hits(AR.rush, role || 'grunt', !!elite); }, hp(role, elite){ return rushV185EnemyHp(AR.rush, role || 'grunt', !!elite); },
-    chain(){ const R = AR.rush; return R ? { n: R.v185Chain | 0, lv: R.v185ChainLv | 0, t: +(R.v185ChainT || 0).toFixed(2) } : null; }
+    chain(){ const R = AR.rush; return R ? { n: R.v185Chain | 0, lv: R.v185ChainLv | 0, t: +(R.v185ChainT || 0).toFixed(2) } : null; },
+    /* 병렬 1 gfx-restore */
+    stdCap: RUSH_V185_DPR_STD_CAP, stdSlow: RUSH_V185_DPR_STD_SLOW, highCap: RUSH_V185_DPR_HIGH_CAP, highFloor: RUSH_V185_DPR_HIGH_FLOOR, highSlow: RUSH_V185_DPR_HIGH_SLOW, lowDpr: RUSH_V185_DPR_LOW, slowFps: RUSH_V185_SLOW_FPS,
+    highSquadVisCap: RUSH_V185_HIGH_SQUAD_VIS_CAP, highEnemyCap: RUSH_V185_HIGH_ENEMY_CAP, highEscortCap: RUSH_V185_HIGH_ESCORT_CAP, highSvEnemyCap: RUSH_V185_HIGH_SV_ENEMY_CAP, contactMax: RUSH_V185_CONTACT_MAX,
+    profile: rush185GfxProfile, dprCap: rush185DprCap, dprFloor: rush185DprFloor, enemyCap: rush185EnemyCap, escortCap: rush185EscortCap,
+    setSlow: function(v){ _RUSH185_DPR.slow = !!v; _RUSH185_DPR.fast = 0; return _RUSH185_DPR.slow; },
+    tick: function(){ return rush185DprTick(); },
+    state: function(){ const R = AR.rush, S = AR.sv; const rr = W.renderer; return { profile: rush185GfxProfile(), cap: rush185DprCap(), min: +W.arcadeMinDpr || 0, max: +W.arcadeMaxDpr || 0, pr: rr && rr.getPixelRatio ? +rr.getPixelRatio() || 0 : 0, slow: !!_RUSH185_DPR.slow, visCap: rush182SquadVisCap(), enemyCap: R ? R.enemyCap : 0, contactRush: R && R.contactSh ? { count: R.contactSh.count, visible: !!R.contactSh.visible, max: R.contactSh.instanceMatrix ? R.contactSh.instanceMatrix.count : 0 } : null, contactSv: S && S.contactSh ? { count: S.contactSh.count, visible: !!S.contactSh.visible, max: S.contactSh.instanceMatrix ? S.contactSh.instanceMatrix.count : 0 } : null, lights: { hemi: R && R.hemi ? R.hemi.intensity : 0, dir: R && R.dirLight ? R.dirLight.intensity : 0, fill: R && R.fillLight ? R.fillLight.intensity : 0, rim: R && R.rimLight ? R.rimLight.intensity : 0, svHemi: S && S.themeLights && S.themeLights.hemi ? S.themeLights.hemi.intensity : 0, svDir: S && S.themeLights && S.themeLights.dir ? S.themeLights.dir.intensity : 0, svRim: S && S.themeLights && S.themeLights.rim ? S.themeLights.rim.intensity : 0 } }; },
+    contactBuild: v185ContactBuild, contactTex: v185ContactTex
   },
   v173: {
     minDpr: RUSH_V173_MIN_DPR, hStreamExp: RUSH_V173_H_STREAM_EXP, hWeapExp: RUSH_V173_H_WEAP_EXP, hWeapCap: RUSH_V173_H_WEAP_CAP, hLvK: RUSH_V173_H_LV_K,
@@ -9178,16 +9186,6 @@ W.arcadeDebug = {
     tick(nowMs){ return rush182PerfTick(nowMs); }, reset(){ rush182ResetPerf(); return _RUSH182_PERF.tier; }, status(){ return rush182PerfStatus(); },
     dpr(){ const rr = W.renderer; return { min: +W.arcadeMinDpr || 0, max: +W.arcadeMaxDpr || 0, pr: rr && rr.getPixelRatio ? +rr.getPixelRatio() || 0 : 0, floor: RUSH_V182_MOBILE_DPR }; },
     caps(){ const R = AR.rush; return R ? { enemyCap: R.enemyCap, escortCap: R.escortCap || 0, squadDrawn: R._squadDrawn || 0, visCap: rush182SquadVisCap(), squadN: R.squadN || 0 } : null; }
-  },
-  /* v185 — 그래픽 복원 검증 훅: 등급별 DPR(절약 1.0 · 자동 1.5 · 높음 2.0) · 접지 그림자 · 조명 · 캡 */
-  v185: {
-    stdCap: RUSH_V185_DPR_STD_CAP, stdSlow: RUSH_V185_DPR_STD_SLOW, highCap: RUSH_V185_DPR_HIGH_CAP, highFloor: RUSH_V185_DPR_HIGH_FLOOR, highSlow: RUSH_V185_DPR_HIGH_SLOW, lowDpr: RUSH_V185_DPR_LOW, slowFps: RUSH_V185_SLOW_FPS,
-    highSquadVisCap: RUSH_V185_HIGH_SQUAD_VIS_CAP, highEnemyCap: RUSH_V185_HIGH_ENEMY_CAP, highEscortCap: RUSH_V185_HIGH_ESCORT_CAP, highSvEnemyCap: RUSH_V185_HIGH_SV_ENEMY_CAP, contactMax: RUSH_V185_CONTACT_MAX,
-    profile: rush185GfxProfile, dprCap: rush185DprCap, dprFloor: rush185DprFloor, enemyCap: rush185EnemyCap, escortCap: rush185EscortCap,
-    setSlow: function(v){ _RUSH185_DPR.slow = !!v; _RUSH185_DPR.fast = 0; return _RUSH185_DPR.slow; },
-    tick: function(){ return rush185DprTick(); },
-    state: function(){ const R = AR.rush, S = AR.sv; const rr = W.renderer; return { profile: rush185GfxProfile(), cap: rush185DprCap(), min: +W.arcadeMinDpr || 0, max: +W.arcadeMaxDpr || 0, pr: rr && rr.getPixelRatio ? +rr.getPixelRatio() || 0 : 0, slow: !!_RUSH185_DPR.slow, visCap: rush182SquadVisCap(), enemyCap: R ? R.enemyCap : 0, contactRush: R && R.contactSh ? { count: R.contactSh.count, visible: !!R.contactSh.visible, max: R.contactSh.instanceMatrix ? R.contactSh.instanceMatrix.count : 0 } : null, contactSv: S && S.contactSh ? { count: S.contactSh.count, visible: !!S.contactSh.visible, max: S.contactSh.instanceMatrix ? S.contactSh.instanceMatrix.count : 0 } : null, lights: { hemi: R && R.hemi ? R.hemi.intensity : 0, dir: R && R.dirLight ? R.dirLight.intensity : 0, fill: R && R.fillLight ? R.fillLight.intensity : 0, rim: R && R.rimLight ? R.rimLight.intensity : 0, svHemi: S && S.themeLights && S.themeLights.hemi ? S.themeLights.hemi.intensity : 0, svDir: S && S.themeLights && S.themeLights.dir ? S.themeLights.dir.intensity : 0, svRim: S && S.themeLights && S.themeLights.rim ? S.themeLights.rim.intensity : 0 } }; },
-    contactBuild: v185ContactBuild, contactTex: v185ContactTex
   },
   /* v148 — 몬스터 웨이브! 자석 반경 · 젬 병합 · 저사양 예산 검증 훅 */
   v148: {

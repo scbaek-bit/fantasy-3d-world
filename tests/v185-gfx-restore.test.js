@@ -46,7 +46,8 @@ section('[0] 문법 · 금기 — :has( 0 · blur 0 · text-stroke 0 · 새 파�
   const v185Css = CSS.slice(CSS.indexOf('/* ================================================================ v185 병렬 1'));
   ok('v185 CSS 블록 — :has( · blur( · text-stroke 0 · drop-shadow 필터 0', v185Css.length > 0 && !/:has\(/.test(v185Css) && !/\bblur\(/.test(v185Css) && !/text-stroke/.test(v185Css) && !/drop-shadow/.test(v185Css));
   const bundles = fs.readdirSync(P('js')).filter((f) => /^bundle-.*\.js$/.test(f));
-  ok('번들 11개 — v185 수정은 tileking 베이크(v96-mega)·anisotropy 4(v121-perf) 2곳뿐 · 나머지 9개 번들 무접촉', bundles.length === 11 && bundles.filter((f) => /v185|rush185|V185_/.test(read('js/' + f))).sort().join(',') === 'bundle-v121-perf.js,bundle-v96-mega.js');
+  /* v185 통합 가드: 병렬 2(팡팡 러시! TTK·타격감, 5d8a05f)의 field 번들 v185 주석·상수(BARRIER_DMG_K·_bossFlashOn) 허용 — 병렬 1 소유는 v96-mega·v121-perf 2곳뿐 */
+  ok('번들 11개 — v185 병렬 1 수정은 tileking 베이크(v96-mega)·anisotropy 4(v121-perf) 2곳 + 병렬 2 field(v152-163) 허용 · 나머지 8개 번들 무접촉', bundles.length === 11 && bundles.filter((f) => /v185|rush185|V185_/.test(read('js/' + f))).sort().join(',') === 'bundle-v121-perf.js,bundle-v152-163-field.js,bundle-v96-mega.js');
   ok('신규 모듈 파일 0 — 기존 파일만 수정(v185 병렬 1)', !fs.readdirSync(P('js')).some((f) => /v185/.test(f)));
   ok('index.html 캐시버스터 ?v=184 유지(로컬 커밋 전용 · 푸시 X)', /petland-arcade\.js\?v=184/.test(read('index.html')) && !/\?v=185/.test(read('index.html')));
 }
@@ -115,7 +116,8 @@ section('[1] petland-arcade.js — 등급별 DPR · 캡 · 접지 그림자 · �
   ok('몬스터 웨이브 조명 — 하늘광 0.80→0.95 · 주광 1.45→1.58 · 보조 1.05→1.15 · 쿨림 0.22 추가 · 모바일 PointLight 높음만', /th\.hemi\[2\] \* 0\.95 \* _lm/.test(SARC) && /th\.dirI \* 1\.58 \* _lm/.test(SARC) && /th\.fillI \* 1\.15 \* _lm/.test(SARC) && /const svRim = new THREE\.DirectionalLight\(0x9fd2ff, 0\.22\)/.test(SARC) && /if \(i % 8 === 0 && \(!W\.isMobile \|\| rush185GfxProfile\(\) === 'high'\)\)/.test(SARC));
   ok('그림자 게이트 — _v185ShOn: low/ultra OFF · 모바일은 높음만 4Hz 경량 실시간 그림자 · 자동/절약은 접지 그림자', /const _v185ShOn = \(W\.quality !== 'low' && W\.quality !== 'ultra'\) && \(!W\.isMobile \|\| rush185GfxProfile\(\) === 'high'\);/.test(SARC));
   ok('svAdaptQuality — 모바일 등급별 하한(절약 1.0 · 자동 1.25 · 높음 1.5)', /_p185 === 'high' \? 1\.5 : \(_p185 === 'low' \? 1\.0 : 1\.25\)/.test(SARC));
-  ok('v185 검증 훅 — arcadeDebug.v185 (DPR·캡·접지 그림자 상태)', /v185: \{\n    stdCap: RUSH_V185_DPR_STD_CAP/.test(SARC));
+  /* v185 통합 가드: 병렬 2(팡팡 러시! TTK)와 같은 arcadeDebug.v185 키 하나로 통합 — gfx 항목은 hit: 다음 별도 표식 아래에 그대로 존재 */
+  ok('v185 검증 훅 — arcadeDebug.v185 (DPR·캡·접지 그림자 상태 · 병렬 2와 단일 키 통합)', /v185: \{\n    hit: RUSH_V185_HIT,[\s\S]{0,2500}stdCap: RUSH_V185_DPR_STD_CAP/.test(SARC) && /contactBuild: v185ContactBuild, contactTex: v185ContactTex/.test(SARC));
 }
 
 /* ================================================================ [2] FpsHud */

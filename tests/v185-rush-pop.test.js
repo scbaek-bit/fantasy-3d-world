@@ -116,8 +116,9 @@ section('[1] 정적 — node --check · :has(0 · blur>0 0 · text-stroke 0 · v
     (SARC.match(/e\.maxHp = rushV185EnemyHp\(R, role, (false|true)\);/g) || []).length === 5 && !/_hpBase \* 0\.30/.test(SARC) && !/_hpDps \* _hpProg/.test(SARC));
   ok('v185 무피해 계약 유지 — v163 HP ×(1+0.4/S)·v170 긴장·v173 ×1.5 곱을 적용하지 않는다(속도 ×1.25 만 유지)',
     /if \(rushV173Stage\(R\.stage\)\) \{ e\.spd \*= RUSH_V173_STAGE_ENEMY_SPD_K; \}/.test(SARC) && !/e\.maxHp = Math\.max\(1, Math\.round\(e\.maxHp \* RUSH_V173_STAGE_ENEMY_HP_K\)\)/.test(SARC) && /if \(_ten > 1\) \{ e\.spd \*= 1 \+ Math\.min\(0\.32/.test(SARC));
-  ok('v185 금기 — 기존 그대로(신규 0): arcade blur( 줄 3 · :has( 기존 주석 1곳뿐 · text-stroke 1(기존) · 루트 css 37장(신규 CSS 파일 0)',
-    (SARC.split('\n').filter(l => l.indexOf('blur(') >= 0).length) === 3 && (SARC.match(/:has\(/g) || []).length === 1 && (SARC.match(/text-stroke/g) || []).length === 1 && fs.readdirSync(ROOT).filter(f => /\.css$/.test(f)).length === 37 &&
+  /* v185 통합 가드: 병렬 1(gfx-restore, 17346ef)이 금기 주석 줄에 'text-stroke 0' 문구를 추가 → 활성 규칙은 1(기존) 그대로, 주석 1줄 제외하고 센다 */
+  ok('v185 금기 — 기존 그대로(신규 0): arcade blur( 줄 3 · :has( 기존 주석 1곳뿐 · text-stroke 활성 1(기존 · 금기 주석 1줄 제외) · 루트 css 37장(신규 CSS 파일 0)',
+    (SARC.split('\n').filter(l => l.indexOf('blur(') >= 0).length) === 3 && (SARC.match(/:has\(/g) || []).length === 1 && (SARC.split('\n').filter(l => l.indexOf('text-stroke') >= 0 && l.indexOf('금기 유지') < 0).join('\n').match(/text-stroke/g) || []).length === 1 && fs.readdirSync(ROOT).filter(f => /\.css$/.test(f)).length === 37 &&
     !fs.readdirSync(P('js')).some(f => /^petland-v185/.test(f)));
   ok('장벽 피해 배율 — BARRIER_DMG_K 4 · bulletsVsWorld 가 장벽에만 적용(복구·보스 피해는 그대로)',
     /var BARRIER_DMG_K = 4;/.test(BUNDLE) && /var dmg = num\(b\.dmg, 1\) \* BARRIER_DMG_K;/.test(BUNDLE) && (BUNDLE.match(/\* BARRIER_DMG_K/g) || []).length === 1);
