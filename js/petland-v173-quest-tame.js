@@ -43,7 +43,7 @@
        · 포획 가능 몬스터 머리 위 골드 림 배지 #qtTameBadge (카메라 투영, 2D 링/스프라이트 0 · DOM 1개 재사용).
        · 배치 placeUI() 실측(v177·44652): 좌상단 미니맵 → 채팅·펫 버튼(#chatBtn · #codexChip) 하단 +8px 고정(left max(10px, safe-left)) · 같은 가로 폭의 지역 알약·가로 #heroHud·가로 #flMini·토스트가 있으면 그 아래로 · 하단 조작 위로는 숨김 → 0px².
        · 모달·시트·드로어(모험 안내서 포함)·미니게임·FunLoop 카드·HUD 편집 중에는 CSS(:has · body.v173-qt-open) 로 트래커·배지·집 방문 카드 등 부유 카드를 숨김. 기존 JS/CSS 무접촉(런타임 래핑만) · SAVE_KEY/SAVE_VERSION 불변.
-       · v181(44695) 접기/펼치기 — 펼침 카드 우측 끝 [접기] 토글(.v173-qt-fold · CSS 보더 꺾쇠) · 접힘 #qtChip.is-collapsed = 아이콘 + 0/1 골드 숫자 배지만 남는 48×36 초슬림 칩 · 1탭으로 펼침 · 접힘 상태는 root.localStorage['ppw_qt_collapsed_v181'] 유지 · 공개 API isCollapsed() · setCollapsed(on) · toggleCollapsed().
+       · v181(44695) 접기/펼치기 — 펼침 카드 우측 끝 [접기] 토글(.v173-qt-fold · CSS 보더 꺾쇠) · 접힘 #qtChip.is-collapsed = 아이콘 + 0/1 골드 숫자만 남는 매끈한 알약(pill · v183 44721 · height 34 · border-radius 999px) 칩 · 1탭으로 펼침 · 접힘 상태는 root.localStorage['ppw_qt_collapsed_v181'] 유지 · 공개 API isCollapsed() · setCollapsed(on) · toggleCollapsed().
 
    ■ 공개 API — window.QuestTame (별칭 CPL.QuestTame · CPL.V173QuestTame · window.D.QuestTame)
        version · name · STYLE_ID · CSS_HREF · QUESTS · LEVEL_UNLOCKS · TAME_RULE · TAME_SNACKS · MONSTER_SPECIES · LAYOUT
@@ -231,10 +231,11 @@ var ABSOLUTE_EVENTS = { level: true, pet: true };
 var LAYOUT = { left: 10, right: 8, gap: 8, topPortrait: 200, topPortraitMin: 180, topPortraitMaxVh: 0.30, topLandscape: 112, topLandscapeMaxVh: 0.36, chipH: 30, chipMaxW: 200, chipVwCap: 0.52, badgeH: 24, drawerW: 340, drawerGap: 10 };
 
 /* v181(44695): #qtChip 접기/펼치기 — "모카 이건 접을수도 있어야지 너무 가린다"
-   접힘(is-collapsed) = 퀘스트 아이콘 + 0/1 골드 숫자 배지만 남는 48×36 초슬림 칩. 1탭 → 펼침, 펼침 본문 탭 → 드로어.
+   접힘(is-collapsed) = 퀘스트 아이콘 + 0/1 골드 숫자만 남는 매끈한 알약(pill · v183 44721 · height 34 · border-radius 999px) 칩. 1탭 → 펼침, 펼침 본문 탭 → 드로어.
    접힘 상태는 root.localStorage['ppw_qt_collapsed_v181'] 에 유지한다. */
 var COLLAPSE_KEY = 'ppw_qt_collapsed_v181';
-var COLLAPSE_W = 48, COLLAPSE_H = 36;
+/* v183(44721): 접힘 알약 = 가로 auto(최대 84px) · 높이 34px · border-radius 999px */
+var COLLAPSE_W = 84, COLLAPSE_H = 34;
 function _lsGet(k) { try { return root.localStorage ? root.localStorage.getItem(k) : null; } catch (e) { return null; } }
 function _lsSet(k, v) { try { if (root.localStorage) root.localStorage.setItem(k, v); return true; } catch (e) { return false; } }
 var _lsCollapsed = _lsGet(COLLAPSE_KEY);
