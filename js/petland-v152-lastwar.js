@@ -1115,7 +1115,8 @@ function ensureDom() {
       var bb = doc.getElementById('lwBossBar');
       if (!bb) {
         bb = doc.createElement('div'); bb.id = 'lwBossBar'; bb.className = 'lw-boss'; bb.setAttribute('aria-hidden', 'true');
-        bb.innerHTML = '<div class="lw-boss-head"><b>LAST WAR · 워로드</b><em class="lw-boss-warn">압박 돌진 대기</em></div>' +
+        /* v170(44523): 보스전 중앙 시야 확보 — 작은 단일 상단 HP 바(제목 최소) + 짧은 1줄 경고(평소엔 빈칸) */
+        bb.innerHTML = '<div class="lw-boss-head"><b>워로드</b><em class="lw-boss-warn"></em></div>' +
           '<div class="lw-boss-bar"><i class="lw-boss-fill"></i></div>' +
           '<div class="lw-boss-hp">0 / 0 HP</div>';
         ap.appendChild(bb);
@@ -1138,7 +1139,7 @@ function resetHudDom() {
   try {
     if (ui.badge) { ui.badge.classList.remove('on'); ui.badge.textContent = 'NEW BEST!'; }
     if (ui.boss) { ui.boss.classList.remove('on', 'warn'); }
-    clearPopQueue();
+    clearPopQueue(); bossLineEl = null; if (bossLineT) { try { clearTimeout(bossLineT); } catch (e0) {} bossLineT = null; }
     if (ui.fx) ui.fx.innerHTML = '';
     if (ui.fill) ui.fill.style.height = '0%';
     if (ui.pet) ui.pet.style.bottom = '0%';
@@ -1178,9 +1179,29 @@ function showNextPop() {
     if (popCur === next) showNextPop();
   }, dur);
 }
+var bossLineEl = null, bossLineT = null;
+function bossAliveNow() { return !!(run && run.boss && !run.boss.dead); }
+function showBossLine(text) {
+  try {
+    if (!ui.fx) ensureDom();
+    var doc = getDoc(); if (!doc || !ui.fx) return;
+    if (!bossLineEl || !bossLineEl.parentNode) { bossLineEl = doc.createElement('div'); bossLineEl.className = 'lw-pop lw-bossline on'; ui.fx.appendChild(bossLineEl); }
+    var t = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    if (t.length > 16) t = t.slice(0, 15) + '…';
+    bossLineEl.textContent = t; bossLineEl.classList.add('on');
+    if (bossLineT) { try { clearTimeout(bossLineT); } catch (e) {} }
+    bossLineT = setTimeout(function () { try { if (bossLineEl) bossLineEl.classList.remove('on'); } catch (e) {} }, 1200);
+  } catch (e) {}
+}
 function popFx(text, sub, color, kind, opts) {
   opts = opts || {};
   if (run) { run.pops = run.pops || []; run.pops.push(String(text == null ? '' : text)); if (run.pops.length > 24) run.pops.shift(); }
+  /* v170(44523): 보스전엔 중앙 팝업 전부 금지 — 작은 상단 1줄 경고만(보스·도로 시야 100% 확보). VICTORY 만 예외 */
+  if (bossAliveNow() && kind !== 'victory') {
+    try { clearPopQueue(); if (ui.fx && ui.fx.querySelectorAll) { var olds = ui.fx.querySelectorAll('.lw-pop:not(.lw-bossline)'); for (var oi = 0; oi < olds.length; oi++) if (olds[oi].parentNode) olds[oi].parentNode.removeChild(olds[oi]); } } catch (e0) {}
+    showBossLine(text);
+    return;
+  }
   try {
     if (!ui.fx) ensureDom();
     var doc = getDoc(); if (!doc || !ui.fx) return;
@@ -1237,7 +1258,7 @@ function updateHudDom(R) {
         var w = (B.state === 'warn' || B.state === 'dash') ? 'warn' : 'calm';
         if (w !== ui.lastWarn) {
           ui.lastWarn = w; ui.boss.classList.toggle('warn', w === 'warn');
-          if (ui.bossWarn) ui.bossWarn.textContent = w === 'warn' ? '돌진 경고!' : '압박 돌진 대기';
+          if (ui.bossWarn) ui.bossWarn.textContent = w === 'warn' ? (B.state === 'dash' ? '돌진!' : '돌진 경고!') : ''; /* v170(44523): 경고 중에만 짧은 1줄 */
         }
       }
     }
@@ -1368,6 +1389,22 @@ function injectCss() {
       var l2 = doc.createElement('link'); l2.id = 'lw164Style'; l2.rel = 'stylesheet'; l2.href = 'style-v164-rush-44298.css?v=168';
       doc.head.appendChild(l2);
     }
+    /* v170(44523): 보스전 컴팩트 HUD 오버라이드 — 작은 단일 상단 HP 바 + 짧은 1줄 경고만 (중앙 시야 개방) */
+    if (!doc.getElementById('lwV170Css')) {
+      var st = doc.createElement('style'); st.id = 'lwV170Css';
+      st.textContent = [
+        'html body #arcadePlay #lwBossBar{top:calc(var(--safe,8px) + 8px)!important;width:min(58vw,214px)!important;gap:2px!important;}',
+        'html body #arcadePlay #lwBossBar .lw-boss-head{justify-content:center!important;gap:4px!important;min-height:0!important;}',
+        'html body #arcadePlay #lwBossBar .lw-boss-head b{display:none!important;}',
+        'html body #arcadePlay #lwBossBar .lw-boss-warn{font-size:11px!important;line-height:1.15!important;padding:1px 8px!important;box-shadow:0 0 0 1.5px #F8FAFC!important;}',
+        'html body #arcadePlay #lwBossBar .lw-boss-warn:empty{display:none!important;}',
+        'html body #arcadePlay #lwBossBar .lw-boss-bar{height:10px!important;box-shadow:0 0 0 1.5px #F8FAFC,0 0 0 3px #0F172A!important;}',
+        'html body #arcadePlay #lwBossBar .lw-boss-hp{font-size:10px!important;line-height:1.3!important;padding:0 7px!important;box-shadow:0 0 0 1.5px #F8FAFC!important;}',
+        'html body #arcadePlay #lwFx .lw-pop.lw-bossline{display:none!important;position:absolute!important;left:50%!important;top:calc(var(--safe,8px) + 46px)!important;right:auto!important;bottom:auto!important;transform:translateX(-50%)!important;z-index:98!important;flex-direction:row!important;align-items:center!important;gap:0!important;animation:none!important;opacity:1!important;font-size:12px!important;font-weight:900!important;line-height:1.2!important;color:#fff!important;background:rgba(15,23,42,.82)!important;border-radius:999px!important;padding:3px 12px!important;white-space:nowrap!important;max-width:84vw!important;overflow:hidden!important;text-overflow:ellipsis!important;box-shadow:none!important;text-shadow:none!important;}',
+        'html body #arcadePlay #lwFx .lw-pop.lw-bossline.on{display:flex!important;}'
+      ].join('');
+      doc.head.appendChild(st);
+    }
     return true;
   } catch (e) { return false; }
 }
@@ -1413,7 +1450,7 @@ function leaveRun() {
   if (run) { run.on = false; run.settled = true; }
   cleanupWorld(); hideHud();
   V._lastRes = null;
-  try { clearPopQueue(); if (ui.fx) ui.fx.innerHTML = ''; } catch (e) {}
+  try { clearPopQueue(); bossLineEl = null; if (ui.fx) ui.fx.innerHTML = ''; } catch (e) {}
 }
 function snapshot() {
   if (!run) return null;

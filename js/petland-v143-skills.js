@@ -225,6 +225,8 @@ window.CPL = window.CPL || {};
       return LP;
     } catch (e) { return null; }
   }
+  /* v170(44508) — 스킬/ULT 전용 레벨 비례 VFX 계수 (Lv.1~2 0.52 → Lv.6+ 1.0→1.25) */
+  function vfxK() { try { return (W && W._vfxLevelScale) ? W._vfxLevelScale() : 1; } catch (e) { return 1; } }
   function sak3d(opt) {
     try {
       const LP = lp3d(); const Fd = combatHolder(); const scene = Fd && Fd.scene;
@@ -232,30 +234,32 @@ window.CPL = window.CPL || {};
       opt = opt || {};
       const x = +opt.x || 0, y = opt.y == null ? 1.1 : +opt.y, z = +opt.z || 0;
       const col = SAK3D_COL[opt.pal] != null ? SAK3D_COL[opt.pal] : 0xffd45e;
-      const size = Math.max(0.4, +opt.size || 3);
+      const lk = vfxK();
+      const size = Math.max(0.4, (+opt.size || 3) * lk);
       const fx = String(opt.fx || '');
+      const CNT = (n) => Math.max(1, Math.round(n * (0.5 + 0.5 * lk)));
       LP.attach(scene);
       if (SAK3D_SLASH[fx]) {
         const dir = (opt.rot != null ? +opt.rot : 0) + (opt.flip ? Math.PI : 0);
-        LP.slashRibbon({ x: x, y: y - 0.15, z: z }, dir, { radius: Math.max(0.5, Math.min(4.5, size * 0.42)), width: Math.max(0.25, Math.min(1.2, size * 0.16)), arc: fx === 'slash_spin' ? 4.6 : 2.2, life: fx === 'slash_spin' ? 0.34 : 0.24, color: col, color2: 0xffffff, opacity: 0.88 });
+        LP.slashRibbon({ x: x, y: y - 0.15, z: z }, dir, { radius: Math.max(0.5, Math.min(4.5, size * 0.42)), width: Math.max(0.25, Math.min(1.2, size * 0.16)), arc: fx === 'slash_spin' ? 4.6 : 2.2, life: fx === 'slash_spin' ? 0.34 : 0.24, color: col, color2: 0xffffff, opacity: 0.88, levelK: lk });
         return true;
       }
       if (fx === 'critical_hit' || fx === 'hit_spark_heavy' || fx === 'hit_spark_light' || fx === 'impact_splash') {
         const heavy = fx === 'critical_hit' || fx === 'hit_spark_heavy';
-        LP.sparks({ x: x, y: y, z: z }, { count: heavy ? 8 : 5, size: 0.16, power: heavy ? 1.2 : 1.05, life: 0.42, spread: 0.22, colors: [col, 0xffffff] });
+        LP.sparks({ x: x, y: y, z: z }, { count: CNT(heavy ? 8 : 5), size: 0.16 * lk, power: heavy ? 1.2 : 1.05, life: 0.42, spread: 0.22, colors: [col, 0xffffff], levelK: lk });
         return true;
       }
       if (fx === 'ground_slam' || fx === 'ko_finisher') {
-        try { const V14 = D.V144VFX; if (V14 && V14.shockwave) V14.shockwave(scene, x, z, { color: col, r0: 0.3, r1: Math.max(2.4, Math.min(6.5, size * 0.55)), life: 0.45, opacity: 0.85, y: 0.55 }); } catch (e) {}
-        LP.sparks({ x: x, y: Math.max(0.5, y * 0.5), z: z }, { count: fx === 'ko_finisher' ? 12 : 8, size: 0.17, power: 1.25, life: 0.5, spread: 0.3, colors: [col, 0xffffff] });
-        try { LP.smoke({ x: x, y: 0.25, z: z }, { count: 3, size: 0.34, power: 0.8, life: 0.75, spread: 0.3 }); } catch (e) {}
+        try { const V14 = D.V144VFX; if (V14 && V14.shockwave) V14.shockwave(scene, x, z, { color: col, r0: 0.3, r1: Math.max(1.4, Math.min(6.5, size * 0.55)), life: 0.45, opacity: 0.85, y: 0.55 }); } catch (e) {}
+        LP.sparks({ x: x, y: Math.max(0.5, y * 0.5), z: z }, { count: CNT(fx === 'ko_finisher' ? 12 : 8), size: 0.17 * lk, power: 1.25, life: 0.5, spread: 0.3, colors: [col, 0xffffff], levelK: lk });
+        try { LP.smoke({ x: x, y: 0.25, z: z }, { count: Math.max(1, Math.round(3 * lk)), size: 0.34, power: 0.8, life: 0.75, spread: 0.3, levelK: lk }); } catch (e) {}
         return true;
       }
       if (fx === 'charge_aura' || fx === 'dash_burst') {
-        LP.sparks({ x: x, y: y, z: z }, { count: fx === 'dash_burst' ? 6 : 5, size: 0.14, power: 1.0, life: 0.42, spread: 0.22, colors: fx === 'dash_burst' ? [0xd8c2a0, 0xffffff] : [col, 0xffffff] });
+        LP.sparks({ x: x, y: y, z: z }, { count: CNT(fx === 'dash_burst' ? 6 : 5), size: 0.14 * lk, power: 1.0, life: 0.42, spread: 0.22, colors: fx === 'dash_burst' ? [0xd8c2a0, 0xffffff] : [col, 0xffffff], levelK: lk });
         return true;
       }
-      LP.sparks({ x: x, y: y, z: z }, { count: 5, size: 0.15, power: 1.05, life: 0.4, spread: 0.2, colors: [col, 0xffffff] });
+      LP.sparks({ x: x, y: y, z: z }, { count: CNT(5), size: 0.15 * lk, power: 1.05, life: 0.4, spread: 0.2, colors: [col, 0xffffff], levelK: lk });
       return true;
     } catch (e) { return false; }
   }
@@ -263,13 +267,13 @@ window.CPL = window.CPL || {};
   function sak(opt) {
     try { sak3d(opt); } catch (e) {}
   }
-  function burst(Fd, x, y, z, o) { try { if (Fd && Fd.fx && Fd.fx.burst) Fd.fx.burst(x, y, z, o); } catch (e) {} }
+  function burst(Fd, x, y, z, o) { try { if (Fd && Fd.fx && Fd.fx.burst) { const lk = vfxK(); o = o || {}; if (o.count != null) o.count = Math.max(1, Math.round(o.count * (0.5 + 0.5 * lk))); if (o.size != null) o.size = o.size * lk; if (o.lpSize == null) o.lpSize = Math.min(0.34, 0.24 * lk); o.levelK = lk; Fd.fx.burst(x, y, z, o); } } catch (e) {} }
   /* v144 — 궁극기 True-3D 연출(CPL.V144VFX): 3겹 볼륨 빛기둥 + 입체 십자 + 24fps 프랙탈 낙뢰 + 3D 아크 리본 + 사면체 파편 — 0.9~1.15초 선명 · 평면 링 0 */
   function ultVfx(Fd, cls, def, p, col) {
     try {
       const V14 = D.V144VFX;
       if (!V14 || !V14.ultimate || !Fd || !Fd.scene) return null;
-      return V14.ultimate(Fd.scene, { cls: cls, x: p.x, z: p.z, facing: p.facing || 0, color: col, ko: def ? def.ko : '' });
+      return V14.ultimate(Fd.scene, { cls: cls, x: p.x, z: p.z, facing: p.facing || 0, color: col, ko: def ? def.ko : '', levelK: vfxK() });
     } catch (e) { return null; }
   }
   function floatTxt(txt, x, y, z, col, big) { try { const H = combatHolder(); if (UI.floatTextWorld) UI.floatTextWorld(txt, x, y, z, col, H && H.cam, { big: !!big, dur: 0.95 }); } catch (e) {} }
@@ -595,8 +599,8 @@ window.CPL = window.CPL || {};
       try {
         const V = D.V144VFX;
         if (V && G.scene) {
-          if (typeof V.ultimate === 'function') V.ultimate(G.scene, { cls: cls, x: p.x, z: p.z, facing: p.facing || 0, color: col, ko: def.ko || '', life: 0.86 });
-          if (typeof V.shockwave === 'function') V.shockwave(G.scene, p.x, p.z, { color: accent, r0: 0.5, r1: 5.2, life: 0.5, y: 0.5 });
+          if (typeof V.ultimate === 'function') V.ultimate(G.scene, { cls: cls, x: p.x, z: p.z, facing: p.facing || 0, color: col, ko: def.ko || '', life: 0.86, levelK: vfxK() });
+          if (typeof V.shockwave === 'function') V.shockwave(G.scene, p.x, p.z, { color: accent, r0: 0.5, r1: 5.2 * vfxK(), life: 0.5, y: 0.5 });
           if (typeof V.createSparkBurst === 'function') { V.createSparkBurst({ x: p.x, y: 1.0, z: p.z, scene: G.scene }, accent, 20); }
           if (typeof V.strike === 'function' && (cls === 'knight' || cls === 'paladin' || cls === 'witch' || cls === 'cleric')) {
             V.strike(G.scene, { x: p.x + 1.8, y: 9.4, z: p.z + fwdz * 0.6 }, { x: p.x + 1.8, y: 0.2, z: p.z + fwdz * 0.6 }, { color: accent, width: 0.3, amp: 0.2, life: 0.3, seed: 411 });

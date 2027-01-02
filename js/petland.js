@@ -427,6 +427,8 @@ function jumpPlayer(){
   if (app.mode !== 'field' || p.jumping) return;
   p.jumping = true; p.vy = 6.6;
   W.field.heroSquash = 0.5; W.field.heroSquashDir = -1; W.field.heroRollT = 0;
+  /* v170(44476): 필드 점프에도 Jump 클립 재생(기존엔 던전만) — 점프 중 idle 포즈로 미끄러지지 않는다 */
+  try { const _h = W.field.hero; const _ja = _h && _h.acts && _h.acts.Jump; if (_ja) { _h.play('Jump', 1.35, true); _h._atkT = Math.max(_h._atkT || 0, 0.30); } } catch (e) {}
   if (W.field.fx) W.field.fx.burst(p.x, 0.18, p.z, { color: 0xf2e7cf, count: 8, speed: 1.4, up: 0.7, size: 0.28, life: 0.4, tex: 'smoke_03' });
   /* v168: 착지 먼지 2D Sakuga → 3D LowPolyVFX 먼지 퍼프 + 불티 */
   try { const LP = window.LowPolyVFX; if (LP && W.field && W.field.scene) { LP.attach(W.field.scene); LP.smoke({ x: p.x, y: 0.16, z: p.z }, { count: 3, size: 0.28, power: 0.7, life: 0.4, spread: 0.2, colors: [0xd8c2a0, 0xf2e7cf] }); LP.sparks({ x: p.x, y: 0.2, z: p.z }, { count: 3, size: 0.1, power: 0.8, life: 0.3, spread: 0.16, colors: [0xd8c2a0, 0xffffff] }); } } catch (e) {}
