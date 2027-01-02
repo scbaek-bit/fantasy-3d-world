@@ -239,12 +239,12 @@ let env2 = null;
   ok('attach(scene) — VillageLife 그룹이 씬에 부착', !!g && g.name === 'VillageLife' && g.parent === env.scene && M.stats().built === true && M.stats().sceneAttached === true);
   ok('attach 멱등 — 같은 씬 재호출 시 같은 그룹', M.attach(env.scene) === g);
   const st = M.stats();
-  ok('구성 — 주민 3 + 동네 펫 3(dog·cat·bunny) · 이름(몽글이·달이·보리 / 초코·루나·솜이)',
-    st.walkers === 6 && st.villagers === 3 && st.pets === 3, { walkers: st.walkers });
+  ok('구성 — 상인·주민 10명(KayKit GLB 정의) + 동네 펫 3(dog·cat·bunny)',
+    st.walkers === 13 && st.villagers === 10 && st.pets === 3 && st.npcs === 10 && st.npcModels === 5, { walkers: st.walkers, villagers: st.villagers, pets: st.pets });
   const wi = M.walkersInfo();
-  ok('주민 이름 — VillageExpand.villagers 와 정합(몽글이·달이·보리)', wi.filter((w) => w.kind === 'villager').map((w) => w.name).join(',') === '몽글이,달이,보리', wi.map((w) => w.name));
+  ok('주민 이름 — 상인 5명(모카·무쇠·루미·밀리·하늘) + 순찰 기사 아엘 + 마을 주민 4명(VillageExpand.villagers 몽글이·달이·보리·콩이)', wi.filter((w) => w.kind === 'villager').map((w) => w.name).join(',') === '모카,무쇠,루미,밀리,하늘,아엘,몽글이,달이,보리,콩이', wi.map((w) => w.name));
   ok('펫 — 강아지(초코) · 고양이(루나) · 토끼(솜이)', wi.filter((w) => w.kind === 'pet').map((w) => w.pet).join(',') === 'dog,cat,bunny' && wi.filter((w) => w.kind === 'pet').map((w) => w.name).join(',') === '초코,루나,솜이');
-  ok('그룹 자식 — 산책꾼 6 + 앰비언스 InstancedMesh 1 + PointLight 2 = 9', g.children.length === 9 && g.children.filter((c) => c.isInstancedMesh).length === 1 && g.children.filter((c) => c.isPointLight).length === 2, g.children.map((c) => c.type || c.name));
+  ok('그룹 자식 — NPC·펫 13 + 앰비언스 InstancedMesh 1 + PointLight 2 = 16', g.children.length === 16 && g.children.filter((c) => c.isInstancedMesh).length === 1 && g.children.filter((c) => c.isPointLight).length === 2, g.children.map((c) => c.type || c.name));
   /* 앰비언스 1콜 */
   const amb = g.children.filter((c) => c.isInstancedMesh)[0];
   ok('앰비언스 — InstancedMesh 1개 · count 34(꽃잎 18 + 반딧불 16) · 지오메트리 OctahedronGeometry 저폴리 8면',
@@ -259,11 +259,11 @@ let env2 = null;
   /* 저폴리/금지 지오메트리 0 */
   const geotypes = env.tracker.geos.map((x) => x.type);
   const allowedGeo = ['CylinderGeometry', 'SphereGeometry', 'ConeGeometry', 'BoxGeometry', 'OctahedronGeometry'];
-  ok('생성 지오메트리 — 전부 로우폴리 입체(평면/링/스프라이트 0) · ' + geotypes.length + '개', geotypes.length === 9 && geotypes.every((t) => allowedGeo.indexOf(t) >= 0) && env.tracker.sprites === 0 && env.tracker.points === 0 && env.tracker.planes === 0 && env.tracker.rings === 0 && env.tracker.circles === 0, geotypes);
-  ok('재질 — 공유 15개(Lambert 14 + Basic 1) · flatShading', env.tracker.mats.length === 15 && env.tracker.mats.filter((m) => m.type === 'MeshLambertMaterial').length === 14 && env.tracker.mats.filter((m) => m.flatShading).length === 14);
+  ok('생성 지오메트리 — 전부 로우폴리 입체(평면/링/스프라이트 0) · ' + geotypes.length + '개', geotypes.length === 5 && geotypes.every((t) => allowedGeo.indexOf(t) >= 0) && env.tracker.sprites === 0 && env.tracker.points === 0 && env.tracker.planes === 0 && env.tracker.rings === 0 && env.tracker.circles === 0, geotypes);
+  ok('재질 — 공유 8개(Lambert 7 + Basic 1) · flatShading (v170: 삿갓 도형 주민 재질 전량 삭제)', env.tracker.mats.length === 8 && env.tracker.mats.filter((m) => m.type === 'MeshLambertMaterial').length === 7 && env.tracker.mats.filter((m) => m.flatShading).length === 7);
   /* 경로 r ≤ 46 */
   let allIn = true, wpCount = 0, maxR = 0;
-  wi.forEach((w) => w.route.forEach((q) => { const r = Math.hypot(q[0], q[1]); wpCount++; if (r > 46 + 1e-9) allIn = false; if (r > maxR) maxR = r; }));
+  wi.forEach((w) => (w.route || []).forEach((q) => { const r = Math.hypot(q[0], q[1]); wpCount++; if (r > 46 + 1e-9) allIn = false; if (r > maxR) maxR = r; }));
   ok('산책 경로 6개 · 경유지 ' + wpCount + '곳 전부 r ≤ 46m (최대 ' + maxR.toFixed(2) + 'm)', allIn && maxR <= 46 && wpCount >= 20, { maxR: maxR });
   const routeKeys = Object.keys(M._state.routes);
   ok('경로 종류 — 흙길(cafe·pond·trail·arena) + 광장 한 바퀴(plaza) + 마이홈 보도블록(home)',
@@ -355,8 +355,9 @@ section('[4] 안전 구역 경계(r ≤ 46m) — 150초 주행 · 환영 말풍�
     }
   }
   const wi = M.walkersInfo();
-  ok('150초 주행 — 6명 전원 순찰 좌표 r ≤ 46m (최대 ' + Math.max.apply(null, maxR).toFixed(2) + 'm)', inAll && Math.max.apply(null, maxR) <= 46);
-  ok('6명 전원 실제로 이동(출발점 대비 > 2m) · 각자 경유지 2곳 이상 방문', wi.every((w, i) => movedMax[i] > 2 && Object.keys(wpSeen[i]).length >= 2), { moved: movedMax.map((v) => +v.toFixed(1)), wps: wpSeen.map((o) => Object.keys(o).length) });
+  ok('150초 주행 — 13명 전원 좌표 r ≤ 46m (최대 ' + Math.max.apply(null, maxR).toFixed(2) + 'm)', inAll && Math.max.apply(null, maxR) <= 46);
+  const movers = wi.map((w, i) => ({ w, i })).filter((q) => !q.w.fixed);
+  ok('산책 8명(주민 5 + 펫 3) 실제로 이동(출발점 대비 > 2m) · 각자 경유지 2곳 이상 방문 · 고정 상인 5명은 제자리', movers.length === 8 && movers.every((q) => movedMax[q.i] > 2 && Object.keys(wpSeen[q.i]).length >= 2) && wi.filter((w) => w.fixed).length === 5 && wi.filter((w) => w.fixed).every((w, k) => { const s0 = start.filter((x) => x.fixed)[k]; return Math.hypot(w.x - s0.x, w.z - s0.z) === 0; }), { moved: movers.map((q) => +movedMax[q.i].toFixed(1)), wps: movers.map((q) => Object.keys(wpSeen[q.i]).length), fixed: wi.filter((w) => w.fixed).length });
   ok('경유지 도착 인사 모션 — greetCount(플레이어 환영)와 별개로 시간 경과 중 greetT/대기 발생', wi.every((w) => w.wp != null));
   ok('모달 없음(day) — 산책 중 자동으로 말풍선이 남발되지 않음(보이는 말풍선 ≤ 1개 · 전역 간격 2.0s)', env.tracker.lights.length === 2 && M.stats().bubblesShown >= 0);
   /* --- 환영 말풍선 --- */
@@ -383,7 +384,7 @@ section('[4] 안전 구역 경계(r ≤ 46m) — 150초 주행 · 환영 말풍�
   for (let k = 0; k < 340; k++) { Fd.player = { x: w0.x, z: w0.z }; env.run(1, 0.05); }
   ok('쿨다운 경과 후 같은 주민에게 다시 환영(말풍선 재표시 · 누적 2회 이상)', M.stats().greets >= g0 + 2 && w0.greetCount >= 2, { greets: M.stats().greets });
   /* 펫 환영 문구 */
-  const p0 = M._state.walkers[3]; p0.greetCd = 0; p0.greetT = 0;
+  const p0 = M._state.walkers.filter((w) => w.kind === 'pet')[0]; p0.greetCd = 0; p0.greetT = 0;
   if (M.bubbleInfo().visible) { Fd.player = { x: -40, z: -20 }; env.run(70, 0.05); }
   Fd.player = { x: p0.x, z: p0.z }; env.run(1, 0.016);
   b = M.bubbleInfo();
@@ -483,14 +484,14 @@ section('[6] dispose — GPU 누수 0 · 재부착 · cpl:world 테마 전환 ·
   const env = makeEnv(); const M = env.mod, tr = env.tracker;
   M.attach(env.scene); env.run(5, 0.05);
   let s = M.stats();
-  ok('attach 직후 — 생성 지오 9 · 재질 15 · live 9/15 · 누수 0', s.created.geos === 9 && s.created.mats === 15 && s.liveGeos === 9 && s.liveMats === 15 && s.leak.geos === 0 && s.leak.mats === 0, s.created);
+  ok('attach 직후 — 생성 지오 5 · 재질 8 · live 5/8 · 누수 0', s.created.geos === 5 && s.created.mats === 8 && s.liveGeos === 5 && s.liveMats === 8 && s.leak.geos === 0 && s.leak.mats === 0, s.created);
   const firstGeos = tr.geos.slice(), firstMats = tr.mats.slice();
   M.dispose();
   s = M.stats();
   ok('dispose() — 씬에서 그룹 제거 · built false · layer/style DOM 제거 · bubble null',
     s.built === false && s.sceneAttached === false && s.liveGeos === 0 && s.liveMats === 0 && env.scene.children.indexOf(M._state.group) < 0 && !env.doc.getElementById('v163vlLayer') && !env.doc.getElementById('v163vlStyle') && M._state.bubble === null);
-  ok('dispose() — 생성 지오메트리 9·재질 15 전부 dispose() 1회씩 · 누수 0(생성=해제)',
-    firstGeos.length === 9 && firstMats.length === 15 && firstGeos.every((g) => g.disposed === 1) && firstMats.every((m) => m.disposed === 1) && s.created.geos === s.disposed.geos && s.created.mats === s.disposed.mats && s.leak.geos === 0 && s.leak.mats === 0);
+  ok('dispose() — 생성 지오메트리 5·재질 8 전부 dispose() 1회씩 · 누수 0(생성=해제)',
+    firstGeos.length === 5 && firstMats.length === 8 && firstGeos.every((g) => g.disposed === 1) && firstMats.every((m) => m.disposed === 1) && s.created.geos === s.disposed.geos && s.created.mats === s.disposed.mats && s.leak.geos === 0 && s.leak.mats === 0);
   ok('dispose() — 외부 소유(가짜 VillageExpand 램프·광장 가로등 재질) dispose 0', env.lampGeo.disposed === 0 && env.lampMat.disposed === 0 && env.worldLampMats.every((m) => m.disposed === 0));
   ok('dispose() 중복 호출 안전 · 미부착 상태 dispose 안전', M.dispose() === true && M.stats().liveGeos === 0);
   /* 재부착 6사이클 — 누적 누수 0 */
@@ -498,14 +499,14 @@ section('[6] dispose — GPU 누수 0 · 재부착 · cpl:world 테마 전환 ·
   for (let c = 0; c < 6; c++) {
     M.attach(env.scene); env.run(3, 0.05);
     const mid = M.stats();
-    if (mid.leak.geos !== 0 || mid.leak.mats !== 0 || mid.liveGeos !== 9 || mid.liveMats !== 15 || !mid.sceneAttached) cyclesOk = false;
+    if (mid.leak.geos !== 0 || mid.leak.mats !== 0 || mid.liveGeos !== 5 || mid.liveMats !== 8 || !mid.sceneAttached) cyclesOk = false;
     M.dispose();
     const end = M.stats();
     if (end.leak.geos !== 0 || end.leak.mats !== 0 || end.liveGeos !== 0 || end.liveMats !== 0) cyclesOk = false;
   }
   tr.geos.forEach((g) => { if (g.disposed !== 1) dupDisposed++; }); tr.mats.forEach((m) => { if (m.disposed !== 1) dupDisposed++; });
   s = M.stats();
-  ok('재부착 6사이클(부착→틱→dispose) — 매 사이클 live 9/15 · 누수 0 · 총 생성 ' + s.created.geos + '/' + s.created.mats + ' = 해제 ' + s.disposed.geos + '/' + s.disposed.mats,
+  ok('재부착 6사이클(부착→틱→dispose) — 매 사이클 live 5/8 · 누수 0 · 총 생성 ' + s.created.geos + '/' + s.created.mats + ' = 해제 ' + s.disposed.geos + '/' + s.disposed.mats,
     cyclesOk && s.leak.geos === 0 && s.leak.mats === 0 && s.disposed.geos === s.created.geos && s.disposed.mats === s.created.mats && s.disposeCalls === 8, s.disposed);
   ok('모든 지오메트리·재질 정확히 1회만 dispose(이중 해제 0) — ' + tr.geos.length + ' geos / ' + tr.mats.length + ' mats', dupDisposed === 0 && tr.geos.every((g) => g.disposed === 1) && tr.mats.every((m) => m.disposed === 1), dupDisposed);
   /* cpl:world 테마 전환 — dispose → 재부착 */
@@ -513,8 +514,8 @@ section('[6] dispose — GPU 누수 0 · 재부착 · cpl:world 테마 전환 ·
   const before = M.stats();
   env.win.dispatchEvent(new env.win.Event('cpl:world'));
   const after = M.stats();
-  ok('cpl:world 테마 전환 — 이전 자원 전부 해제 후 재부착(built true · rebuilds 1 · live 9/15 · 누수 0)',
-    after.built === true && after.sceneAttached === true && after.rebuilds === 1 && after.liveGeos === 9 && after.liveMats === 15 && after.disposed.geos === before.created.geos && after.created.geos === before.created.geos + 9 && after.leak.geos === 0 && after.leak.mats === 0, { before: before.created, after: after.created, dis: after.disposed });
+  ok('cpl:world 테마 전환 — 이전 자원 전부 해제 후 재부착(built true · rebuilds 1 · live 5/8 · 누수 0)',
+    after.built === true && after.sceneAttached === true && after.rebuilds === 1 && after.liveGeos === 5 && after.liveMats === 8 && after.disposed.geos === before.created.geos && after.created.geos === before.created.geos + 5 && after.leak.geos === 0 && after.leak.mats === 0, { before: before.created, after: after.created, dis: after.disposed });
   ok('테마 전환 후 DOM 재생성 — 레이어/스타일 1개씩 · 말풍선 1개', env.doc.querySelectorAll('#v163vlLayer').length === 1 && env.doc.querySelectorAll('#v163vlStyle').length === 1 && env.doc.querySelectorAll('#v163vlBubble').length === 1);
   /* buildFieldScene 씬 재구축 — 새 씬(램프 없음) → 폴백 등불 10 + 이전 그룹 dispose */
   const oldGroup = M._state.group;
@@ -552,13 +553,13 @@ section('[7] 훅 · 공개 API 계약 · 이중 로드 가드 · 통계');
   const env = makeEnv(); const M = env.mod;
   const fns = ['lightStateAt', 'warmthAt', 'nightAmtAt', 'isLayerLocked', 'isInsideVillage', 'attach', 'autoAttach', 'dispose', 'tick', 'boot', 'walkersInfo', 'bubbleInfo', 'stats', 'lockCss'];
   ok('공개 API — 필수 함수 ' + fns.length + '종', fns.every((k) => typeof M[k] === 'function'), fns.filter((k) => typeof M[k] !== 'function'));
-  ok('window.VillageLife 별칭 — CPL.VillageLife 동일 객체 · version 문자열', env.win.VillageLife === env.CPL.VillageLife && /^v163-village-life-/.test(M.version));
+  ok('window.VillageLife 별칭 — CPL.VillageLife 동일 객체 · version 문자열', env.win.VillageLife === env.CPL.VillageLife && /^v170-village-life-/.test(M.version));
   /* W.updateField 래핑 — 실제 호출이 tick 을 돌린다 */
   const t0 = M.stats().ticks;
   env.W.updateField(0.016, { x: 0, z: 0 });
   const s1 = M.stats();
   ok('W.updateField 래핑 — 호출 1회 = tick 1회 · 원본 반환값 유지("upd") · 첫 호출에 autoAttach',
-    s1.ticks === t0 + 1 && env.W.updateField(0.016) === 'upd' && s1.built === true && s1.sceneAttached === true && s1.walkers === 6, { ticks: s1.ticks, built: s1.built });
+    s1.ticks === t0 + 1 && env.W.updateField(0.016) === 'upd' && s1.built === true && s1.sceneAttached === true && s1.walkers === 13, { ticks: s1.ticks, built: s1.built });
   ok('buildFieldScene 래핑 — 같은 씬 재호출 시 중복 부착 0(그룹 1개)', env.W.buildFieldScene() === env.Fd.scene && env.scene.children.filter((c) => c.name === 'VillageLife').length === 1);
   /* 이중 로드 가드 */
   const before = env.win.VillageLife;

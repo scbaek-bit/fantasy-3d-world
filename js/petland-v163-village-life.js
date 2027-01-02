@@ -3,6 +3,17 @@
    "동물의 숲" 감성의 살아있는 마을! 기존 파일(petland-world.js · petland-v152-village-expand.js 등) 무수정 ·
    신규 독립 모듈 1개로만 구현한다(런타임 래핑: W.buildFieldScene · W.updateField · cpl:world).
 
+   ■ v170(#44506) — "이상한 삿갓모자 쓴 npc 는 뭐야 … 다 날려버려. 그리고 npc 가 너무 없는데??? 상인이나 주민"
+     · 임시 도형(원기둥 몸통 + 원뿔 삿갓모자) 주민 NPC 생성 코드를 **전량 삭제**했다.
+     · 대신 레포의 KayKit CC0 3D 캐릭터 GLB(assets/heroes — knight · barbarian · mage · rogue_hooded · rogue)를
+       SkeletonUtils.clone 으로 복제해 **마을 상인·주민 10명**을 배치한다:
+         상인 5명(고정 자리) — 카페 바리스타 모카 · 장비 상인 무쇠 · 잡화 상인 루미 · 빵집 상인 밀리 · 펫 돌보미 하늘
+         순찰·산책 5명 — 순찰 기사 아엘(광장 한 바퀴) · 주민 몽글이(카페 길) · 달이(호수 길) · 보리(마이홈 길) · 콩이(결투장 길)
+       각자 Idle / Walking_A / Cheer / Interact 클립을 블렌드하고, 가끔 짧은 인사 말풍선을 띄운다.
+     · GLB 는 world.js W.loadAll 이 이미 로드한 W.ASSETS.heroes 를 재사용(추가 다운로드 0), 없으면 자체 GLTFLoader 폴백.
+       재질만 NPC 별로 복제(틴트)하고 지오메트리·텍스처는 공유 → GPU 자원 추가 최소. dispose 때 복제 재질·믹서만 해제.
+     · 저사양(lowspec/quality/autoFps)에서는 그림자 캐스터 0 · 플레이어 30m 밖 NPC 는 렌더 제외(그룹 visible=false · 믹서 정지).
+
    ① 시간대 연동 마을 온기 조명 (window.VillageLife)
       · 하루 시간(D.game.time 0..1) → warmth 0(낮) ~ 1(한밤) 커브.
         해 질 녘(0.56)부터 등불이 서서히 켜지고, 0.86 이후~새벽 0.22 전에는 완전히 켜진다.
@@ -12,14 +23,13 @@
       · 광장 가로등(Fd.lampMats · Fd.lampGlows)도 같은 호박색·같은 세기로 맞춘다(월드 업데이트 뒤에 적용).
       · PointLight 는 남발하지 않는다 — **2개 풀링**(LIGHT_POOL_SIZE=2)만 두고 플레이어와 가장 가까운
         등불 2곳으로 옮겨 다니며 밤에만 켠다. 낮엔 intensity 0 · visible=false → GPU 부하 최소.
-      · 낮엔 등불 0(밝고 청량), 해 질 녘~밤엔 은은한 호박색 글로우.
 
-   ② 마을 주민/동네 펫 순찰 & 인사 루프
-      · 안전 구역(r ≤ 46m) 안에서 주민 3명 + 동네 펫 3마리(강아지·고양이·토끼)가 길·광장·마이홈 앞을
-        천천히 왕복/한 바퀴 산책한다 — 경로는 petland-world.js 의 실제 흙길 좌표 + 마이홈 보도블록
-        (광장 22m → 대문)을 그대로 쓴다. 모든 경유지·보행 좌표는 r ≤ 46m 로 클램프.
-      · 경유지에 닿으면 인사 모션(주민: 손 흔들기 · 펫: 깡총/꼬리 흔들기), 플레이어가 3.4m 안에 오면
-        소소한 환영 한 줄 말풍선(인라인 SVG 하트 + 한글 한 줄 · 기능성 폰트 기호/이모지 0).
+   ② 마을 상인·주민/동네 펫 순찰 & 인사 루프
+      · 안전 구역(r ≤ 46m) 안에서 상인·주민 10명(KayKit GLB) + 동네 펫 3마리(강아지·고양이·토끼)가
+        상인은 제자리, 주민은 길·광장·마이홈 앞을 천천히 왕복/한 바퀴 산책한다 — 경로는 petland-world.js 의
+        실제 흙길 좌표 + 마이홈 보도블록(광장 22m → 대문)을 그대로 쓴다. 모든 경유지·보행 좌표는 r ≤ 46m 로 클램프.
+      · 경유지에 닿으면 인사 모션, 플레이어가 3.4m 안에 오면 소소한 환영 한 줄 말풍선
+        (인라인 SVG 하트 + 한글 한 줄 · 기능성 폰트 기호/이모지 0).
       · 말풍선은 DOM 1개 풀(#v163vlLayer > #v163vlBubble)을 재사용 · 카메라 투영으로 머리 위에 표시.
       · **LayerLock 존중**: 모달·시트·미니게임·FunLoop 카드가 열려 있으면(v161 전역 잠금과 동일한 열림 상태
         목록) JS 판정 + 주입 CSS(:has 규칙) 이중으로 100% 숨김 · 문구도 비운다 → 유령 말풍선 0.
@@ -33,7 +43,7 @@
         (히스테리시스 46/48m · 마을 안에서는 항상 켜짐).
 
    ④ 저사양/테마 호환
-      · dispose() 가 생성한 지오메트리·재질을 전부 해제하고 그룹·DOM·주입 스타일을 제거한다 → 누수 0.
+      · dispose() 가 생성한 지오메트리·재질·NPC 복제 재질·믹서를 전부 해제하고 그룹·DOM·주입 스타일을 제거한다 → 누수 0.
       · cpl:world(월드 테마 전환) · buildFieldScene(씬 재구축) 때 dispose → 재부착 · 통계 leak 0.
       · dt 0.05 클램프 · document.hidden 정지 · dt<=0 무시 · THREE/씬/문서 없음 조용히 스킵.
 
@@ -50,7 +60,7 @@
 var D = root.CPL = root.CPL || {};
 if (root.VillageLife && root.VillageLife.__v163) return;
 
-var VERSION = 'v163-village-life-1';
+var VERSION = 'v170-village-life-2';
 var TAU = Math.PI * 2;
 var LAMP_COLOR = 0xFFD080;          /* 따뜻한 호박색 온기 등불 */
 var LAMP_COLOR_CSS = '#FFD080';
@@ -68,6 +78,7 @@ var BUBBLE_GAP = 2.0;
 var PETAL_RADIUS = 11;
 var FIREFLY_RADIUS = 10;
 var SEED = 163163;
+var NPC_CULL_DIST = 30;             /* v170: 플레이어 30m 밖 NPC 는 렌더·믹서 제외 (저사양 60fps) */
 
 /* v161 전역 레이어 잠금(style-v161-layer-lock.css)과 동일한 열림 상태 목록 */
 var LOCK_SELECTORS = [
@@ -95,15 +106,36 @@ var ROAD_ARENA = [[2.6, 3.1], [6, 2.8], [10, 3.9], [13.8, 4.6]];
 var PLAZA_CENTER = [0, -1.0];
 var PLAZA_RING_R = 9.6;
 
+/* v170(#44506): KayKit CC0 3D 캐릭터 GLB — world.js W.loadAll 의 W.ASSETS.heroes 키와 1:1 (추가 다운로드 0) */
+var HERO_FILES = {
+  knight: 'assets/heroes/knight.glb',
+  barbarian: 'assets/heroes/barbarian.glb',
+  mage: 'assets/heroes/mage.glb',
+  rogue: 'assets/heroes/rogue_hooded.glb',
+  ranger: 'assets/heroes/rogue.glb'
+};
+var NPC_MODELS = ['knight', 'barbarian', 'mage', 'rogue', 'ranger'];
+var NPC_CLIPS = ['Idle', 'Walking_A', 'Walking_B', 'Cheer', 'Interact'];
+
+/* v170(#44506): 마을 상인·주민 10명 (KayKit GLB) + 동네 펫 3마리.
+   · 상인 5명 = fixed(고정 자리·yaw) · 순찰 기사 + 산책 주민 4명 = route 산책
+   · 모델 5종을 각 2명씩 나눠 쓰고 틴트로 구분한다 (knight×2 · barbarian×2 · mage×2 · rogue×2 · ranger×2) */
 var WALKER_DEFS = [
-  { id: 'villager-1', kind: 'villager', slot: 0, route: 'cafe',  speed: 1.05, pause: 1.4, loop: false },
-  { id: 'villager-2', kind: 'villager', slot: 1, route: 'pond',  speed: 1.00, pause: 1.6, loop: false },
-  { id: 'villager-3', kind: 'villager', slot: 2, route: 'home',  speed: 1.10, pause: 1.7, loop: false },
+  { id: 'villager-1', kind: 'villager', role: '카페 바리스타', name: '모카', model: 'rogue',     tint: 0xC98B5E, height: 1.34, fixed: { x: -12.6, z: -3.2, yaw: 1.15 }, pause: 2.2 },
+  { id: 'villager-2', kind: 'villager', role: '장비 상인',     name: '무쇠', model: 'barbarian', tint: 0xD9663F, height: 1.42, fixed: { x: 10.9,  z: 5.6,  yaw: -2.4 }, pause: 2.4 },
+  { id: 'villager-3', kind: 'villager', role: '잡화 상인',     name: '루미', model: 'mage',      tint: 0x8FD3FF, height: 1.36, fixed: { x: -5.2,  z: 9.4,  yaw: 2.44 }, pause: 2.5 },
+  { id: 'villager-4', kind: 'villager', role: '빵집 상인',     name: '밀리', model: 'ranger',    tint: 0xFFC46B, height: 1.33, fixed: { x: 5.2,   z: 9.4,  yaw: -2.44 }, pause: 2.3 },
+  { id: 'villager-5', kind: 'villager', role: '펫 돌보미',     name: '하늘', model: 'rogue',     tint: 0x7FE08A, height: 1.35, fixed: { x: 4.9,   z: 0.3,  yaw: -1.9 }, pause: 2.1 },
+  { id: 'villager-6', kind: 'villager', role: '순찰 기사',     name: '아엘', model: 'knight',    tint: null,     height: 1.45, route: 'plaza', speed: 1.25, pause: 1.3, loop: true },
+  { id: 'villager-7', kind: 'villager', role: '마을 주민', slot: 0, model: 'mage',      tint: 0xC8A2FF, height: 1.36, route: 'cafe',  speed: 1.05, pause: 1.4, loop: false },
+  { id: 'villager-8', kind: 'villager', role: '마을 주민', slot: 1, model: 'ranger',    tint: 0xF29A6B, height: 1.33, route: 'pond',  speed: 1.00, pause: 1.6, loop: false },
+  { id: 'villager-9', kind: 'villager', role: '마을 주민', slot: 2, model: 'barbarian', tint: 0x8FCF8A, height: 1.42, route: 'home',  speed: 1.10, pause: 1.7, loop: false },
+  { id: 'villager-10', kind: 'villager', role: '마을 주민', slot: 3, model: 'knight',   tint: 0xFFD45E, height: 1.45, route: 'arena', speed: 1.15, pause: 1.5, loop: false },
   { id: 'pet-1', kind: 'pet', pet: 'dog',   name: '초코', route: 'plaza', speed: 1.55, pause: 0.7, loop: true },
   { id: 'pet-2', kind: 'pet', pet: 'cat',   name: '루나', route: 'trail', speed: 1.40, pause: 0.8, loop: false },
   { id: 'pet-3', kind: 'pet', pet: 'bunny', name: '솜이', route: 'arena', speed: 1.75, pause: 0.9, loop: false }
 ];
-var DEFAULT_VILLAGERS = ['몽글이', '달이', '보리'];
+var DEFAULT_VILLAGERS = ['몽글이', '달이', '보리', '콩이'];
 var GREET_LINES = {
   villager: ['어서 오세요! 마을에 온 걸 환영해요', '안녕하세요! 좋은 하루 보내세요', '산책하기 딱 좋은 날이에요', '우리 집에도 놀러 오세요!'],
   dog: ['멍멍! 반가워요!', '같이 산책해요, 멍멍!'],
@@ -120,6 +152,19 @@ function makeRng(seed) {
   return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 }
 function smooth01(x) { x = clamp01(x); return x * x * (3 - 2 * x); }
+function isLowSpec() {
+  try {
+    var W = D.W || null;
+    if (!W) return false;
+    if (W.lowspec === true) return true;
+    if (W.quality === 'low' || W.quality === 'ultra') return true;
+    if (W.particleScale != null && W.particleScale <= 0.5) return true;
+    if (W.autoFps != null && W.autoFps > 0 && W.autoFps < 42) return true;
+    if (W.lowFps === true) return true;
+    if (W.fxPoolScale != null && W.fxPoolScale <= 0.5) return true;
+  } catch (e) {}
+  return false;
+}
 
 /* 하루 시간 → 등불 온기(0 낮 ~ 1 한밤). 해 질 녘(0.56)부터 켜지고 새벽 0.22 에 꺼진다. */
 function warmthAt(time) {
@@ -181,7 +226,7 @@ function isInsideVillage(x, z) {
 }
 
 /* ================================================================ 1) 상태 */
-function newOwned() { return { geos: [], mats: [] }; }
+function newOwned() { return { geos: [], mats: [], npcMats: [] }; }
 var state = {
   booted: false, built: false, scene: null, group: null,
   walkers: [], routes: null, assets: null, amb: null,
@@ -192,6 +237,7 @@ var state = {
   light: null, locked: false, active: true,
   projV: null, tmpMat: null,
   lastPetalScale: 0, lastFireflyScale: 0, lampIntensityNow: 0, poolActive: 0,
+  buildSeq: 0, npcsLoaded: 0,
   stats: { createdGeos: 0, disposedGeos: 0, createdMats: 0, disposedMats: 0, disposeCalls: 0, rebuilds: 0, ticks: 0, greets: 0, bubblesShown: 0, lockHides: 0 }
 };
 var W = null;
@@ -205,6 +251,7 @@ function currentTime() {
 }
 function trackGeo(g) { if (g) { state.owned.geos.push(g); state.stats.createdGeos++; } return g; }
 function trackMat(m) { if (m) { state.owned.mats.push(m); state.stats.createdMats++; } return m; }
+function trackNpcMat(m) { if (m) state.owned.npcMats.push(m); return m; }
 
 /* ================================================================ 2) 경로 (전부 r ≤ 46m) */
 function clampRoute(route) {
@@ -257,25 +304,18 @@ function buildRoutes() {
   return out;
 }
 
-/* ================================================================ 3) 로우폴리 주민·펫 메시 (공유 지오메트리/재질) */
+/* ================================================================ 3) 로우폴리 동네 펫 메시 (공유 지오메트리/재질) — 주민은 KayKit GLB */
 function createAssets(T) {
   var A = { geo: {}, mat: {} };
-  A.geo.body = trackGeo(new T.CylinderGeometry(0.24, 0.36, 0.86, 7));
-  A.geo.head = trackGeo(new T.SphereGeometry(0.24, 8, 6));
-  A.geo.hat = trackGeo(new T.ConeGeometry(0.36, 0.30, 7));
-  A.geo.arm = trackGeo(new T.BoxGeometry(0.11, 0.42, 0.11));
-  if (A.geo.arm && typeof A.geo.arm.translate === 'function') A.geo.arm.translate(0, -0.21, 0); /* 어깨 피벗 */
+  /* v170(#44506): 원기둥 몸통·구 머리·원뿔 삿갓(hat)·팔 막대 임시 도형 주민 = 전량 삭제. 펫만 로우폴리 유지 */
   A.geo.petBody = trackGeo(new T.SphereGeometry(0.26, 7, 5));
   A.geo.petHead = trackGeo(new T.SphereGeometry(0.20, 7, 5));
   A.geo.ear = trackGeo(new T.ConeGeometry(0.09, 0.20, 4));
   A.geo.tail = trackGeo(new T.ConeGeometry(0.085, 0.28, 5));
-  var skin = 0xF6D7BE, dark = 0x3A2E28;
-  var cloth = [0x6FB3E0, 0xF29A6B, 0x8FCF8A], hat = [0xF7D56B, 0xC98B5E, 0xE58AA8];
+  var dark = 0x3A2E28;
   var petCol = { dog: 0xC9975B, cat: 0xF2E6D8, bunny: 0xF3ECE2 }, petEar = { dog: 0x8F6238, cat: 0xE2B9C6, bunny: 0xF7D7E2 };
   function lam(c) { return trackMat(new T.MeshLambertMaterial({ color: c, flatShading: true })); }
-  A.mat.skin = lam(skin); A.mat.dark = lam(dark);
-  A.mat.cloth = [lam(cloth[0]), lam(cloth[1]), lam(cloth[2])];
-  A.mat.hat = [lam(hat[0]), lam(hat[1]), lam(hat[2])];
+  A.mat.dark = lam(dark);
   A.mat.pet = {}; A.mat.petEar = {};
   for (var k in petCol) { A.mat.pet[k] = lam(petCol[k]); A.mat.petEar[k] = lam(petEar[k]); }
   return A;
@@ -285,16 +325,6 @@ function addMesh(T, parent, geo, mat, x, y, z) {
   m.position.set(x || 0, y || 0, z || 0);
   m.castShadow = true; m.receiveShadow = false;
   parent.add(m); return m;
-}
-function makeVillager(T, A, idx, name) {
-  var g = new T.Group(); g.name = 'VillageLife_villager_' + idx;
-  var body = addMesh(T, g, A.geo.body, A.mat.cloth[idx % 3], 0, 0.66, 0);
-  var head = addMesh(T, g, A.geo.head, A.mat.skin, 0, 1.30, 0);
-  var hat = addMesh(T, g, A.geo.hat, A.mat.hat[idx % 3], 0, 1.62, 0); hat.rotation.y = 0.4;
-  var armL = addMesh(T, g, A.geo.arm, A.mat.cloth[idx % 3], -0.31, 1.0, 0);
-  var armR = addMesh(T, g, A.geo.arm, A.mat.cloth[idx % 3], 0.31, 1.0, 0);
-  g.userData = { walkerId: 'villager-' + (idx + 1), kind: 'villager', name: name };
-  return { group: g, kinds: { villager: true }, parts: { body: body, head: head, hat: hat, armL: armL, armR: armR }, tail: null, headY: 1.96 };
 }
 function makePet(T, A, kind, name) {
   var g = new T.Group(); g.name = 'VillageLife_pet_' + kind;
@@ -307,29 +337,192 @@ function makePet(T, A, kind, name) {
   g.userData = { walkerId: 'pet-' + kind, kind: 'pet', pet: kind, name: name };
   return { group: g, kinds: { pet: kind }, parts: { body: body, head: head, earL: earL, earR: earR, tail: tail }, tail: tail, headY: 0.92 };
 }
+
+/* ================================================================ 3b) KayKit GLB 상인/주민 (v170 #44506) */
+var heroGltfCache = null, heroGltfPending = null, heroLoader = null;
+
+function findHeroGltf(key) {
+  try {
+    var A = D.W && D.W.ASSETS;
+    if (A && A.heroes && A.heroes[key]) return A.heroes[key];
+  } catch (e) {}
+  if (heroGltfCache && heroGltfCache[key]) return heroGltfCache[key];
+  return null;
+}
+function finishHeroGltf(key, gltf) {
+  if (!heroGltfCache) heroGltfCache = {};
+  heroGltfCache[key] = gltf;
+  var q = heroGltfPending && heroGltfPending[key];
+  if (!q) return;
+  heroGltfPending[key] = null;
+  for (var i = 0; i < q.cbs.length; i++) { try { q.cbs[i](gltf); } catch (e) {} }
+}
+/* world.js W.loadAll 이 이미 로드한 W.ASSETS.heroes 를 우선 재사용(다운로드 0).
+   아직 로드 중이면 잠시 기다렸다가, 끝내 없으면 자체 GLTFLoader 로 1회 폴백 로드. */
+function requestHeroGltf(key, cb) {
+  var g = findHeroGltf(key);
+  if (g) { cb(g); return true; }
+  if (!heroGltfPending) heroGltfPending = {};
+  var q = heroGltfPending[key];
+  if (!q) q = heroGltfPending[key] = { cbs: [], started: false, tries: 0 };
+  q.cbs.push(cb);
+  if (q.started) return false;
+  var tryStart = function () {
+    if (findHeroGltf(key)) { finishHeroGltf(key, findHeroGltf(key)); return; }
+    var T = root.THREE;
+    var A = D.W && D.W.ASSETS;
+    var worldOwns = !!(A && A.heroes);
+    if (worldOwns && q.tries < 12 && typeof root.setTimeout === 'function') {
+      q.tries++;
+      root.setTimeout(tryStart, 350);
+      return;
+    }
+    if (!T || typeof T.GLTFLoader !== 'function' || !HERO_FILES[key]) return;
+    q.started = true;
+    try {
+      if (!heroLoader) heroLoader = new T.GLTFLoader();
+      heroLoader.load(HERO_FILES[key], function (gltf) { finishHeroGltf(key, gltf); }, undefined, function () { q.started = false; });
+    } catch (e) { q.started = false; }
+  };
+  tryStart();
+  return false;
+}
+function playNpcClip(npc, name, ts) {
+  if (!npc || !npc.mixer || !npc.acts) return false;
+  var next = npc.acts[name] || npc.acts.Idle;
+  if (!next) return false;
+  var key = npc.acts[name] ? name : 'Idle';
+  if (npc.cur === key) {
+    if (ts) { try { next.timeScale = ts; } catch (e) {} }
+    return true;
+  }
+  var prev = npc.cur ? npc.acts[npc.cur] : null;
+  try {
+    next.reset();
+    next.timeScale = ts || 1;
+    if (prev && typeof prev.isRunning === 'function' && prev.isRunning()) {
+      next.play();
+      if (typeof next.crossFadeFrom === 'function') next.crossFadeFrom(prev, 0.18, false); else prev.stop();
+    } else {
+      next.play();
+      if (typeof next.fadeIn === 'function') next.fadeIn(0.15);
+    }
+  } catch (e) {}
+  npc.cur = key;
+  return true;
+}
+/* KayKit GLB 복제 → 키 정규화 · 재질 복제(틴트·환경광) · 셰도우 · AnimationMixer 클립 준비 */
+function buildNpcVisual(T, gltf, def) {
+  if (!gltf || !gltf.scene) return null;
+  var skel = T.SkeletonUtils;
+  var model = null;
+  try {
+    model = (skel && typeof skel.clone === 'function') ? skel.clone(gltf.scene) : (typeof gltf.scene.clone === 'function' ? gltf.scene.clone(true) : null);
+  } catch (e) { model = null; }
+  if (!model) return null;
+  var targetH = def.height || 1.36;
+  try {
+    model.updateMatrixWorld(true);
+    var box = new T.Box3().setFromObject(model);
+    var rawH = Math.max(0.01, box.max.y - box.min.y);
+    var sc = targetH / rawH;
+    model.scale.setScalar(sc);
+    model.position.y = -box.min.y * sc;
+  } catch (e) { try { model.scale.setScalar(0.6); } catch (e2) {} }
+  var low = isLowSpec();
+  var tintCol = null;
+  if (def.tint != null && typeof T.Color === 'function') { try { tintCol = new T.Color(def.tint); } catch (e) { tintCol = null; } }
+  var ownedMats = [];
+  var setupMat = function (src) {
+    if (!src) return src;
+    var mm = (typeof src.clone === 'function') ? src.clone() : src;
+    if (!mm) return mm;
+    mm.userData = mm.userData || {};
+    if (mm.envMapIntensity != null) mm.envMapIntensity = 0.55;
+    if (tintCol && mm.color && typeof mm.color.lerp === 'function') mm.color.lerp(tintCol, mm.map ? 0.55 : 0.42);
+    trackNpcMat(mm); ownedMats.push(mm);
+    return mm;
+  };
+  try {
+    model.traverse(function (o) {
+      if (!(o.isMesh || o.isSkinnedMesh)) return;
+      o.castShadow = !low; o.receiveShadow = false; o.frustumCulled = false;
+      if (o.material) {
+        if (Object.prototype.toString.call(o.material) === '[object Array]') {
+          var arr = [];
+          for (var mi = 0; mi < o.material.length; mi++) arr.push(setupMat(o.material[mi]));
+          o.material = arr;
+        } else o.material = setupMat(o.material);
+      }
+    });
+  } catch (e) {}
+  var npc = { model: model, mixer: null, acts: {}, cur: '', mats: ownedMats, def: def };
+  try {
+    if (typeof T.AnimationMixer === 'function' && gltf.animations && gltf.animations.length) {
+      var mixer = new T.AnimationMixer(model);
+      var byName = {};
+      for (var i = 0; i < gltf.animations.length; i++) { var c = gltf.animations[i]; if (c && c.name) byName[c.name] = c; }
+      for (var k = 0; k < NPC_CLIPS.length; k++) if (byName[NPC_CLIPS[k]]) npc.acts[NPC_CLIPS[k]] = mixer.clipAction(byName[NPC_CLIPS[k]]);
+      npc.mixer = mixer;
+    }
+  } catch (e) { npc.mixer = null; }
+  return npc;
+}
+function makeNpcHolder(T, def, name) {
+  var g = new T.Group(); g.name = 'VillageLife_npc_' + def.id;
+  g.userData = { walkerId: def.id, kind: 'villager', role: def.role || '마을 주민', name: name, model: def.model || 'knight' };
+  return { group: g, kinds: { villager: true }, parts: {}, tail: null, headY: 1.78, npc: null };
+}
+function attachNpcModel(T, w, def, seq) {
+  var apply = function (gltf) {
+    if (!state.built || state.buildSeq !== seq || !w.group) return;
+    try {
+      var npc = buildNpcVisual(T, gltf, def);
+      if (!npc) return;
+      w.npc = npc;
+      w.group.add(npc.model);
+      playNpcClip(npc, 'Idle', 1);
+      state.npcsLoaded++;
+    } catch (e) {}
+  };
+  try { requestHeroGltf(def.model || 'knight', apply); } catch (e) {}
+}
 function villagerName(slot) {
   try {
     var VE = root.VillageExpand || D.VillageExpand;
     if (VE && VE.villagers && VE.villagers[slot] && VE.villagers[slot].name) return String(VE.villagers[slot].name);
   } catch (e) {}
-  return DEFAULT_VILLAGERS[slot % 3];
+  return DEFAULT_VILLAGERS[slot % DEFAULT_VILLAGERS.length];
 }
 function createWalkers(T, A, routes) {
   var list = [], vIdx = 0;
   for (var i = 0; i < WALKER_DEFS.length; i++) {
     var def = WALKER_DEFS[i];
-    var route = routes[def.route] || routes.plaza; if (!route || route.length < 2) continue;
-    var name, built;
-    if (def.kind === 'villager') { name = villagerName(def.slot != null ? def.slot : vIdx); built = makeVillager(T, A, vIdx, name); vIdx++; }
-    else { name = def.name; built = makePet(T, A, def.pet, name); }
+    var name, built, route = null;
+    if (def.kind === 'villager') {
+      name = def.name || villagerName(def.slot != null ? def.slot : vIdx);
+      built = makeNpcHolder(T, def, name);
+      if (!def.fixed) {
+        route = routes[def.route] || routes.plaza;
+        if (!route || route.length < 2) route = routes.plaza;
+      }
+      vIdx++;
+    } else {
+      name = def.name; built = makePet(T, A, def.pet, name);
+      route = routes[def.route] || routes.plaza; if (!route || route.length < 2) continue;
+    }
+    var fx = def.fixed ? def.fixed.x : (route ? route[0][0] : 0);
+    var fz = def.fixed ? def.fixed.z : (route ? route[0][1] : 0);
+    var fyaw = def.fixed ? def.fixed.yaw : (route && route.length > 1 ? Math.atan2(route[1][0] - route[0][0], route[1][1] - route[0][1]) : 0);
     var w = {
-      id: def.id, def: def, kind: def.kind, pet: def.pet || null, name: name,
-      route: route, loop: !!def.loop, speed: def.speed, pause: def.pause,
-      x: route[0][0], z: route[0][1], yaw: 0, wp: 1 % route.length, dir: 1,
+      id: def.id, def: def, kind: def.kind, role: def.role || (def.kind === 'pet' ? '동네 펫' : '마을 주민'),
+      pet: def.pet || null, name: name, model: def.model || null, fixed: def.fixed ? { x: def.fixed.x, z: def.fixed.z, yaw: def.fixed.yaw } : null,
+      route: route, loop: !!def.loop, speed: def.speed || 0, pause: def.pause || 1.2,
+      x: fx, z: fz, yaw: fyaw, wp: route ? (1 % route.length) : 0, dir: 1,
       waitT: 0, greetT: 0, greetCd: (i * 1.3) % 3, greetCount: 0, lineIdx: i % 2,
-      walkPhase: i * 1.7, group: built.group, parts: built.parts, tail: built.tail, headY: built.headY
+      emoteT: 0, emoteCd: 3.2 + (i % 5) * 1.7,
+      walkPhase: i * 1.7, group: built.group, parts: built.parts, tail: built.tail, headY: built.headY, npc: null
     };
-    if (route.length > 1) w.yaw = Math.atan2(route[1][0] - route[0][0], route[1][1] - route[0][1]);
     built.group.position.set(w.x, 0, w.z);
     built.group.rotation.y = w.yaw;
     list.push(w);
@@ -585,7 +778,7 @@ function walkerOnScreen(w) {
   return p.z < 1 && p.x >= -1.05 && p.x <= 1.05 && p.y >= -1.05 && p.y <= 1.05;
 }
 
-/* ================================================================ 7) 주민·펫 산책 & 인사 */
+/* ================================================================ 7) 상인·주민·펫 산책 & 인사 */
 function nextWaypoint(w) {
   var n = w.route.length;
   if (w.loop) { w.wp = (w.wp + 1) % n; return; }
@@ -601,8 +794,16 @@ function updateWalkers(dt, t, player, greetBlocked) {
     w.greetCd = Math.max(0, w.greetCd - dt);
     var moving = false;
     if (w.greetT > 0) { w.greetT = Math.max(0, w.greetT - dt); if (w.greetT === 0) w.greetCd = Math.max(w.greetCd, 2.5); }
+    else if (w.fixed) {
+      /* v170: 고정 상인 — 제자리 대기, 가끔 손짓/만지작(Interact) 클립 */
+      if (w.emoteT > 0) w.emoteT = Math.max(0, w.emoteT - dt);
+      else {
+        w.emoteCd = Math.max(0, (w.emoteCd == null ? 3.2 : w.emoteCd) - dt);
+        if (w.emoteCd <= 0 && !greetBlocked) { w.emoteT = 1.5; w.emoteCd = 7.5 + (i % 5) * 1.9; }
+      }
+    }
     else if (w.waitT > 0) { w.waitT = Math.max(0, w.waitT - dt); }
-    else {
+    else if (route) {
       var tp = route[w.wp] || route[0];
       var dx = tp[0] - w.x, dz = tp[1] - w.z, d = Math.hypot(dx, dz);
       if (d < 0.26) {
@@ -628,26 +829,30 @@ function updateWalkers(dt, t, player, greetBlocked) {
         }
       }
     }
-    /* 모션 */
     w.walkPhase += dt * (moving ? w.speed * 6.2 : 2.2);
+    if (w.kind === 'villager') {
+      /* v170: KayKit GLB 상인·주민 — 클립 블렌드 + 거리 컬링 + 믹서 진행 (절차적 부위 변형 없음) */
+      var pdx = (player.x || 0) - w.x, pdz = (player.z || 0) - w.z;
+      w.group.visible = (pdx * pdx + pdz * pdz) < NPC_CULL_DIST * NPC_CULL_DIST;
+      if (w.npc) {
+        if (w.group.visible && w.npc.mixer) { try { w.npc.mixer.update(dt); } catch (e) {} }
+        var clip = 'Idle', ts = 1;
+        if (w.greetT > 0) { clip = 'Cheer'; ts = 1.1; }
+        else if (w.fixed && w.emoteT > 0) { clip = 'Interact'; ts = 1; }
+        else if (moving) { clip = 'Walking_A'; ts = 0.82 + Math.min(1.4, w.speed) * 0.28; }
+        playNpcClip(w.npc, clip, ts);
+      }
+      w.group.position.set(w.x, 0, w.z);
+      w.group.rotation.y = w.yaw;
+      continue;
+    }
+    /* 동네 펫 — 기존 로우폴리 절차 모션 */
     var gy = 0, p = w.parts;
     if (w.greetT > 0) {
       var gk = Math.sin(w.greetT * 12.0);
-      if (w.kind === 'villager') {
-        gy = Math.abs(Math.sin(w.greetT * 9.0)) * 0.09;
-        if (p.armR) p.armR.rotation.z = -2.05 + gk * 0.45;
-        if (p.armL) p.armL.rotation.z = 0.15 + gk * 0.08;
-        if (p.body) p.body.rotation.z = gk * 0.05;
-      } else {
-        gy = Math.abs(Math.sin(w.greetT * 10.0)) * 0.24;
-        if (p.tail) p.tail.rotation.y = gk * 0.85;
-        if (p.head) p.head.rotation.z = gk * 0.12;
-      }
-    } else if (w.kind === 'villager') {
-      var sw = moving ? Math.sin(w.walkPhase) : 0;
-      if (p.armL) { p.armL.rotation.x = sw * 0.55; p.armL.rotation.z = 0; }
-      if (p.armR) { p.armR.rotation.x = -sw * 0.55; p.armR.rotation.z = 0; }
-      if (p.body) p.body.rotation.z = sw * 0.03;
+      gy = Math.abs(Math.sin(w.greetT * 10.0)) * 0.24;
+      if (p.tail) p.tail.rotation.y = gk * 0.85;
+      if (p.head) p.head.rotation.z = gk * 0.12;
     } else {
       gy = moving ? Math.abs(Math.sin(w.walkPhase)) * 0.10 : Math.abs(Math.sin(w.walkPhase * 0.5)) * 0.02;
       if (p.tail) p.tail.rotation.y = Math.sin(t * 4 + i) * 0.5;
@@ -664,6 +869,8 @@ function attach(scene) {
   if (!T || !scene || typeof scene.add !== 'function') return null;
   if (state.built && state.group && state.group.parent === scene) return state.group;
   if (state.group) dispose();
+  state.buildSeq++;
+  var seq = state.buildSeq;
   var group = new T.Group(); group.name = 'VillageLife';
   var assets = createAssets(T);
   var routes = buildRoutes();
@@ -679,6 +886,7 @@ function attach(scene) {
   scene.add(group);
   state.group = group; state.scene = scene; state.built = true;
   state.assets = assets; state.routes = routes; state.walkers = walkers; state.amb = amb; state.pool = pool;
+  state.npcsLoaded = 0;
   state.t = 0; state.ambFade = 0; state.insideVillage = true; state.lastBubbleT = -1e9;
   state.projV = (typeof T.Vector3 === 'function') ? new T.Vector3(0, 0, 0) : null;
   state.tmpMat = (typeof T.Matrix4 === 'function') ? new T.Matrix4() : null;
@@ -687,21 +895,35 @@ function attach(scene) {
   try { watchModeClass(); } catch (e) {}
   state.light = lightStateAt(currentTime());
   applyLighting(state.light, 0, (D.W && D.W.field && D.W.field.player) || { x: 0, z: 0 });
+  /* v170: 상인·주민 KayKit GLB 비주얼 부착 (W.ASSETS.heroes 재사용 — 준비돼 있으면 즉시) */
+  for (var wi = 0; wi < walkers.length; wi++) {
+    if (walkers[wi].kind === 'villager') attachNpcModel(T, walkers[wi], walkers[wi].def, seq);
+  }
   return group;
 }
 function dispose() {
   hideBubble();
   var g = state.group;
   if (g && g.parent && typeof g.parent.remove === 'function') g.parent.remove(g);
+  /* v170: NPC GLB 비주얼 — 복제 재질·믹서만 해제(공유 지오메트리·텍스처는 건드리지 않는다) */
+  for (var wi = 0; wi < state.walkers.length; wi++) {
+    var np = state.walkers[wi].npc;
+    if (!np) continue;
+    try { if (np.mixer) { np.mixer.stopAllAction(); if (typeof np.mixer.uncacheRoot === 'function') np.mixer.uncacheRoot(np.model); } } catch (e) {}
+    state.walkers[wi].npc = null;
+  }
   var gs = state.owned.geos, ms = state.owned.mats, i;
   for (i = 0; i < gs.length; i++) { try { if (gs[i] && typeof gs[i].dispose === 'function') { gs[i].dispose(); state.stats.disposedGeos++; } } catch (e) {} }
   for (i = 0; i < ms.length; i++) { try { if (ms[i] && typeof ms[i].dispose === 'function') { ms[i].dispose(); state.stats.disposedMats++; } } catch (e) {} }
+  var nms = state.owned.npcMats || [];
+  for (i = 0; i < nms.length; i++) { try { if (nms[i] && typeof nms[i].dispose === 'function') nms[i].dispose(); } catch (e) {} }
   state.owned = newOwned();
   try { if (state.layer && state.layer.parentNode) state.layer.parentNode.removeChild(state.layer); } catch (e) {}
   try { if (state.styleEl && state.styleEl.parentNode) state.styleEl.parentNode.removeChild(state.styleEl); } catch (e) {}
   state.layer = null; state.styleEl = null; state.bubble = null;
   state.group = null; state.scene = null; state.built = false;
   state.walkers = []; state.assets = null; state.amb = null; state.pool = [];
+  state.npcsLoaded = 0;
   try { if (state.modeObs) { state.modeObs.disconnect(); state.modeObs = null; } } catch (e) {}
   state.lamps = []; state.lampMesh = null; state.lampMat = null; state.light = null;
   state.t = 0; state.ambFade = 0; state.insideVillage = true; state.lastBubbleT = -1e9;
@@ -817,10 +1039,11 @@ function walkersInfo() {
   for (var i = 0; i < state.walkers.length; i++) {
     var w = state.walkers[i];
     out.push({
-      id: w.id, kind: w.kind, pet: w.pet, name: w.name, x: +w.x.toFixed(3), z: +w.z.toFixed(3),
+      id: w.id, kind: w.kind, role: w.role, model: w.model || null, pet: w.pet, name: w.name, x: +w.x.toFixed(3), z: +w.z.toFixed(3),
       r: +Math.hypot(w.x, w.z).toFixed(3), wp: w.wp, dir: w.dir, yaw: +w.yaw.toFixed(3),
+      fixed: !!w.fixed, hasModel: !!w.npc, clip: w.npc ? w.npc.cur : null,
       waitT: +w.waitT.toFixed(2), greetT: +w.greetT.toFixed(2), greetCd: +w.greetCd.toFixed(2),
-      greetCount: w.greetCount, route: w.route.map(function (q) { return [q[0], q[1]]; })
+      greetCount: w.greetCount, route: w.route ? w.route.map(function (q) { return [q[0], q[1]]; }) : null
     });
   }
   return out;
@@ -845,6 +1068,7 @@ function stats() {
     sceneAttached: !!(state.group && state.group.parent === state.scene),
     t: +state.t.toFixed(3),
     walkers: state.walkers.length, villagers: lively, pets: pets,
+    npcs: lively, npcsLoaded: state.npcsLoaded, npcModels: NPC_MODELS.length,
     petals: PETAL_COUNT, fireflies: FIREFLY_COUNT, ambienceCount: AMBIENCE_COUNT,
     instancedMeshes: state.amb && state.amb.mesh ? 1 : 0, ambienceDrawCalls: state.amb && state.amb.mesh && state.amb.mesh.visible ? 1 : 0,
     sprites: 0, planes: 0, rings: 0, points: 0,
@@ -863,21 +1087,23 @@ function stats() {
       mats: state.stats.createdMats - state.stats.disposedMats - state.owned.mats.length
     },
     liveGeos: state.owned.geos.length, liveMats: state.owned.mats.length,
+    npcMats: state.owned.npcMats.length,
     disposeCalls: state.stats.disposeCalls, rebuilds: state.stats.rebuilds, ticks: state.stats.ticks
   };
 }
 
 var API = {
-  version: VERSION, __v163: true,
+  version: VERSION, __v163: true, __v170: true,
   LAMP_COLOR: LAMP_COLOR, LAMP_COLOR_CSS: LAMP_COLOR_CSS,
   SAFE_RADIUS: SAFE_RADIUS, SAFE_EXIT: SAFE_EXIT,
   PETAL_COUNT: PETAL_COUNT, FIREFLY_COUNT: FIREFLY_COUNT, AMBIENCE_COUNT: AMBIENCE_COUNT,
   LIGHT_POOL_SIZE: LIGHT_POOL_SIZE, GREET_RADIUS: GREET_RADIUS, BUBBLE_TIME: BUBBLE_TIME,
+  NPC_CULL_DIST: NPC_CULL_DIST, HERO_FILES: HERO_FILES, NPC_MODELS: NPC_MODELS, NPC_CLIPS: NPC_CLIPS,
   LOCK_SELECTORS: LOCK_SELECTORS, LOCK_BODY_CLASSES: LOCK_BODY_CLASSES,
   NON_FIELD_BODY_CLASSES: NON_FIELD_BODY_CLASSES, isNonFieldMode: isNonFieldMode,
   WALKER_DEFS: WALKER_DEFS, GREET_LINES: GREET_LINES,
   warmthAt: warmthAt, nightAmtAt: nightAmtAt, lightStateAt: lightStateAt,
-  isLayerLocked: isLayerLocked, isInsideVillage: isInsideVillage,
+  isLayerLocked: isLayerLocked, isInsideVillage: isInsideVillage, isLowSpec: isLowSpec,
   attach: attach, autoAttach: autoAttach, dispose: dispose, tick: tick,
   update: tick, boot: boot, install: boot,
   walkersInfo: walkersInfo, bubbleInfo: bubbleInfo, stats: stats,
