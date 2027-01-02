@@ -626,8 +626,8 @@ window.CPL = window.CPL || {};
   }
 
   /* ================================================================ 6) v145(#64984): 접힌 '오늘의 인기 3 · 메뉴' 바 → 초경량 코너 칩
-     · 접힌 상태(.collapsed)의 라벨만 '인기 3' 으로 — 펼친 카드(TOP3.open)와 life.js 마크업·동작은 그대로
-     · life.js 가 접기/펼치기·재진입 때 innerHTML 을 다시 그리므로 #cafeTop3 DOM 을 감시해 라벨을 되돌린다 */
+     · 접힌 상태(.collapsed)의 라벨만 '인기 3' 으로 — 펼친 카드(TOP3.open)와 petland-life.js 마크업·동작은 그대로
+     · petland-life.js 가 접기/펼치기·재진입 때 innerHTML 을 다시 그리므로 #cafeTop3 DOM 을 감시해 라벨을 되돌린다 */
   const CHIP_LABEL = '인기 3';
   const CHIP_ARIA = '인기 3 · 메뉴 펼치기';
   let _chipObsEl = null;
@@ -897,7 +897,7 @@ window.CPL = window.CPL || {};
       if (r.ok) { try { UI.toast('「' + ((D.FURN_BY_ID || {})[id] ? D.FURN_BY_ID[id].ko : '가구') + '」 배치 완료!', 'good'); } catch (e) {} }
       return true;
     }
-    if (cafe151FurnitureHit(clientX, clientY)) return false;   /* 가구 자체 탭 = life.js 가 선택만 */
+    if (cafe151FurnitureHit(clientX, clientY)) return false;   /* 가구 자체 탭 = petland-life.js 가 선택만 */
     const r = moveSelectedFurnitureTo(pt.x, pt.z);
     if (r.ok) { try { UI.toast('가구 위치를 옮겼어요!', 'good'); } catch (e) {} }
     return !!r.ok;

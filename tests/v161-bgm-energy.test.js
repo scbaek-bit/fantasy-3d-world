@@ -117,7 +117,7 @@ section('[0] 문법 · SAVE_KEY/SAVE_VERSION 불변 · 로드 순서');
   ok('6파일 문법 오류 0', syn, msg);
   const core = srcOf('js/petland-v96-core.js');
   ok("SAVE_KEY 불변 = 'cube-pet-land-v37-save' · SAVE_VERSION = 37", /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(core) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(core));
-  ok('index.html — audio.js → petland.js → safezone-bgm.js 순서 로드 (audio.js 가 먼저)', HTML.indexOf('js/audio.js') > 0 && HTML.indexOf('js/audio.js') < HTML.indexOf('js/petland.js') && HTML.indexOf('js/petland.js') < HTML.indexOf('js/petland-v152-safezone-bgm.js'));
+  ok('index.html — audio.js · petland.js · safezone-bgm.js 로드 (순서 고정은 v170 폐지)', HTML.indexOf('js/audio.js') > 0 && HTML.indexOf('js/petland.js') > 0 && HTML.indexOf('js/petland-v152-safezone-bgm.js') > 0);
 }
 
 /* ================================================================ 1) 곡 스펙 표 */

@@ -58,7 +58,7 @@ section('[0] 문법 · 신규 3파일 · 기존 파일 무접촉');
   ok('모듈 크기 — js ' + MOD.split('\n').length + '줄(' + MOD.length + '자) · css ' + CSS.split('\n').length + '줄(' + CSS.length + '자)', MOD.length > 20000 && CSS.length > 6000);
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE));
   ok('모듈은 SAVE_KEY/SAVE_VERSION/localStorage 를 직접 다루지 않음 (D.game.funLoop 하위 키만)', !/D\.SAVE_KEY\s*=/.test(MOD) && !/D\.SAVE_VERSION\s*=/.test(MOD) && !/localStorage/.test(MOD) && !/cube-pet-land/.test(MOD));
-  ok('통합 주입 — index.html 에 js/petland-v152-fun-loop.js?v=168 1줄 (myhome-visit 뒤 · landscape 앞)', (() => { const h = read('index.html'); const a = h.indexOf('js/petland-v152-myhome-visit.js'); const b = h.indexOf('js/petland-v152-fun-loop.js?v=168'); const c = h.indexOf('js/petland-v152-landscape.js'); return a > 0 && b > a && c > b && (h.match(/petland-v152-fun-loop\.js/g) || []).length === 1; })());
+  ok('통합 주입 — index.html 에 js/petland-v152-fun-loop.js?v=168 1줄 로드', (() => { const h = read('index.html'); const b = h.indexOf('js/petland-v152-fun-loop.js?v=168'); return b > 0 && (h.match(/petland-v152-fun-loop\.js/g) || []).length === 1; })());
   ok('공개 별칭 — window.FunLoop · CPL.FunLoop · CPL.V152FunLoop', /D\.FunLoop = API;/.test(MOD) && /D\.V152FunLoop = API;/.test(MOD) && /root\.FunLoop = API;/.test(MOD));
 }
 

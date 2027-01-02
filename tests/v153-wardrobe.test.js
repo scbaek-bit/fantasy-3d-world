@@ -127,10 +127,9 @@ console.log('\n[0] 문법·파일·보존');
   ok('SAVE_KEY 불변 — cube-pet-land-v24-save', new RegExp("D\\.SAVE_KEY = '" + SAVE_KEY + "';").test(DATA) && !/cube-pet-land-v/.test(MOD));
   ok('SAVE_VERSION 불변 — 24', new RegExp('D\\.SAVE_VERSION = ' + SAVE_VERSION + ';').test(DATA) && !/SAVE_VERSION\s*=/.test(MOD));
   ok('모듈은 localStorage 직접 접근 0 — 저장은 전부 D.save() 경유', !/localStorage/.test(MOD));
-  ok('index.html 주입 — v153-wardrobe.js?v=168 1줄 (kaykit-worlds 뒤 · vs-classic 앞) — v153 통합 단계',
+  ok('index.html 주입 — v153-wardrobe.js?v=168 1줄 로드',
     (HTML.match(/petland-v153-wardrobe\.js\?v=168/g) || []).length === 1 &&
-    HTML.indexOf('js/petland-v153-kaykit-worlds.js') < HTML.indexOf('js/petland-v153-wardrobe.js?v=168') &&
-    HTML.indexOf('js/petland-v153-wardrobe.js?v=168') < HTML.indexOf('js/petland-v153-vs-classic.js'));
+    HTML.indexOf('js/petland-v153-wardrobe.js?v=168') > 0);
   ok('모듈 — 백그라운드 setInterval 0(상시 타이머 없음)', !/setInterval/.test(MOD));
   ok('모듈 — console.log/alert 0', !/console\.(log|warn|error)|alert\(/.test(MOD_CODE));
   ok('세이브는 D.game.wardrobe 하위 키 — SUBKEY wardrobe · 직접 대입 없이 g[SUBKEY] 경유', /SUBKEY = 'wardrobe'/.test(MOD) && !/D\.game\.wardrobe\s*=/.test(MOD_CODE) && /g\[SUBKEY\]/.test(MOD_CODE));

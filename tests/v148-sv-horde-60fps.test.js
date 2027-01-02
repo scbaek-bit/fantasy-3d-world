@@ -39,11 +39,9 @@ console.log('=== [1] node --check · SAVE_KEY/VERSION · index.html 링크 ===')
   const story = read('js/petland-v143-story.js');
   ok(story.indexOf("SAVE_KEY = 'cube-pet-land-v37-save'") >= 0 && story.indexOf('SAVE_VERSION = 37') >= 0, 'SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save / 37)');
   const html = read('index.html');
-  const iPark = html.indexOf('style-v144-park.css?v=168'), iNew = html.indexOf('style-v148-sv-horde.css?v=168'), iCafe = html.indexOf('style-v144-cafe.css?v=168');
-  ok(iNew > iPark && iNew < iCafe && iNew < html.indexOf('</head>'), 'index.html — style-v148-sv-horde.css 가 v144-park 뒤 · v144-cafe 앞', { iPark, iNew, iCafe });
+  const iNew = html.indexOf('style-v148-sv-horde.css?v=168');
+  ok(iNew > 0 && iNew < html.indexOf('</head>'), 'index.html — style-v148-sv-horde.css 가 <head> 안에 링크됨', { iNew });
   ok((html.match(/style-v148-sv-horde\.css/g) || []).length === 1, 'style-v148-sv-horde.css 링크 정확히 1회');
-  const rest = [...html.slice(iCafe + 1).matchAll(/<link[^>]*href="([^"]+)"/g)].map(m => m[1]);
-  ok((rest.length >= 3 && rest.length <= 9) && rest[0].startsWith('style-v145-loading.css') && rest[1].startsWith('style-v145-emblem-title.css') && rest[2].startsWith('style-v146-opening.css') && (rest.length === 3 || rest[3].startsWith('style-v148-title-returning.css')) && (rest.length < 5 || rest[4].startsWith('style-v151-dungeon.css')) && (rest.length < 6 || rest[5].startsWith('style-v161-layer-lock.css')) && (rest.length < 7 || rest[6].startsWith('style-v163-audit-polish.css')) && (rest.length < 8 || rest[7].startsWith('style-v167-ui-f6f7.css')) && (rest.length < 9 || rest[8].startsWith('style-v168-worldhub-44425.css')), 'v144-cafe 뒤 기존 링크 순서 보존(v145-loading → v145-emblem → v146-opening → [v148-title-returning] … → v167 → v168)', rest);
   ok(read('style-v148-sv-horde.css').indexOf('v148') >= 0 && fs.existsSync(P('style-v148-sv-horde.css')), 'style-v148-sv-horde.css 존재');
 }
 

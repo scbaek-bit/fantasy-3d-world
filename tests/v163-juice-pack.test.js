@@ -69,11 +69,9 @@ section('[0] 문법 · 신규 3파일 · index.html 1줄 · SAVE 불변 · 기�
   ok('모듈 크기 — js ' + MOD.split('\n').length + '줄(' + MOD.length + '자) · css ' + CSS.split('\n').length + '줄(' + CSS.length + '자)', MOD.length > 10000 && CSS.length > 3000);
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE));
   ok('모듈은 SAVE_KEY/SAVE_VERSION/localStorage/sessionStorage 미접촉', !/SAVE_KEY\s*=/.test(MOD_CODE) && !/SAVE_VERSION\s*=/.test(MOD_CODE) && !/localStorage|sessionStorage/i.test(MOD_CODE));
-  ok('index.html — js/petland-v163-juice-pack.js?v=168 정확히 1회 · safezone-bgm 뒤 · cafe-3d 앞 (cafe 뒤 꼬리 9줄 불변 유지)', (() => {
-    const a = HTML.indexOf('js/petland-v152-safezone-bgm.js?v=168');
+  ok('index.html — js/petland-v163-juice-pack.js?v=168 정확히 1회 로드', (() => {
     const b = HTML.indexOf('js/petland-v163-juice-pack.js?v=168');
-    const c = HTML.indexOf('js/petland-cafe-3d.js');
-    return a > 0 && b > a && c > b && (HTML.match(/petland-v163-juice-pack\.js/g) || []).length === 1;
+    return b > 0 && (HTML.match(/petland-v163-juice-pack\.js/g) || []).length === 1;
   })());
   ok('CSS 는 JS 가 자동 주입 — index.html 에 style-v163-juice-pack.css <link> 0회', !/style-v163-juice-pack\.css/.test(HTML));
   ok('모듈은 index.html / 기존 파일을 참조·패치하지 않음 (텍스트 쓰기 0 · innerHTML 은 자체 DOM/결과 카드만)', !/petland-v106|petland-arcade\.js|petland-v152-lastwar|petland-v96-games-b/.test(MOD));

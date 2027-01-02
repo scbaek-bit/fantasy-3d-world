@@ -32,8 +32,7 @@ const FILES = {
   world: 'js/petland-world.js',
   hero: 'js/petland-hero.js',
   life: 'js/petland-life.js',
-  v95: 'js/petland-v95.js',
-  game: 'js/game.js'
+  v95: 'js/petland-v95.js'
 };
 const SRC = {};
 for (const k of Object.keys(FILES)) SRC[k] = read(FILES[k]);
@@ -46,7 +45,7 @@ section('=== [A] node --check — v144 모바일 60fps 손댄 파일 ===');
     try { execFileSync(process.execPath, ['--check', P(f)], { stdio: 'pipe' }); }
     catch (e) { okAll = false; msg = f + ': ' + String(e.stderr || e).slice(0, 200); }
   }
-  ok('node --check 7파일 통과', okAll, msg);
+  ok('node --check 6파일 통과', okAll, msg);
 }
 
 /* ================================================================ B) 정적 게이트 */
@@ -57,13 +56,10 @@ section('=== [B] 정적 게이트 — preserveDrawingBuffer · 모바일 그림�
   ok('petland-hero 크리에이터 미리보기 preserveDrawingBuffer:false', noPdbTrue(SRC.hero) && SRC.hero.indexOf("preserveDrawingBuffer: false })") >= 0);
   ok('petland-life 썸네일 preserveDrawingBuffer:false', noPdbTrue(SRC.life) && SRC.life.indexOf("_tr = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: false })") >= 0);
   ok('petland-v95 장비 썸네일 preserveDrawingBuffer:false', noPdbTrue(SRC.v95) && SRC.v95.indexOf('preserveDrawingBuffer: false })') >= 0);
-  ok('game.js 초상화 렌더러 preserveDrawingBuffer:false', noPdbTrue(SRC.game) && SRC.game.indexOf('_portRA = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false })') >= 0);
   ok('petland-world 메인 렌더러는 preserveDrawingBuffer 옵션 자체가 없음(기본 false)', /renderer = new THREE\.WebGLRenderer\(\{ canvas, antialias: !MOBILE_DEVICE, powerPreference: 'high-performance', stencil: false, depth: true \}\)/.test(SRC.world));
   ok('무접촉 파일 존재 (v106-games · v108-aqua3d · arcade · match3 · v96-games-b · arcade-park)', ['js/petland-v106-games.js', 'js/petland-v108-aqua3d.js', 'js/petland-arcade.js', 'js/petland-match3.js', 'js/petland-v96-games-b.js', 'js/petland-arcade-park.js'].every(f => fs.existsSync(P(f))));
 
   ok('petland-world: 모바일 기본 PCFShadowMap · 데스크톱 PCFSoftShadowMap', SRC.world.indexOf('renderer.shadowMap.type = MOBILE_DEVICE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;') >= 0);
-  ok('game.js: 모바일은 PCFShadowMap 상한 (PCFSoft 는 데스크톱 High 전용)', SRC.game.indexOf("renderer.shadowMap.type = MOBILE_GFX ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;") >= 0 && SRC.game.indexOf("renderer.shadowMap.type = (q === 'high' && !MOBILE_GFX) ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;") >= 0);
-  ok('game.js: 모바일 shadow mapSize 2048 → 1024 상한', SRC.game.indexOf("const ms = (q === 'low' || MOBILE_GFX) ? 1024 : 2048;") >= 0);
   const qp = SRC.world.match(/W\.QUALITY_PRESETS = \{([\s\S]*?)\};/);
   ok('QUALITY_PRESETS 존재 · high shadowSize 1024 이하', !!qp && /high:\s*\{\s*dpr:\s*1\.5,\s*shadow:\s*true,\s*shadowSize:\s*1024/.test(qp[1]));
   ok('lowspec: v151 모바일 DPR 상수 (2.25 / 2.0 / 1.75) — #66638 화질 복구', SRC.lowspec.indexOf('var DPR_MAX_HIGH_MOBILE = 2.25;') >= 0 && SRC.lowspec.indexOf('var DPR_MAX_HIGH_DESKTOP = 2.0;') >= 0 && SRC.lowspec.indexOf('var DPR_MAX_MID = 1.75;') >= 0);

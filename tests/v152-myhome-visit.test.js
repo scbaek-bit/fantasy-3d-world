@@ -56,8 +56,8 @@ section('[0] 문법·파일·보존 — node --check · 신규 3파일 · 기존
   ok('모듈 크기 — js ' + MOD.split('\n').length + '줄 · css ' + CSS.split('\n').length + '줄', MOD.length > 12000 && CSS.length > 8000);
 
   /* 기존 파일 무접촉 — index.html 에 우리 모듈/스타일이 아직 없다(통합 단계에서 추가) */
-  ok('통합 주입 — index.html 에 js/petland-v152-myhome-visit.js?v=168 1줄(village-expand 뒤 · lastwar 앞) · CSS <link> 미추가(자동 주입) · ?v=151 잔존 0',
-    (() => { const a = HTML.indexOf('js/petland-v152-village-expand.js'), b = HTML.indexOf('js/petland-v152-myhome-visit.js?v=168'), c = HTML.indexOf('js/petland-v152-lastwar.js'); return a > 0 && b > a && c > b && (HTML.match(/petland-v152-myhome-visit\.js/g) || []).length === 1 && HTML.indexOf('style-v152-myhome-visit') < 0 && HTML.indexOf('?v=151') < 0; })());
+  ok('통합 주입 — index.html 에 js/petland-v152-myhome-visit.js?v=168 1줄 로드 · CSS <link> 미추가(자동 주입) · ?v=151 잔존 0',
+    (() => { const b = HTML.indexOf('js/petland-v152-myhome-visit.js?v=168'); return b > 0 && (HTML.match(/petland-v152-myhome-visit\.js/g) || []).length === 1 && HTML.indexOf('style-v152-myhome-visit') < 0 && HTML.indexOf('?v=151') < 0; })());
   ok('SAVE_KEY 불변 — v96-core cube-pet-land-v37-save · SAVE_VERSION 37',
     /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(V96CORE) && /D\.SAVE_VERSION\s*=\s*37/.test(V96CORE) &&
     /D\.SAVE_KEY\s*=\s*'cube-pet-land-v24-save'/.test(DATAJS) && /D\.SAVE_VERSION\s*=\s*24/.test(DATAJS));

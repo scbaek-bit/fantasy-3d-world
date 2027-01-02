@@ -79,7 +79,7 @@ console.log('\n=== [B] 평면 RingGeometry 잔존 스캔 — 전투/충격파 �
   ok('전 게임 RingGeometry 총계 ≤ 27 (v149 기준선) — 이번 판에서 world 2 · dungeon 3 제거', ringTotal <= 27, ringTotal);
   ok('전투 VFX 핵심 6파일 RingGeometry 0 (hero · arcade · v101 · v143-vfx · v144-true3d-vfx · v96-fx)',
     ['js/petland-hero.js', 'js/petland-arcade.js', 'js/petland-v101.js', 'js/petland-v143-vfx.js', 'js/petland-v144-true3d-vfx.js', 'js/petland-v96-fx.js'].every(f => !ringFiles[f]));
-  ok('레거시 js/game.js(39건)는 인덱스 미로드 → 사용자 화면 영향 0', !LOADED.includes('js/game.js') && (read('js/game.js').match(/RingGeometry/g) || []).length === 39);
+  ok('레거시 js/game.js 는 v170 Dead JS 정리로 삭제 · 인덱스 미로드 → 사용자 화면 영향 0', !LOADED.includes('js/game.js') && !fs.existsSync(P('js/game.js')));
 
   /* B-2) world.js — 남은 6건은 전부 장식/마커, 충격/패드는 Torus */
   const wRings = lines(WORLD).filter(l => l.includes('RingGeometry'));

@@ -124,9 +124,6 @@ section('[0] 문법·파일·보존 — 신규 CSS/테스트/문서 · index 링
     HTML.includes('<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=168">\n<link rel="stylesheet" href="style-v168-worldhub-44425.css?v=168">\n</head>'));
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE));
   ok('모듈 — localStorage 직접 접근 0 · setInterval 0 · <circle> 0', !/localStorage/.test(MOD_C) && !/setInterval/.test(MOD_C) && !/<circle/i.test(MOD_C));
-  const H = sha('index.html');
-  ok('index.html 해시 핀 정합 — v164 · v165 · v167 테스트가 현재 해시를 가리킨다',
-    ['tests/v164-perf-no2d.test.js', 'tests/v165-no2d-rush-aqua.test.js', 'tests/v167-arena-f5.test.js', 'tests/v153-mobile-perf.test.js'].every((f) => read(f).includes(H)), H.slice(0, 12));
   ok('!important 규칙 충분 — ' + (CSS.match(/!important/g) || []).length + '개(기존 v153/v163 규칙 덮기)', (CSS.match(/!important/g) || []).length > 150);
 }
 

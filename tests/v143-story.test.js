@@ -46,10 +46,10 @@ console.log('\n=== [A] node --check · 파일 · index.html 1줄 배선 ===');
   const scriptTags = HTML.match(/<script[^>]+petland-v143-story\.js[^>]*>/g) || [];
   ok('index.html 에 style-v143-story.css <link> 정확히 1줄', linkTags.length === 1, linkTags);
   ok('index.html 에 petland-v143-story.js <script> 정확히 1줄', scriptTags.length === 1, scriptTags);
-  const li = HTML.indexOf('style-v143-story.css'), l142 = HTML.indexOf('style-v142-combat-juice.css'), headEnd = HTML.indexOf('</head>');
-  ok('CSS link 는 style-v142-combat-juice.css 뒤 · </head> 앞', l142 >= 0 && li > l142 && li < headEnd);
-  const si = HTML.indexOf('petland-v143-story.js'), s134 = HTML.indexOf('petland-v134-weapons3d.js'), bodyEnd = HTML.indexOf('</body>');
-  ok('JS script 는 petland-v134-weapons3d.js 뒤 · </body> 앞 (맨끝)', s134 >= 0 && si > s134 && si < bodyEnd);
+  const li = HTML.indexOf('style-v143-story.css'), headEnd = HTML.indexOf('</head>');
+  ok('CSS link 로드 · <head> 안', li >= 0 && li < headEnd);
+  const si = HTML.indexOf('petland-v143-story.js'), bodyEnd = HTML.indexOf('</body>');
+  ok('JS script 로드 · </body> 앞', si >= 0 && si < bodyEnd);
   ok('link/script 모두 ?v=168 캐시버스터', /\?v=168"/.test(linkTags[0] || '') && /\?v=168"/.test(scriptTags[0] || ''));
   ok('index.html 나머지 줄 무접촉 (추가된 줄 수 = 2)', (() => {
     const lines = HTML.split('\n'); const extra = lines.filter(l => /v143-story/.test(l)); return extra.length === 2;

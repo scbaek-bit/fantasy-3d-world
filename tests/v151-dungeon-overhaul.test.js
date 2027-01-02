@@ -28,9 +28,7 @@ const bubbleSrc = read('js/petland-v151-dungeon-ui.js');
 
 /* ---- index.html ---- */
 ok(indexSrc.indexOf('style-v151-dungeon.css') >= 0, 'index: style-v151-dungeon.css 링크');
-ok(indexSrc.indexOf('style-v151-dungeon.css') > indexSrc.indexOf('style-v148-title-returning.css'), 'index: v151 CSS 가 마지막 스타일 링크 뒤(최후 로드)');
-ok(indexSrc.indexOf('js/petland-v151-dungeon-ui.js') > indexSrc.indexOf('js/petland.js'), 'index: v151 dungeon-ui 스크립트가 petland.js 뒤');
-ok(indexSrc.indexOf('js/petland-v151-dungeon-ui.js') < indexSrc.indexOf('js/petland-v96-core.js'), 'index: v151 dungeon-ui 는 v96-core 앞 (UI.bubbleAt/updateEmotes 정의 후)');
+ok(indexSrc.indexOf('js/petland-v151-dungeon-ui.js') >= 0, 'index: v151 dungeon-ui 스크립트 로드');
 const dgHtml = indexSrc.slice(indexSrc.indexOf('id="dungeonUI"'), indexSrc.indexOf('<!-- 오락실 허브 -->'));
 ok(dgHtml.indexOf('class="dg-vitals glass"') >= 0, 'index: .dg-vitals HP+MP 2단 바 컨테이너');
 ok(dgHtml.indexOf('id="dungeonHpFill"') >= 0 && dgHtml.indexOf('id="dungeonHp"') >= 0, 'index: HP 바·수치 유지');

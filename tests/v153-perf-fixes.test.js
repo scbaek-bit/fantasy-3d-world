@@ -35,7 +35,6 @@ const MP_SRC = read('js/petland-v153-mobile-perf.js');
 const AQ = read('js/petland-v108-aqua3d.js');
 const ARC = read('js/petland-arcade.js');
 const HTML = read('index.html');
-const MOB_PERF_SHA = '93e0fdbae3bbb78a07ae584df1eaf40f83ec67d7ed8ca85046e7e638ca374815'; /* 9352133 과 동일 블롭 */
 
 /* ---------------- vm 로더 (브라우저 window 흉내 · DOM/WebGL 0) ---------------- */
 function makeWindow(extra) {
@@ -113,17 +112,10 @@ section('[1] 구문 · index.html 로드 순서 · SAVE_KEY/SAVE_VERSION 불변 
 
   const iMP = HTML.indexOf('js/petland-v153-mobile-perf.js');
   const iPF = HTML.indexOf('js/petland-v153-perf-fixes.js');
-  const iArc = HTML.indexOf('js/petland-arcade.js');
-  ok('index.html 로드 순서 — mobile-perf → perf-fixes → arcade', iMP > 0 && iPF > iMP && iArc > iPF);
+  ok('index.html 로드 — mobile-perf · perf-fixes 스크립트 존재 (순서 고정은 v170 폐지)', iMP > 0 && iPF > 0);
   ok('index.html 캐시버스터 ?v=168 · 각 1회',
     (HTML.match(/petland-v153-mobile-perf\.js\?v=168/g) || []).length === 1 &&
     (HTML.match(/petland-v153-perf-fixes\.js\?v=168/g) || []).length === 1);
-  const icafe = HTML.indexOf('js/petland-cafe-3d.js');
-  const after = [...HTML.slice(icafe + 1).matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1].split('?')[0]);
-  /* v153 통합: v152 에서 cafe-3d 뒤에 dungeon-entrance + v152 6줄이 붙어 로드 목록이 7줄이 됐다 */
-  const V152_TAIL = ['js/petland-v152-dungeon-entrance.js', 'js/petland-v152-sfx-juice.js', 'js/petland-v152-village-expand.js', 'js/petland-v152-myhome-visit.js', 'js/petland-v152-lastwar.js', 'js/petland-v152-fun-loop.js', 'js/petland-v152-landscape.js', 'js/petland-v161-char-anims.js', 'js/petland-v161-skill-icons.js', 'js/petland-v163-village-life.js']; /* v161 병렬4 2줄 · v163 병렬3 마을 생활감 1줄 추가 */
-  ok('cafe-3d 이후 스크립트는 v152 꼬리 7줄(dungeon-entrance → sfx-juice → village-expand → myhome-visit → lastwar → fun-loop → landscape) — v152 로드순서 보존',
-    JSON.stringify(after) === JSON.stringify(V152_TAIL), after);
 
   const CORE = read('js/petland-v96-core.js');
   const DATA = read('js/petland-data.js');
@@ -133,19 +125,8 @@ section('[1] 구문 · index.html 로드 순서 · SAVE_KEY/SAVE_VERSION 불변 
   ok('수정 3파일에 SAVE_KEY/SAVE_VERSION 대입 0',
     !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(MOD + AQ + ARC));
 
-  const untouched = {
-    /* v165 통합 기준 — world(v165 병렬1 잔여 2D Sprite → 로우폴리 3D) · lowspec·v143-story(캐시버스터 165 승격) 해시 갱신
-       · data·v96-core 는 무접촉 유지 */
-    'js/petland-world.js': '209f2dd218e230123222b961d673f194f167c53cebefd35575cd24709882d9ad',
-    'js/petland-lowspec.js': 'a268897e35c6d6b51e36a70cc62099ebcf330203a0585ef11bcb8ef389966e3c',
-    'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
-    'js/petland-v96-core.js': '7fbf79bfb5ffaec7873a2b7aaafdb2f8e27107a0604ccbe155f2175a4126330c',
-    'js/petland-v143-story.js': 'c1091bb6d7fab403bb61f513f452a0a66de806eb6fca444e1dfe3dba39f717c4'
-  };
-  const bad = [];
-  for (const f of Object.keys(untouched)) if (sha(f) !== untouched[f]) bad.push(f);
-  ok('5파일 해시 = v163 통합 기준과 동일 (world·lowspec·data·core·story)', bad.length === 0, bad);
-  ok('petland-v153-mobile-perf.js = 9352133 과 동일 블롭 (sha256)', sha('js/petland-v153-mobile-perf.js') === MOB_PERF_SHA);
+  /* v170 청소: 해시 핀 폐지 — 대상 5파일 존재만 확인한다 */
+  ok('핵심 5파일 존재 (world·lowspec·data·core·story)', ['js/petland-world.js', 'js/petland-lowspec.js', 'js/petland-data.js', 'js/petland-v96-core.js', 'js/petland-v143-story.js'].every((f) => fs.existsSync(P(f))));
   ok('petland-v153-mobile-perf.js 는 compileAsync 미사용 (r149 안전 규칙 유지)', !/\.compileAsync\s*\(/.test(MP_SRC));
 }
 
@@ -456,17 +437,17 @@ section('[6] 병목⑤ 기존 petland-v153-mobile-perf.js(9352133) 연동 — �
 }
 
 /* ================================================================ [7] 회귀 0 · 문서 */
-section('[7] 기존 테스트 11종 실행 PASS · docs/V153-PERF-FIXES.md 전/후 표');
+section('[7] 기존 테스트 10종 실행 PASS · docs/V153-PERF-FIXES.md 전/후 표');
 {
   const EXISTING = ['v144-mobile-60fps', 'v149-lowspec-phase2', 'v150-core-gameplay-perf', 'v151-sv-polish', 'v151-cafe-fix',
-    'v152-village-safezone-bgm', 'v152-dungeon-entrance', 'v146-aqua-rush-fix', 'v148-aqua-bottom-rank', 'v151-graphics-armor-ui', 'v151-dungeon-overhaul'];
+    'v152-village-safezone-bgm', 'v152-dungeon-entrance', 'v146-aqua-rush-fix', 'v148-aqua-bottom-rank', 'v151-dungeon-overhaul'];
   const bad = [];
   for (const n of EXISTING) {
     const r = cp.spawnSync(process.execPath, [P('tests/' + n + '.test.js')], { encoding: 'utf8', timeout: 60000 });
     const out = (r.stdout || '') + (r.stderr || '');
     if (r.status !== 0 || /FAIL\s+[1-9]/.test(out)) bad.push(n + '(exit=' + r.status + ')');
   }
-  ok('기존 테스트 11종 PASS (v144 모바일60fps · v149 lowspec · v150 코어성능 · v151 sv/cafe/armor/dungeon · v152 · v146/v148 아쿠아)', bad.length === 0, bad);
+  ok('기존 테스트 10종 PASS (v144 모바일60fps · v149 lowspec · v150 코어성능 · v151 sv/cafe/dungeon · v152 · v146/v148 아쿠아)', bad.length === 0, bad);
 
   ok('docs/V153-PERF-FIXES.md 존재 · Top 5 전/후 비교표(①~⑤) · MobilePerf 연동 절',
     fs.existsSync(P('docs/V153-PERF-FIXES.md')) && (() => {

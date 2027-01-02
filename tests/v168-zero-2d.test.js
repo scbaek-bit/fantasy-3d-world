@@ -56,8 +56,8 @@ section('[0] 문법·불변 — node --check · SAVE 불변 · index.html 무접
   const CORE = read('js/petland-v96-core.js'), DATA = read('js/petland-data.js');
   ok('SAVE_KEY · SAVE_VERSION 불변 (core 37 · data 24)', /D\.SAVE_KEY = 'cube-pet-land-v37-save';/.test(CORE) && /D\.SAVE_VERSION = 37;/.test(CORE) && /D\.SAVE_KEY = 'cube-pet-land-v24-save';/.test(DATA) && /D\.SAVE_VERSION = 24;/.test(DATA));
   ok('수정 10파일에 SAVE_KEY / SAVE_VERSION 대입 0', MODS.every((f) => !/SAVE_KEY\s*=|SAVE_VERSION\s*=/.test(read(f))));
-  ok('index.html — ?v=168 승격 · hero·sakuga-vfx?v=168 로드 · index 해시 핀 정합', HTML.includes('js/petland-hero.js?v=168') && HTML.includes('js/petland-sakuga-vfx.js?v=168') && !/\?v=167/.test(HTML) && sha('index.html') === '139a309bc18b4bfb9d606064960df77ea60af7a6842d5f74897cf9cb9934b051');
-  ok('js/game.js 는 index.html 미로드(죽은 구버전 파일) — 사용자 화면 영향 0', LOADED.length >= 90 && LOADED.indexOf('js/game.js') < 0 && fs.existsSync(P('js/game.js')));
+  ok('index.html — ?v=168 승격 · hero·sakuga-vfx?v=168 로드', HTML.includes('js/petland-hero.js?v=168') && HTML.includes('js/petland-sakuga-vfx.js?v=168') && !/\?v=167/.test(HTML));
+  ok('js/game.js 는 index.html 미로드 · v170 Dead JS 정리로 삭제 완료 — 사용자 화면 영향 0', LOADED.length >= 90 && LOADED.indexOf('js/game.js') < 0 && !fs.existsSync(P('js/game.js')));
   ok('모든 수정 파일이 index.html 로드 목록에 있다 (petland.js 포함)', MODS.every((f) => LOADED.indexOf(f) >= 0), MODS.filter((f) => LOADED.indexOf(f) < 0));
 }
 

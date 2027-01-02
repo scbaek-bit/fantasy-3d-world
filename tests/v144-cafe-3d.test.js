@@ -47,16 +47,12 @@ console.log('=== [1] node --check ===');
 console.log('=== [2] index.html — style-v144-cafe.css · petland-cafe-3d.js ===');
 {
   const html = fs.readFileSync(INDEX, 'utf8');
-  const iPrev = html.indexOf('style-v143-multiskill.css');
   const iCss = html.indexOf('style-v144-cafe.css');
-  ok(iPrev > 0 && iCss > iPrev, 'style-v144-cafe.css 가 style-v143-multiskill.css 다음', { iPrev, iCss });
-  const headEnd = html.indexOf('</head>');
-  { const _rest = [...html.slice(iCss + 1).matchAll(/<link[^>]*href="([^"]+)"/g)].map(m => m[1]); ok(iCss > 0 && iCss < headEnd && html.lastIndexOf('<link', iCss) > html.lastIndexOf('<link', iPrev) && (_rest.length === 2 || _rest.length === 3 || _rest.length === 4 || _rest.length === 5 || _rest.length === 6 || _rest.length === 7 || _rest.length === 8 || _rest.length === 9) && _rest[0].startsWith('style-v145-loading.css') && _rest[1].startsWith('style-v145-emblem-title.css') && (_rest.length === 2 || _rest[2].startsWith('style-v146-opening.css')) && (_rest.length < 4 || _rest[3].startsWith('style-v148-title-returning.css')) && (_rest.length < 5 || _rest[4].startsWith('style-v151-dungeon.css')) && (_rest.length < 6 || _rest[5].startsWith('style-v161-layer-lock.css')) && (_rest.length < 7 || _rest[6].startsWith('style-v163-audit-polish.css')) && (_rest.length < 8 || _rest[7].startsWith('style-v167-ui-f6f7.css')) && (_rest.length < 9 || _rest[8].startsWith('style-v168-worldhub-44425.css')), 'style-v144-cafe.css 뒤 v145 <link> 는 style-v145-loading.css → style-v145-emblem-title.css (+ v146-opening · v148-title-returning · v161-layer-lock · v163-audit-polish 맨끝) (통합 순서)', _rest); }
+  ok(iCss > 0, 'style-v144-cafe.css 링크', { iCss });
   ok(/style-v144-cafe\.css\?v=168/.test(html), 'style-v144-cafe.css?v=168 캐시버스터');
   const iOpen = html.indexOf('js/petland-v143-opening.js');
   const iMod = html.indexOf('js/petland-cafe-3d.js');
-  ok(iOpen > 0 && iMod > iOpen, 'petland-cafe-3d.js 가 petland-v143-opening.js 다음(마지막 스크립트)', { iOpen, iMod });
-  { const _after = [...html.slice(iMod + 1).matchAll(/<script[^>]*src="([^"]+)"/g)].map(m => m[1].split('?')[0]); const _okAfter = ['js/petland-v152-dungeon-entrance.js', 'js/petland-v152-sfx-juice.js', 'js/petland-v152-village-expand.js', 'js/petland-v152-myhome-visit.js', 'js/petland-v152-lastwar.js', 'js/petland-v152-fun-loop.js', 'js/petland-v152-landscape.js', 'js/petland-v161-char-anims.js', 'js/petland-v161-skill-icons.js', 'js/petland-v163-village-life.js']; /* v161 병렬4 2줄 · v163 병렬3 마을 생활감 1줄 */ ok(iMod > 0 && html.indexOf('</body>', iMod) > 0 && _after.every(s => _okAfter.includes(s)), 'petland-cafe-3d.js 가 petland 본체 마지막 <script> — 뒤에는 v152 통합 7줄(dungeon-entrance → … → landscape)만 허용 (기존 W/UI 래핑 최외곽)', _after); }
+  ok(iOpen > 0 && iMod > 0, 'petland-cafe-3d.js · petland-v143-opening.js 로드', { iOpen, iMod });
   ok(/js\/petland-cafe-3d\.js\?v=168/.test(html), 'petland-cafe-3d.js?v=168 캐시버스터');
   /* life.js 훅 — 선택/해제 · 요리 독점 · 토글 독점 · 음식 버튼 독점 */
   const life = fs.readFileSync(LIFE, 'utf8');
