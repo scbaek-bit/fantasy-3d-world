@@ -1,0 +1,726 @@
+/* ════════════════════════════════════════════════════════════════════════
+   v173 병렬 4 — style-bundle-v151-163.css (정적 <link> 번들 통합 · 캐스케이드 순서 100% 보존)
+   원본 3장 연속 Concat (v172 기준 aa67521):
+     [1/3] style-v151-dungeon.css
+     [2/3] style-v161-layer-lock.css
+     [3/3] style-v163-audit-polish.css
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ─── [1/3] style-v151-dungeon.css ─── */
+/* ============================================================================
+   🐾 큐브 펫 랜드 ?v=172 — 병렬 5: 던전 전면 리뉴얼 UI (44112 · 44110 · 44106 · #66845 · #66951 · #66963)
+   ────────────────────────────────────────────────────────────────────────────
+   ① 상단 3중 충돌 0 — 수직 레인 고정 (safe-area 기준)
+        1행 헤더(dg-top)      safe + 0    · 40px  : ← 던전 나가기 | 방 이름(잘림 0)
+        2행 HP+MP 2단 바       safe + 44   · 40px  (dg-vitals, 던전에도 MP 바 필수)
+        3행 보스 HP 바         safe + 88   · 32px  (#dungeonBoss)
+        4행 콤보 배지          safe + 124  · 32px  (#comboHud)
+        5행 토스트/알림         safe + 162  · 34px  (#toastLayer — 웜크림/딥틸, 검정 반투명 폐지)
+        6행 보스 배너          safe + 202  · 34px  (#dgBossBanner)
+        7행 미니맵             safe + 242  · 62px  (#dungeonMinimap)
+      모든 레인은 높이 32~40px · 간격 ≥ 4px → 390·360 폭 모두 겹침 0px²
+   ② 방 이름 잘림 수정 — 간결 표기 `1층 · 수호자의 대성당 12/12` + clamp 폰트 + nowrap
+   ③ 클리어 카드(`던전 클리어!`) · 쓰러짐 카드(`쓰러졌어요`) — 밝은 웜크림/딥틸 톤
+   ④ 버튼 위계: [마을로](보조, 좌) ↔ [다음 층 도전](주, 우) · [계속 탐험] 은 아래 슬림 링크
+   ========================================================================== */
+
+html body.mode-dungeon {
+  --dg-safe: max(8px, env(safe-area-inset-top, 0px));
+  --dg-l1: var(--dg-safe);
+  --dg-l2: calc(var(--dg-safe) + 44px);
+  --dg-l3: calc(var(--dg-safe) + 88px);
+  --dg-l4: calc(var(--dg-safe) + 124px);
+  --dg-l5: calc(var(--dg-safe) + 162px);
+  --dg-l6: calc(var(--dg-safe) + 202px);
+  --dg-l7: calc(var(--dg-safe) + 242px);
+}
+
+/* ================================================================ ① 1행 헤더 — 나가기 | 방 이름 (한 줄, 잘림 0) */
+html body.mode-dungeon #dungeonUI .dg-top {
+  position: absolute !important;
+  left: 8px !important; right: 8px !important;
+  top: var(--dg-l1) !important;
+  height: 40px !important;
+  display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important;
+  align-items: center !important; justify-content: space-between !important;
+  grid-template-columns: none !important; grid-template-areas: none !important;
+  column-gap: 8px !important; row-gap: 0 !important;
+  padding: 4px 8px !important;
+  box-sizing: border-box !important;
+  background: rgba(14, 38, 44, .50) !important; background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, .42) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 3px 12px rgba(6, 28, 36, .24), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+  -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important;
+  overflow: visible !important; z-index: 6 !important;
+}
+html body.mode-dungeon #dungeonUI .dg-top #dungeonExit {
+  flex: 0 0 auto !important; white-space: nowrap !important;
+  height: 30px !important; min-height: 30px !important; padding: 0 9px !important;
+  font-size: 12px !important; line-height: 1 !important; border-radius: 10px !important;
+  display: inline-flex !important; align-items: center !important; gap: 4px !important;
+}
+html body.mode-dungeon #dungeonUI .dg-top .dg-room {
+  flex: 1 1 0 !important; min-width: 0 !important; width: auto !important;
+  text-align: right !important;
+  /* v151: 방 이름 잘림 수정 — 간결 표기 + 반응형 clamp + nowrap (360·390 모두 끝까지 보임) */
+  font-size: clamp(11px, 3.15vw, 13px) !important;
+  font-weight: 900 !important; line-height: 1.25 !important; letter-spacing: -.01em !important;
+  white-space: nowrap !important; overflow: hidden !important; text-overflow: clip !important;
+  -webkit-mask-image: none !important; mask-image: none !important;
+  padding: 0 2px !important; color: #fff !important;
+  text-shadow: 0 1px 2px rgba(6, 18, 24, .55) !important;
+}
+html body.mode-dungeon #dungeonUI .dg-top .dg-room.mq > span { animation: none !important; }
+
+/* ================================================================ ② 2행 HP + MP 2단 바 (던전에도 MP 필수) */
+html body.mode-dungeon #dungeonUI .dg-vitals {
+  position: absolute !important;
+  left: 8px !important; right: 8px !important;
+  top: var(--dg-l2) !important;
+  height: 40px !important;
+  display: flex !important; flex-direction: column !important; justify-content: center !important;
+  gap: 3px !important;
+  padding: 4px 10px !important;
+  box-sizing: border-box !important;
+  background: rgba(14, 38, 44, .46) !important; background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, .42) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 3px 12px rgba(6, 28, 36, .24), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+  -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important;
+  pointer-events: none !important; z-index: 5 !important;
+}
+html body.mode-dungeon #dungeonUI .dg-vitals .dg-hp,
+html body.mode-dungeon #dungeonUI .dg-vitals .dg-mp {
+  flex: 0 0 14px !important; height: 14px !important; width: 100% !important;
+  display: flex !important; align-items: center !important; gap: 6px !important;
+  margin: 0 !important; padding: 0 !important; font-size: 11px !important; line-height: 1 !important;
+  box-sizing: border-box !important;
+}
+html body.mode-dungeon #dungeonUI .dg-vitals .dg-hp small,
+html body.mode-dungeon #dungeonUI .dg-vitals .dg-mp small {
+  flex: 0 0 20px !important; width: 20px !important;
+  font-size: 11px !important; font-weight: 900 !important; line-height: 1 !important; letter-spacing: .02em !important;
+  color: #fff !important;
+}
+html body.mode-dungeon #dungeonUI .dg-vitals .bar {
+  flex: 1 1 auto !important; width: auto !important; height: 8px !important;
+  border-radius: 999px !important; background: rgba(255, 255, 255, .22) !important;
+  border: 0 !important; overflow: hidden !important; box-sizing: border-box !important;
+}
+html body.mode-dungeon #dungeonUI .dg-vitals .bar i {
+  display: block !important; height: 100% !important; width: 100%; border-radius: 999px !important;
+  transition: width .16s linear;
+}
+html body.mode-dungeon #dungeonUI .dg-vitals .dg-hp .bar i { background: linear-gradient(180deg, #F05858, #E84545) !important; }
+html body.mode-dungeon #dungeonUI .dg-vitals .dg-mp .bar i { background: linear-gradient(180deg, #6FD4FF, #2E8BFF) !important; }
+html body.mode-dungeon #dungeonUI .dg-vitals .dg-hp b,
+html body.mode-dungeon #dungeonUI .dg-vitals .dg-mp b {
+  flex: 0 0 58px !important; min-width: 58px !important; text-align: right !important;
+  color: #fff !important; font-size: 11px !important; font-weight: 800 !important;
+  line-height: 1 !important; font-variant-numeric: tabular-nums !important;
+}
+
+/* ================================================================ ③ 3행 보스 HP 바 */
+html body.mode-dungeon #dungeonUI .dg-boss {
+  position: absolute !important;
+  left: 50% !important; right: auto !important;
+  top: var(--dg-l3) !important;
+  transform: translateX(-50%) !important;
+  width: min(74vw, 320px) !important; height: 32px !important;
+  display: none; align-items: center !important; gap: 6px !important;
+  padding: 0 10px !important; margin: 0 !important;
+  box-sizing: border-box !important;
+  background: rgba(14, 38, 44, .54) !important; background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, .42) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 3px 12px rgba(6, 28, 36, .24), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+  -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important;
+  color: #fff !important; font-family: 'Jalnan', 'Jua', sans-serif !important;
+  z-index: 5 !important; overflow: hidden !important;
+}
+html body.mode-dungeon #dungeonUI .dg-boss.on { display: flex !important; }
+html body.mode-dungeon #dungeonUI .dg-boss b {
+  flex: 0 0 auto !important; white-space: nowrap !important;
+  color: #FFE9A8 !important; font-size: 12px !important; font-weight: 900 !important; line-height: 1 !important;
+}
+html body.mode-dungeon #dungeonUI .dg-boss .bar {
+  flex: 1 1 auto !important; min-width: 40px !important; width: auto !important;
+  height: 9px !important; border-radius: 999px !important;
+  background: rgba(255, 255, 255, .24) !important; border: 0 !important; overflow: hidden !important;
+}
+html body.mode-dungeon #dungeonUI .dg-boss .bar i { display: block !important; height: 100% !important; border-radius: 999px !important; }
+html body.mode-dungeon #dungeonUI .dg-boss span {
+  flex: 0 0 auto !important; white-space: nowrap !important;
+  color: #fff !important; font-size: 11.5px !important; font-weight: 800 !important; line-height: 1 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* ================================================================ ④ 4행 콤보 배지 — 보스 바 아래 고정 레인 */
+html body.mode-dungeon #comboHud {
+  position: fixed !important;
+  left: 50% !important;
+  top: var(--dg-l4) !important;
+  height: 32px !important;
+  box-sizing: border-box !important;
+  padding: 4px 14px 6px !important;
+  display: inline-flex !important; align-items: center !important; gap: 8px !important;
+  z-index: 24 !important; pointer-events: none !important;
+}
+html body.mode-dungeon #comboHud b { line-height: 1 !important; }
+html body.mode-dungeon #comboHud em { line-height: 1 !important; }
+
+/* ================================================================ ⑤ 5행 토스트 — 보스 바·콤보 아래, 웜크림/딥틸 톤 */
+html body.mode-dungeon #toastLayer {
+  position: fixed !important;
+  left: 50% !important; transform: translateX(-50%) !important;
+  top: var(--dg-l5) !important;
+  width: auto !important; max-width: calc(100vw - 24px) !important;
+  z-index: 98 !important;
+}
+html body.mode-dungeon #toastLayer .v9-toast {
+  background: #FFF7E6 !important; background-image: none !important;
+  color: #0E3B37 !important;
+  border: 1.5px solid #0D7A70 !important;
+  border-radius: 999px !important;
+  box-shadow: 0 3px 0 rgba(13, 122, 112, .34), 0 6px 16px rgba(6, 28, 36, .20) !important;
+  font-family: 'Jalnan', 'Jua', sans-serif !important;
+  font-weight: 800 !important; font-size: 12.5px !important;
+  height: 34px !important; max-height: 34px !important;
+  padding: 0 14px !important; box-sizing: border-box !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  line-height: 1 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  max-width: calc(100vw - 24px) !important;
+  white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+  text-shadow: none !important;
+}
+html body.mode-dungeon #toastLayer .v9-toast.good { color: #0B6B62 !important; border-color: #0D7A70 !important; }
+html body.mode-dungeon #toastLayer .v9-toast.warn { color: #A8351B !important; border-color: #E4584B !important; box-shadow: 0 3px 0 rgba(228, 88, 75, .30), 0 6px 16px rgba(6, 28, 36, .20) !important; }
+
+/* ================================================================ ⑥ 6행 보스 배너 (보스 등장 · 분노 2페이즈) */
+html body.mode-dungeon #dgBossBanner {
+  top: var(--dg-l6) !important;
+}
+
+/* ================================================================ ⑦ 7행 미니맵 — 레인 아래 우측 고정 (62px 원형) */
+html body.mode-dungeon #dungeonUI #dungeonMinimap {
+  top: var(--dg-l7) !important;
+}
+html body.mode-dungeon #dungeonUI.map-open #dungeonMinimap {
+  top: 50% !important;
+}
+html body.mode-dungeon #dungeonUI .dg-map-toggle { display: none !important; }
+
+/* ================================================================ ⑧ 클리어 카드(`던전 클리어!`) · 쓰러짐 카드(`쓰러졌어요`) — 웜크림/딥틸 */
+html body.mode-dungeon #dungeonUI .dg-clear {
+  background: rgba(6, 24, 28, .62) !important;
+  padding: 14px !important;
+  z-index: 74 !important;
+}
+html body.mode-dungeon #dungeonUI .dg-clear .res-card {
+  width: min(92vw, 360px) !important; max-width: 360px !important;
+  max-height: calc(100dvh - 28px) !important; overflow-y: auto !important;
+  background: #FFF7E6 !important; background-image: none !important;
+  color: #143B38 !important; text-shadow: none !important;
+  border: 2px solid #0D7A70 !important; border-radius: 24px !important;
+  box-shadow: 0 18px 44px rgba(4, 20, 24, .46), 0 0 0 3px rgba(255, 201, 74, .55) !important;
+  padding: 16px 14px 12px !important; gap: 6px !important;
+  font-family: 'Jalnan', 'yg-jalnan', 'Jua', sans-serif !important;
+  text-align: center !important; box-sizing: border-box !important;
+}
+html body.mode-dungeon #dungeonUI .dg-clear .res-card .res-kicker {
+  color: #0D7A70 !important; font-size: 12px !important; font-weight: 900 !important; letter-spacing: .01em !important;
+  line-height: 1.25 !important;
+}
+html body.mode-dungeon #dungeonUI .dg-clear .res-card .res-title {
+  color: #0A4F49 !important; font-size: 30px !important; font-weight: 900 !important; line-height: 1.08 !important; margin: 0 !important;
+  text-shadow: none !important; letter-spacing: -.01em !important;
+}
+html body.mode-dungeon #dungeonUI .dg-clear .res-card .res-sub {
+  color: #2E5A56 !important; font-size: 12px !important; font-weight: 700 !important; line-height: 1.4 !important; margin: 0 !important;
+}
+/* 메타 칩 (클리어 시간 · 최고 콤보 · 층) */
+html body.mode-dungeon #dungeonUI .dg-clear .dgc-meta {
+  display: flex !important; flex-wrap: wrap !important; justify-content: center !important; gap: 6px !important;
+  width: 100% !important; margin: 2px 0 !important;
+}
+html body.mode-dungeon #dungeonUI .dg-clear .dgc-met {
+  display: inline-flex !important; align-items: baseline !important; gap: 5px !important;
+  padding: 4px 10px !important; border-radius: 999px !important;
+  background: #EAF4F2 !important; border: 1px solid rgba(13, 122, 112, .28) !important;
+  white-space: nowrap !important;
+}
+html body.mode-dungeon #dungeonUI .dg-clear .dgc-met small { color: #4A6A66 !important; font-size: 10.5px !important; font-weight: 800 !important; line-height: 1.2 !important; }
+html body.mode-dungeon #dungeonUI .dg-clear .dgc-met b { color: #0D5F58 !important; font-size: 13px !important; font-weight: 900 !important; line-height: 1.2 !important; font-variant-numeric: tabular-nums !important; }
+/* 획득 보상 칩 */
+html body.mode-dungeon #dungeonUI .dg-clear .dgc-chips {
+  display: flex !important; flex-wrap: wrap !important; justify-content: center !important; gap: 6px !important;
+  width: 100% !important; margin: 2px 0 !important;
+}
+html body.mode-dungeon #dungeonUI .dg-clear .dgc-chip {
+  display: inline-flex !important; align-items: center !important; gap: 4px !important;
+  padding: 5px 10px !important; border-radius: 12px !important;
+  background: #FFFFFF !important; border: 1.5px solid #F2C14E !important;
+  box-shadow: 0 2px 0 rgba(122, 84, 30, .16) !important;
+  white-space: nowrap !important; line-height: 1 !important;
+}
+html body.mode-dungeon #dungeonUI .dg-clear .dgc-chip .dgc-ico { font-style: normal !important; font-size: 13px !important; line-height: 1 !important; }
+html body.mode-dungeon #dungeonUI .dg-clear .dgc-chip b { color: #6A5A2A !important; font-size: 11px !important; font-weight: 800 !important; line-height: 1 !important; }
+html body.mode-dungeon #dungeonUI .dg-clear .dgc-chip em { font-style: normal !important; color: #B4520A !important; font-size: 13px !important; font-weight: 900 !important; line-height: 1 !important; font-variant-numeric: tabular-nums !important; }
+/* 새 친구 */
+html body.mode-dungeon #dungeonUI .dg-clear .res-card .res-pet {
+  display: inline-flex !important; align-items: center !important; gap: 8px !important;
+  padding: 4px 12px 4px 4px !important; border-radius: 999px !important;
+  background: #EAF4F2 !important; border: 1px solid rgba(13, 122, 112, .30) !important;
+}
+html body.mode-dungeon #dungeonUI .dg-clear .res-card .res-pet img { width: 38px !important; height: 38px !important; border-radius: 50% !important; object-fit: cover !important; }
+html body.mode-dungeon #dungeonUI .dg-clear .res-card .res-pet b { color: #0A4F49 !important; font-size: 13px !important; font-weight: 900 !important; }
+html body.mode-dungeon #dungeonUI .dg-clear .res-card .res-pet small { color: #4A6A66 !important; font-size: 11px !important; font-weight: 700 !important; }
+/* 버튼 — [마을로] 보조 좌 ↔ [다음 층 도전] 주 우 · [계속 탐험] 아래 슬림 링크 */
+html body.mode-dungeon #dungeonUI .dg-clear .res-btns {
+  display: flex !important; flex-wrap: wrap !important; justify-content: center !important;
+  gap: 8px !important; width: 100% !important; margin-top: 6px !important;
+}
+html body.mode-dungeon #dungeonUI .dg-clear .res-btns .v9-btn {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  min-height: 46px !important; padding: 0 10px !important; border-radius: 14px !important;
+  font-family: 'Jalnan', 'Jua', sans-serif !important; font-size: 14px !important; font-weight: 900 !important;
+  line-height: 1 !important; white-space: nowrap !important; box-shadow: none !important;
+}
+html body.mode-dungeon #dungeonUI .dg-clear #dgClearExit,
+html body.mode-dungeon #dungeonUI .dg-clear #dgDownExit {
+  flex: 1 1 40% !important;
+  background: #EAF4F2 !important; color: #0D5F58 !important;
+  border: 1.5px solid #0D7A70 !important;
+}
+html body.mode-dungeon #dungeonUI .dg-clear #dgClearNext,
+html body.mode-dungeon #dungeonUI .dg-clear #dgDownRetry {
+  flex: 1 1 48% !important;
+  background: #0D7A70 !important; color: #FFF7E6 !important;
+  border: 1.5px solid #0D7A70 !important;
+  box-shadow: 0 3px 0 #07524B !important;
+}
+html body.mode-dungeon #dungeonUI .dg-clear #dgClearStay {
+  flex: 1 1 100% !important; min-height: 32px !important; padding: 0 8px !important;
+  background: transparent !important; color: #0D7A70 !important;
+  border: 0 !important; box-shadow: none !important;
+  font-size: 12px !important; font-weight: 800 !important;
+  text-decoration: underline !important; text-underline-offset: 3px !important;
+}
+html body.mode-dungeon #dungeonUI .dg-clear .dgc-portal-hint {
+  margin: 2px 0 0 !important; color: #4A6A66 !important;
+  font-size: 11.5px !important; font-weight: 700 !important; line-height: 1.35 !important;
+}
+html body.mode-dungeon #dungeonUI .dg-clear .dgc-portal-hint b { color: #0D7A70 !important; font-weight: 900 !important; }
+/* 쓰러짐 카드 — 코랄 포인트, 같은 웜크림/딥틸 계열 */
+html body.mode-dungeon #dungeonUI .dg-clear .res-card.dg-down-card {
+  border-color: #E4584B !important;
+  box-shadow: 0 18px 44px rgba(4, 20, 24, .46), 0 0 0 3px rgba(228, 88, 75, .40) !important;
+}
+html body.mode-dungeon #dungeonUI .dg-clear .res-card.dg-down-card .res-kicker { color: #B03A1E !important; }
+html body.mode-dungeon #dungeonUI .dg-clear .res-card.dg-down-card .res-title { color: #8E2A1A !important; }
+
+/* ================================================================ ⑧-b 몹 HP 바 vs 말풍선 분리 (44106·44110)
+   · 말풍선 z 26 < 몹 HP 바 z 30 → HP 바가 말풍선 안에 파묻히지 않는다
+   · 말풍선 앵커는 js(dgSay)에서 h+1.15 (HP 바 h+0.34 위로 0.81m) · 좌표도 v151 던전 레이아웃으로 비겹침 보장 */
+html body.mode-dungeon #emoteLayer { z-index: 26 !important; }
+html body.mode-dungeon #enemyHpLayer { z-index: 30 !important; }
+
+/* ================================================================ ⑨ 좁은 화면(≤360px) 미세 보정 */
+@media (max-width: 360px) {
+  html body.mode-dungeon #dungeonUI .dg-top { column-gap: 6px !important; padding: 4px 7px !important; }
+  html body.mode-dungeon #dungeonUI .dg-top #dungeonExit { padding: 0 7px !important; font-size: 11.5px !important; }
+  html body.mode-dungeon #dungeonUI .dg-vitals { padding: 4px 8px !important; }
+  html body.mode-dungeon #dungeonUI .dg-vitals .dg-hp b,
+  html body.mode-dungeon #dungeonUI .dg-vitals .dg-mp b { flex-basis: 54px !important; min-width: 54px !important; font-size: 10.5px !important; }
+  html body.mode-dungeon #dungeonUI .dg-boss { width: min(78vw, 300px) !important; }
+  html body.mode-dungeon #dungeonUI #dungeonMinimap { right: 8px !important; }
+}
+
+/* ─── [2/3] style-v161-layer-lock.css ─── */
+/* 🛡️ v161 병렬 1 — 전역 레이어 잠금 (GLOBAL LAYER LOCK)
+   ────────────────────────────────────────────────────────────────────────────
+   #68104 · 44186 ("겹쳐") 뿌리 뽑기 — 모달·시트·오락실/미니게임·FunLoop 카드가 열려 있는 동안
+   필드에 떠 있는 부유 UI(월드 칩 · 미션 칩 · 집 방문 버튼 · 말풍선/채팅 레이어 · 가이드 말풍선)를
+   단 1곳의 전역 규칙으로 100% 일괄 display:none 한다.
+
+   ■ 원인(구조)
+     - 정적 모달(#svPrepModal · #arcadeHubModal · #codexModal …)은 #hud 안에 있어 #hud 의 쌓임 문맥
+       (기본 z-index 30)에 갇힌다. 반면 #v152mhCtx(96) · #v153WorldBtn(63) · #v105ChatLayer(64) 등
+       동적 부유 UI 는 body 직속 자식이라 30보다 높은 z-index 로 모달 위를 뚫고 나왔다.
+       (44186 스크린샷: #svPrepModal 위로 #v152mhCtx "달이님 집 놀러 가기!" 버튼이 뚫림)
+     - 모듈마다 제각각 만든 숨김 조건(v152 fun-loop · v153 world-hub · v152 myhome-visit)은
+       서로의 상태 클래스를 몰라 빈틈이 생겼다 (예: body.v152-fl-open 일 때 #v152mhCtx 미숨김).
+
+   ■ 규칙
+     - 열림 판정(단일 목록): .v9-modal.open/.v9-modal[aria-hidden="false"]/.v96-modal.open/
+       .sheet.open/.modal.open/.mh-modal.on/[data-modal-open="1"] · #arcadeHubModal.open ·
+       #arcadePlay.show · #arcadeResult.show · #arenaUI.show · #svDraft.on · #svChest.show ·
+       #hudMenu.open · #chatDrawer.open · #creatorScr.open · #menuDrawer.open · #drawer.open ·
+       #shopPanel.open · #dialog.open · #v105SkillSheet.open · #v143SkillSheet.open ·
+       #aquaEggModal.open · #aquaRoomModal.open · #dgMapPanel.open · #cplArcadePark · #cplRetOverlay ·
+       body.v152-fl-open(FunLoop 미션/출석 카드 열림)
+     - 숨김 대상: #v153WorldBtn · #flMini · #flPop · #v152mhCtx(옛 명칭 #mhVisitBtn/.mh-ctx-btn) ·
+       #emoteLayer(#fairyBubble · .fairy-say · .bubble3d · .float3d) · #v105ChatLayer(.v105-chatb) ·
+       #poke
+     - 명시도: 각 모듈의 표시 규칙(html body.mode-field #hud:not(.hidden) #flMini.v152-fl-chip 등)을
+       이기도록 ID 를 두 번 쓴 고명시도 + !important. 로드 순서와 무관하게 항상 승리한다.
+     - 예외: 미니게임 안에서 쓰는 팝(#cplPopLayer)·토스트(#toastLayer)·모달 자체는 건드리지 않는다.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+/* ================================================================ 1) 모달 · 시트 · 미니게임 · 메뉴 열림 중 */
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #v153WorldBtn#v153WorldBtn.v153-wh-btn,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #hud#hud #flMini#flMini.v152-fl-chip,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #hud#hud #flPop#flPop.v152-fl-pop,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #v152mhCtx#v152mhCtx.v152mh-ctx,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #mhVisitBtn#mhVisitBtn,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) .mh-visit-btn.mh-visit-btn,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) .mh-ctx-btn.mh-ctx-btn,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #emoteLayer#emoteLayer,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #v105ChatLayer#v105ChatLayer,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #fairyBubble#fairyBubble,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) .fairy-say.fairy-say,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) .bubble3d.bubble3d,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) .v105-chatb.v105-chatb,
+html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #poke#poke {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ================================================================ 2) FunLoop 미션/출석 카드 열림 (body.v152-fl-open) */
+html body.v152-fl-open #v153WorldBtn#v153WorldBtn.v153-wh-btn,
+html body.v152-fl-open #hud#hud #flMini#flMini.v152-fl-chip,
+html body.v152-fl-open #hud#hud #flPop#flPop.v152-fl-pop,
+html body.v152-fl-open #v152mhCtx#v152mhCtx.v152mh-ctx,
+html body.v152-fl-open #mhVisitBtn#mhVisitBtn,
+html body.v152-fl-open .mh-visit-btn.mh-visit-btn,
+html body.v152-fl-open .mh-ctx-btn.mh-ctx-btn,
+html body.v152-fl-open #emoteLayer#emoteLayer,
+html body.v152-fl-open #v105ChatLayer#v105ChatLayer,
+html body.v152-fl-open #fairyBubble#fairyBubble,
+html body.v152-fl-open .fairy-say.fairy-say,
+html body.v152-fl-open .bubble3d.bubble3d,
+html body.v152-fl-open .v105-chatb.v105-chatb,
+html body.v152-fl-open #poke#poke {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ─── [3/3] style-v163-audit-polish.css ─── */
+/* ============================================================================
+   🛠️ v163 병렬 1 — v162 병렬 2 라이브 감사(?v=172) 잔여 완치 · 단독 보강 CSS
+   ----------------------------------------------------------------------------
+   · index.html 마지막 <link> 1줄 (style-v161-layer-lock.css 뒤) — 기존 CSS/JS 무수정
+   · 대상: svPrep · wardrobe · house-card · village-house · worldhub · attendance ·
+           tileking · 가로 main-expanded(844×390)
+   · ① 한글 line-height 잘림(clip) 0 ② 안여백·버튼 규격 통일(터치 높이 ≥38 · 9/14 · 5/10)
+     ③ 원형 아이콘 비율 60~66% 정중앙
+   · 기존 규칙이 js 런타임 주입 <style>·고명시도(ID 반복)라서 모두 같은 규칙보다
+     고명시도(ID·클래스 반복) + !important 로만 덮는다.
+   ============================================================================ */
+
+/* ================================================================ ① 한글 line-height 클립 0 */
+
+/* 1-1) 펫 서바이벌 출전 준비 (svPrep) — svPrepV117Style(js 주입) 의 line-height:1.15 · overflow:hidden 덮기 */
+html body #svPrepModal#svPrepModal .svp-card .svp-tx > b {
+  line-height: 1.36 !important;
+  overflow: visible !important;
+}
+html body #svPrepModal#svPrepModal .svp-shop-one span {
+  line-height: 1.36 !important;
+  overflow: visible !important;
+}
+/* 카드 좌우 안여백 14 를 확보한 뒤에도 무기 알약이 한 줄에 들어가도록 초상화 40 · 간격 5 · 글자 10.5 */
+html body #svPrepModal#svPrepModal .svp-card .svp-art {
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+}
+html body #svPrepModal#svPrepModal .svp-card .svp-art .svp-img {
+  flex: 0 0 auto !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+}
+html body #svPrepModal#svPrepModal .svp-card .svp-tx .svp-weapon {
+  padding: 1px 6px !important;
+  font-size: 10.5px !important;
+  line-height: 1.34 !important;
+}
+
+/* 1-2) 모험가 옷장 (wardrobe) — 탭 라벨 · 장착 요약 · 아이템 이름 */
+html body #v153WardrobeModal#v153WardrobeModal .v153-wd-tablabel {
+  line-height: 1.36 !important;
+  overflow: visible !important;
+}
+html body #v153WardrobeModal#v153WardrobeModal .v153-wd-eqtext {
+  line-height: 1.36 !important;
+  overflow: visible !important;
+}
+html body #v153WardrobeModal#v153WardrobeModal .v153-wd-name {
+  line-height: 1.36 !important;
+  overflow: visible !important;
+}
+
+/* 1-2b) 모험가 옷장 — 잠금 안내 «다른 직업 전용» (style-v153-wardrobe.css line-height:1.15 · overflow:hidden → y+2 클립) */
+html body #v153WardrobeModal#v153WardrobeModal .v153-wd-lockmsg {
+  line-height: 1.36 !important;
+  overflow: visible !important;
+}
+
+/* 1-3) 마이홈 놀러 가기 카드 (house-card) — 카드 제목 · 집 이름 · 「집 안 구경하기」 */
+html body #v152mhModal#v152mhModal .v152mh-title {
+  line-height: 1.36 !important;
+  overflow: visible !important;
+}
+html body #v152mhModal#v152mhModal .v152mh-hname {
+  line-height: 1.36 !important;
+  overflow: visible !important;
+}
+html body #v152mhModal#v152mhModal .v152mh-btn-top span {
+  line-height: 1.36 !important;
+  overflow: visible !important;
+}
+
+/* 1-4) 3D 집 실내 (village-house) 상단 배지 이름 — .v161hi-badge b line-height:1.1 덮기 */
+html body #v161HouseInterior#v161HouseInterior .v161hi-badge b {
+  line-height: 1.36 !important;
+  overflow: visible !important;
+}
+
+/* 1-5) 가로 main-expanded 좌측 컬럼 — 폭 190px 에서 193px 내용이 3px 넘치던 x 클립 해소 */
+html.is-landscape body:is(.mode-field,.mode-dungeon):not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col {
+  width: min(198px, 36vw) !important;
+  max-width: min(198px, 36vw) !important;
+}
+
+/* ================================================================ ② 안여백 · 버튼 규격 (터치 높이 ≥38 · 9/14 · 칩 5/10) */
+
+/* 2-1) svPrep — 닫기 40×40 · 모드/바이옴 칩 min-height 38 · 출전 카드 안여백 */
+html body #svPrepModal#svPrepModal > .v9-sheet > .sheet-head > #svPrepClose#svPrepClose.v9-back {
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  max-width: 40px !important;
+  max-height: 40px !important;
+  right: 16px !important;
+}
+html body #svPrepModal#svPrepModal .svp-body {
+  padding: 10px 16px 18px !important;
+}
+html body #svPrepModal#svPrepModal .svp-modes .svp-mode {
+  min-height: 38px !important;
+  padding: 9px 14px !important;
+  line-height: 1.32 !important;
+  box-sizing: border-box !important;
+}
+html body #svPrepModal#svPrepModal .svp-maps .arc-sv-map {
+  min-height: 38px !important;
+  padding: 9px 14px !important;
+  line-height: 1.32 !important;
+  box-sizing: border-box !important;
+}
+html body #svPrepModal#svPrepModal .svp-card {
+  gap: 2px 5px !important;
+  padding: 10px 14px 11px !important;
+}
+
+/* 2-2) WorldHub — 옷장 버튼 · 닫기 38/40 · 태그 칩 5/10·1.32 · 카드 오른쪽 안여백 */
+html body #v153WorldModal#v153WorldModal .v153-wh-wardrobe {
+  height: 40px !important;
+  min-height: 40px !important;
+  max-height: 40px !important;
+  padding: 0px 15px !important;
+  box-sizing: border-box !important;
+}
+html body #v153WorldModal#v153WorldModal .v153-wh-close {
+  flex: 0 0 38px !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  max-width: 38px !important;
+  max-height: 38px !important;
+}
+html body #v153WorldModal#v153WorldModal .v153-wh-tag {
+  padding: 8px 12px !important;
+  line-height: 1.32 !important;
+}
+html body #v153WorldModal#v153WorldModal .v153-wh-card {
+  padding: 9px 13px 9px 12px !important;
+}
+
+/* 2-3) 모험가 옷장 — 닫기 40×40 · 장착 해제 40 · 탭 */
+html body #v153WardrobeModal#v153WardrobeModal .v153-wd-close {
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  max-width: 40px !important;
+  max-height: 40px !important;
+}
+html body #v153WardrobeModal#v153WardrobeModal .v153-wd-unequip {
+  min-height: 40px !important;
+  padding: 0px 14px !important;
+  line-height: 1.32 !important;
+  box-sizing: border-box !important;
+}
+
+/* 2-3b) 모험가 옷장 카드 — 버튼 세로 안여백 9 이상 (기존 8/7 → 잠긴 카드 하단 6.8 실측 위반 해소) */
+html body #v153WardrobeModal#v153WardrobeModal .v153-wd-card {
+  padding: 8px 5px 10px !important;
+}
+
+/* 2-4) FunLoop 출석 7일 — 탭 · 셀 세로 안여백 */
+html body #hud#hud #flCard.v152-fl-card .v152-fl-tab {
+  min-height: 40px !important;
+  padding: 8px 6px !important;
+  line-height: 1.32 !important;
+  box-sizing: border-box !important;
+}
+html body #hud#hud #flCard.v152-fl-card .v152-fl-att-cell {
+  padding: 9px 2px 9px !important;
+  box-sizing: border-box !important;
+}
+
+/* 2-5) 마이홈 카드 — 닫기 38×38 · 색 스와치 38×38 */
+html body #v152mhModal#v152mhModal .v152mh-x {
+  flex: 0 0 38px !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  max-width: 38px !important;
+  max-height: 38px !important;
+}
+html body #v152mhModal#v152mhModal .v152mh-sw {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  max-width: 38px !important;
+  max-height: 38px !important;
+  box-sizing: border-box !important;
+}
+
+/* ================================================================ ③ 원형 아이콘 비율 60~66% 정중앙 */
+
+/* 3-1) 타일 트리오 ▾ 상세 메뉴 — 38px 원에 24px = 63.2% (세로 전용: 가로는 32px 원·20px 유지 62.5%) */
+@media (orientation: portrait) {
+  html body #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] .v59-more.v59-more svg {
+    width: 24px !important;
+    height: 24px !important;
+  }
+}
+
+/* 3-2) 마이홈 카드 — 닫기 ✕ 24px / 38px = 63.2% · 선택 스와치 체크 24px / 38px = 63.2% */
+html body #v152mhModal#v152mhModal .v152mh-x svg {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+}
+html body #v152mhModal#v152mhModal .v152mh-sw svg {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+}
+
+/* 3-3) 가로 본게임 #optFullscreenTop — 28px 원에 ::before 17px = 60.7%
+   (v144-title-hud 의 #optFullscreenTop#optFullscreenTop 22px 규칙이 가로 17px 규칙보다 고명시도라 덮는다) */
+@media (orientation: landscape) and (max-height: 560px) {
+  html.is-landscape body:is(.mode-field,.mode-dungeon) #hud#hud #hudTR#hudTR #optFullscreenTop#optFullscreenTop::before,
+  html.is-landscape body:is(.mode-field,.mode-dungeon) #hud#hud #hudTR#hudTR #optFullscreenTop#optFullscreenTop.on::before {
+    width: 17px !important;
+    height: 17px !important;
+    min-width: 17px !important;
+    max-width: 17px !important;
+    background-size: 17px 17px !important;
+  }
+}
+
+/* ================================================================ ④ 가로 844×390 전용 보강 (max-height 560) */
+@media (orientation: landscape) and (max-height: 560px) {
+  /* 4-1) svPrep 가로 — svp-body 좌우 16 · 하단 14 (시트 안여백 16/14) */
+  html.is-landscape body #svPrepModal#svPrepModal .svp-body {
+    padding: 8px 16px 14px !important;
+  }
+  /* 4-2) WorldHub 가로 — 옷장 40 · 닫기 38 · 카드 위 10 */
+  html.is-landscape body #v153WorldModal#v153WorldModal .v153-wh-wardrobe {
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    padding: 0px 15px !important;
+  }
+  html.is-landscape body #v153WorldModal#v153WorldModal .v153-wh-close {
+    flex: 0 0 38px !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    max-width: 38px !important;
+    max-height: 38px !important;
+  }
+  html.is-landscape body #v153WorldModal#v153WorldModal .v153-wh-card {
+    padding: 10px 7px 7px 11px !important;
+  }
+  /* 4-2b) WorldHub 가로 — 카드 이름 13px·line-height 1.25 → 16px 상자에 18px 글리프(y+2 클립) 해소 */
+  html.is-landscape body #v153WorldModal#v153WorldModal .v153-wh-name {
+    line-height: 1.36 !important;
+    overflow: visible !important;
+  }
+  /* 4-3) 모험가 옷장 가로 — 닫기 40 · 탭 40 · 장착 해제 40 · 카드 하단 안여백 */
+  html.is-landscape body #v153WardrobeModal#v153WardrobeModal .v153-wd-close {
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+  }
+  html.is-landscape body #v153WardrobeModal#v153WardrobeModal .v153-wd-tab {
+    min-height: 40px !important;
+    padding: 8px 4px !important;
+    line-height: 1.32 !important;
+    box-sizing: border-box !important;
+  }
+  html.is-landscape body #v153WardrobeModal#v153WardrobeModal .v153-wd-unequip {
+    min-height: 40px !important;
+    padding: 0px 14px !important;
+    line-height: 1.32 !important;
+    font-size: 12px !important;
+  }
+  html.is-landscape body #v153WardrobeModal#v153WardrobeModal .v153-wd-card {
+    min-height: 66px !important;
+    padding: 4px 4px 10px !important;
+  }
+  /* 4-3b) 모험가 옷장 가로 — 잠긴 카드(아이콘 28 + 이름 + «다른 직업 전용» 2줄)는 66px 에서 17px 넘침 → 높이 86 */
+  html.is-landscape body #v153WardrobeModal#v153WardrobeModal .v153-wd-card.locked {
+    min-height: 86px !important;
+  }
+  /* 4-4) 출석 7일 가로 — 탭 40 · 셀 세로 9 · 받기 버튼 40 */
+  html.is-landscape body #hud#hud #flCard.v152-fl-card .v152-fl-tab {
+    min-height: 40px !important;
+    padding: 8px 6px !important;
+    line-height: 1.32 !important;
+  }
+  html.is-landscape body #hud#hud #flCard.v152-fl-card .v152-fl-att-cell {
+    padding: 9px 2px 9px !important;
+  }
+  html.is-landscape body #hud#hud #flCard.v152-fl-card .v152-fl-att-btn {
+    min-height: 40px !important;
+    padding: 9px 14px !important;
+    line-height: 1.32 !important;
+  }
+}
