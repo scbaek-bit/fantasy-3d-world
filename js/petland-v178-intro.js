@@ -1,20 +1,25 @@
-/* 🎬 팡팡 펫 월드 v178 병렬 1 — 15초 인트로 애니메이션 (경량 MP4 · 자동재생 · 스킵 · 소리 · 다시보기)
+/* 🎬 팡팡 펫 월드 v179 병렬 1 — 인트로 영상 = 메인 타이틀 화면
+   (상단 엠블럼 상시 · 3D 오프닝 생략 · 영상 화면에서 바로 시작하기/이어하기)
    ────────────────────────────────────────────────────────────────────────────────────────────
    ■ 왜 번들을 직접 고치지 않는가
      js/bundle-*.js 11개는 tests/v175-js-bundle.test.js 가 sha256·바이트를 원본 그대로 고정한다(무접촉 계약).
      그래서 이 파일은 index.html 마지막 1줄로만 얹는 '독립 모듈'이다 — 기존 번들·타이틀 코드 무수정.
-   ■ 흐름
-     첫 진입(DOMContentLoaded) → 로딩·타이틀(z-index 140/200) 위 z-index 300 오버레이로 15초 MP4 자동재생(muted)
-       → ended / '건너뛰기 ▸' 탭 → 300ms 페이드아웃 → display:none · pause() · src 제거(load) 로 메모리 해제
-       → underneath 의 로딩/타이틀 화면이 그대로 즉시 노출.
-     'error' 이벤트 또는 3초 안에 첫 프레임(loadeddata) 미도착 → 조용히 자동 건너뛰기(검은 화면 갇힘 0).
+   ■ 기본 모드 = 통합 영상 타이틀 (매 진입 · 첫 방문/재방문 모두)
+     DOMContentLoaded -> z-index 300 오버레이로 15초 MP4 를 loop + muted + playsinline + poster 로 자동재생.
+     · 상단 중앙: 공식 엠블럼(assets/ui/title-emblem-v145.webp · 실패 시 .png) 상시 + 둥실 애니메이션
+     · 우상단: '소리 켜기/끄기' + '건너뛰기' (텍스트만 · 화살표/삼각형 기호 0)
+     · 하단 중앙: 대형 '시작하기' / '이어하기'(저장 기록 있을 때) — #btnStart 원래 클릭 로직을 그대로 호출
+     · 3D 오프닝(#openingScr) 생략: sessionStorage 'pp-opening-seen-v143' = '1' 선기록 + 열리면 즉시 abort
+     · 시작 탭 -> 300ms 페이드아웃 -> 비디오 pause() + src 제거(load) 로 메모리 반납 -> #btnStart.click() -> 본게임
+     · '건너뛰기' 탭 = 시작하기/이어하기 와 동일 액션(로딩 중이면 준비되는 즉시 시작)
+     · error / 3초 로드 타임아웃 -> 포스터 일러스트(assets/media/intro-poster.jpg) 배경 유지 + 버튼 정상 동작
+   ■ 폴백 모드 (?nointro=1) — v178 기존 동작 그대로
+     1회 자동재생(첫 방문은 1회만 · ?intro=1 은 항상) -> ended / '건너뛰기' 탭 -> 300ms 페이드아웃 ->
+     display:none · pause() · src 제거 -> underneath 의 로딩/타이틀·3D 오프닝으로 복귀. '인트로' 다시보기 칩 유지.
    ■ 모바일 자동재생 정책
-     <video playsinline webkit-playsinline muted preload="auto" poster="assets/media/intro-poster.jpg">
-     첫 진입은 항상 muted 재생, 우상단 '소리 켜기' 칩 1탭 → 즉시 언뮤트(video.muted=false). 언뮤트 재생이 거부되면
+     <video playsinline webkit-playsinline muted preload="auto" poster="...">
+     첫 진입은 항상 muted 재생, 우상단 '소리 켜기' 칩 1탭 -> 즉시 언뮤트(video.muted=false). 언뮤트 재생이 거부되면
      자동으로 음소거로 복귀·재시도.
-   ■ 재방문 & 다시보기
-     localStorage 키 'ppw_intro_seen_v178' — 처음 1회만 자동재생. 타이틀 화면 '인트로' 칩(#v178IntroReplay)으로 언제든 재생.
-     URL 에 ?intro=1 이 있으면 저장값과 무관하게 무조건 재생(테스트·공유용).
    ■ 스타일은 style-v178-intro.css (필터 0 · 텍스트 외곽선 0). 검증: tests/v178-intro.test.js (순수 Node + jsdom) */
 (function(){
 'use strict';
@@ -24,14 +29,18 @@ var doc = root.document || null;
 var C = root.CPL = root.CPL || {};
 if (C.V178Intro && C.V178Intro.__installed) return;
 
-var VERSION = 178;
-var NAME = 'intro15';
+var VERSION = 179;
+var NAME = 'introTitle';
 var STORAGE_KEY = 'ppw_intro_seen_v178';
+var OPENING_KEY = 'pp-opening-seen-v143';
 var SRC = 'assets/media/intro-15s.mp4';
 var SRC_URL = SRC + '?v=178';
 var POSTER = 'assets/media/intro-poster.jpg';
-var FADE_MS = 300;            /* 종료/건너뛰기 페이드아웃 */
-var LOAD_TIMEOUT_MS = 3000;   /* 3초 이상 첫 프레임 미도착 → 자동 건너뛰기 */
+var EMBLEM = 'assets/ui/title-emblem-v145.webp';
+var EMBLEM_FALLBACK = 'assets/ui/title-emblem-v145.png';
+var FADE_MS = 300;            /* 시작/종료 페이드아웃 */
+var LOAD_TIMEOUT_MS = 3000;   /* 3초 이상 첫 프레임 미도착 -> 폴백 */
+var POLL_MS = 120;            /* 타이틀 준비(#btnStart 활성) 폴링 간격 */
 
 var OVERLAY_ID = 'v178Intro';
 var VIDEO_ID = 'v178IntroVideo';
@@ -40,6 +49,9 @@ var SKIP_ID = 'v178IntroSkip';
 var BAR_ID = 'v178IntroBar';
 var FILL_ID = 'v178IntroFill';
 var REPLAY_ID = 'v178IntroReplay';
+var START_ID = 'v178StartBtn';
+var START_LABEL_ID = 'v178StartLabel';
+var EMBLEM_ID = 'v178IntroEmblem';
 
 var state = {
   booted: false,
@@ -52,14 +64,26 @@ var state = {
   progress: 0,
   autoplay: false,
   seenBefore: false,
+  integrated: false,
+  legacy: false,
+  started: false,
+  pendingStart: null,
+  startReady: false,
+  label: '시작하기',
+  posterFallback: false,
+  emblemFallback: false,
   plays: 0,
   skips: 0,
   errors: 0,
   timeouts: 0,
   replays: 0,
+  loops: 0,
+  starts: 0,
+  clicks: 0,
   played: 0,
   timer: null,
   fadeTimer: null,
+  pollTimer: null,
   rafId: null
 };
 
@@ -76,44 +100,56 @@ function hasSeen(){ return !!storageGet(STORAGE_KEY); }
 function markSeen(){ return storageSet(STORAGE_KEY, '1'); }
 function clearSeen(){ storageRemove(STORAGE_KEY); }
 
-/* ?intro=1 이면 저장값과 무관하게 무조건 재생 */
-function hasIntroParam(search){
+function queryValue(search, name){
   var s = String(search != null ? search : ((root.location && root.location.search) || ''));
-  if (!s) return false;
+  if (!s) return null;
   if (s.charAt(0) === '?') s = s.slice(1);
   var parts = s.split('&');
   for (var i = 0; i < parts.length; i++) {
     var kv = parts[i].split('=');
-    if (kv[0] === 'intro' && kv[1] === '1') return true;
+    if (kv[0] === name) return kv[1] !== undefined ? kv[1] : '';
   }
-  return false;
+  return null;
 }
 
-/* 첫 진입(미시청) 또는 ?intro=1 → 자동재생. 재방문은 타이틀 '인트로' 칩으로만 */
+/* ?intro=1 이면 저장값과 무관하게 무조건 재생 */
+function hasIntroParam(search){ return queryValue(search, 'intro') === '1'; }
+
+/* ?nointro=1 이면 v178 기존 동작(1회 인트로 -> 3D 타이틀/오프닝) 폴백 */
+function hasNoIntroParam(search){ return queryValue(search, 'nointro') === '1'; }
+
+/* 기본(통합 영상 타이틀): 매 진입 항상 재생. ?nointro=1 폴백: v178 규칙(첫 진입 또는 ?intro=1) */
 function shouldAutoPlay(search){
-  if (hasIntroParam(search)) return true;
-  return !hasSeen();
+  if (hasNoIntroParam(search)) {
+    if (hasIntroParam(search)) return true;
+    return !hasSeen();
+  }
+  return true;
 }
 
 /* ================================================================ DOM 구성 (오버레이 + 타이틀 다시보기 칩) */
 function buildOverlay(){
   var ov = doc.createElement('div');
   ov.id = OVERLAY_ID;
-  ov.className = 'v178-intro';
+  ov.className = 'v178-intro' + (state.legacy ? ' is-legacy' : '');
   ov.setAttribute('role', 'dialog');
   ov.setAttribute('aria-modal', 'true');
-  ov.setAttribute('aria-label', '팡팡 펫 월드 인트로 애니메이션');
+  ov.setAttribute('aria-label', '팡팡 펫 월드 — PANGPANG PET WORLD');
   ov.setAttribute('aria-hidden', 'true');
   ov.setAttribute('data-muted', 'true');
+  ov.setAttribute('data-mode', state.legacy ? 'legacy' : 'title');
   ov.hidden = true;
   ov.style.display = 'none';
   ov.innerHTML =
     '<video id="' + VIDEO_ID + '" class="v178-intro-video" playsinline webkit-playsinline muted preload="auto" poster="' + POSTER + '" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>' +
+    '<div class="v178-intro-poster" aria-hidden="true"></div>' +
     '<div class="v178-intro-vignette" aria-hidden="true"></div>' +
+    '<img id="' + EMBLEM_ID + '" class="v178-intro-emblem" src="' + EMBLEM + '" data-fallback="' + EMBLEM_FALLBACK + '" alt="PANGPANG PET WORLD — 팡팡 펫 월드" draggable="false" decoding="async">' +
     '<div class="v178-intro-ctrls">' +
       '<button type="button" id="' + SOUND_ID + '" class="v178-intro-chip v178-intro-sound" aria-pressed="false" aria-label="소리 켜기">소리 켜기</button>' +
-      '<button type="button" id="' + SKIP_ID + '" class="v178-intro-chip v178-intro-skip" aria-label="인트로 건너뛰기">건너뛰기 ▸</button>' +
+      '<button type="button" id="' + SKIP_ID + '" class="v178-intro-chip v178-intro-skip" aria-label="건너뛰기">건너뛰기</button>' +
     '</div>' +
+    '<button type="button" id="' + START_ID + '" class="v178-intro-start" data-ready="false" aria-label="게임 시작하기"><span id="' + START_LABEL_ID + '" class="v178-intro-start-label">시작하기</span></button>' +
     '<div id="' + BAR_ID + '" class="v178-intro-bar" aria-hidden="true"><i id="' + FILL_ID + '" class="v178-intro-fill"></i></div>';
   doc.body.appendChild(ov);
   return ov;
@@ -143,6 +179,35 @@ function ensureDom(){
   if (!ov) ov = buildOverlay();
   if (!q(REPLAY_ID)) buildReplayButton();
   return ov;
+}
+
+/* 엠블럼 webp 로드 실패 -> png 폴백 1회 */
+function bindEmblem(){
+  var img = q(EMBLEM_ID);
+  if (!img || img.__v178EmblemBound) return;
+  img.__v178EmblemBound = true;
+  if (typeof img.addEventListener === 'function') {
+    img.addEventListener('error', function(){
+      if (state.emblemFallback) return;
+      state.emblemFallback = true;
+      var fb = img.getAttribute('data-fallback') || EMBLEM_FALLBACK;
+      try { img.setAttribute('src', fb); } catch (e) {}
+    });
+  }
+}
+
+/* ================================================================ 3D 오프닝(#openingScr) 생략 */
+function suppressOpening(){
+  try { if (root.sessionStorage) root.sessionStorage.setItem(OPENING_KEY, '1'); } catch (e) {}
+  var ov = q('openingScr');
+  if (ov && !ov.hidden) {
+    try {
+      var op = C.V143 && C.V143.opening;
+      if (op && typeof op.abort === 'function') op.abort();
+      else { ov.hidden = true; try { ov.classList.remove('pp-out'); } catch (e2) {} }
+    } catch (e3) { try { ov.hidden = true; } catch (e4) {} }
+  }
+  return true;
 }
 
 /* ================================================================ UI 반영 */
@@ -190,6 +255,112 @@ function toggleSound(){
   return state.muted;
 }
 
+/* ================================================================ 타이틀 시작 버튼 · 준비 폴링 */
+function isGameReady(){
+  if (state.legacy) return false;
+  var btn = q('btnStart');
+  if (!btn) return false;
+  if (btn.disabled === true) return false;
+  try { if (btn.hasAttribute && btn.hasAttribute('disabled')) return false; } catch (e) {}
+  var F = C.Front || null;
+  if (F && F.state && F.state !== 'title') return false;
+  return true;
+}
+
+function computeStartLabel(){
+  var src = q('titleStartLabel');
+  var t = src ? String(src.textContent || '') : '';
+  if (t.indexOf('이어하기') >= 0) return '이어하기';
+  if (t.indexOf('시작하기') >= 0) return '시작하기';
+  try { if (C.game && C.game.creatorDone) return '이어하기'; } catch (e) {}
+  return '시작하기';
+}
+
+function syncTitleUi(){
+  var label = computeStartLabel();
+  state.label = label;
+  var lab = q(START_LABEL_ID);
+  if (lab) { if (lab.textContent !== label) lab.textContent = label; }
+  var btn = q(START_ID);
+  var ready = isGameReady();
+  state.startReady = ready;
+  if (btn) {
+    btn.setAttribute('data-ready', ready ? 'true' : 'false');
+    var al = label === '이어하기' ? '게임 이어하기' : '게임 시작하기';
+    if (btn.getAttribute('aria-label') !== al) btn.setAttribute('aria-label', al);
+  }
+  suppressOpening();
+  return label;
+}
+
+function stopPoll(){
+  if (state.pollTimer) { timerClear(state.pollTimer); state.pollTimer = null; }
+}
+
+function startPoll(){
+  if (!state.integrated || state.pollTimer) return;
+  var step = function(){
+    state.pollTimer = null;
+    if (!state.active || state.started || state.ending) return;
+    syncTitleUi();
+    if (state.pendingStart && isGameReady()) { beginStart(); return; }
+    state.pollTimer = timerSet(step, POLL_MS);
+  };
+  state.pollTimer = timerSet(step, POLL_MS);
+}
+
+/* 시작하기/이어하기 · 건너뛰기 공통 — 준비 전이면 대기 후 준비되는 즉시 시작 */
+function requestStart(source){
+  if (!state.integrated || state.legacy) return false;
+  if (!state.active || state.started || state.ending) return false;
+  state.pendingStart = String(source || 'start');
+  syncTitleUi();
+  if (isGameReady()) return beginStart();
+  startPoll();
+  return true;
+}
+
+/* 원래 타이틀 '시작하기/이어하기' 클릭 로직(#btnStart)을 그대로 호출 */
+function launchOriginalStart(){
+  var btn = q('btnStart');
+  if (!btn) return false;
+  if (btn.disabled === true) return false;
+  state.clicks++;
+  try {
+    if (typeof btn.click === 'function') { btn.click(); return true; }
+    if (typeof root.MouseEvent === 'function' && typeof btn.dispatchEvent === 'function') {
+      btn.dispatchEvent(new root.MouseEvent('click', { bubbles: true, cancelable: true }));
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+/* 300ms 페이드아웃 -> 비디오 pause() + src 제거(load) -> #btnStart.click() -> 본게임 */
+function beginStart(){
+  if (!state.integrated || state.started || state.ending) return false;
+  if (!state.active) return false;
+  if (!isGameReady()) return false;
+  state.started = true;
+  state.ending = true;
+  state.starts++;
+  state.reason = state.pendingStart === 'skip' ? 'skip' : 'start';
+  if (state.reason === 'skip') state.skips++;
+  state.pendingStart = null;
+  clearLoadTimer();
+  stopRaf();
+  stopPoll();
+  var ov = q(OVERLAY_ID);
+  if (ov) { try { ov.classList.add('is-out'); } catch (e) {} }
+  if (state.fadeTimer) timerClear(state.fadeTimer);
+  state.fadeTimer = timerSet(function(){
+    state.fadeTimer = null;
+    cleanup();
+    launchOriginalStart();
+  }, FADE_MS);
+  return true;
+}
+
 /* ================================================================ 재생 · 진행 · 종료 */
 function clearLoadTimer(){
   if (state.timer) { timerClear(state.timer); state.timer = null; }
@@ -202,6 +373,7 @@ function armTimeout(){
     if (!state.active || state.ending) return;
     if (state.ready) return;
     state.timeouts++;
+    if (state.integrated) { enterPosterFallback('timeout'); return; }
     finish('timeout');
   }, LOAD_TIMEOUT_MS);
 }
@@ -239,9 +411,24 @@ function onReady(){
   clearLoadTimer();
 }
 
+/* 통합 모드: error/타임아웃이어도 오버레이를 닫지 않고 포스터 일러스트 배경 + 버튼 유지(빈/검은 화면 0) */
+function enterPosterFallback(reason){
+  if (!state.active || state.ending) return false;
+  state.posterFallback = true;
+  state.reason = reason || 'error';
+  clearLoadTimer();
+  stopRaf();
+  var v = q(VIDEO_ID);
+  if (v) { try { v.pause(); } catch (e) {} }
+  var ov = q(OVERLAY_ID);
+  if (ov) { try { ov.classList.add('is-poster'); } catch (e) {} }
+  return true;
+}
+
 function onVideoError(){
   if (!state.active || state.ending) return;
   state.errors++;
+  if (state.integrated) { enterPosterFallback('error'); return; }
   finish('error');
 }
 
@@ -249,12 +436,13 @@ function onPlayRejected(){
   if (!state.active || state.ending) return;
   var v = q(VIDEO_ID);
   if (v && !state.muted) {
-    /* 언뮤트 재생 거부 → 음소거로 자동 복귀 후 재시도 */
+    /* 언뮤트 재생 거부 -> 음소거로 자동 복귀 후 재시도 */
     setMuted(true);
     safePlay(v);
     return;
   }
   state.errors++;
+  if (state.integrated) { enterPosterFallback('error'); return; }
   finish('error');
 }
 
@@ -267,6 +455,21 @@ function safePlay(v){
   } catch (e) { /* play() 미지원 환경 — 이벤트/타임아웃 폴백이 처리 */ }
 }
 
+function onEnded(){
+  if (!state.active || state.ending) return;
+  if (state.integrated) {
+    /* loop 로 계속 유지 — ended 가 와도 닫지 않고 처음부터 다시 재생 */
+    state.loops++;
+    var v = q(VIDEO_ID);
+    if (v) {
+      try { v.currentTime = 0; } catch (e) {}
+      safePlay(v);
+    }
+    return;
+  }
+  finish('ended');
+}
+
 function bindVideo(){
   var v = q(VIDEO_ID);
   if (!v || v.__v178Bound) return;
@@ -276,7 +479,7 @@ function bindVideo(){
     v.addEventListener('canplay', onReady);
     v.addEventListener('playing', onReady);
     v.addEventListener('timeupdate', onTimeUpdate);
-    v.addEventListener('ended', function(){ if (state.active && !state.ending) finish('ended'); });
+    v.addEventListener('ended', onEnded);
     v.addEventListener('error', onVideoError);
   }
 }
@@ -284,6 +487,10 @@ function bindVideo(){
 function play(opts){
   opts = opts || {};
   if (!doc || !doc.body) return false;
+  if (!state.booted) {
+    state.legacy = hasNoIntroParam();
+    state.integrated = !state.legacy;
+  }
   var ov = ensureDom();
   if (!ov) return false;
   var v = q(VIDEO_ID);
@@ -292,17 +499,24 @@ function play(opts){
   if (state.fadeTimer) { timerClear(state.fadeTimer); state.fadeTimer = null; }
   clearLoadTimer();
   stopRaf();
+  stopPoll();
 
   state.active = true;
   state.ending = false;
   state.ended = false;
   state.ready = false;
+  state.started = false;
+  state.pendingStart = null;
+  state.posterFallback = false;
   state.reason = null;
   state.progress = 0;
   state.plays++;
   if (opts.replay) state.replays++;
   if (opts.auto) state.autoplay = true;
 
+  try { ov.classList.toggle('is-legacy', !!state.legacy); } catch (e) {}
+  try { ov.classList.remove('is-poster'); } catch (e) {}
+  ov.setAttribute('data-mode', state.legacy ? 'legacy' : 'title');
   ov.hidden = false;
   try { ov.removeAttribute('hidden'); } catch (e) {}
   try { ov.style.display = ''; } catch (e) {}
@@ -314,6 +528,12 @@ function play(opts){
   state.muted = true;
   setMuted(true);
 
+  /* 통합 모드: loop 로 계속 유지 / 폴백 모드: 1회 재생 */
+  try {
+    if (state.integrated) { v.setAttribute('loop', ''); v.loop = true; }
+    else { v.removeAttribute('loop'); v.loop = false; }
+  } catch (e) {}
+
   try { v.setAttribute('poster', POSTER); } catch (e) {}
   try { v.setAttribute('preload', 'auto'); } catch (e) {}
   try { v.setAttribute('src', SRC_URL); } catch (e) {}
@@ -321,15 +541,24 @@ function play(opts){
   try { v.currentTime = 0; } catch (e) {}
 
   bindVideo();
+  bindUi();
   startRaf();
   armTimeout();
   safePlay(v);
+  if (state.integrated) {
+    syncTitleUi();
+    startPoll();
+  }
   return true;
 }
 
-/* ended · 건너뛰기 · error · timeout 공통 종료 → 300ms 페이드아웃 뒤 정리 */
+/* 폴백(?nointro=1) 전용: ended · 건너뛰기 · error · timeout -> 300ms 페이드아웃 뒤 정리 */
 function finish(reason){
   if (!state.active || state.ending) return false;
+  if (state.integrated) {
+    if (reason === 'skip') return requestStart('skip');
+    return false;
+  }
   state.ending = true;
   state.reason = reason || 'ended';
   if (state.reason === 'skip') state.skips++;
@@ -352,6 +581,7 @@ function finish(reason){
 function cleanup(){
   stopRaf();
   clearLoadTimer();
+  stopPoll();
   state.active = false;
   state.ending = false;
   state.ended = true;
@@ -390,8 +620,13 @@ function bindButton(el, fn){
 
 function bindUi(){
   bindButton(q(SOUND_ID), function(){ toggleSound(); });
-  bindButton(q(SKIP_ID), function(){ finish('skip'); });
+  bindButton(q(SKIP_ID), function(){
+    if (state.integrated) { requestStart('skip'); return; }
+    finish('skip');
+  });
+  bindButton(q(START_ID), function(){ requestStart('start'); });
   bindButton(q(REPLAY_ID), function(){ play({ replay: true }); });
+  bindEmblem();
   bindVideo();
 }
 
@@ -399,12 +634,21 @@ function bindUi(){
 function boot(){
   if (state.booted) return false;
   if (!doc || !doc.body) return false;
+  state.legacy = hasNoIntroParam();
+  state.integrated = !state.legacy;
   state.booted = true;
   ensureDom();
   bindUi();
   state.seenBefore = hasSeen();
-  if (shouldAutoPlay()) {
-    if (play({ auto: true })) markSeen();
+  if (state.integrated) {
+    /* 기본 = 통합 영상 타이틀: 매 진입 재생 + 3D 오프닝 생략 */
+    suppressOpening();
+    if (play({ auto: true })) { markSeen(); syncTitleUi(); startPoll(); }
+  } else {
+    /* ?nointro=1 폴백: v178 기존 동작 */
+    if (shouldAutoPlay()) {
+      if (play({ auto: true })) markSeen();
+    }
   }
   return true;
 }
@@ -415,15 +659,28 @@ var API = {
   version: VERSION,
   name: NAME,
   STORAGE_KEY: STORAGE_KEY,
+  OPENING_KEY: OPENING_KEY,
   SRC: SRC,
   SRC_URL: SRC_URL,
   POSTER: POSTER,
+  EMBLEM: EMBLEM,
+  EMBLEM_FALLBACK: EMBLEM_FALLBACK,
   FADE_MS: FADE_MS,
   LOAD_TIMEOUT_MS: LOAD_TIMEOUT_MS,
+  POLL_MS: POLL_MS,
+  START_ID: START_ID,
+  EMBLEM_ID: EMBLEM_ID,
   boot: boot,
   play: play,
   replay: function(){ return play({ replay: true }); },
-  skip: function(){ return finish('skip'); },
+  skip: function(){ return state.integrated ? requestStart('skip') : finish('skip'); },
+  start: requestStart,
+  requestStart: requestStart,
+  startNow: beginStart,
+  syncTitleUi: syncTitleUi,
+  isGameReady: isGameReady,
+  startLabel: function(){ return state.label || computeStartLabel(); },
+  suppressOpening: suppressOpening,
   finish: finish,
   close: finish,
   toggleSound: toggleSound,
@@ -433,7 +690,9 @@ var API = {
   markSeen: markSeen,
   clearSeen: clearSeen,
   hasIntroParam: hasIntroParam,
+  hasNoIntroParam: hasNoIntroParam,
   shouldAutoPlay: shouldAutoPlay,
+  mode: function(){ return state.legacy ? 'legacy' : 'title'; },
   overlay: function(){ return q(OVERLAY_ID); },
   video: function(){ return q(VIDEO_ID); },
   _tick: onTimeUpdate,
@@ -443,7 +702,11 @@ var API = {
       version: VERSION, booted: state.booted, active: state.active, ending: state.ending, ended: state.ended,
       ready: state.ready, reason: state.reason, muted: state.muted, progress: state.progress,
       autoplay: state.autoplay, seenBefore: state.seenBefore, seen: hasSeen(),
-      plays: state.plays, skips: state.skips, errors: state.errors, timeouts: state.timeouts, replays: state.replays, played: state.played
+      integrated: state.integrated, legacy: state.legacy, started: state.started, pendingStart: state.pendingStart,
+      startReady: state.startReady, label: state.label, posterFallback: state.posterFallback,
+      emblemFallback: state.emblemFallback,
+      plays: state.plays, skips: state.skips, errors: state.errors, timeouts: state.timeouts,
+      replays: state.replays, loops: state.loops, starts: state.starts, clicks: state.clicks, played: state.played
     };
   }
 };

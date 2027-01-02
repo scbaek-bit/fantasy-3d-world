@@ -1,11 +1,14 @@
 /* ============================================================================
-   🎬 v178 병렬 1 — 15초 인트로 애니메이션 (경량 MP4 + 포스터 · 자동재생 · 스킵 · 소리 · 다시보기)
+   🎬 v179 병렬 1 — 인트로 영상 = 메인 타이틀 화면
+   (상단 엠블럼 상시 · 소리/건너뛰기 최상단 컴팩트 · 대형 시작하기/이어하기)
    ────────────────────────────────────────────────────────────────────────────
    ■ 독립 CSS (기존 파일·번들 무접촉 · 모든 규칙 #v178Intro / #titleScr #v178IntroReplay 스코프)
    ■ 세로 모바일: object-fit cover 풀스크린 · 가로/PC: 어두운 하늘 그라디언트 위 contain 중앙 정렬
-   ■ 우상단 컨트롤: safe-area-inset-top 반영 — '소리' 칩 + '건너뛰기 ▸' 칩 (다크 슬레이트 + 골드 림)
-   ■ 하단 중앙 초슬림 골드 진행 바 (transform scaleX · pointer-events none)
-   ■ 종료/건너뛰기: 0.3s 페이드아웃(.is-out) → JS 가 display:none + 비디오 정리
+   ■ 상단 중앙: 공식 엠블럼(title-emblem-v145) 상시 + 둥실 애니메이션 · pointer-events none
+   ■ 우상단: '소리' 칩 + '건너뛰기' 칩 — 최상단 모서리 컴팩트(용 얼굴 안 가림 · 텍스트만)
+   ■ 하단 중앙: 대형 '시작하기 / 이어하기' 버튼(원신 톤 남색+골드 림) · 바로 탭 가능
+   ■ error/타임아웃: 포스터 일러스트 배경(.is-poster) 유지 — 빈/검은 화면 0
+   ■ 종료/시작: 0.3s 페이드아웃(.is-out) -> JS 가 display:none + 비디오 정리
    ■ 필터 효과 0 · 텍스트 외곽선 0 (v175 성능 계약 유지)
    ============================================================================ */
 
@@ -33,10 +36,15 @@
 #v178Intro.v178-intro[hidden] { display: none !important; }
 #v178Intro.v178-intro.is-out { opacity: 0; pointer-events: none; }
 
+/* 폴백(?nointro=1) — v178 기존 인트로 화면: 엠블럼·시작 버튼 숨김 */
+#v178Intro.is-legacy .v178-intro-emblem,
+#v178Intro.is-legacy .v178-intro-start { display: none !important; }
+
 /* ================================================================ 2) 비디오 — 세로 cover · 가로 contain */
 #v178Intro .v178-intro-video {
   position: absolute;
   inset: 0;
+  z-index: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -52,24 +60,78 @@
   }
 }
 
+/* ================================================================ 2-b) 포스터 배경 — error/타임아웃 폴백(검은 화면 0) */
+#v178Intro .v178-intro-poster {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  margin: 0;
+  padding: 0;
+  background-color: #0b1626;
+  background-image: url("assets/media/intro-poster.jpg");
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (orientation: landscape) {
+  #v178Intro .v178-intro-poster { background-size: contain; }
+}
+#v178Intro.is-poster .v178-intro-poster { opacity: 1; }
+#v178Intro.is-poster .v178-intro-video { opacity: 0; }
+
 /* ================================================================ 3) 상·하단 가독 비네트 (그라디언트만) */
 #v178Intro .v178-intro-vignette {
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(4, 12, 22, .40) 0%, rgba(4, 12, 22, 0) 17%, rgba(4, 12, 22, 0) 80%, rgba(4, 12, 22, .48) 100%);
+  background: linear-gradient(180deg, rgba(4, 12, 22, .40) 0%, rgba(4, 12, 22, 0) 17%, rgba(4, 12, 22, 0) 78%, rgba(4, 12, 22, .55) 100%);
 }
 
-/* ================================================================ 4) 우상단 칩 — 소리 토글 · 건너뛰기 */
+/* ================================================================ 3-b) 상단 중앙 엠블럼 — 상시 · 둥실 애니메이션 · pointer-events none */
+#v178Intro .v178-intro-emblem {
+  position: absolute;
+  z-index: 2;
+  top: max(54px, calc(env(safe-area-inset-top) + 38px));
+  left: 50%;
+  display: block;
+  width: min(74vw, 310px);
+  max-width: 74vw;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  opacity: .96;
+  transform: translateX(-50%);
+  animation: v179EmblemFloat 3.2s ease-in-out infinite alternate;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+@keyframes v179EmblemFloat {
+  from { transform: translate(-50%, 0); }
+  to { transform: translate(-50%, -7px); }
+}
+@media (orientation: landscape) {
+  #v178Intro .v178-intro-emblem {
+    width: min(38vw, 240px);
+    max-width: 38vw;
+  }
+}
+
+/* ================================================================ 4) 우상단 칩 — 소리 토글 · 건너뛰기 (최상단 컴팩트) */
 #v178Intro .v178-intro-ctrls {
   position: absolute;
   z-index: 2;
-  top: calc(env(safe-area-inset-top, 0px) + 14px);
-  right: calc(env(safe-area-inset-right, 0px) + 14px);
+  top: max(8px, env(safe-area-inset-top));
+  right: calc(env(safe-area-inset-right, 0px) + 8px);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   pointer-events: none;
 }
 #v178Intro .v178-intro-chip {
@@ -80,17 +142,17 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-height: 36px;
+  min-height: 26px;
   margin: 0;
-  padding: 0 15px;
+  padding: 5px 10px;
   border-radius: 999px;
   border: 1.5px solid #d7a94a;
   background: #141f30;
   background-image: linear-gradient(180deg, #26344b 0%, #141f30 100%);
   color: #f6e3b4;
-  box-shadow: 0 2px 0 rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 236, 180, .18);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 236, 180, .16);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: .2px;
   line-height: 1;
@@ -101,7 +163,7 @@
 }
 #v178Intro .v178-intro-chip:active {
   transform: translateY(1px);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 236, 180, .14);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .30), inset 0 1px 0 rgba(255, 236, 180, .12);
 }
 #v178Intro .v178-intro-chip.v178-intro-sound[aria-pressed="true"] {
   background-image: linear-gradient(180deg, #3a3118 0%, #211c0f 100%);
@@ -111,6 +173,60 @@
 #v178Intro .v178-intro-chip.v178-intro-skip {
   background-image: linear-gradient(180deg, #1f2c42 0%, #131d2d 100%);
   color: #fff4d6;
+}
+
+/* ================================================================ 4-b) 하단 중앙 대형 시작하기 / 이어하기 (원신 톤) */
+#v178Intro .v178-intro-start {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 46px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: min(72vw, 340px);
+  max-width: 72vw;
+  min-height: 56px;
+  margin: 0;
+  padding: 14px 28px;
+  border-radius: 999px;
+  border: 2px solid #e9c46a;
+  background: #16233a;
+  background-image: linear-gradient(180deg, #2c3f60 0%, #16233a 100%);
+  color: #fff6dc;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 240, 200, .28);
+  font-family: inherit;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: .6px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transform: translateX(-50%);
+}
+#v178Intro .v178-intro-start-label {
+  display: block;
+  pointer-events: none;
+}
+#v178Intro .v178-intro-start:active {
+  transform: translate(-50%, 2px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 240, 200, .20);
+}
+#v178Intro .v178-intro-start[data-ready="false"] { opacity: .86; }
+@media (orientation: landscape) {
+  #v178Intro .v178-intro-start {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 26px);
+    width: min(46vw, 300px);
+    max-width: 46vw;
+    min-height: 48px;
+    padding: 10px 24px;
+    font-size: 18px;
+  }
 }
 
 /* ================================================================ 5) 하단 중앙 초슬림 진행 바 (골드) */
@@ -140,7 +256,7 @@
   will-change: transform;
 }
 
-/* ================================================================ 6) 타이틀 화면 '인트로' 다시보기 버튼 (원신 톤 작은 칩) */
+/* ================================================================ 6) 타이틀 화면 '인트로' 다시보기 버튼 (폴백 모드 호환) */
 #titleScr #v178IntroReplay {
   -webkit-appearance: none;
   appearance: none;
@@ -172,12 +288,15 @@
 }
 #titleScr #v178IntroReplay:active { transform: translateY(1px); }
 #titleScr #v178IntroReplay[hidden] { display: none !important; }
-/* 기존 규칙(.gds-title-secondary:has(#titleReplay[hidden]) → 숨김)보다 우선해 '인트로' 칩이 있으면 항상 보이게 */
+/* 기존 규칙(.gds-title-secondary:has(#titleReplay[hidden]) -> 숨김)보다 우선해 '인트로' 칩이 있으면 항상 보이게 */
 html body #titleScr .gds-title-secondary.v178-has-replay { display: flex !important; }
 
 /* ================================================================ 7) 모션 최소화 */
 @media (prefers-reduced-motion: reduce) {
   #v178Intro.v178-intro { transition-duration: .01s; }
+  #v178Intro .v178-intro-emblem { animation: none; }
   #v178Intro .v178-intro-chip:active,
+  #v178Intro .v178-intro-start:active,
   #titleScr #v178IntroReplay:active { transform: none; }
+  #v178Intro .v178-intro-start:active { transform: translateX(-50%); }
 }
