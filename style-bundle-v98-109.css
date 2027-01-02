@@ -254,9 +254,9 @@ body.mode-title #emoteLayer .pet-emote.v98-emo { width: 30px !important; height:
 #arenaUI #arenaResult .res-btns .v9-btn { flex: 1 1 0; min-height: 48px; }
 
 /* ---- 6) 서바이벌 · 아케이드 플로팅 텍스트: 밝은 잘난체 + 잉크 스트로크(paint-order) ---- */
-.float3d, #emoteLayer .float3d { font-family: var(--font-display) !important; font-weight: 400 !important; color: #FFE033; -webkit-text-stroke: 4px #1A1C20 !important; paint-order: stroke fill; text-shadow: 0 3px 0 #1A1C20 !important; letter-spacing: 0 !important; }
-.float3d.big { font-size: 30px !important; -webkit-text-stroke: 5px #1A1C20 !important; }
-#arcadeFloatLayer span { font-family: var(--font-display) !important; font-weight: 400 !important; -webkit-text-stroke: 3px #1A1C20 !important; paint-order: stroke fill; text-shadow: 0 3px 0 #1A1C20, 0 0 10px rgba(0,0,0,.35) !important; letter-spacing: 0 !important; }
+.float3d, #emoteLayer .float3d { font-family: var(--font-display) !important; font-weight: 400 !important; color: #FFE033; -webkit-text-stroke: 0 !important; paint-order: normal; text-shadow: 0 2px 6px rgba(0,0,0,.55) !important; letter-spacing: 0 !important; }
+.float3d.big { font-size: 30px !important; -webkit-text-stroke: 0 !important; text-shadow: 0 2px 6px rgba(0,0,0,.55); }
+#arcadeFloatLayer span { font-family: var(--font-display) !important; font-weight: 400 !important; -webkit-text-stroke: 0 !important; paint-order: normal; text-shadow: 0 2px 6px rgba(0,0,0,.55) !important; letter-spacing: 0 !important; }
 #arcadeFloatLayer .af-big { font-size: 30px !important; }
 #arcadeFloatLayer .af-sm { font-size: 21px !important; }
 
@@ -278,7 +278,7 @@ body.mode-field .v9-coins { padding: 3px 7px !important; }
   background-position: center center !important; background-size: cover !important; background-repeat: no-repeat !important;
 }
 #arcadePlay[data-game="mole"] .mk-top, #arcadePlay[data-game="mole"] .mk-scorechip, #arcadePlay[data-game="mole"] .mk-feverbar { box-shadow: 0 3px 0 rgba(26,28,32,.55) !important; }
-#arcadePlay[data-game="mole"] .sk-hint { color: #fff; font-family: var(--font-display); font-weight: 400; -webkit-text-stroke: 3px #1A1C20; paint-order: stroke fill; text-shadow: 0 2px 0 #1A1C20; }
+#arcadePlay[data-game="mole"] .sk-hint { color: #fff; font-family: var(--font-display); font-weight: 400; -webkit-text-stroke: 0; paint-order: normal; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
 #arcadePlay[data-game="mole"] .mk-stage { background: none !important; }
 #arcadePlay[data-game="mole"] .mk-board { background: rgba(26, 28, 32, .22); border-radius: 26px; padding: 8px; }
 
@@ -298,14 +298,14 @@ body.mode-field .v9-coins { padding: 3px 7px !important; }
 .shop-card .sc-ticket-badge { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-display); font-size: 12px; background: #FFE033; color: var(--cp-ink); border: 2px solid var(--cp-ink); border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
 
 /* ---- 12) 두더지 팡! — 굵은 잘난체 콤보/점수 팝업 (paint-order: stroke fill) ---- */
-.mk-pop, .mk-banner, .mk-combo { font-family: var(--font-display) !important; font-weight: 400 !important; paint-order: stroke fill; }
-.mk-pop { font-size: 28px; -webkit-text-stroke: 3.5px #1A1C20; text-shadow: 0 3px 0 #1A1C20; color: #FFFFFF; }
-.mk-pop.gold { color: #FFE033; font-size: 33px; -webkit-text-stroke: 4px #1A1C20; }
-.mk-pop.hot { color: #FF7AC8; font-size: 35px; -webkit-text-stroke: 4px #1A1C20; }
+.mk-pop, .mk-banner, .mk-combo { font-family: var(--font-display) !important; font-weight: 400 !important; paint-order: normal; }
+.mk-pop { font-size: 28px; -webkit-text-stroke: 0; text-shadow: 0 2px 6px rgba(0,0,0,.55); color: #FFFFFF; }
+.mk-pop.gold { color: #FFE033; font-size: 33px; -webkit-text-stroke: 0; text-shadow: 0 2px 6px rgba(0,0,0,.55); }
+.mk-pop.hot { color: #FF7AC8; font-size: 35px; -webkit-text-stroke: 0; text-shadow: 0 2px 6px rgba(0,0,0,.55); }
 .mk-pop.bomb { color: #FF5A3C; }
 .mk-pop.scare { font-size: 22px; }
-.mk-banner { font-family: var(--font-display) !important; font-size: 34px !important; color: #FFE033; -webkit-text-stroke: 6px #1A1C20; paint-order: stroke fill; text-shadow: 0 4px 0 #1A1C20; }
-.mk-combo { font-size: 16px; -webkit-text-stroke: 2.5px #1A1C20; paint-order: stroke fill; text-shadow: 0 2px 0 #1A1C20; color: #FFE033; }
+.mk-banner { font-family: var(--font-display) !important; font-size: 34px !important; color: #FFE033; -webkit-text-stroke: 0; paint-order: normal; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55); }
+.mk-combo { font-size: 16px; -webkit-text-stroke: 0; paint-order: normal; text-shadow: 0 1px 2px rgba(0,0,0,.45); color: #FFE033; }
 .mk-combo.x2 { font-size: 18px; color: #FFE033; } .mk-combo.x3 { font-size: 20px; color: #FF7AC8; }
 
 /* ---- 13) 펫도쿠 규칙 카드 가로 정렬 · 안내 알약 겹침 제거 · 인트로 힌트 ---- */
@@ -1392,7 +1392,7 @@ body #arcadePlay[data-game="mole"] .mk-feverbar{
 }
 body #arcadePlay[data-game="mole"] .mk-feverbar span{ color:#4A3321 !important; font-family:'Jalnan',sans-serif !important; }
 body #arcadePlay[data-game="mole"] .mk-fevertrack{ background:rgba(74,51,33,.18) !important; border:2px solid #4A3321 !important; }
-body #arcadePlay[data-game="mole"] .mk-hearts i{ color:rgba(74,51,33,.25); -webkit-text-stroke:1.2px #4A3321; }
+body #arcadePlay[data-game="mole"] .mk-hearts i{ color:rgba(74,51,33,.25); -webkit-text-stroke: 0; }
 body #arcadePlay[data-game="mole"] .mk-hearts i.on{ color:#ff6f91; }
 body #arcadePlay[data-game="mole"] .sk-hint{
   color:#4A3321 !important; -webkit-text-stroke:0 !important; text-shadow:none !important;

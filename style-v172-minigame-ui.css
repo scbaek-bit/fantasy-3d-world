@@ -93,14 +93,19 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 
   text-shadow: none !important;
 }
 
-/* 1-③ 중앙 큰 숫자 (타이머·진행률) — 밝은 하늘·황혼 위에서도 또렷 (44595) */
+/* 1-③ 중앙 큰 숫자 (타이머·진행률) — 밝은 하늘·황혼 위에서도 또렷 (44595) · v175: 굵은 text-stroke 0 + 얇은 그림자만 */
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-center b {
   color: #FFF7E4 !important;
-  text-shadow: 0 1px 0 rgba(6, 10, 18, .92), 0 2px 8px rgba(6, 10, 18, .70), 0 0 14px rgba(6, 10, 18, .55) !important;
+  -webkit-text-stroke: 0 !important;
+  paint-order: normal !important;
+  font-weight: 800 !important;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .55) !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-center span {
   color: #F3E7C9 !important;
-  text-shadow: 0 1px 2px rgba(6, 10, 18, .92), 0 0 8px rgba(6, 10, 18, .6) !important;
+  -webkit-text-stroke: 0 !important;
+  paint-order: normal !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .45) !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-center b.low {
   color: #FF9A8A !important;
@@ -379,7 +384,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .
   background: rgba(30, 44, 68, .86) !important;
   border: 0 !important;
   box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
-  color: rgba(245, 236, 214, .62) !important;
+  color: rgba(245, 236, 214, .74) !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-buy.can {
   background: var(--v172m-cta) !important;
@@ -555,7 +560,7 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data
   background: rgba(30, 44, 68, .86) !important;
   border: 0 !important;
   box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
-  color: rgba(245, 236, 214, .62) !important;
+  color: rgba(245, 236, 214, .74) !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59m-buy.can {
   background: var(--v172m-cta) !important;
@@ -937,14 +942,17 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePl
   background-image: linear-gradient(180deg, rgba(10, 16, 28, .78) 0%, rgba(10, 16, 28, .52) 48%, rgba(10, 16, 28, .22) 76%, rgba(10, 16, 28, 0) 100%) !important;
   box-shadow: none !important;
 }
-/* 6-② 남은 이동수 알약 — 다크 슬레이트 + 골드 림 + 크림 */
+/* 6-② 남은 이동수 알약 — 다크 슬레이트 + 골드 림 + 크림 (v175: 흰 2px text-stroke 0 → 이동 35 뭉개짐 완치, 얇은 그림자만) */
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="match3"] .v59-center b {
   background-color: var(--v172m-chip) !important;
   background-image: linear-gradient(160deg, rgba(24, 34, 52, .72) 0%, rgba(12, 20, 30, .64) 100%) !important;
   border: 0 !important;
   box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
   color: var(--v172m-cream) !important;
-  text-shadow: none !important;
+  -webkit-text-stroke: 0 !important;
+  paint-order: normal !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .45) !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="match3"] .v59-center b.low {
   background-color: rgba(110, 30, 26, .88) !important;
