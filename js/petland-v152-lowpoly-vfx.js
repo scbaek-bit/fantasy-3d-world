@@ -128,7 +128,7 @@ function _mkSoftPool(name, cap){
   for (i = 0; i < cap; i++) fadeArr[i] = 0;
   geo.setAttribute('aFade', new T.InstancedBufferAttribute(fadeArr, 1));
   var mat = new T.ShaderMaterial({
-    uniforms: { uMap: { value: _softDustTexture(T) }, uOpacity: { value: 0.92 } },
+    uniforms: { uMap: { value: _softDustTexture(T) }, uOpacity: { value: 0.26 } },
     vertexShader: _SOFT_VS, fragmentShader: _SOFT_FS,
     transparent: true, depthWrite: false, depthTest: true, blending: T.NormalBlending, toneMapped: false, side: T.DoubleSide
   });
@@ -300,7 +300,7 @@ V.smoke = function (pos, opts) {
   var n = Math.round(_num(opts.count, 6)); n = n < 1 ? 1 : (n > 24 ? 24 : n);
   if (lk < 0.95) n = Math.max(1, Math.round(n * (0.55 + 0.45 * lk)));
   if (_lowFx()) n = Math.max(1, Math.ceil(n * 0.5));
-  var size = _clamp(_num(opts.size, 0.55) * lk, 0.05, 4);
+  var size = _clamp(_num(opts.size, 0.55) * lk * 0.7, 0.05, 4); /* v171(44595): 흰 먼지 덩어리 축소 — 0.7× 더 작고(opacity ≤ 0.28) 연하게 */
   var power = _clamp(_num(opts.power, 1), 0.1, 4);
   var spread = _clamp(_num(opts.spread, size * 0.9), 0, 6);
   var lifeK = _clamp(_num(opts.life, 1), 0.2, 3);

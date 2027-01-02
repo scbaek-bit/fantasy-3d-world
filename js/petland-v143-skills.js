@@ -94,6 +94,70 @@ window.CPL = window.CPL || {};
     cleric:      { sig: 'star_gold',     volley: 'sparkle_pop', heal: 'heart_hp',      ult: 'spell_tome' }     /* 천상의 축복 · 축복의 빛 · 치유의 기도 · 대축복 */
   };
 
+  /* ================================================================ v171(#71142): 현재 장착 무기 계열 · 직업(hero.cls)에 맞는 특수 스킬 3종 + ULT 아이콘 자동 매칭
+     44593: 기사(칼·망치)인데 우하단 스킬 칸이 활(thunder_bow)·번개(bolt_energy)·별(star_gold) 고정 →
+     무기 계열(blade/bow/dagger/staff)의 치비 PNG 로 통일한다. CLASS_ICON(기존 12클래스 4슬롯 계약)은 그대로 두고
+     makeDef 가 장착 무기 계열의 LOADOUT_ICONS 를 우선 사용한다. */
+  const WEAPON_FAMILY_BY_CLASS = {
+    knight: 'blade', paladin: 'blade', barbarian: 'blade', blackknight: 'blade',
+    ranger: 'bow',
+    rogue: 'dagger', ninja: 'dagger', vampire: 'dagger',
+    mage: 'staff', witch: 'staff', druid: 'staff', cleric: 'staff'
+  };
+  const WEAPON_FAMILY_ART = {
+    sword: 'blade', longsword: 'blade', dragon_blade: 'blade', warhammer: 'blade', mace: 'blade', holy_hammer: 'blade', gold_hammer: 'blade',
+    battle_axe: 'blade', axe: 'blade', halberd: 'blade', shadow_scythe: 'blade', war_scythe: 'blade', frost_spear: 'blade', spear: 'blade',
+    crossbow: 'bow', longbow: 'bow', thunder_bow: 'bow', bow: 'bow',
+    dagger: 'dagger', dual_daggers: 'dagger', scimitar: 'dagger', throwing_knife: 'dagger', wind_dagger: 'dagger', katana: 'dagger', blowgun: 'dagger', javelin: 'dagger',
+    magic_staff: 'staff', ice_wand: 'staff', phoenix_staff: 'staff', magic_wand: 'staff', lightning_rod: 'staff', star_wand: 'staff', spell_tome: 'staff'
+  };
+  /* 클래스별 4슬롯(①②③ + ULT) — 무기 계열 아이콘만 사용: 검·방패·망치 / 활·화살 / 단검 / 지팡이·오브 */
+  const LOADOUT_ICONS = {
+    knight:      { sig: 'kite_shield',   dash: 'wind_dagger',  nova: 'round_shield', ult: 'holy_hammer' },
+    paladin:     { sig: 'warhammer',     dash: 'kite_shield',  nova: 'holy_hammer',  ult: 'gold_hammer' },
+    barbarian:   { sig: 'battle_axe',    dash: 'axe',          nova: 'halberd',      ult: 'warhammer' },
+    blackknight: { sig: 'shadow_scythe', dash: 'frost_spear',  nova: 'war_scythe',   ult: 'longsword' },
+    ranger:      { sig: 'thunder_bow',   volley: 'quiver_of_arrows', heal: 'heart_hp', ult: 'bow' },
+    rogue:       { sig: 'dagger',        dash: 'dual_daggers', nova: 'scimitar',     ult: 'throwing_knife' },
+    ninja:       { sig: 'throwing_knife', dash: 'wind_dagger', nova: 'blowgun',      ult: 'katana' },
+    vampire:     { sig: 'dagger',        dash: 'wind_dagger',  nova: 'heart_hp',     ult: 'moon_night' },
+    mage:        { sig: 'fire_staff',    volley: 'phoenix_staff', nova: 'lightning_rod', ult: 'star_wand' },
+    witch:       { sig: 'star_wand',     volley: 'magic_wand', nova: 'lightning_rod', ult: 'moon_night' },
+    druid:       { sig: 'spear',         volley: 'javelin',    heal: 'heart_hp',     ult: 'emerald_shield' },
+    cleric:      { sig: 'magic_wand',    volley: 'spell_tome', heal: 'heart_hp',     ult: 'phoenix_staff' }
+  };
+  function equippedWeaponId(){
+    try {
+      const h = D.game && D.game.hero;
+      const id = h && h.equip && Object.prototype.hasOwnProperty.call(h.equip, 'weapon') ? h.equip.weapon : null;
+      if (id) {
+        const e = (D.EQUIPS_BY_ID && D.EQUIPS_BY_ID[id]) || null;
+        if (e && e.ko && /활|석궁|단검|검|망치|철퇴|도끼|할버드|낫|창|수리검|총|지팡이|마법봉|완드|법서|성서|수정구/.test(e.ko)) return { id: id, ko: e.ko };
+        const art = (D.equipIcon ? D.equipIcon(id) : '');
+        if (art) return { id: id, ko: art };
+      }
+      if (W && typeof W.heroGear === 'function') { const g = W.heroGear(); if (g && g.equipWeapon) { const art2 = (D.equipIcon ? D.equipIcon(g.equipWeapon) : ''); return { id: String(g.equipWeapon), ko: art2 || '' }; } }
+    } catch (e) {}
+    return null;
+  }
+  function weaponFamily(cls){
+    cls = cls || clsOf();
+    const w = equippedWeaponId();
+    if (w) {
+      const ko = String(w.ko || '');
+      let f = null;
+      if (/활|석궁/.test(ko)) f = 'bow'; else if (/단검|수리검|쌍검|낫|카타나|수리검|총/.test(ko)) f = 'dagger'; else if (/지팡이|마법봉|완드|법서|성서|수정구|부적|보주/.test(ko)) f = 'staff'; else if (/검|망치|철퇴|도끼|할버드|창|도/.test(ko)) f = 'blade';
+      if (!f) f = WEAPON_FAMILY_ART[w.ko] || WEAPON_FAMILY_ART[w.id] || null;
+      if (f) return f;
+    }
+    return WEAPON_FAMILY_BY_CLASS[cls] || 'blade';
+  }
+  function loadoutIcon(cls, kind){
+    const t = LOADOUT_ICONS[cls] || LOADOUT_ICONS.knight;
+    if (t && t[kind]) return t[kind];
+    return null;
+  }
+
   /* v146(#65295·#65316·#65343): v144 인라인 SVG 실루엣 폐기 — v143 치비/게임 PNG 아이콘(::before)과 엄지 원호 다이얼로 롤백.
      아이콘은 CSS 변수 --v143-ico(① ~ ⑦) · --v134-attack-icon(공격) · --v125-skill-icon(①) 가 그대로 담당한다. */
   const KIND_SHORT = { sig: '강타', dash: '돌진', nova: '함성', volley: '연사', heal: '치유', ult: '심판' };
@@ -131,9 +195,9 @@ window.CPL = window.CPL || {};
       ult:    { ko: '화살 비', short: '화살비',   desc: '하늘에서 화살 12발이 쏟아집니다.', motion: 'Spellcast_Raise', icon: 'quiver_of_arrows', pal: 'azure_steel' }
     },
     paladin: {
-      sig:  { ko: '성광 쇄도', short: '성광',   desc: '성광과 함께 돌진해 전방을 정화합니다.', motion: '2H_Melee_Attack_Chop', pal: 'impact_amber' },
-      dash: { ko: '성스러운 돌진', short: '돌진', desc: '성광과 함께 돌진해 지나가는 적을 정화합니다.', motion: 'Dodge_Forward', pal: 'impact_amber' },
-      nova: { ko: '심판의 빛', short: '심판',   desc: '주변 360°에 심판의 빛을 터뜨려 적을 물리칩니다.', motion: 'Cheer', pal: 'impact_amber' },
+      sig:  { ko: '성광 망치', short: '망치',   desc: '성광을 두른 망치를 내리쳐 전방을 정화합니다.', motion: '2H_Melee_Attack_Chop', pal: 'impact_amber' },
+      dash: { ko: '성스러운 돌진', short: '돌진', desc: '성광 방패와 함께 돌진해 지나가는 적을 정화합니다.', motion: 'Dodge_Forward', pal: 'impact_amber' },
+      nova: { ko: '심판의 망치', short: '심판',   desc: '주변 360°에 심판의 망치를 내리쳐 적을 물리칩니다.', motion: 'Cheer', pal: 'impact_amber' },
       ult:  { ko: '천상의 심판', short: '천상', desc: '천상의 빛기둥이 적을 내리칩니다.', motion: '2H_Melee_Attack_Chop', icon: 'holy_hammer', pal: 'impact_amber' }
     },
     ninja: {
@@ -216,6 +280,8 @@ window.CPL = window.CPL || {};
     if (k === 'sig') icon = ci || (D.SKILL_ICON && D.SKILL_ICON[cls]) || 'longsword';
     else if (k === 'ult') icon = ci || raw.icon || 'holy_hammer';
     else icon = ci || raw.icon || KIND_ICON[k] || 'sparkle_pop';
+    const _li = loadoutIcon(cls, k);
+    if (_li) icon = _li;   /* v171(#71142): 현재 장착 무기 계열 · 직업에 맞는 특수 스킬/ULT 아이콘 자동 매칭 */
     const short = raw.short || KIND_SHORT[k] || String(raw.ko || '').slice(0, 2);
     return { id: k, kind: k, ko: raw.ko, short: short, desc: raw.desc || '', motion: raw.motion || '1H_Melee_Attack_Chop', pal: raw.pal || null, icon: icon, mp: base.mp, cd: base.cd, mult: base.mult, slot: slot };
   }
@@ -919,6 +985,10 @@ window.CPL = window.CPL || {};
   V143.slotDef = function (cls, i) { return slotDef(cls || clsOf(), i); };
   V143.ultDef = function (cls) { return ultDef(cls || clsOf()); };
   V143.poolKinds = poolKinds;
+  V143.loadoutIcons = LOADOUT_ICONS;          /* v171(#71142): 무기 계열 · 직업별 스킬/ULT 아이콘 매칭표 */
+  V143.weaponFamilyByClass = WEAPON_FAMILY_BY_CLASS;
+  V143.weaponFamily = weaponFamily;           /* 현재 장착 무기(equip.weapon) + 직업으로 계열 판정 */
+  V143.equippedWeapon = equippedWeaponId;
   V143.cast = cast;
   V143.assign = assignSlot;
   V143.openSheet = openSheet;

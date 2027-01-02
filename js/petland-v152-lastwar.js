@@ -952,7 +952,7 @@ function spawnBoss(R) {
   var dps = dpsOfRun(R);
   var hp = bossHP(dps, run.stage);
   var B = { x: 0, z: BOSS_HOLD_Z, holdZ: BOSS_HOLD_Z, dashZ: BOSS_DASH_Z, halfW: BOSS_HALF_W, hp: hp, maxHp: hp,
-    state: 'hold', chargeT: 4.2, warnT: 0, dashT: 0, retreatT: 0, z0: BOSS_HOLD_Z, dead: false, fxT: 0, hitT: 0,
+    state: 'hold', chargeT: 4.2, warnT: 0, dashT: 0, dashX: null, retreatT: 0, z0: BOSS_HOLD_Z, dead: false, fxT: 0, hitT: 0,
     group: null, core: null, axe: null, eye: null };
   run.boss = B; run.bossSpawned = true;
   try { R.bossSpawned = true; } catch (e) {}   /* 기존 T-Rex 대신 라스트워 보스가 막판을 지킨다 */
@@ -981,12 +981,14 @@ function updateBoss(R, dt) {
   } else if (B.state === 'warn') {
     B.warnT -= dt;
     B.x += (clamp(sx, -2.6, 2.6) - B.x) * Math.min(1, dt * 4.5);
-    if (B.warnT <= 0) { B.state = 'dash'; B.dashT = 0; }
+    if (B.warnT <= 0) { B.state = 'dash'; B.dashT = 0; B.dashX = clamp(sx, -3.0, 3.0); } /* v171(44597): 돌진 시작 순간의 예고 레인 고정 */
   } else if (B.state === 'dash') {
     B.dashT += dt;
     var u = Math.min(1, B.dashT / 0.42), e = u * u;
     B.z = B.holdZ + (B.dashZ - B.holdZ) * e;
-    B.x += (clamp(sx, -3.0, 3.0) - B.x) * Math.min(1, dt * 5.0);
+    /* v171(44597): 대시 중 추적 0 — 시작 시 고정된 레인(dashX)으로만 돌진해 옆으로 피할 수 있다 */
+    var _dx = (B.dashX != null ? B.dashX : clamp(sx, -3.0, 3.0));
+    B.x += (_dx - B.x) * Math.min(1, dt * 12.0);
     if (u >= 1) { trampleCheck(R, B); B.state = 'retreat'; B.retreatT = 0; B.z0 = B.z; }
   } else if (B.state === 'retreat') {
     B.retreatT += dt;
@@ -1008,9 +1010,12 @@ function updateBoss(R, dt) {
 function trampleCheck(R, B) {
   var sx = num(R.squadX, 0);
   if (Math.abs(sx - B.x) > B.halfW + 0.35) { popFx('돌진 회피!', '잘 피했다!', '#16A34A', 'small'); return false; }
+  /* v171(44597): 피격 무적 프레임 — 직전 피격 직후라면 돌진 피해가 겹치지 않는다 */
+  if ((R.invulnT || 0) > 0 || (R.gateGuardT || 0) > 0) { popFx('돌진 회피!', '무적 프레임!', '#16A34A', 'small'); return false; }
   run.trample++;
   var sq = Math.max(0, R.squadN | 0);
-  var loss = Math.max(1, Math.round(sq * 0.30));
+  /* v171(44597): 1회 최대 −3명 상한 — 분대가 커도 한 번에 무너지지 않는다(기존 −30% · 3회째 즉시 전멸 코드 삭제) */
+  var loss = Math.min(3, Math.max(1, Math.round(sq * 0.12)));
   R.squadN = Math.max(0, sq - loss);
   R.redFlash = Math.max(R.redFlash || 0, 0.185);
   R.shake = Math.max(R.shake || 0, 0.03);
@@ -1018,11 +1023,11 @@ function trampleCheck(R, B) {
   R.invulnT = Math.max(R.invulnT || 0, 0.5);
   R.overCause = '워로드 돌진!';
   lwSfx.gateBad();
-  if (run.trample >= 3) {
+  if (R.squadN <= 0) {
     R.squadN = 0; R.overCause = '워로드 돌파!'; R.invulnT = 0; R.gateGuardT = 0;
     popFx('워로드 돌파!', '분대가 무너졌다…', '#DC2626', 'warn');
   } else {
-    popFx('워로드 돌진! −' + loss, '돌진 ' + run.trample + '/3 — 3번째에 분대 붕괴!', '#DC2626', 'warn');
+    popFx('워로드 돌진! −' + loss, '돌진 ' + run.trample + '회 · 1회 최대 −3명', '#DC2626', 'warn');
   }
   return true;
 }
