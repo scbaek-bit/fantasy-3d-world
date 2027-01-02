@@ -55,7 +55,7 @@ console.log('\n=== [A] 문법 · style-v170-genshin-modals.css · index 링크 �
   ok('CSS 외부 요청 0 — @import 0 · http(s) url() 0', !/@import/i.test(CSS) && !/url\(\s*["']?https?:/i.test(CSS) && !/fonts\./.test(CSS));
   ok('index.html — style-v170-genshin-modals.css?v=170 정확히 1회 · v169 아쿠아 HUD 링크 바로 다음 · v170 아쿠아 모달 CSS 바로 앞',
     (HTML.match(/style-v170-genshin-modals\.css/g) || []).length === 1 &&
-    HTML.includes('<link rel="stylesheet" href="style-v169-aqua-genshin.css?v=170">\n<link rel="stylesheet" href="style-v170-genshin-modals.css?v=170">\n<link rel="stylesheet" href="style-v170-aqua-modals.css?v=170">\n</head>'));
+    HTML.includes('<link rel="stylesheet" href="style-v169-aqua-genshin.css?v=170">\n<link rel="stylesheet" href="style-v170-genshin-modals.css?v=170">\n<link rel="stylesheet" href="style-v170-aqua-modals.css?v=170">\n<link rel="stylesheet" href="style-v171-field-modals.css?v=170">\n</head>'));
 
   /* 승인 토큰 (#70579) */
   ok('다크 슬레이트 글래스 rgba(16, 24, 38, .94)', CSS.includes('rgba(16, 24, 38, .94)'));

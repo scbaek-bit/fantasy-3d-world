@@ -124,7 +124,7 @@ section('[0] 문법·파일·보존 — 신규 CSS/테스트/문서 · index 링
     HTML.includes('<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=170">\n<link rel="stylesheet" href="style-v168-worldhub-44425.css?v=170">\n') &&
     HTML.indexOf('style-v168-worldhub-44425.css?v=170') < HTML.indexOf('style-v170-genshin-modals.css?v=170') &&
     HTML.indexOf('style-v170-genshin-modals.css?v=170') < HTML.indexOf('style-v170-aqua-modals.css?v=170') &&
-    HTML.includes('<link rel="stylesheet" href="style-v170-aqua-modals.css?v=170">\n</head>'));
+    HTML.includes('<link rel="stylesheet" href="style-v170-aqua-modals.css?v=170">\n<link rel="stylesheet" href="style-v171-field-modals.css?v=170">\n</head>'));
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE));
   ok('모듈 — localStorage 직접 접근 0 · setInterval 0 · <circle> 0', !/localStorage/.test(MOD_C) && !/setInterval/.test(MOD_C) && !/<circle/i.test(MOD_C));
   ok('!important 규칙 충분 — ' + (CSS.match(/!important/g) || []).length + '개(기존 v153/v163 규칙 덮기)', (CSS.match(/!important/g) || []).length > 150);

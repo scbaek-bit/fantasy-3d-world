@@ -1,0 +1,1697 @@
+/* ============================================================================
+   ✨ 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=170 — v171 병렬 2
+   본게임 · 마을 잔여 옛 크림/흰 모달 전수 「원신 느낌」 대통일
+   + 실기기 44583 · 44585 (오락실 허브) · 44587 (#aquaFishPick) 즉시 반영
+
+   ■ 승인 톤 (v170-genshin-modals · v170-aqua-modals 와 100% 동일 토큰)
+     · 다크 슬레이트 글래스 rgba(16, 24, 38, 0.95) + 얇은 골드 림 rgba(232, 199, 122, 0.48)
+     · 내부 타일 rgba(255,255,255,0.06) / 슬레이트 rgba(30,44,68,0.86) + 얇은 골드 림 rgba(232,199,122,0.24)
+     · 크림 텍스트 #F5ECD6 / 골드 #FFE27A / 보조 #B9C5D6 (WCAG 고대비)
+     · 주 CTA 골드 그라디언트 #FFE58C → #F3C65B → #D9A23C + 다크 잉크 #231A08
+     · backdrop-filter: none (모바일 60fps) · 4px 골드 스크롤바
+
+   ■ 대상 (본게임 · 마을 모달/드로어 — #worldMapModal 은 v171 병렬 1 담당으로 제외)
+     · 도감 #codexModal · 가방 #bagModal · 설정 #menuModal · 펫 상태 #petStatusModal
+     · 보물 뽑기 #gachaModal · 모험가 선택 #heroModal · 하루 정산 #dayReceipt
+     · 몬스터 웨이브 출전 #svPrepModal · 강화 상점 #svShopModal
+     · 확인 팝업 #resetConfirm · #arenaForfeit · 멀티 방 #mpModal · 채팅 #chatDrawer
+     · 모험가 옷장 #v153WardrobeModal · 게임 속 세상 #v153WorldModal · 마이홈 방문 #v152mhModal
+     · 스킬 시트 #v105SkillSheet · #v143SkillSheet · 미니게임 단계 #v101Roadmap
+     · 설정 메뉴 #hudMenu · 카페 #cafeUI 글래스 · 첫 안내 #poke
+     · 44583/44585 오락실 허브(#arcadeHubModal) · 44587 출전 물고기 선택(#aquaFishPick)
+
+   ■ 규칙
+     · 신규 단일 CSS (index.html 최후미 link 1줄 · style-v170-aqua-modals.css 뒤)
+     · 기존 CSS/JS 무수정 · 레이아웃(안여백·높이·폭) 불변 → 테두리는 inset box-shadow 림
+     · 모든 규칙이 `html body:not(#v170ga):not(#v170gb):not(#v170gc)` 접두사 (v170 동일 특이도)
+       — 런타임 주입 style 은 필요한 만큼 id 를 겹쳐 이긴다
+   ============================================================================ */
+
+/* ================================================================ 0) 공통 토큰 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) {
+  --v171f-slate: rgba(16, 24, 38, .95);
+  --v171f-slate-hi: rgba(26, 38, 60, .95);
+  --v171f-slate-lo: rgba(11, 17, 29, .97);
+  --v171f-tile: rgba(30, 44, 68, .86);
+  --v171f-tile-2: rgba(18, 28, 46, .92);
+  --v171f-tile-soft: rgba(255, 255, 255, .06);
+  --v171f-deep: rgba(12, 19, 32, .90);
+  --v171f-rim: rgba(232, 199, 122, .48);
+  --v171f-rim-hi: rgba(240, 216, 150, .82);
+  --v171f-rim-soft: rgba(232, 199, 122, .24);
+  --v171f-rim-faint: rgba(232, 199, 122, .16);
+  --v171f-cream: #F5ECD6;
+  --v171f-cream-dim: rgba(245, 236, 214, .74);
+  --v171f-sub: #B9C5D6;
+  --v171f-gold: #FFE27A;
+  --v171f-gold-ink: #231A08;
+  --v171f-gold-btn: linear-gradient(180deg, #FFE58C 0%, #F3C65B 52%, #D9A23C 100%);
+  --v171f-gold-edge: #8A6420;
+  --v171f-slate-btn: linear-gradient(180deg, rgba(42, 58, 86, .96) 0%, rgba(26, 38, 60, .96) 100%);
+  --v171f-shadow: 0 14px 38px rgba(4, 8, 16, .55);
+}
+
+/* 기존 Clean UI 토큰을 이 모달 루트 안에서만 다크 슬레이트로 치환 (레거시 var() 규칙 자동 전환) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(.v9-modal:not(#worldMapModal):not(#shopModal), .v96-modal, .chat-drawer, .v9-cafe, #hudMenu, #v105SkillSheet, #v143SkillSheet, #poke) {
+  --cln-sheet: rgba(16, 24, 38, .95);
+  --cln-tile: rgba(30, 44, 68, .86);
+  --cln-tile-sel: rgba(255, 226, 122, .16);
+  --cln-teal: #F3C65B;
+  --cln-teal-d: #FFE27A;
+  --cln-rim: #8A6420;
+  --cln-char: #F5ECD6;
+  --cln-gray: #B9C5D6;
+  --cln-line: rgba(232, 199, 122, .22);
+  --cln-track: rgba(12, 19, 32, .90);
+  --cln-soft: rgba(12, 19, 32, .90);
+  --cln-glass: rgba(28, 40, 62, .92);
+  --cln-glass2: rgba(28, 40, 62, .94);
+  --cln-sh: 0 2px 8px rgba(0, 0, 0, .38);
+  --cln-btnsh: 0 3px 0 #8A6420;
+  --cln-btnsh3: 0 3px 0 #8A6420;
+}
+
+/* ================================================================ 1) 공통 — 딤 · 블러 0 · 4px 골드 스크롤바 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #dayReceipt, #heroModal, #svPrepModal, #svShopModal, #mpModal,
+  #v101Roadmap, #v152mhModal, #v153WorldModal, #v153WardrobeModal
+).v9-modal {
+  background: rgba(4, 8, 15, .62) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #dayReceipt, #heroModal, #svPrepModal, #svShopModal, #mpModal,
+  #v101Roadmap, #v152mhModal, #v153WorldModal, #v153WardrobeModal, #chatDrawer, #hudMenu,
+  #cafeUI, #v105SkillSheet, #v143SkillSheet
+) *,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #dayReceipt, #heroModal, #svPrepModal, #svShopModal, #mpModal,
+  #v101Roadmap, #v152mhModal, #v153WorldModal, #v153WardrobeModal, #chatDrawer, #hudMenu,
+  #cafeUI, #v105SkillSheet, #v143SkillSheet
+) *::before,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #dayReceipt, #heroModal, #svPrepModal, #svShopModal, #mpModal,
+  #v101Roadmap, #v152mhModal, #v153WorldModal, #v153WardrobeModal, #chatDrawer, #hudMenu,
+  #cafeUI, #v105SkillSheet, #v143SkillSheet
+) *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #dayReceipt, #heroModal, #svPrepModal, #svShopModal, #mpModal,
+  #v101Roadmap, #v152mhModal, #v153WorldModal, #v153WardrobeModal, #chatDrawer, #hudMenu,
+  #cafeUI, #v105SkillSheet, #v143SkillSheet
+) *::-webkit-scrollbar {
+  width: 4px !important;
+  height: 4px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #dayReceipt, #heroModal, #svPrepModal, #svShopModal, #mpModal,
+  #v101Roadmap, #v152mhModal, #v153WorldModal, #v153WardrobeModal, #chatDrawer, #hudMenu,
+  #cafeUI, #v105SkillSheet, #v143SkillSheet
+) *::-webkit-scrollbar-thumb {
+  background: rgba(232, 199, 122, .40) !important;
+  border-radius: 99px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #dayReceipt, #heroModal, #svPrepModal, #svShopModal, #mpModal,
+  #v101Roadmap, #v152mhModal, #v153WorldModal, #v153WardrobeModal, #chatDrawer, #hudMenu,
+  #cafeUI, #v105SkillSheet, #v143SkillSheet
+) *::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #bagModal .bag-body, #codexModal .codex-body, #menuModal .menu-body, #petStatusModal .pet-status-body,
+  #gachaModal .gacha-body, #heroModal .hero-modal-body, #svPrepModal .svp-body, #svShopModal .svs-body,
+  #mpModal .mp-body, #v101Roadmap .v101-rm-body, #v152mhModal .v152mh-body, #v153WorldModal .v153-wh-grid,
+  #v153WardrobeModal .v153-wd-grid, .chat-drawer .chat-log
+) {
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(232, 199, 122, .40) transparent !important;
+  overscroll-behavior: contain;
+}
+
+/* ================================================================ 2) 공통 v9 모달 셸 — 다크 슬레이트 글래스 + 골드 림 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #heroModal, #svPrepModal, #svShopModal, #mpModal, #v101Roadmap
+) > .v9-sheet {
+  background-color: rgba(16, 24, 38, .95) !important;
+  background-image:
+    radial-gradient(92% 36% at 50% 0%, rgba(232, 199, 122, .15) 0%, rgba(232, 199, 122, 0) 72%),
+    linear-gradient(168deg, rgba(26, 38, 60, .95) 0%, rgba(16, 24, 38, .96) 54%, rgba(11, 17, 29, .97) 100%) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), inset 0 1px 0 rgba(255, 240, 200, .14), var(--v171f-shadow) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #heroModal, #svPrepModal, #svShopModal, #mpModal, #v101Roadmap
+) > .v9-sheet > .sheet-head {
+  background: transparent !important;
+  background-image: none !important;
+  border-bottom: 1px solid rgba(232, 199, 122, .22) !important;
+  box-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #heroModal, #svPrepModal, #svShopModal, #mpModal, #v101Roadmap
+) > .v9-sheet .sheet-title b {
+  color: var(--v171f-cream) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #heroModal, #svPrepModal, #svShopModal, #mpModal, #v101Roadmap
+) > .v9-sheet .sheet-title span {
+  color: var(--v171f-gold) !important;
+  opacity: 1 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #heroModal, #svPrepModal, #svShopModal, #mpModal, #v101Roadmap
+) > .v9-sheet .sheet-band {
+  color: var(--v171f-gold) !important;
+  opacity: .95 !important;
+}
+
+/* 닫기 ✕ — 32px 다크 글라스 원 + 골드 ✕ 글리프 (v121 규칙 위로) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #heroModal, #svPrepModal, #svShopModal, #mpModal, #v101Roadmap
+) > .v9-sheet > .sheet-head > .v9-back {
+  background: rgba(28, 40, 62, .94) !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), 0 2px 8px rgba(0, 0, 0, .38) !important;
+  color: transparent !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #heroModal, #svPrepModal, #svShopModal, #mpModal, #v101Roadmap
+) > .v9-sheet > .sheet-head > .v9-back::before {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6L6 18' fill='none' stroke='%23FFE27A' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #heroModal, #svPrepModal, #svShopModal, #mpModal, #v101Roadmap
+) > .v9-sheet > .sheet-head > .v9-back:active {
+  background: rgba(46, 62, 92, .96) !important;
+}
+
+/* 공통 버튼 — 슬레이트 보조 · 골드 주 CTA · 위험 빨강 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #dayReceipt, #heroModal, #svPrepModal, #svShopModal, #mpModal,
+  #v101Roadmap, #v152mhModal, #v153WorldModal, #v153WardrobeModal
+) :is(.v9-btn, .cp-btn) {
+  background: var(--v171f-slate-btn) !important;
+  background-image: var(--v171f-slate-btn) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), 0 2px 0 rgba(0, 0, 0, .35) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #dayReceipt, #heroModal, #svPrepModal, #svShopModal, #mpModal,
+  #v101Roadmap, #v152mhModal, #v153WorldModal, #v153WardrobeModal
+) :is(.v9-btn.solid, .cp-btn.big, .cp-btn.solid, .v9-btn.on, .cd-btn.on) {
+  background: var(--v171f-gold-btn) !important;
+  background-image: var(--v171f-gold-btn) !important;
+  color: var(--v171f-gold-ink) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .52), 0 3px 0 var(--v171f-gold-edge) !important;
+  border: 0 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #dayReceipt, #heroModal, #svPrepModal, #svShopModal, #mpModal,
+  #v101Roadmap, #v152mhModal, #v153WorldModal, #v153WardrobeModal
+) :is(.v9-btn.danger, .cp-btn.danger) {
+  background: linear-gradient(180deg, #F07263 0%, #D9483C 100%) !important;
+  background-image: linear-gradient(180deg, #F07263 0%, #D9483C 100%) !important;
+  color: #FFF6F2 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32), 0 3px 0 #8E2A20 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #dayReceipt, #heroModal, #svPrepModal, #svShopModal, #mpModal,
+  #v101Roadmap, #v152mhModal, #v153WorldModal, #v153WardrobeModal
+) :is(.v9-btn, .cp-btn, .cd-btn)[disabled],
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #dayReceipt, #heroModal, #svPrepModal, #svShopModal, #mpModal,
+  #v101Roadmap, #v152mhModal, #v153WorldModal, #v153WardrobeModal
+) :is(.v9-btn, .cp-btn, .cd-btn)[aria-disabled="true"] {
+  background: rgba(46, 58, 80, .90) !important;
+  background-image: none !important;
+  color: rgba(245, 236, 214, .46) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .16) !important;
+}
+
+/* 입력 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #dayReceipt, #heroModal, #svPrepModal, #svShopModal, #mpModal,
+  #v101Roadmap, #v152mhModal, #v153WorldModal, #v153WardrobeModal
+) :is(input[type="text"], input[type="number"], textarea, select) {
+  background: rgba(12, 19, 32, .90) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .30) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  #codexModal, #bagModal, #menuModal, #resetConfirm, #arenaForfeit, #petStatusModal,
+  #gachaModal, #dayReceipt, #heroModal, #svPrepModal, #svShopModal, #mpModal,
+  #v101Roadmap, #v152mhModal, #v153WorldModal, #v153WardrobeModal
+) :is(input[type="text"], input[type="number"], textarea)::placeholder {
+  color: #8E9CB2 !important;
+}
+
+/* ================================================================ 3-1) 가방 (#bagModal) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal .bag-tabs {
+  border-bottom-color: rgba(232, 199, 122, .22) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal .bag-tab {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal .bag-tab.on {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal .bag-tab.on::after {
+  background: linear-gradient(90deg, #FFE27A 0%, #E9B95C 100%) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal :is(.bag-item, .bag-pet, .bag-hero, .bag-trophy, .eq-hero, .eq-stat, .eq-card, .eq-foot .eq-stat) {
+  background: linear-gradient(180deg, rgba(32, 46, 70, .88) 0%, rgba(20, 31, 50, .90) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .88) 0%, rgba(20, 31, 50, .90) 100%) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .24), 0 2px 8px rgba(0, 0, 0, .22) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal :is(.bag-pet.on, .bag-trophy.on, .eq-card.equipped) {
+  background: linear-gradient(180deg, rgba(52, 70, 100, .96) 0%, rgba(26, 40, 64, .96) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(52, 70, 100, .96) 0%, rgba(26, 40, 64, .96) 100%) !important;
+  box-shadow: inset 0 0 0 1.5px var(--v171f-rim-hi), 0 0 14px rgba(255, 226, 122, .14) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal :is(.bag-item > b, .bag-item > span, .bag-pet b, .bag-hero b, .bag-trophy b, .eq-info b, .eq-head .eq-hero b, .eq-stats .eq-stat b) {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal :is(.bag-pet small, .bag-hero small, .bag-trophy small, .bag-empty, .bag-sec h4, .eq-info small, .eq-stats .eq-stat small, .eq-head .eq-hero small, .eq-section h5 em) {
+  color: var(--v171f-sub) !important;
+  opacity: 1 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal :is(.bag-hero b em, .bag-hero .bh-ico, .eq-info .eq-delta, .eq-section h5 svg) {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal .bag-hero .bh-ico,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal .eq-head .eq-hero img,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal .eq-thumb {
+  background: rgba(12, 19, 32, .90) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .26) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal .bag-item > :is(svg, .ico) {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal :is(.eq-rar, .eq-up) {
+  background: rgba(12, 19, 32, .86) !important;
+  color: var(--v171f-cream) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .22) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal .eq-act {
+  background: var(--v171f-gold-btn) !important;
+  background-image: var(--v171f-gold-btn) !important;
+  color: var(--v171f-gold-ink) !important;
+  box-shadow: 0 2px 0 var(--v171f-gold-edge) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal .eq-act.off {
+  background: rgba(46, 58, 80, .90) !important;
+  background-image: none !important;
+  color: rgba(245, 236, 214, .50) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .18) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal .eq-up.can {
+  background: var(--v171f-gold-btn) !important;
+  background-image: var(--v171f-gold-btn) !important;
+  color: var(--v171f-gold-ink) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal .eq-stats .eq-stat.atk b { color: #FF9B84 !important; }
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal .eq-stats .eq-stat.def b { color: #86B8FF !important; }
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal .eq-stats .eq-stat.spd b { color: #C6A8FF !important; }
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal .eq-stats .eq-stat.hp b { color: var(--v171f-gold) !important; }
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #bagModal .bag-toast {
+  background: rgba(16, 24, 38, .96) !important;
+  color: var(--v171f-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), 0 6px 18px rgba(0, 0, 0, .42) !important;
+}
+
+/* ================================================================ 3-2) 도감 (#codexModal) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal :is(#codexTabs .v96-cxtab b, #codexTabs .v96-cxtab span) {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal #codexTabs .v96-cxtab.on b {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal #codexTabs .v96-cxtab.on::after {
+  background: linear-gradient(90deg, #FFE27A 0%, #E9B95C 100%) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal .codex-milestones .ms-item {
+  background: rgba(30, 44, 68, .86) !important;
+  color: var(--v171f-sub) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .20) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal .codex-milestones .ms-item.on {
+  background: rgba(255, 226, 122, .16) !important;
+  color: var(--v171f-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal .codex-milestones .ms-item.next {
+  background: rgba(30, 44, 68, .86) !important;
+  color: var(--v171f-cream) !important;
+  box-shadow: inset 0 0 0 1.5px var(--v171f-rim-hi) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal :is(.cx-cell, .v96-charcard, .v96-gearcard, .v96-furncard) {
+  background: linear-gradient(180deg, rgba(32, 46, 70, .88) 0%, rgba(20, 31, 50, .90) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .88) 0%, rgba(20, 31, 50, .90) 100%) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .24), 0 2px 8px rgba(0, 0, 0, .22) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal :is(.cx-cell.sel, .v96-charcard.on, .v96-gearcard.on, .v96-furncard.on) {
+  background: linear-gradient(180deg, rgba(52, 70, 100, .96) 0%, rgba(26, 40, 64, .96) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(52, 70, 100, .96) 0%, rgba(26, 40, 64, .96) 100%) !important;
+  box-shadow: inset 0 0 0 1.5px var(--v171f-rim-hi), 0 0 14px rgba(255, 226, 122, .14) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal :is(.cx-no, .cx-name, .cx-cell.locked .cx-name) {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal .cx-cell.locked .cx-name {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal .codex-detail {
+  background: linear-gradient(180deg, rgba(24, 36, 56, .92) 0%, rgba(14, 22, 38, .94) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(24, 36, 56, .92) 0%, rgba(14, 22, 38, .94) 100%) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .26) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal .codex-detail .cd-hero img {
+  background: rgba(12, 19, 32, .90) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .24) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal :is(.cd-hero-info b, .cd-row b, .cd-hint.big b, .cd-vars .cd-vtitle, .v96-cxprogress) {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal :is(.cd-elem, .cd-row span, .cd-sub, .v96-cxprogress span) {
+  color: var(--v171f-sub) !important;
+  opacity: 1 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal .cd-row {
+  border-bottom-color: rgba(232, 199, 122, .18) !important;
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal :is(.cd-xp, .cx-pip) {
+  background: rgba(12, 19, 32, .90) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal .cd-xp i {
+  background: linear-gradient(90deg, #FFE27A 0%, #E9B95C 100%) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal :is(.cd-hint, .cd-var, .cd-btn) {
+  background: rgba(12, 19, 32, .86) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .22) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal .cd-var.on {
+  background: rgba(255, 226, 122, .16) !important;
+  color: var(--v171f-gold) !important;
+  box-shadow: inset 0 0 0 1.5px var(--v171f-rim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #codexModal .cd-btn.on {
+  background: var(--v171f-gold-btn) !important;
+  background-image: var(--v171f-gold-btn) !important;
+  color: var(--v171f-gold-ink) !important;
+  box-shadow: 0 3px 0 var(--v171f-gold-edge) !important;
+}
+
+/* ================================================================ 3-3) 설정 (#menuModal) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #menuModal .opt-row {
+  border-bottom-color: rgba(232, 199, 122, .18) !important;
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #menuModal :is(.opt-guide, .opt-sub) {
+  color: var(--v171f-sub) !important;
+  opacity: 1 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #menuModal .opt-sub code {
+  background: rgba(12, 19, 32, .90) !important;
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #menuModal .mbtn {
+  background: rgba(30, 44, 68, .90) !important;
+  color: var(--v171f-cream) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .26) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #menuModal .mbtn.danger {
+  background: rgba(120, 40, 36, .72) !important;
+  color: #FFC9BE !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 142, 126, .55) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #menuModal .mbtn :is(svg, img) {
+  color: var(--v171f-gold) !important;
+}
+
+/* ================================================================ 3-4) 펫 상태 (#petStatusModal) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #petStatusModal .ps-hero {
+  background: linear-gradient(180deg, rgba(32, 46, 70, .88) 0%, rgba(20, 31, 50, .90) 100%) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .24) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #petStatusModal .ps-face {
+  background: rgba(12, 19, 32, .90) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .24) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #petStatusModal :is(.ps-info b, .ps-row b, .ps-rename label) {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #petStatusModal .ps-info b em {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #petStatusModal :is(.ps-info small, .ps-row span, .ps-sig) {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #petStatusModal .ps-sig b {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #petStatusModal .ps-bar {
+  background: rgba(12, 19, 32, .90) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #petStatusModal .ps-bar.hp i {
+  background: linear-gradient(90deg, #FFE27A 0%, #F3C65B 100%) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #petStatusModal .ps-bar.atk i {
+  background: linear-gradient(90deg, #FF9B84 0%, #E8674F 100%) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #petStatusModal .cd-btn.gold {
+  background: rgba(255, 226, 122, .16) !important;
+  color: var(--v171f-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim) !important;
+}
+
+/* ================================================================ 3-5) 보물 뽑기 (#gachaModal) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #gachaModal .gacha-body {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #gachaModal #gachaStage {
+  background: radial-gradient(110% 90% at 50% 34%, rgba(64, 52, 26, .82) 0%, rgba(28, 34, 52, .94) 46%, rgba(14, 22, 36, .96) 100%) !important;
+  background-image: radial-gradient(110% 90% at 50% 34%, rgba(64, 52, 26, .82) 0%, rgba(28, 34, 52, .94) 46%, rgba(14, 22, 36, .96) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .28), 0 0 22px rgba(255, 226, 122, .10) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #gachaModal #v96GachaPity {
+  background: rgba(12, 19, 32, .90) !important;
+  color: var(--v171f-sub) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .22) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #gachaModal #v96GachaPity :is(b, b.r, b.e, b.l) {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #gachaModal :is(.gacha-card, .gc-preview .gc-pv) {
+  background: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .26) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #gachaModal .gacha-card.on {
+  box-shadow: inset 0 0 0 1.5px var(--v171f-rim-hi), 0 0 14px rgba(255, 226, 122, .14) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #gachaModal :is(.gacha-card b, .gacha-card.on b) {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #gachaModal :is(.gc-rar, .gacha-empty, .gacha-tip, .gc-preview-lbl) {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #gachaModal .gacha-tip b {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #gachaModal .gacha-btns .cp-btn {
+  background: var(--v171f-gold-btn) !important;
+  background-image: var(--v171f-gold-btn) !important;
+  color: var(--v171f-gold-ink) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .52), 0 3px 0 var(--v171f-gold-edge) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #gachaModal .gacha-btns .cp-btn.skip {
+  background: rgba(30, 44, 68, .92) !important;
+  background-image: none !important;
+  color: var(--v171f-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #gachaModal .gacha-btns #gachaGem1 {
+  background: linear-gradient(180deg, #9DB6FF 0%, #6C8BE8 100%) !important;
+  background-image: linear-gradient(180deg, #9DB6FF 0%, #6C8BE8 100%) !important;
+  color: #111A30 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .42), 0 3px 0 #3C5AB0 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #gachaModal .gacha-btns .cp-btn[disabled] {
+  background: rgba(46, 58, 80, .90) !important;
+  background-image: none !important;
+  color: rgba(245, 236, 214, .46) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .16) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #gachaModal #gachaGo {
+  background: var(--v171f-gold-btn) !important;
+  background-image: var(--v171f-gold-btn) !important;
+  color: var(--v171f-gold-ink) !important;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .58), 0 4px 0 var(--v171f-gold-edge) !important;
+}
+
+/* ================================================================ 3-6) 모험가 선택 (#heroModal) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #heroModal .hero-card {
+  background: linear-gradient(180deg, rgba(32, 46, 70, .88) 0%, rgba(20, 31, 50, .90) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .88) 0%, rgba(20, 31, 50, .90) 100%) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .26) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #heroModal .hero-card.on {
+  background: linear-gradient(180deg, rgba(52, 70, 100, .96) 0%, rgba(26, 40, 64, .96) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(52, 70, 100, .96) 0%, rgba(26, 40, 64, .96) 100%) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1.5px var(--v171f-rim-hi), 0 0 16px rgba(255, 226, 122, .16) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #heroModal .hero-card :is(b, .hc-gear) {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #heroModal .hero-card :is(em, small, .hc-stats i) {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #heroModal .hero-card .hc-stats b {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #heroModal .hero-card .hc-ico {
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .28) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #heroModal .hero-card .hc-on {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #heroModal .hero-tip {
+  color: var(--v171f-sub) !important;
+}
+
+/* ================================================================ 3-7) 몬스터 웨이브 출전 (#svPrepModal) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svPrepModal .svp-body {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svPrepModal .svp-head b {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svPrepModal .svp-head span {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svPrepModal .svp-card {
+  background: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .26) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svPrepModal .svp-card.on {
+  background: linear-gradient(180deg, rgba(52, 70, 100, .96) 0%, rgba(26, 40, 64, .96) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(52, 70, 100, .96) 0%, rgba(26, 40, 64, .96) 100%) !important;
+  box-shadow: inset 0 0 0 1.5px var(--v171f-rim-hi), 0 0 14px rgba(255, 226, 122, .14) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svPrepModal .svp-card > :is(b, .svp-tx > b) {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svPrepModal .svp-card.on > :is(b, .svp-tx > b) {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svPrepModal .svp-card :is(small, em) {
+  color: var(--v171f-sub) !important;
+  opacity: 1 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svPrepModal .svp-card .svp-stat {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svPrepModal .svp-card.on .svp-stat {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svPrepModal .svp-art {
+  background: rgba(12, 19, 32, .90) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .24) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svPrepModal .svp-weapon {
+  background: rgba(255, 226, 122, .14) !important;
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svPrepModal .svp-shop-one {
+  background: var(--v171f-gold-btn) !important;
+  background-image: var(--v171f-gold-btn) !important;
+  color: var(--v171f-gold-ink) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 0 var(--v171f-gold-edge) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svPrepModal .svp-shop-one :is(b, span) {
+  color: var(--v171f-gold-ink) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svPrepModal .svp-modes .svp-mode {
+  background: rgba(30, 44, 68, .90) !important;
+  color: var(--v171f-sub) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .24) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svPrepModal .svp-modes .svp-mode.on {
+  background: var(--v171f-gold-btn) !important;
+  background-image: var(--v171f-gold-btn) !important;
+  color: var(--v171f-gold-ink) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svPrepModal .svp-maps .arc-sv-map {
+  background: rgba(30, 44, 68, .90) !important;
+  color: var(--v171f-cream) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .26) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svPrepModal .svp-maps > span {
+  color: var(--v171f-sub) !important;
+}
+
+/* ================================================================ 3-8) 강화 상점 (#svShopModal) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svShopModal .svs-gold {
+  background: rgba(12, 19, 32, .90) !important;
+  color: var(--v171f-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svShopModal :is(.svs-hint, .svs-desc) {
+  color: var(--v171f-sub) !important;
+  opacity: 1 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svShopModal .svs-tile {
+  background: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .26), 0 2px 8px rgba(0, 0, 0, .22) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svShopModal .svs-tile.can {
+  box-shadow: inset 0 0 0 1.5px var(--v171f-rim-hi), 0 0 14px rgba(255, 226, 122, .12) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svShopModal .svs-name {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svShopModal .svs-pip {
+  background: rgba(12, 19, 32, .90) !important;
+  border-color: rgba(232, 199, 122, .28) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svShopModal .svs-pip.on {
+  background: var(--v171f-gold) !important;
+  border-color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svShopModal .svs-next {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svShopModal .svs-buy {
+  background: var(--v171f-gold-btn) !important;
+  background-image: var(--v171f-gold-btn) !important;
+  color: var(--v171f-gold-ink) !important;
+  border: 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 2px 0 var(--v171f-gold-edge) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #svShopModal .svs-buy[disabled] {
+  background: rgba(46, 58, 80, .90) !important;
+  background-image: none !important;
+  color: rgba(245, 236, 214, .46) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .16) !important;
+}
+
+/* ================================================================ 3-9) 확인 팝업 · 하루 정산 · 멀티 방 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(#resetConfirm, #arenaForfeit) .v9-sheet h3 {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(#resetConfirm, #arenaForfeit) .v9-sheet p {
+  color: var(--v171f-sub) !important;
+  opacity: 1 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #resetConfirm .v9-btn {
+  background: rgba(30, 44, 68, .90) !important;
+  color: var(--v171f-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #resetConfirm .v9-btn.danger {
+  background: linear-gradient(180deg, #F07263 0%, #D9483C 100%) !important;
+  color: #FFF6F2 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32), 0 3px 0 #8E2A20 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(#resetConfirm, #arenaForfeit) .v9-btn.solid {
+  background: var(--v171f-gold-btn) !important;
+  background-image: var(--v171f-gold-btn) !important;
+  color: var(--v171f-gold-ink) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 0 var(--v171f-gold-edge) !important;
+}
+
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #dayReceipt .res-card {
+  background-color: rgba(16, 24, 38, .96) !important;
+  background-image:
+    radial-gradient(86% 46% at 50% 0%, rgba(232, 199, 122, .18) 0%, rgba(232, 199, 122, 0) 72%),
+    linear-gradient(170deg, rgba(28, 41, 64, .97) 0%, rgba(14, 22, 36, .98) 100%) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), 0 18px 44px rgba(4, 8, 16, .60), 0 0 26px rgba(255, 226, 122, .10) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #dayReceipt .res-title {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #dayReceipt .res-kicker {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #dayReceipt .res-chips .chip {
+  background: rgba(12, 19, 32, .86) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .24) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #dayReceipt .receipt-next {
+  background: rgba(12, 19, 32, .86) !important;
+  color: var(--v171f-sub) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .20) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #dayReceipt .res-btns .v9-btn.solid {
+  background: var(--v171f-gold-btn) !important;
+  background-image: var(--v171f-gold-btn) !important;
+  color: var(--v171f-gold-ink) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 0 var(--v171f-gold-edge) !important;
+}
+
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #mpModal .mp-row {
+  background: rgba(30, 44, 68, .90) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .24) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #mpModal :is(.mp-code small, .mp-count small, .mp-emotes span, .mp-tip, .mp-status) {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #mpModal :is(.mp-code b, .mp-count b) {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #mpModal .mp-emotes button {
+  background: rgba(12, 19, 32, .86) !important;
+  color: var(--v171f-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim-soft) !important;
+}
+
+/* ================================================================ 3-10) 채팅 드로어 (#chatDrawer) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #chatDrawer.chat-drawer {
+  background: rgba(16, 24, 38, .94) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), 0 14px 34px rgba(4, 8, 16, .55) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #chatDrawer .chat-head.glass,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #chatDrawer .chat-input-row.glass {
+  background: rgba(12, 19, 32, .90) !important;
+  background-image: none !important;
+  color: var(--v171f-cream) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .18) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #chatDrawer .chat-head b {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #chatDrawer .chat-log {
+  background: rgba(12, 19, 32, .84) !important;
+  border-color: rgba(232, 199, 122, .18) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #chatDrawer :is(.chat-msg, .chat-log .cm) {
+  color: var(--v171f-cream) !important;
+}
+
+/* ================================================================ 3-11) 스킬 시트 (#v105SkillSheet · #v143SkillSheet) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v105SkillSheet#v105SkillSheet {
+  background: rgba(4, 8, 15, .62) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v105SkillSheet#v105SkillSheet .v105-ss-card {
+  background-color: rgba(16, 24, 38, .96) !important;
+  background-image:
+    radial-gradient(92% 36% at 50% 0%, rgba(232, 199, 122, .15) 0%, rgba(232, 199, 122, 0) 72%),
+    linear-gradient(168deg, rgba(26, 38, 60, .96) 0%, rgba(16, 24, 38, .96) 54%, rgba(11, 17, 29, .97) 100%) !important;
+  color: var(--v171f-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), 0 -12px 34px rgba(0, 0, 0, .50) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v105SkillSheet#v105SkillSheet .v105-ss-head b {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v105SkillSheet#v105SkillSheet .v105-ss-head > button {
+  background: rgba(28, 40, 62, .94) !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v105SkillSheet#v105SkillSheet .v105-ss-head > button::before {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6L6 18' fill='none' stroke='%23FFE27A' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v105SkillSheet#v105SkillSheet .v105-ss-sub {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v105SkillSheet#v105SkillSheet .v105-ss-item {
+  background: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .26) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v105SkillSheet#v105SkillSheet .v105-ss-item.on {
+  background: linear-gradient(180deg, rgba(52, 70, 100, .96) 0%, rgba(26, 40, 64, .96) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(52, 70, 100, .96) 0%, rgba(26, 40, 64, .96) 100%) !important;
+  box-shadow: inset 0 0 0 1.5px var(--v171f-rim-hi), 0 0 14px rgba(255, 226, 122, .14) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v105SkillSheet#v105SkillSheet :is(.v105-ss-ico, .v105-ss-tag) {
+  background: rgba(12, 19, 32, .90) !important;
+  color: var(--v171f-gold) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .22) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v105SkillSheet#v105SkillSheet .v105-ss-info b {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v105SkillSheet#v105SkillSheet .v105-ss-info small {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v105SkillSheet#v105SkillSheet .v105-ss-item.on .v105-ss-tag {
+  background: var(--v171f-gold-btn) !important;
+  background-image: var(--v171f-gold-btn) !important;
+  color: var(--v171f-gold-ink) !important;
+}
+
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v143SkillSheet#v143SkillSheet {
+  background: rgba(4, 8, 15, .62) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v143SkillSheet#v143SkillSheet .v143-ss-card {
+  background-color: rgba(16, 24, 38, .96) !important;
+  background-image:
+    radial-gradient(92% 36% at 50% 0%, rgba(232, 199, 122, .15) 0%, rgba(232, 199, 122, 0) 72%),
+    linear-gradient(168deg, rgba(26, 38, 60, .96) 0%, rgba(16, 24, 38, .96) 54%, rgba(11, 17, 29, .97) 100%) !important;
+  color: var(--v171f-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), 0 -12px 34px rgba(0, 0, 0, .50) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v143SkillSheet#v143SkillSheet .v143-ss-head b {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v143SkillSheet#v143SkillSheet .v143-ss-close {
+  background: rgba(28, 40, 62, .94) !important;
+  color: var(--v171f-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v143SkillSheet#v143SkillSheet .v143-ss-sub {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v143SkillSheet#v143SkillSheet .v143-ss-row {
+  background: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .26) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v143SkillSheet#v143SkillSheet .v143-ss-row.ult {
+  background: linear-gradient(180deg, rgba(64, 52, 28, .92) 0%, rgba(30, 34, 52, .94) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(64, 52, 28, .92) 0%, rgba(30, 34, 52, .94) 100%) !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v143SkillSheet#v143SkillSheet .v143-ss-badge {
+  background: rgba(255, 226, 122, .18) !important;
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v143SkillSheet#v143SkillSheet .v143-ss-rowh b {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v143SkillSheet#v143SkillSheet :is(.v143-ss-rowh small, .v143-ss-desc) {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v143SkillSheet#v143SkillSheet .v143-ss-opt {
+  background: rgba(12, 19, 32, .86) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .20) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v143SkillSheet#v143SkillSheet .v143-ss-opt .t b {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v143SkillSheet#v143SkillSheet .v143-ss-opt .t small {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v143SkillSheet#v143SkillSheet .v143-ss-opt.on {
+  background: rgba(255, 226, 122, .16) !important;
+  box-shadow: inset 0 0 0 1.5px var(--v171f-rim-hi) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v143SkillSheet#v143SkillSheet .v143-ss-opt.on .t b {
+  color: var(--v171f-gold) !important;
+}
+
+/* ================================================================ 3-12) 미니게임 단계 (#v101Roadmap) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v101Roadmap#v101Roadmap > .v9-sheet {
+  background-color: rgba(16, 24, 38, .95) !important;
+  background-image:
+    radial-gradient(92% 36% at 50% 0%, rgba(232, 199, 122, .15) 0%, rgba(232, 199, 122, 0) 72%),
+    linear-gradient(168deg, rgba(26, 38, 60, .95) 0%, rgba(16, 24, 38, .96) 54%, rgba(11, 17, 29, .97) 100%) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), var(--v171f-shadow) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v101Roadmap#v101Roadmap .v101-rm-head {
+  background: transparent !important;
+  border-bottom-color: rgba(232, 199, 122, .22) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v101Roadmap#v101Roadmap :is(.v101-rm-badge b, .v101-rm-head .sheet-title b) {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v101Roadmap#v101Roadmap :is(.v101-rm-badge span, .v101-rm-head .sheet-title span) {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v101Roadmap#v101Roadmap .v101-rm-stats span {
+  background: rgba(30, 44, 68, .90) !important;
+  color: var(--v171f-cream) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .26) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v101Roadmap#v101Roadmap .v101-rm-stats .ico svg {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v101Roadmap#v101Roadmap .v101-rm-play {
+  background: var(--v171f-gold-btn) !important;
+  background-image: var(--v171f-gold-btn) !important;
+  color: var(--v171f-gold-ink) !important;
+  border: 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 0 var(--v171f-gold-edge) !important;
+}
+
+/* ================================================================ 3-13) 마이홈 방문 (#v152mhModal) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-card {
+  background-color: rgba(16, 24, 38, .96) !important;
+  background-image:
+    radial-gradient(92% 34% at 50% 0%, rgba(232, 199, 122, .15) 0%, rgba(232, 199, 122, 0) 72%),
+    linear-gradient(168deg, rgba(26, 38, 60, .96) 0%, rgba(16, 24, 38, .96) 54%, rgba(11, 17, 29, .97) 100%) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), 0 -12px 34px rgba(0, 0, 0, .50) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-head {
+  background-color: transparent !important;
+  border-bottom-color: rgba(232, 199, 122, .22) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-head-ico {
+  background-color: rgba(30, 44, 68, .90) !important;
+  border-color: rgba(232, 199, 122, .34) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-title {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-x {
+  background-color: rgba(28, 40, 62, .94) !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim) !important;
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-x svg {
+  color: var(--v171f-gold) !important;
+  stroke: var(--v171f-gold) !important;
+  fill: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-banner {
+  background-color: rgba(30, 44, 68, .88) !important;
+  background-image: linear-gradient(160deg, rgba(40, 56, 84, .90) 0%, rgba(18, 28, 46, .94) 74%) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .26) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-hname {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal :is(.v152mh-greet, .v152mh-sec-t em, .v152mh-lbl, .v152mh-hint) {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-sec {
+  background-color: rgba(24, 36, 56, .92) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .22) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-sec-t {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-stat {
+  background-color: rgba(30, 44, 68, .88) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .20) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-stat span {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-stat b {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-input {
+  background-color: rgba(12, 19, 32, .90) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .30) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-input::placeholder {
+  color: #8E9CB2 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-btn {
+  background-color: rgba(30, 44, 68, .90) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .28), 0 2px 0 rgba(0, 0, 0, .30) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-btn.primary {
+  background: var(--v171f-gold-btn) !important;
+  background-image: var(--v171f-gold-btn) !important;
+  color: var(--v171f-gold-ink) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 0 var(--v171f-gold-edge) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-btn em {
+  background-color: rgba(12, 19, 32, .80) !important;
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-btn.primary em {
+  background-color: rgba(35, 26, 8, .16) !important;
+  color: var(--v171f-gold-ink) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal :is(.v152mh-btn.like:not(:disabled), .v152mh-btn.gift:not(:disabled), .v152mh-btn.interior) {
+  background-color: rgba(30, 44, 68, .92) !important;
+  color: var(--v171f-cream) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .34), 0 2px 0 rgba(0, 0, 0, .30) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-btn[disabled] {
+  background-color: rgba(34, 44, 62, .70) !important;
+  color: rgba(245, 236, 214, .42) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .12) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-btn[disabled] em {
+  background-color: rgba(12, 19, 32, .60) !important;
+  color: rgba(245, 236, 214, .42) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-sw {
+  border-color: rgba(232, 199, 122, .30) !important;
+  box-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-sw.on {
+  box-shadow: 0 0 0 2px #FFE27A, 0 2px 6px rgba(0, 0, 0, .32) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal :is(.v152mh-log li, .v152mh-note, .v152mh-empty) {
+  background-color: rgba(12, 19, 32, .82) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .16) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal :is(.v152mh-log li time, .v152mh-note-h em, .v152mh-nonotes, .v152mh-empty p, .v152mh-log li.v152mh-none) {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal :is(.v152mh-note-h b, .v152mh-empty b) {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-msg {
+  background-color: rgba(255, 226, 122, .14) !important;
+  color: var(--v171f-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v152mhModal .v152mh-msg.warn {
+  background-color: rgba(120, 60, 24, .60) !important;
+  color: #FFD9A8 !important;
+}
+
+/* ================================================================ 3-14) 게임 속 세상 (#v153WorldModal) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WorldModal.v9-modal {
+  background: rgba(4, 8, 15, .62) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WorldModal > .v153-wh-sheet {
+  background-color: rgba(16, 24, 38, .96) !important;
+  background-image:
+    radial-gradient(92% 36% at 50% 0%, rgba(232, 199, 122, .15) 0%, rgba(232, 199, 122, 0) 72%),
+    linear-gradient(168deg, rgba(26, 38, 60, .96) 0%, rgba(16, 24, 38, .96) 54%, rgba(11, 17, 29, .97) 100%) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  border-radius: 24px !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), inset 0 1px 0 rgba(255, 240, 200, .14), var(--v171f-shadow) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WorldModal .v153-wh-head {
+  background: transparent !important;
+  background-image: none !important;
+  border-bottom: 1px solid rgba(232, 199, 122, .22) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WorldModal .v153-wh-kicker {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WorldModal .v153-wh-title {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WorldModal .v153-wh-close {
+  background: rgba(28, 40, 62, .94) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), 0 2px 8px rgba(0, 0, 0, .35) !important;
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WorldModal .v153-wh-close svg {
+  color: var(--v171f-gold) !important;
+  stroke: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WorldModal .v153-wh-wardrobe {
+  background: rgba(30, 44, 68, .92) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), 0 2px 8px rgba(0, 0, 0, .30) !important;
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WorldModal .v153-wh-grid {
+  background: transparent !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WorldModal .v153-wh-card {
+  background: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .28), 0 3px 10px rgba(0, 0, 0, .26) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WorldModal .v153-wh-card.current {
+  background: linear-gradient(180deg, rgba(52, 70, 100, .96) 0%, rgba(26, 40, 64, .96) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(52, 70, 100, .96) 0%, rgba(26, 40, 64, .96) 100%) !important;
+  box-shadow: inset 0 0 0 1.5px var(--v171f-rim-hi), 0 0 16px rgba(255, 226, 122, .16) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WorldModal :is(.v153-wh-tag.preview, .v153-wh-tag.ready) {
+  background: rgba(12, 19, 32, .90) !important;
+  color: var(--v171f-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WorldModal .v153-wh-name {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WorldModal .v153-wh-desc {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WorldModal .v153-wh-foot {
+  background: transparent !important;
+  color: var(--v171f-sub) !important;
+}
+
+/* ================================================================ 3-15) 모험가 옷장 (#v153WardrobeModal) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal.v9-modal {
+  background: rgba(4, 8, 15, .62) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal > .v153-wd-sheet {
+  background-color: rgba(16, 24, 38, .96) !important;
+  background-image:
+    radial-gradient(92% 36% at 50% 0%, rgba(232, 199, 122, .15) 0%, rgba(232, 199, 122, 0) 72%),
+    linear-gradient(168deg, rgba(26, 38, 60, .96) 0%, rgba(16, 24, 38, .96) 54%, rgba(11, 17, 29, .97) 100%) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  border-radius: 24px !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), inset 0 1px 0 rgba(255, 240, 200, .14), var(--v171f-shadow) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-head {
+  background: transparent !important;
+  background-image: none !important;
+  border-bottom: 1px solid rgba(232, 199, 122, .22) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-kicker {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-title {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-close {
+  background: rgba(28, 40, 62, .94) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), 0 2px 8px rgba(0, 0, 0, .35) !important;
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-close svg {
+  color: var(--v171f-gold) !important;
+  stroke: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-tabs {
+  background: transparent !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-tab {
+  background: rgba(30, 44, 68, .88) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .24) !important;
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-count {
+  background: rgba(12, 19, 32, .86) !important;
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-tab.active {
+  background: var(--v171f-gold-btn) !important;
+  background-image: var(--v171f-gold-btn) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 2px 0 var(--v171f-gold-edge) !important;
+  color: var(--v171f-gold-ink) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-tab.active .v153-wd-count {
+  background: rgba(35, 26, 8, .22) !important;
+  color: var(--v171f-gold-ink) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-eqbar {
+  background: rgba(255, 226, 122, .12) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-eqlabel {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-eqtext {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-unequip {
+  background: rgba(30, 44, 68, .92) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), 0 2px 0 rgba(0, 0, 0, .28) !important;
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-unequip[disabled] {
+  background: rgba(34, 44, 62, .70) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .14) !important;
+  color: rgba(245, 236, 214, .42) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-grid {
+  background: transparent !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-secbar {
+  background: linear-gradient(180deg, #FFE27A 0%, #E9B95C 100%) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-sectitle {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-secmeta {
+  background: rgba(12, 19, 32, .86) !important;
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-empty {
+  background: rgba(12, 19, 32, .70) !important;
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-card {
+  background: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .26), 0 2px 8px rgba(0, 0, 0, .22) !important;
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-ico {
+  background: rgba(12, 19, 32, .90) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .20) !important;
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-name {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-sub {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-card.locked {
+  background: rgba(24, 34, 52, .76) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .14) !important;
+  opacity: .82 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-card.locked .v153-wd-ico {
+  background: rgba(12, 19, 32, .76) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-card.locked .v153-wd-name {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-lock {
+  background: rgba(255, 226, 122, .14) !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim-soft) !important;
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-lockmsg {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-check {
+  background: var(--v171f-gold-btn) !important;
+  background-image: var(--v171f-gold-btn) !important;
+  color: var(--v171f-gold-ink) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-card.equipped {
+  background: linear-gradient(180deg, rgba(64, 54, 30, .94) 0%, rgba(28, 38, 60, .96) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(64, 54, 30, .94) 0%, rgba(28, 38, 60, .96) 100%) !important;
+  box-shadow: inset 0 0 0 1.5px var(--v171f-rim-hi), 0 0 16px rgba(255, 226, 122, .16) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-card.equipped .v153-wd-ico {
+  background: rgba(255, 226, 122, .18) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-card.equipped .v153-wd-name {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-foot {
+  background: transparent !important;
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #v153WardrobeModal .v153-wd-feedback {
+  background: rgba(16, 24, 38, .96) !important;
+  color: var(--v171f-gold) !important;
+}
+
+/* ================================================================ 3-16) 설정 메뉴 (#hudMenu) · 카페 (#cafeUI) · 첫 안내 (#poke) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #hudMenu.v9-hudmenu {
+  background: rgba(16, 24, 38, .94) !important;
+  background-image: linear-gradient(168deg, rgba(26, 38, 60, .94) 0%, rgba(11, 17, 29, .96) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), 0 14px 34px rgba(4, 8, 16, .55) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #hudMenu .hm-head b {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #hudMenu .hm-item {
+  background: rgba(30, 44, 68, .86) !important;
+  color: var(--v171f-cream) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .24) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #hudMenu .hm-item b {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #hudMenu .hm-item small {
+  color: var(--v171f-sub) !important;
+  opacity: 1 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #hudMenu .hm-item svg {
+  color: var(--v171f-gold) !important;
+}
+
+html body:not(#v170ga):not(#v170gb):not(#v170gc) :is(
+  .cafe-top.glass, .cafe-next.glass, .cafe-vip.glass, .cafe-pet-card.glass,
+  .cafe-feed.glass, .cafe-furn.glass, .cafe-editbar.glass, .cafe-tray
+) {
+  background: rgba(16, 24, 38, .92) !important;
+  background-image: linear-gradient(180deg, rgba(26, 38, 60, .92) 0%, rgba(14, 22, 36, .94) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), 0 6px 18px rgba(4, 8, 16, .45) !important;
+  color: var(--v171f-cream) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cafeUI .v9-back {
+  background: rgba(28, 40, 62, .94) !important;
+  background-image: none !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), 0 2px 8px rgba(0, 0, 0, .32) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cafeUI .cafe-stat small {
+  color: var(--v171f-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cafeUI .cafe-stat b {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cafeUI #cafeCharm {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cafeUI #cafeTips {
+  color: #FFC978 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cafeUI :is(.feed-target, .dish-btn, .furn-item, .ct-card) {
+  background: rgba(30, 44, 68, .88) !important;
+  color: var(--v171f-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .22) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cafeUI :is(.feed-target b, .dish-btn b, .furn-item .fi-top b, .cafe-tray .ct-head b) {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cafeUI :is(.feed-target small, .dish-btn small, .furn-item .fi-sub, .furn-item .fi-cost, .cafe-tray .ct-head span) {
+  color: var(--v171f-sub) !important;
+  opacity: 1 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cafeUI .cafe-tray :is(.ct-shop, .ct-actions button) {
+  background: rgba(30, 44, 68, .90) !important;
+  color: var(--v171f-cream) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .26) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #cafeUI .cafe-tray .ct-actions #cafeTrayDone {
+  background: var(--v171f-gold-btn) !important;
+  background-image: var(--v171f-gold-btn) !important;
+  color: var(--v171f-gold-ink) !important;
+}
+
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #poke.v9-poke,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) .v9-poke {
+  background: rgba(16, 24, 38, .95) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v171f-rim), 0 10px 28px rgba(4, 8, 16, .55) !important;
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #poke .poke-bubble b {
+  color: var(--v171f-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #poke .poke-bubble p {
+  color: var(--v171f-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #poke #pokeImg {
+  background: rgba(30, 44, 68, .90) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .28) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #poke #pokeNext {
+  background: var(--v171f-gold-btn) !important;
+  background-image: var(--v171f-gold-btn) !important;
+  color: var(--v171f-gold-ink) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 0 var(--v171f-gold-edge) !important;
+}
+
+/* ================================================================ 4) 실기기 44583 · 44585 — 오락실 허브 (#arcadeHubModal) 보정 */
+/* 44583-1 · 44585-1 : 카드 제목(타일 트리오! 등) — 어두운 청록 → 고대비 크림/골드 · 부제 #C5D0DF */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-badge,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-badge[class*="b-"] {
+  color: #F5ECD6 !important;
+  text-shadow: 0 1px 2px rgba(4, 8, 16, .55) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-badge > span {
+  color: #F5ECD6 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-qtag,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-sub,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-en {
+  color: #C5D0DF !important;
+  opacity: 1 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-info {
+  color: #F5ECD6 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-chips .v98-chip {
+  color: #F5ECD6 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .28) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-chips .v98-chip.ch-best {
+  color: #231A08 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-chips .v98-chip + .v98-chip::before {
+  color: rgba(232, 199, 122, .55) !important;
+}
+
+/* 44583-2 · #71048 : 우측 펼치기 ⌄ — 사각 박스 → 원형 다크 글라스 + 얇은 골드 림 + 밝은 골드 꺾쇠 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-caret,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row.open .v120-caret {
+  width: 34px !important;
+  height: 34px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: rgba(12, 19, 32, .86) !important;
+  background-image: none !important;
+  color: #FFE27A !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .42), 0 2px 6px rgba(0, 0, 0, .32) !important;
+  opacity: 1 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-caret svg.v162-gl,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row.open .v120-caret svg.v162-gl {
+  display: block !important;
+  width: 20px !important;
+  height: 20px !important;
+  color: #FFE27A !important;
+  stroke: #FFE27A !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-caret::before,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row.open .v120-caret::before {
+  content: none !important;
+  display: none !important;
+}
+
+/* 44583-4 : 썸네일 ★ 배지 — 그림 중앙을 가리지 않게 작게 · 좌상단 코너 (기본 우상단 → 좌상단) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-thumb-stars {
+  position: absolute !important;
+  top: 3px !important;
+  left: 3px !important;
+  right: auto !important;
+  bottom: auto !important;
+  padding: 1px 4px !important;
+  border-radius: 7px !important;
+  font-size: 9px !important;
+  font-weight: 900 !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0 !important;
+  background: rgba(12, 19, 32, .86) !important;
+  color: #FFE27A !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .40) !important;
+  pointer-events: none !important;
+}
+
+/* 44585-1 : 주사위 파크/랭킹 상단 바 — 쨍한 흰 박스·중첩 선 제거 → 얇은 골드 림 단일 면 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .v98-toprow {
+  background: rgba(16, 24, 38, .94) !important;
+  background-color: rgba(16, 24, 38, .94) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .22) !important;
+  padding: 5px !important;
+  gap: 6px !important;
+  opacity: 1 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .v98-toprow .v98-top-btn {
+  background: linear-gradient(180deg, rgba(40, 56, 84, .94) 0%, rgba(24, 36, 58, .94) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(40, 56, 84, .94) 0%, rgba(24, 36, 58, .94) 100%) !important;
+  color: #F5ECD6 !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .30) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .v98-toprow .v98-top-btn span {
+  color: #F5ECD6 !important;
+}
+
+/* 44585-2 : 아코디언 펼침 구분선 — 쨍한 흰 실선 → 은은한 골드 실선 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row.open .v98-detail > .v120-roll {
+  border-top: 1px solid rgba(232, 199, 122, .18) !important;
+  padding-bottom: 18px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-detail {
+  border-top: 0 !important;
+}
+
+/* 44585-4 : 아코디언 내부 이중·삼중 박스 테두리 제거 — 플랫 레이어 (단일 은은한 골드 림만) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-sel,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v117-theme {
+  background: rgba(12, 19, 32, .52) !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v117-theme {
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .12) !important;
+}
+
+/* 44585-3 : 산호초 바다 카드 텍스트 · 하단 게임 설명 — 11.5px · 1.55 · #C5D0DF · keep-all */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v117-theme-tx b {
+  color: #F5ECD6 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v117-theme-tx small {
+  color: #C5D0DF !important;
+  font-size: 11.5px !important;
+  line-height: 1.55 !important;
+  word-break: keep-all !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v117-theme-tx p {
+  color: #C5D0DF !important;
+  font-size: 11.5px !important;
+  line-height: 1.55 !important;
+  word-break: keep-all !important;
+  overflow-wrap: anywhere !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-desc {
+  color: #C5D0DF !important;
+  font-size: 11.5px !important;
+  line-height: 1.55 !important;
+  word-break: keep-all !important;
+  overflow-wrap: anywhere !important;
+  padding-bottom: 18px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v117-props {
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+}
+
+/* 44583-3 : 하단 오락실 티켓 · 보석 줄 바닥 잘림 — 스크롤 여백 넉넉히 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 56px) !important;
+  scroll-padding-bottom: 72px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub #v96HubBar#v96HubBar#v96HubBar {
+  margin-bottom: 10px !important;
+  padding-bottom: 12px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub #v96HubBar .v96-meta-chips > span:not(.ico) {
+  background: rgba(30, 44, 68, .92) !important;
+  color: #F5ECD6 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .28) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub #v96HubBar .v96-meta-chips > span b {
+  color: #FFE27A !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub #v96HubBar .v96-meta-chips span.ico svg {
+  color: #FFE27A !important;
+}
+
+/* ================================================================ 5) 실기기 44587 — 출전 물고기 선택 (#aquaFishPick) 보정 */
+/* 44587-1 : 잠금 구분 배너 — 흰 배경 위 밝은 글씨 → 다크 슬레이트 + 골드 림 + 크림/골드 글씨 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #aquaFishPick#aquaFishPick .aqpk-lockh {
+  background: rgba(255, 255, 255, .08) !important;
+  background-image: none !important;
+  color: #F5ECD6 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .30) !important;
+  border-radius: 12px !important;
+  padding: 6px 10px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #aquaFishPick#aquaFishPick .aqpk-lockh {
+  text-shadow: none !important;
+}
+/* 44587-2 : 선택 카드 이름 말줄임 → 미세 축소 + 2줄 허용 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #aquaFishPick#aquaFishPick .aqpk-tx b {
+  font-size: 11.5px !important;
+  line-height: 1.25 !important;
+  white-space: normal !important;
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 2 !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  word-break: keep-all !important;
+  overflow-wrap: anywhere !important;
+}
+/* 44587-3 : 잠긴 카드 하단 "🔒 알까기/도감 해금" 대비 상향 (#98A8BE) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #aquaFishPick#aquaFishPick .aqpk-ld {
+  color: #98A8BE !important;
+  opacity: 1 !important;
+  font-size: 10px !important;
+  line-height: 1.3 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #aquaFishPick#aquaFishPick .aqpk-card.locked {
+  background: rgba(24, 34, 52, .72) !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .16) !important;
+  opacity: .78 !important;
+  filter: grayscale(.45) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #aquaFishPick#aquaFishPick .aqpk-card.locked .aqpk-tx b {
+  color: #C5D0DF !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #aquaFishPick#aquaFishPick .aqpk-lth {
+  background: rgba(12, 19, 32, .86) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .16) !important;
+}

@@ -83,9 +83,9 @@ section('[A] 문법 · style-v170-aqua-modals.css · index 링크 · 원신 토�
     !/@import/i.test(CSSX) && !/url\(\s*["']?https?:/i.test(CSSX) && (CSSX.match(/url\(/g) || []).length === 2 &&
     (CSSX.match(/url\("data:image\/svg\+xml/g) || []).length === 2 && !/assets\//.test(CSSX));
 
-  ok('index.html — style-v170-aqua-modals.css?v=170 정확히 1회 · v170-genshin-modals.css 바로 다음 · </head> 직전',
+  ok('index.html — style-v170-aqua-modals.css?v=170 정확히 1회 · v170-genshin-modals.css 바로 다음 · v171-field-modals.css 바로 앞',
     (HTML.match(/style-v170-aqua-modals\.css/g) || []).length === 1 &&
-    HTML.includes('<link rel="stylesheet" href="style-v170-genshin-modals.css?v=170">\n<link rel="stylesheet" href="style-v170-aqua-modals.css?v=170">\n</head>'));
+    HTML.includes('<link rel="stylesheet" href="style-v170-genshin-modals.css?v=170">\n<link rel="stylesheet" href="style-v170-aqua-modals.css?v=170">\n<link rel="stylesheet" href="style-v171-field-modals.css?v=170">\n</head>'));
 
   ok('다크 슬레이트 글래스 rgba(16, 24, 38, .94)', CSSX.includes('rgba(16, 24, 38, .94)'));
   ok('얇은 골드 림 rgba(232, 199, 122, .48)', CSSX.includes('--v170a-rim: rgba(232, 199, 122, .48)'));
