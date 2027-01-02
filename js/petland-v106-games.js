@@ -3129,11 +3129,29 @@ function aqGlass(x, px, py, w, h, r, fill, stroke){
   x.lineWidth = 1.4; x.strokeStyle = stroke || 'rgba(150,240,255,0.5)'; x.stroke();
 }
 /* v10.7 풀블리드: 가로 등 넓은 논리 해상도에서도 백스토어가 과대해지지 않게 dpr 상한 */
+/* v175 병렬5: 2D 오버레이 캔버스 과부하 수술
+   · 모바일 해상도 상한 DPR 1.25 · 최대 1100px (데스크톱 2 · 1760px) — 안드로이드 소프트웨어 캔버스 합성 픽셀 수 절반↓
+   · 2D 컨텍스트 캐싱(cv._aqCtx) + 변환 서명이 바뀔 때만 setTransform — 매 프레임 getContext/setTransform 0회 */
+function _aq2dIsMob(){
+  try { const pf = (window.CPL && window.CPL.PERF_FIXES) || null; if (pf && typeof pf.isMobileDevice === 'function') return !!pf.isMobileDevice(D.W); } catch (e) {}
+  try { if (D && D.W && typeof D.W.isMobile === 'boolean') return D.W.isMobile; } catch (e) {}
+  try { if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return true; if ((window.innerWidth || 0) < 900) return true; } catch (e) {}
+  return false;
+}
+function aqOverlayDpr(){
+  const mob = _aq2dIsMob();
+  const cap = mob ? 1.25 : 2, pxMax = mob ? 1100 : 1760;
+  return Math.max(0.5, Math.min(cap, window.devicePixelRatio || 1, pxMax / Math.max(AQW, 1)));
+}
 function aqCtx(cv){
-  const dpr = Math.min(2, window.devicePixelRatio || 1, 1760 / Math.max(AQW, 1));
+  const dpr = aqOverlayDpr();
   const pw = Math.max(1, Math.round(AQW * dpr)), ph = Math.max(1, Math.round(AQH * dpr));
-  if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
-  let x = null; try { x = cv.getContext('2d'); } catch (e) { x = null; } if (!x) return null; try { x.setTransform(dpr, 0, 0, dpr, 0, 0); } catch (e) {} return x;
+  if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; cv._aq2dTr = null; }
+  let x = cv._aqCtx || null;
+  if (!x) { try { x = cv.getContext('2d'); } catch (e) { x = null; } if (!x) return null; try { cv._aqCtx = x; } catch (e) {} }
+  const tr = pw + 'x' + ph + '@' + dpr.toFixed(3);
+  if (cv._aq2dTr !== tr) { try { x.setTransform(dpr, 0, 0, dpr, 0, 0); } catch (e) {} try { cv._aq2dTr = tr; } catch (e) {} }
+  return x;
 }
 function aqDraw(G){
   const cv = G.cv; if (!cv) return;
@@ -3143,7 +3161,7 @@ function aqDraw(G){
   G.draws++;
   /* v10.8: 3D 바다가 준비되면 월드(배경·물고기·기포·파티클)는 Three.js가 그리고, 2D 캔버스는 팝 텍스트/HUD/배너만 투명 위에 그림 */
   const _u3 = !!(G.a3d && G.a3d.ok && V106.aqua3D && V106.aqua3D.active);
-  if (_u3) { const ex = aqCtx(cv); ex.clearRect(0, 0, AQW, AQH); }
+  if (_u3) { x.clearRect(0, 0, AQW, AQH); }
   if (!_u3) {
   /* 1) 풀스크린 산호초 바다 배경 (cover + 미세 패럴랙스) */
   const bg = aqBgImg();
