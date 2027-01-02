@@ -110,7 +110,7 @@ function _preLoad() { return !_loaded && typeof D.load === 'function'; }
 function _save() {
   try {
     if (_preLoad()) { _stat('savesBlocked'); return false; }
-    if (D && typeof D.save === 'function') { var ok = D.save(); if (ok !== false) _stat('saves'); return ok !== false; }
+    if (D && typeof D.save === 'function') { /* v181 병렬 3: 킬·포획으로 잦은 저장은 1200ms 디바운스로 합침(pagehide·백그라운드 즉시 flush) */ var _sf = (typeof D.saveDebounced === 'function') ? D.saveDebounced : D.save; var ok = _sf(); if (ok !== false) _stat('saves'); return ok !== false; }
   } catch (e) { stats.errors++; }
   return false;
 }
@@ -1290,6 +1290,9 @@ function updateTameBadge() {
 var timerId = null, timerStarted = false, ticksSinceUI = 0;
 function tick(now) {
   try {
+    /* v181 병렬 3 (#72484): 미니게임 배타 모드 동안 본게임(들판 킬·환경·포획 배지) 350ms 폴링 0 */
+    var _MX = root.CPL && root.CPL.MinigameExclusive;
+    if (_MX && typeof _MX.isOn === 'function' && _MX.isOn()) { _stat('skipped'); return; }
     _stat('ticks'); ticksSinceUI++;
     pollWildKills();
     pollEnvironment();

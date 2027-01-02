@@ -557,9 +557,9 @@ AUI.renderSurvivalHud = function(sv){
   if (sv.chapterIdx != null && $('#svZone').getAttribute('data-ch') !== String(sv.chapterIdx)) $('#svZone').setAttribute('data-ch', String(sv.chapterIdx));
   $('#svZone').classList.toggle('low', low);
   set('#svTimer', fmtTime(sv.t) + ' / ' + (sv.mode === 'infinite' ? '∞' : fmtTime(sv.limit)));
-  const tf = $('#svTimerFill'); if (tf) tf.style.width = (sv.mode === 'infinite' ? 100 : Math.min(100, sv.t / sv.limit * 100)) + '%';
-  set('#svHp', Math.max(0, sv.hp) + '/' + sv.maxHp); const hf = $('#svHpFill'); if (hf) hf.style.width = Math.max(0, Math.min(100, sv.hp / sv.maxHp * 100)) + '%';
-  set('#svLv', 'Lv.' + sv.lvl); const xf = $('#svXpFill'); if (xf) xf.style.width = Math.min(100, Math.round(sv.xp / sv.xpNeed * 100)) + '%';
+  const tf = $('#svTimerFill'); if (tf) { const _tfw = (sv.mode === 'infinite' ? 100 : Math.min(100, sv.t / sv.limit * 100)) + '%'; if (tf.style.width !== _tfw) tf.style.width = _tfw; }
+  set('#svHp', Math.max(0, sv.hp) + '/' + sv.maxHp); const hf = $('#svHpFill'); if (hf) { const _hfw = Math.max(0, Math.min(100, sv.hp / sv.maxHp * 100)) + '%'; if (hf.style.width !== _hfw) hf.style.width = _hfw; }
+  set('#svLv', 'Lv.' + sv.lvl); const xf = $('#svXpFill'); if (xf) { const _xfw = Math.min(100, Math.round(sv.xp / sv.xpNeed * 100)) + '%'; if (xf.style.width !== _xfw) xf.style.width = _xfw; }
   set('#svKills', sv.kills + ' 처치'); set('#svGems', sv.gems + ' 젬'); const sgEl = $('#svGold'); if (sgEl) { const gtxt = '생존 골드 ' + (sv.gold || 0); if (sgEl.textContent !== gtxt) sgEl.textContent = gtxt; }
   const wh = $('#svWeapons');
   if (wh) {
@@ -572,8 +572,8 @@ AUI.renderSurvivalHud = function(sv){
     html = '<div class="sv-slotgrid">' + html + '</div>';
     if (wh.innerHTML !== html) wh.innerHTML = html;
   }
-  const boss = $('#svBoss'); if (boss) { boss.classList.toggle('on', !!sv.boss); boss.classList.toggle('final', !!(sv.boss && sv.boss.final)); if (sv.boss) { const bf = $('#svBossFill'); if (bf) bf.style.width = Math.max(0, Math.round(sv.boss.hp / sv.boss.maxHp * 100)) + '%'; set('#svBossTxt', sv.boss.hp + ' / ' + sv.boss.maxHp); const bn = boss.querySelector('b'); if (bn) bn.textContent = sv.boss.final ? '최종 보스' : '보스'; } }
-  const df = $('#svDamageFlash'); if (df) df.style.opacity = Math.min(0.5, sv.damageFlash || 0);
+  const boss = $('#svBoss'); if (boss) { boss.classList.toggle('on', !!sv.boss); boss.classList.toggle('final', !!(sv.boss && sv.boss.final)); if (sv.boss) { const bf = $('#svBossFill'); if (bf) { const _bfw = Math.max(0, Math.round(sv.boss.hp / sv.boss.maxHp * 100)) + '%'; if (bf.style.width !== _bfw) bf.style.width = _bfw; } set('#svBossTxt', sv.boss.hp + ' / ' + sv.boss.maxHp); const bn = boss.querySelector('b'); if (bn) bn.textContent = sv.boss.final ? '최종 보스' : '보스'; } }
+  const df = $('#svDamageFlash'); if (df) { /* v181 병렬 3: 10Hz 무조건 opacity 쓰기 → 값 바뀔 때만 */ const _dfo = String(Math.min(0.5, sv.damageFlash || 0)); if (df.style.opacity !== _dfo) df.style.opacity = _dfo; }
   // 레벨업 3장 카드
   const draft = $('#svDraft');
   if (sv.paused === 'draft' && sv.draft) {
@@ -610,8 +610,8 @@ AUI.renderSurvivalHud = function(sv){
   }
   // v53: 스크립트 미니 웨이브 경고 배너 · 진화 완성 축하 배너
   const _bnHide = sv.paused === 'draft' || sv.paused === 'chest' || sv.paused === 'offer';
-  const bn = $('#svBanner'); if (bn) { const b = (_bnHide || sv.evoBanner) ? null : sv.banner; /* v91: 진화 배너와 동시 노출 금지(1개만) */ if (b) { bn.className = 'sv-banner on ' + (b.kind || ''); const b1 = bn.querySelector('b'), b2 = bn.querySelector('span'); if (b1 && b1.textContent !== b.text) b1.textContent = b.text; if (b2 && b2.textContent !== b.sub) b2.textContent = b.sub; if (b.kind === 'chapter') { try { bn.setAttribute('data-ch', String(b.idx != null ? b.idx : (sv.chapterIdx != null ? sv.chapterIdx : ''))); } catch (e) {} } } else bn.className = 'sv-banner'; }
-  const eb = $('#svEvoBanner'); if (eb) { const b = _bnHide ? null : sv.evoBanner; if (b) { eb.className = 'sv-evobanner on'; const b1 = eb.querySelector('b'), b2 = eb.querySelector('span'); if (b1 && b1.textContent !== b.text) b1.textContent = b.text; if (b2 && b2.textContent !== b.name) b2.textContent = b.name; } else eb.className = 'sv-evobanner'; }
+  const bn = $('#svBanner'); if (bn) { const b = (_bnHide || sv.evoBanner) ? null : sv.banner; /* v91: 진화 배너와 동시 노출 금지(1개만) */ if (b) { /* v181 병렬 3: 배너 노출 중 10Hz 마다 className 무조건 재대입(→ class 속성 mutation → body:has/관찰자 폭주) → 바뀔 때만 */ const _bcl = 'sv-banner on ' + (b.kind || ''); if (bn.className !== _bcl) bn.className = _bcl; const b1 = bn.querySelector('b'), b2 = bn.querySelector('span'); if (b1 && b1.textContent !== b.text) b1.textContent = b.text; if (b2 && b2.textContent !== b.sub) b2.textContent = b.sub; if (b.kind === 'chapter') { try { bn.setAttribute('data-ch', String(b.idx != null ? b.idx : (sv.chapterIdx != null ? sv.chapterIdx : ''))); } catch (e) {} } } else if (bn.className !== 'sv-banner') bn.className = 'sv-banner'; }
+  const eb = $('#svEvoBanner'); if (eb) { const b = _bnHide ? null : sv.evoBanner; if (b) { if (eb.className !== 'sv-evobanner on') eb.className = 'sv-evobanner on'; const b1 = eb.querySelector('b'), b2 = eb.querySelector('span'); if (b1 && b1.textContent !== b.text) b1.textContent = b.text; if (b2 && b2.textContent !== b.name) b2.textContent = b.name; } else if (eb.className !== 'sv-evobanner') eb.className = 'sv-evobanner'; }
   // v53: LEVEL UP 더보기 펼침 시 하단 페이드 + 스크롤 힌트
   { const dEl = $('#svDraft'); const hint = $('#svDraftMore'); if (dEl) { const more = dEl.classList.contains('on') && !dEl.classList.contains('svf-open') && dEl.scrollHeight > dEl.clientHeight + 6 && (dEl.scrollTop + dEl.clientHeight < dEl.scrollHeight - 8); dEl.classList.toggle('has-more', !!more); if (hint) hint.classList.toggle('on', !!more); if (!dEl._sbBound) { dEl._sbBound = true; dEl.addEventListener('scroll', () => { const m2 = dEl.scrollHeight > dEl.clientHeight + 6 && (dEl.scrollTop + dEl.clientHeight < dEl.scrollHeight - 8); dEl.classList.toggle('has-more', m2); if (hint) hint.classList.toggle('on', m2); }, { passive: true }); } } }
   // 3분 클리어 이어가기 제안

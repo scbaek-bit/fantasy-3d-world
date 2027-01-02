@@ -545,7 +545,8 @@ function titleLive(){ return !!(D.app && D.app.mode === 'title') && !anyModalOpe
   if (W && typeof W.titleBubble === 'function') { const prev = W.titleBubble; W.titleBubble = function(){ if (!titleLive()) return; return prev.apply(this, arguments); }; }
   if (W && typeof W.titleEmote === 'function') { const prev = W.titleEmote; W.titleEmote = function(){ if (!titleLive()) return; return prev.apply(this, arguments); }; }
   const clearBubbles = () => { try { (UI._bubbles || []).forEach(b => { try { b.el.remove(); } catch (e) {} }); UI._bubbles.length = 0; (UI._emotes || []).forEach(e => { try { e.img.remove(); } catch (e) {} }); UI._emotes.length = 0; } catch (e) {} };
-  try { const mo = new MutationObserver(() => { if (anyModalOpen()) clearBubbles(); else if (!W.titleBubble._v98) { /* noop */ } }); mo.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class'] }); } catch (e) {}
+  /* v181 병렬 3 (#72473): body 전역 class 감시 — 지울 말풍선·이모트가 없으면 전체 문서 querySelector(anyModalOpen) 를 돌리지 않는다 */
+  try { const mo = new MutationObserver(() => { try { if (!((UI._bubbles && UI._bubbles.length) || (UI._emotes && UI._emotes.length))) return; if (anyModalOpen()) clearBubbles(); } catch (e) {} }); mo.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class'] }); } catch (e) {}
   /* Rule #17: 옛 모험가 선택 모달(무료 변경) → 캐릭터 선택(변경권 소모) 화면으로 통일 */
   if (AUI) {
     AUI.openHeroPicker = function(){ try { UI.closeMenu && UI.closeMenu(true); } catch (e) {} try { UI.openCreator({ mode: 'switch' }); } catch (e) {} return true; };
@@ -691,13 +692,40 @@ try {
   const _ex = V96.openExchange;
   if (_ex) V96.openExchange = function(){ const r = _ex.apply(this, arguments); try { decorateItems($('#v96ExchangeModal') || document); } catch (e) {} return r; };
   if (W.renderShop) { const _rs = W.renderShop; W.renderShop = function(){ const r = _rs.apply(this, arguments); try { decorateItems($('#shopBody')); } catch (e) {} return r; }; }
-  const mo = new MutationObserver(() => { try { if ($('#v96ExchangeModal')) decorateItems($('#v96ExchangeModal')); if ($('#shopBody')) decorateItems($('#shopBody')); } catch (e) {} });
+  /* v181 병렬 3 (#72473): body 전역 childList 감시 — 문서 어디서나 바뀌는 HUD 숫자 textContent 마다 decorateItems(상점 전체 스캔)가 돌던 것 차단.
+     실제로 교환소/상점 노드가 바뀐 mutation 만 반응한다(관련 없으면 즉시 return · 0 scan) */
+  const mo = new MutationObserver((muts) => {
+    try {
+      let rel = false;
+      for (let i = 0; i < muts.length && !rel; i++) {
+        const mm = muts[i]; const t = mm.target;
+        if (t && t.closest && (t.closest('#shopBody') || t.closest('#shopModal') || t.closest('#v96ExchangeModal'))) { rel = true; break; }
+        const an = mm.addedNodes;
+        if (an && an.length) for (let j = 0; j < an.length; j++) {
+          const n = an[j]; if (!n || n.nodeType !== 1) continue;
+          if (n.id === 'v96ExchangeModal' || n.id === 'shopBody' || (n.closest && (n.closest('#shopModal') || n.closest('#v96ExchangeModal'))) || (n.querySelector && n.querySelector('#v96ExchangeModal, #shopBody'))) { rel = true; break; }
+        }
+      }
+      if (!rel) return;
+      if ($('#v96ExchangeModal')) decorateItems($('#v96ExchangeModal'));
+      if ($('#shopBody')) decorateItems($('#shopBody'));
+    } catch (e) {}
+  });
   mo.observe(document.body, { childList: true, subtree: true });
 } catch (e) {}
 /* 결과 카드 보상 아이콘: 코인/간식/진화사탕/티켓 문구를 PNG로 치환 */
 try {
-  const mo2 = new MutationObserver(() => {
+  const mo2 = new MutationObserver((muts) => {
     const res = $('#arcadeResult'); if (!res || !res.classList.contains('on')) return;
+    /* v181 병렬 3 (#72473): 결과 카드(#arcadeResult) 밖 mutation 은 즉시 무시 — body 전역 감시 비용을 관련 변화로 한정 */
+    let rel = false;
+    for (let i = 0; i < muts.length && !rel; i++) {
+      const t = muts[i].target;
+      if (t === res || (t && res.contains && res.contains(t))) { rel = true; break; }
+      const an = muts[i].addedNodes;
+      if (an) for (let j = 0; j < an.length; j++) { const n = an[j]; if (n === res || (n && n.nodeType === 1 && n.querySelector && n.querySelector('#arcadeResult'))) { rel = true; break; } }
+    }
+    if (!rel) return;
     res.querySelectorAll('.res-reward span, .res-rewards span, .res-row span').forEach(sp => {
       if (sp.querySelector('img.v100-rw-img')) return; const t = sp.textContent || '';
       let p = null; if (/코인/.test(t)) p = 'assets/icons/chibi/128/coin.png?v=174'; else if (/진화\s*사탕/.test(t)) p = 'assets/icons/chibi/128/evo_candy.png?v=174'; else if (/티켓/.test(t)) p = 'assets/icons/chibi/128/arcade_ticket.png?v=174'; else if (/보석/.test(t)) p = 'assets/icons/chibi/128/gem.png?v=174'; else if (/뽑기권/.test(t)) p = 'assets/icons/chibi/128/gacha_ticket.png?v=174'; else if (/포션|체력/.test(t)) p = 'assets/icons/chibi/128/potion.png?v=174';

@@ -580,6 +580,8 @@ V.openSkillSheet = openSkillSheet; V.closeSkillSheet = closeSkillSheet;
     let attached = null;
     /* #v101Radial 은 스킬 버튼을 길게 누를 때 처음 생성된다 — 0.3초마다 새로 생겼는지만 가볍게 확인 */
     setInterval(() => {
+      /* v181 병렬 3 (#72473): 레이디얼 스킬 휠은 필드·던전 전용 — 오락실(미니게임)·카페·타이틀에서는 300ms 조회 0 */
+      try { const _md = D.app && D.app.mode; if (_md !== 'field' && _md !== 'dungeon') return; } catch (e0) { return; }
       const w = document.getElementById('v101Radial');
       if (w && w !== attached) { attached = w; try { obs.observe(w, { attributes: true, attributeFilter: ['class'] }); inject(); } catch (e) {} }
     }, 300);

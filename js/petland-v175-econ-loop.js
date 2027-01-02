@@ -1057,6 +1057,8 @@ function syncChipBadges() {
 function tick() {
   stats.ticks++;
   try {
+    /* v181 병렬 3 (#72484): 미니게임 배타 모드(아쿠아 패널 제외)에서는 400ms 본게임 칩·배지 동기화 0 */
+    try { var _MX = (typeof window !== 'undefined' && window.CPL && window.CPL.MinigameExclusive); var _AR = W && W.arcade; if (_MX && _MX.isOn && _MX.isOn() && !(_AR && _AR.active === 'aqua')) { stats.skipped = (stats.skipped || 0) + 1; return stats.ticks; } } catch (e0) {}
     refreshDaily();
     pollAqua();
     syncChipBadges();
