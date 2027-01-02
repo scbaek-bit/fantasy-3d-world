@@ -451,6 +451,39 @@ D.save = function(){
   } catch (e) { return false; }
 };
 
+/* v181 병렬 3 (#72473): 저장 디바운스 — 게임 중 잦은 D.save()(코인·킬·퀘스트 진행)를 1200ms 하나로 합친다.
+   · D.saveDebounced()      : 1200ms 안의 여러 호출을 한 번의 동기 JSON.stringify+setItem 으로
+   · D.flushSave()          : 대기 중 저장을 즉시 기록(pagehide · visibilitychange hidden · 삭제 전)
+   · D.save() 는 그대로 동기(즉시 저장이 필요한 곳은 기존대로)
+   · 반환값: saveDebounced 는 접수 true(이미 예약 중이면 false) — 실패해도 게임 흐름을 막지 않는다 */
+D.SAVE_DEBOUNCE_MS = 1200;
+var _sdTimer = 0, _sdPending = false, _sdCount = 0, _sdFlushes = 0;
+D.saveDebounced = function(){
+  if (D.saveBlockedReason) return false;
+  _sdPending = true; _sdCount++;
+  if (_sdTimer) return true;
+  try {
+    _sdTimer = setTimeout(function(){ _sdTimer = 0; if (_sdPending) { _sdPending = false; try { D.save(); } catch (e) {} } }, D.SAVE_DEBOUNCE_MS);
+  } catch (e) { _sdTimer = 0; return D.save(); }
+  if (_sdTimer && typeof _sdTimer.unref === 'function') { try { _sdTimer.unref(); } catch (e) {} }
+  return true;
+};
+D.flushSave = function(){
+  if (_sdTimer) { try { clearTimeout(_sdTimer); } catch (e) {} _sdTimer = 0; }
+  if (!_sdPending) return true;
+  _sdPending = false; _sdFlushes++;
+  try { return D.save(); } catch (e) { return false; }
+};
+try {
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('pagehide', function(){ try { D.flushSave(); } catch (e) {} });
+    window.addEventListener('beforeunload', function(){ try { D.flushSave(); } catch (e) {} });
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', function(){ try { if (document.hidden) D.flushSave(); } catch (e) {} });
+  }
+} catch (e) {}
+
 /* v141: 저장 데이터 내성(호환·손상 복구) 헬퍼
    · JSON 파싱 시 위험 키(__proto__/constructor/prototype) 제거 → Object.assign 프로토타입 오염 차단
    · 손상 원문은 '<SAVE_KEY>-corrupt' 에 백업 후 기본 상태로 복구(최신 버전 저장본만 덮어쓰기 차단)

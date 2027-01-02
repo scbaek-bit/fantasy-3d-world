@@ -229,11 +229,19 @@ function scan(root){
 function boot(){
   scan(document);
   try {
+    /* v181 병렬 3 (#72473): 요소가 붙을 때마다 즉시 13-셀렉터 matches+querySelectorAll — 80ms 배치로 묶고, 문서에 남아 있는 노드만 스캔 */
+    var _q = [], _qt = 0;
+    function flushScan(){
+      _qt = 0; var list = _q; _q = [];
+      for (var k = 0; k < list.length; k++) { var nd = list[k]; try { if (nd && nd.isConnected) scan(nd); } catch (e) {} }
+    }
     var mo = new MutationObserver(function(muts){
+      var added = false;
       for (var i = 0; i < muts.length; i++) {
         var ad = muts[i].addedNodes;
-        for (var j = 0; j < ad.length; j++) if (ad[j].nodeType === 1) scan(ad[j]);
+        for (var j = 0; j < ad.length; j++) if (ad[j].nodeType === 1) { if (_q.length < 256) _q.push(ad[j]); added = true; }
       }
+      if (added && !_qt) _qt = setTimeout(flushScan, 80);
     });
     mo.observe(document.body || document.documentElement, { childList: true, subtree: true });
   } catch (e) {}
@@ -476,6 +484,8 @@ window.CPL = window.CPL || {};
   }
 
   function tick() {
+    /* v181 병렬 3 (#72473): 오락실(미니게임)·타이틀에서는 필드 스킬 버튼·필드 토스트가 숨김 → 350ms DOM 동기화 0 */
+    try { var _md = window.CPL.D && window.CPL.D.app && window.CPL.D.app.mode; if (_md === 'arcade' || _md === 'title') return; } catch (e) {}
     syncSkillBtn(false);
     placeFieldToast();
     try { if (window.CPL.D && window.CPL.D.app && window.CPL.D.app.mode === 'arena') syncArenaIcons(false); } catch (e) {}

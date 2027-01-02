@@ -2963,7 +2963,7 @@ W.hitRock = function(rock, dmg){
   if (Math.random() < 0.16) rdrops.push({ kind: 'potion', n: 1 });
   if (W.Loot && W.Loot.drop) W.Loot.drop('field', rdrops, rock.x, rock.z);
   else { g.coins += coins; try { D.trackDaily && D.trackDaily('coinsEarned', coins); } catch (e) {} if (rdrops.length > 1) g.treats = (g.treats || 0) + 1; }
-  try { D.save && D.save(); if (D.UI && D.UI.refreshHud) D.UI.refreshHud(); } catch (e) {}
+  try { /* v181 병렬 3 (#72473): 바위 격파 보상 저장은 1200ms 디바운스(pagehide·백그라운드 즉시 flush) */ if (D && typeof D.saveDebounced === 'function') D.saveDebounced(); else if (D && D.save) D.save(); if (D.UI && D.UI.refreshHud) D.UI.refreshHud(); } catch (e) {}
   Fd.kick = Math.max(Fd.kick || 0, 0.22);
   Fd.lastRock = { hp: 0, maxHp: rock.maxHp, x: rock.x, z: rock.z, broke: true, coins, at: performance.now() };
   return { broke: true, hp: 0, coins };

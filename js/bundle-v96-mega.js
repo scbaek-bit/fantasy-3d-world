@@ -482,6 +482,9 @@ function ensureLoop(){
     const alive = [];
     /* v143: 2D 평면 충격파 링(ctx.arc stroke) 폐지 — 링은 그리지 않고 FX.rings 는 호환용 빈 배열로 유지 */
     // 스프라이트/색종이 파티클
+    /* v181 병렬 3 (#72473): 모바일·저사양에서 매 파티클 shadowBlur(14) 는 Canvas2D 소프트웨어 블러 → 프레임 드랍 1순위.
+       고사양(데스크톱·mid 이상)에서만 글로우를 켠다(파티클 모양·색은 그대로) */
+    const _fxGlow = !lowFxMode() && !(W && W.isMobile);
     for (const p of FX.parts) {
       if (p.kind !== 'sprite' && p.kind !== 'confetti') continue;
       p.t += dt; if (p.t >= p.dur) continue; alive.push(p);
@@ -489,7 +492,7 @@ function ensureLoop(){
       const sc = p.flash ? p.size * (0.55 + u * 1.15) : p.size * (p.pop ? (0.5 + Math.min(1, u * 5) * 0.8) : 1) * (1 - u * 0.55);
       ctx.save(); ctx.globalAlpha = clamp((1 - u) * 1.5, 0, 1); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
       if (p.kind === 'confetti') { ctx.fillStyle = p.color; ctx.fillRect(-sc / 2, -sc / 4, sc, sc / 2); }
-      else { const im = IMG[p.sprite]; if (im && im.complete && im.naturalWidth) { ctx.shadowColor = p.color; ctx.shadowBlur = 14; ctx.drawImage(im, -sc / 2, -sc / 2, sc, sc); if (p.color && p.tint) { ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = 0.35 * (1 - u); ctx.fillStyle = p.color; ctx.fillRect(-sc / 2, -sc / 2, sc, sc); } } else { ctx.fillStyle = p.color; ctx.fillRect(-sc * 0.21, -sc * 0.21, sc * 0.42, sc * 0.42); } }
+      else { const im = IMG[p.sprite]; if (im && im.complete && im.naturalWidth) { if (_fxGlow) { ctx.shadowColor = p.color; ctx.shadowBlur = 14; } ctx.drawImage(im, -sc / 2, -sc / 2, sc, sc); if (p.color && p.tint) { ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = 0.35 * (1 - u); ctx.fillStyle = p.color; ctx.fillRect(-sc / 2, -sc / 2, sc, sc); } } else { ctx.fillStyle = p.color; ctx.fillRect(-sc * 0.21, -sc * 0.21, sc * 0.42, sc * 0.42); } }
       ctx.restore();
     }
     // 팝업 텍스트 (Jalnan, 외곽선 + 바운스)
@@ -511,10 +514,11 @@ function ensureLoop(){
       for (_i = 0; _i < _n; _i++) { _xs.push(_cx0); _cx0 += _cw[_i] + _gap; }
       ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3.5, _fs * 0.18); ctx.strokeStyle = '#241407';
       for (_i = 0; _i < _n; _i++) ctx.strokeText(_t.charAt(_i), _xs[_i], 0);
-      ctx.shadowColor = 'rgba(10,12,8,.42)'; ctx.shadowBlur = Math.max(3, _fs * 0.16); ctx.shadowOffsetY = Math.max(2, _fs * 0.09);
+      /* v181 병렬 3 (#72473): 글자마다 shadowBlur(strokeText·fillText × 글자 수) — 모바일·저사양에서는 끈다(외곽선은 유지) */
+      if (_fxGlow) { ctx.shadowColor = 'rgba(10,12,8,.42)'; ctx.shadowBlur = Math.max(3, _fs * 0.16); ctx.shadowOffsetY = Math.max(2, _fs * 0.09); }
       ctx.fillStyle = tx.color || '#FFC83D';
       for (_i = 0; _i < _n; _i++) ctx.fillText(_t.charAt(_i), _xs[_i], 0);
-      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      if (_fxGlow) { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; }
       ctx.restore();
     }
     FX.parts = alive.filter(q => q.t < q.dur && (q.kind === 'sprite' || q.kind === 'confetti')); FX.rings = alive.filter(q => q.kind === 'ring'); FX.texts = alive.filter(q => q.kind === 'text');
@@ -5870,13 +5874,21 @@ document.addEventListener('click', (e) => {
 
 
 /* 팡팡 러시! 전용 콤보 배지 (팝 텍스트 쌓임 방지) */
+/* v181 병렬 3 (#72473): 120ms 전역 인터벌이 비-rush 모드(본게임·다른 미니게임)에서도 #arcadePlay 조회 + 배지 생성 + class 토글을 하던 것 차단 —
+   러시 활성일 때만 DOM 을 만지고, 아니면 켜져 있던 배지만 한 번 끈다(그 외 0.12초마다 DOM 쓰기 0) */
+let _rcbShown = false;
 setInterval(() => {
   try {
-    const ap = document.getElementById('arcadePlay'); const AR = W.arcade; if (!ap) return;
+    const AR = W.arcade;
+    if (!AR || AR.active !== 'rush') {
+      if (_rcbShown) { _rcbShown = false; const ob = document.getElementById('rushComboBadge'); if (ob) ob.classList.remove('on'); }
+      return;
+    }
+    const ap = document.getElementById('arcadePlay'); if (!ap) return;
     let b = document.getElementById('rushComboBadge'); if (!b) { b = document.createElement('div'); b.id = 'rushComboBadge'; b.className = 'v96-rushcombo'; b.innerHTML = '<b>0</b><span>COMBO</span>'; ap.appendChild(b); }
-    const on = AR && AR.active === 'rush' && AR.rush && AR.rush.combo >= 5 && !AR.rush.over;
-    b.classList.toggle('on', !!on);
-    if (on) { const n = b.querySelector('b'); if (n.textContent !== String(AR.rush.combo)) n.textContent = AR.rush.combo; }
+    const on = !!(AR.rush && AR.rush.combo >= 5 && !AR.rush.over);
+    if (on !== _rcbShown) { _rcbShown = on; b.classList.toggle('on', on); }
+    if (on) { const n = b.querySelector('b'); if (n && n.textContent !== String(AR.rush.combo)) n.textContent = AR.rush.combo; }
   } catch (e) {}
 }, 120);
 
@@ -6636,17 +6648,22 @@ function buildRetort(){
   bar.addEventListener('click', (e) => { const b = e.target.closest('[data-retort]'); if (!b) return; const r = SAI.retort(b.getAttribute('data-retort')); if (r && r.ok) { try { V96.haptic(12); } catch (er) {} } });
 }
 /* v9.9 (#42175): 받아치기 바 — 필드 전투 중 상시 노출 금지. 카페에 들어온 직후에만 3.5초 작은 코너 칩으로 살짝 떴다 사라진다 */
-let _retMode = null, _retUntil = 0;
+let _retMode = null, _retUntil = 0, _retShown = false, _retBuffTxt = null;
+function _retBufferReset(){ _retShown = false; _retBuffTxt = null; try { const b = $('#v96Retort'); if (b) { b.classList.remove('on'); const el = b.querySelector('.vr-buff'); if (el) el.textContent = ''; } } catch (e) {} }
 setInterval(() => {
+  /* v181 병렬 3 (#72473): 받아치기 바는 카페 전용 — 필드·미니게임에서 300ms 마다 document.querySelector(전체 문서) +
+     .vr-buff textContent 쓰기를 하던 것을 카페일 때만으로 좁힌다(다른 모드 = DOM 쓰기 0) */
+  const mode = D.app && D.app.mode;
+  if (mode !== 'cafe') { if (_retMode !== null || _retShown) { _retMode = null; _retBufferReset(); } return; }
   const bar = $('#v96Retort'); if (!bar) return;
-  const mode = D.app && D.app.mode; const now = performance.now();
+  const now = performance.now();
   const modalOpen0 = !!document.querySelector('.v9-modal.open, #arcadeHubModal.open, #arcadePlay.show, #arenaUI.show, #creatorScr.open, #hudMenu.open');
-  const inCafe = mode === 'cafe' && !!D.leader() && !modalOpen0;
+  const inCafe = !!D.leader() && !modalOpen0;
   if (inCafe && _retMode !== 'cafe') { _retMode = 'cafe'; _retUntil = now + 3600; }
   if (!inCafe) _retMode = null;
   const show = inCafe && now < _retUntil;
-  bar.classList.toggle('on', !!show);
-  const bf = SAI.buff(); const el = bar.querySelector('.vr-buff'); if (el) el.textContent = bf ? bf.label : '';
+  if (show !== _retShown) { _retShown = !!show; bar.classList.toggle('on', !!show); }
+  const bf = SAI.buff(); const el = bar.querySelector('.vr-buff'); if (el) { const tx = bf ? bf.label : ''; if (tx !== _retBuffTxt) { _retBuffTxt = tx; el.textContent = tx; } }
 }, 300);
 
 /* ================================================================ 4) 채팅 키워드 응답 (티어별 스케일) */
@@ -6802,7 +6819,7 @@ SAI.progress = function(key, n){
     try { SAI.questRewardPopup(q, r, nextQ); } catch (e) {}
     try { SAI.renderQuest(true); } catch (e) {}
     try { if (UI.refreshHud) UI.refreshHud(); } catch (e) {}
-  } else { D.save(); SAI.renderQuest(true); }
+  } else { /* v181 병렬 3: 킬마다 오는 퀘스트 진행 저장은 1200ms 디바운스로 합침(pagehide·백그라운드 즉시 flush) */ (typeof D.saveDebounced === 'function' ? D.saveDebounced() : D.save()); SAI.renderQuest(true); }
   SAI.renderQuest();
 };
 SAI.renderQuest = function(flash){

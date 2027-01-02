@@ -4129,7 +4129,11 @@ window.CPL = window.CPL || {};
     } catch (e) { return false; }
   }
 
-  function tick() { sync(false); }
+  function tick() {
+    /* v181 병렬 3 (#72473): 오락실(미니게임)·타이틀에서는 필드 스킬 버튼이 숨김 → 350ms 아이콘 동기화 0 */
+    try { var _md = window.CPL.D && window.CPL.D.app && window.CPL.D.app.mode; if (_md === 'arcade' || _md === 'title') return; } catch (e) {}
+    sync(false);
+  }
   /* 이 스크립트는 </body> 직전(index.html 끝)에서 실행 → HUD 버튼 DOM 은 이미 존재한다. 즉시 1회 + DOMContentLoaded 보강 */
   sync(true);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { sync(true); });
