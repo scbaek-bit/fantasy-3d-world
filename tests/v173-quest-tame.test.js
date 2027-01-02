@@ -51,19 +51,28 @@ section('[0] 문법 · 신규 3파일 · index.html 1줄씩 · 기존 파일 무
   ok('모듈 크기 — js ' + MOD.split('\n').length + '줄(' + MOD.length + '자) · css ' + CSS.split('\n').length + '줄(' + CSS.length + '자)', MOD.length > 30000 && CSS.length > 9000);
   ok('index.html — petland-v173-quest-tame.js?v=173 정확히 1줄 · body 끝(field-life 뒤)',
     (HTML.match(/petland-v173-quest-tame\.js\?v=173/g) || []).length === 1 &&
-    HTML.indexOf('js/petland-v171-field-life.js?v=172') < HTML.indexOf('js/petland-v173-quest-tame.js?v=173') &&
+    HTML.indexOf('js/petland-v171-field-life.js?v=173') < HTML.indexOf('js/petland-v173-quest-tame.js?v=173') &&
     HTML.indexOf('js/petland-v173-quest-tame.js?v=173') > 0);
   ok('index.html — style-v173-quest-tame.css?v=173 정확히 1줄 · id="v173-qt-css" · 최후미 link',
     (HTML.match(/style-v173-quest-tame\.css\?v=173/g) || []).length === 1 &&
     /<link rel="stylesheet" id="v173-qt-css" href="style-v173-quest-tame\.css\?v=173">/.test(HTML) &&
-    HTML.indexOf('style-v172-light-sweep.css?v=172') < HTML.indexOf('style-v173-quest-tame.css?v=173'));
-  ok('기존 JS/CSS 무접촉 — 기준 aa67521 대비 수정(M)은 index.html 뿐 · 기존 js/*.js·style-*.css 수정 0 (신규 3파일은 추가만)', (() => {
+    HTML.indexOf('style-v172-light-sweep.css?v=173') < HTML.indexOf('style-v173-quest-tame.css?v=173'));
+  ok('기존 JS/CSS 무접촉 — 신규 3파일 추가만 · 기존 js/style 수정은 캐시버스터 승격(?v=173)과 타 브랜치(petland-arcade.js·style-v172-minigame-ui.css)뿐', (() => {
     const BASE = 'aa675217eb2ad40a1d81373d2060b182f13463f5';
     let out = '';
     try { out = execFileSync('git', ['diff', '--name-status', BASE], { cwd: ROOT, stdio: 'pipe' }).toString(); } catch (e) { return false; }
     const rows = out.trim().split('\n').filter(Boolean).map(l => l.split('\t'));
     const mod = rows.filter(r => /^M/.test(r[0])).map(r => r[r.length - 1]);
-    return mod.indexOf('index.html') >= 0 && mod.every(p => p === 'index.html' || !/^(js\/|style-)/.test(p));
+    const added = rows.filter(r => /^A/.test(r[0])).map(r => r[r.length - 1]);
+    const OTHER = ['js/petland-arcade.js', 'style-v172-minigame-ui.css']; /* v173-5 러시 밸런스 · v173-4 44632 핫픽스 */
+    const busterOnly = (p) => {
+      let cur = '';
+      try { cur = execFileSync('git', ['show', BASE + ':' + p], { cwd: ROOT, stdio: 'pipe' }).toString(); } catch (e) { return false; }
+      return fs.readFileSync(P(p), 'utf8').split('?v=173').join('?v=172') === cur;
+    };
+    const touched = mod.filter(p => /^(js\/|style-)/.test(p) && !OTHER.includes(p));
+    return mod.indexOf('index.html') >= 0 && touched.every(busterOnly) &&
+      added.indexOf('js/petland-v173-quest-tame.js') >= 0 && added.indexOf('style-v173-quest-tame.css') >= 0;
   })());
   ok('모듈은 SAVE_KEY/SAVE_VERSION/localStorage 직접 조작 0 · D.game.questTame 하위 키만',
     !/D\.SAVE_KEY\s*=/.test(MOD) && !/D\.SAVE_VERSION\s*=/.test(MOD) && !/localStorage/.test(MOD) && !/cube-pet-land/.test(MOD));

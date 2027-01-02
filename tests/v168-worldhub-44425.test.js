@@ -119,12 +119,12 @@ section('[0] 문법·파일·보존 — 신규 CSS/테스트/문서 · index 링
   const openB = (CSS.match(/\{/g) || []).length, closeB = (CSS.match(/\}/g) || []).length;
   ok('CSS 중괄호 균형', openB === closeB && openB >= 45, { openB, closeB });
   ok('CSS 외부 요청 0 — url() · @import 0 (월드 일러스트는 전부 인라인 SVG)', !/url\s*\(/i.test(CSS_C) && !/@import/i.test(CSS_C));
-  ok('index.html — style-v168-worldhub-44425.css?v=172 정확히 1회 · v167 링크 바로 다음 · v170 모달 CSS 앞',
+  ok('index.html — style-v168-worldhub-44425.css?v=173 정확히 1회 · v167 링크 바로 다음 · v170 모달 CSS 앞',
     (HTML.match(/style-v168-worldhub-44425\.css/g) || []).length === 1 &&
-    HTML.includes('<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=172">\n<link rel="stylesheet" href="style-v168-worldhub-44425.css?v=172">\n') &&
-    HTML.indexOf('style-v168-worldhub-44425.css?v=172') < HTML.indexOf('style-v170-genshin-modals.css?v=172') &&
-    HTML.indexOf('style-v170-genshin-modals.css?v=172') < HTML.indexOf('style-v170-aqua-modals.css?v=172') &&
-    HTML.includes('<link rel="stylesheet" href="style-v170-aqua-modals.css?v=172">\n<link rel="stylesheet" href="style-v171-hud-map.css?v=172">\n<link rel="stylesheet" href="style-v171-field-modals.css?v=172">\n<link rel="stylesheet" href="style-v171-aqua-root.css?v=172">\n<link rel="stylesheet" href="style-v172-cream-sweep.css?v=172">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=172">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=172">\n</head>'));
+    HTML.includes('<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=173">\n<link rel="stylesheet" href="style-v168-worldhub-44425.css?v=173">\n') &&
+    HTML.indexOf('style-v168-worldhub-44425.css?v=173') < HTML.indexOf('style-v170-genshin-modals.css?v=173') &&
+    HTML.indexOf('style-v170-genshin-modals.css?v=173') < HTML.indexOf('style-v170-aqua-modals.css?v=173') &&
+    HTML.includes('<link rel="stylesheet" href="style-v170-aqua-modals.css?v=173">\n<link rel="stylesheet" href="style-v171-hud-map.css?v=173">\n<link rel="stylesheet" href="style-v171-field-modals.css?v=173">\n<link rel="stylesheet" href="style-v171-aqua-root.css?v=173">\n<link rel="stylesheet" href="style-v172-cream-sweep.css?v=173">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=173">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=173">\n</head>'));
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37)', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE));
   ok('모듈 — localStorage 직접 접근 0 · setInterval 0 · <circle> 0', !/localStorage/.test(MOD_C) && !/setInterval/.test(MOD_C) && !/<circle/i.test(MOD_C));
   ok('!important 규칙 충분 — ' + (CSS.match(/!important/g) || []).length + '개(기존 v153/v163 규칙 덮기)', (CSS.match(/!important/g) || []).length > 150);

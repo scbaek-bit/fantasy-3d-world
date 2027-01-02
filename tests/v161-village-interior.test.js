@@ -1,7 +1,7 @@
 /* 🏡🏠 v161 병렬 3 — 초대형 안전 마을 확장 + 3D 집 실내 구경 (#44184) 단위 테스트
    실행: node tests/v161-village-interior.test.js   (Node + jsdom + vm · Chromium 0)
    검증:
-     [A] 문법 · 파일 · index.html 주입(카페3D 꼬리 7줄 불변 · 새 스크립트는 safezone-bgm 앞 1줄 ?v=172) · CSS 자동 주입 · SAVE 불변
+     [A] 문법 · 파일 · index.html 주입(카페3D 꼬리 7줄 불변 · 새 스크립트는 safezone-bgm 앞 1줄 ?v=173) · CSS 자동 주입 · SAVE 불변
      [B] 초대형 안전 마을 — safezone + village-expand 교차 검증: 8채 전부 inSafeZone === true · 중심/문/출입구 안전
          · 외곽 울타리 47.2m < 안전 반경 49m · 캠프 6곳·레이드 6지점 바깥 · 지역 칩 '마을 · N일차'(들판 아님)
      [C] 몬스터 스폰·추격 바깥 보장 — initWildV93 직후 1차 캠프 6곳 이전(소속 몬스터·홈·그룹 좌표 동기화) · 멱등
@@ -55,8 +55,8 @@ section('=== [A] 문법 · 파일 · index.html 주입 · CSS 자동 주입 · S
   ok('신규 3파일 존재 — js · css · tests (모듈 > 12,000자 · CSS > 5,000자)',
     fs.existsSync(P(HI_PATH)) && fs.existsSync(P(HI_CSS_PATH)) && fs.existsSync(P('tests/v161-village-interior.test.js')) && HI_MOD.length > 12000 && HI_CSS.length > 5000, { js: HI_MOD.length, css: HI_CSS.length });
 
-  const iHi = HTML.indexOf('js/petland-v161-house-interior.js?v=172');
-  ok('index.html — js/petland-v161-house-interior.js?v=172 정확히 1줄 로드', iHi > 0 && (HTML.match(/petland-v161-house-interior\.js/g) || []).length === 1);
+  const iHi = HTML.indexOf('js/petland-v161-house-interior.js?v=173');
+  ok('index.html — js/petland-v161-house-interior.js?v=173 정확히 1줄 로드', iHi > 0 && (HTML.match(/petland-v161-house-interior\.js/g) || []).length === 1);
   ok('index.html — CSS <link> 미추가(JS 자동 주입)', HTML.indexOf('style-v161-house-interior') < 0);
   ok('SAVE_KEY · SAVE_VERSION 불변 (cube-pet-land-v37-save · 37) · 새 모듈이 저장 키를 쓰지 않는다', /D\.SAVE_KEY\s*=\s*'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION\s*=\s*37\s*;/.test(CORE) && !/SAVE_KEY\s*=|SAVE_VERSION\s*=|localStorage|sessionStorage/.test(HI_MOD));
 
@@ -292,7 +292,7 @@ section('=== [E] DOM 런타임 — 카드 🚪 집 안 구경하기 → 3D 실�
   const HI = win.HouseInterior, MH = win.MyHomeVisit;
   if (HI && !HI.stats().booted) HI.boot();
   if (MH && !MH.stats().booted) MH.boot();
-  ok('두 모듈 로드 — window.HouseInterior(161) · window.MyHomeVisit(152) · CSS 자동 주입 2종', !!HI && HI.version === 161 && !!MH && MH.version === 152 && !!doc.getElementById('v161-house-interior-css') && doc.getElementById('v161-house-interior-css').href.indexOf('style-v161-house-interior.css?v=172') >= 0 && !!doc.getElementById('v152-myhome-visit-css'));
+  ok('두 모듈 로드 — window.HouseInterior(161) · window.MyHomeVisit(152) · CSS 자동 주입 2종', !!HI && HI.version === 161 && !!MH && MH.version === 152 && !!doc.getElementById('v161-house-interior-css') && doc.getElementById('v161-house-interior-css').href.indexOf('style-v161-house-interior.css?v=173') >= 0 && !!doc.getElementById('v152-myhome-visit-css'));
 
   const ov = doc.getElementById('v161HouseInterior');
   ok('실내 오버레이 DOM — #v161HouseInterior.v9-modal.v161hi · aria-hidden=true · 캔버스 · 상단 나가기 버튼(🚪 집 밖으로 나가기) · ⟲⟳',

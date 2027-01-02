@@ -140,7 +140,7 @@ const BUNDLES = {
   },
   'style-bundle-v98-109.css': {
     bytes: 487330,
-    sha256: '54c2a55788c16395675f5740722451a92abd8b9dd9e83d3293c28af75425fe19',
+    sha256: '7a9aa19f6f76a65ea279a8c09f78668218a363d381b89160954593a4f3f9caf7',
     rules: 2929,
     sources: [
       'style-v98-hub.css',
@@ -156,7 +156,7 @@ const BUNDLES = {
   },
   'style-bundle-v54-125.css': {
     bytes: 322097,
-    sha256: '1d081b3e123545c117f7702104ef810f852c3637d6570054bc6c09d2b4832358',
+    sha256: '7b04d6533cb9f0f4f4c9e374d6b45c7ab5376cb7fbc68a57f09ee2aff2a6d240',
     rules: 1052,
     sources: [
       'style-v54.css',
@@ -178,7 +178,7 @@ const BUNDLES = {
   },
   'style-bundle-v134-143.css': {
     bytes: 225711,
-    sha256: '54902a80121d332c92ab21a4fdd3095d7ea34effbb20c8d81255966fb1abecc8',
+    sha256: '2187cddf79e96f065411592942033ff055a2cb191a2ec922a79bcb6597e89190',
     rules: 826,
     sources: [
       'style-v134-fixes.css',
@@ -200,7 +200,7 @@ const BUNDLES = {
   },
   'style-bundle-v144-148.css': {
     bytes: 198899,
-    sha256: '84770d49a81b4d871e5525c7fc0b4e483f0ad6523018851dfc4c281bbed2773f',
+    sha256: 'cca3747cb024bc3b8fbe4d0d40141cf5efb17abfa9eea323801223d806fca458',
     rules: 876,
     sources: [
       'style-v144-survival-evo.css',
@@ -217,7 +217,7 @@ const BUNDLES = {
   },
   'style-bundle-v151-163.css': {
     bytes: 45199,
-    sha256: '084d7ad6bd87527395d966e31d67c59291abf755c9e9bf03032f887d1a7a718c',
+    sha256: '4c4186572988425b684e0d733fecf14e844e9aa3b98fc9c97d6447ff9b9f6c19',
     rules: 119,
     sources: [
       'style-v151-dungeon.css',
@@ -227,7 +227,7 @@ const BUNDLES = {
   },
   'style-bundle-v167-171.css': {
     bytes: 416083,
-    sha256: 'd26a7e0f893134ab1bc9c3ce2fabd0691d7898c30a374ca8e7f7345c4fa0eb49',
+    sha256: '4304bbc82ab47fc751b78643d3f8eb274a257486ccc4076d8cffa123994e6cb8',
     rules: 1367,
     sources: [
       'style-v167-ui-f6f7.css',
@@ -251,8 +251,11 @@ const DYNAMIC_17 = [
   'style-v164-rush-44298.css', 'style-v168-aqua-roblox.css',
 ];
 const HTML = read('index.html');
-const LOCAL_LINK_RE = /<link rel="stylesheet" href="([^"?]+)\?v=172">/g;
-const NEW_ORDER = [...HTML.matchAll(LOCAL_LINK_RE)].map((m) => m[1]);
+/* v173 통합 기준: 기준 12링크 + v173 신규 2링크(avatar → quest-tame) = 14링크 */
+const V173_NEW = ['style-v173-avatar.css', 'style-v173-quest-tame.css'];
+const LOCAL_LINK_RE = /<link[^>]*rel="stylesheet"[^>]*href="([^"?]+)\?v=173"[^>]*>/g;
+const ALL_LOCAL = [...HTML.matchAll(LOCAL_LINK_RE)].map((m) => m[1]);
+const NEW_ORDER = ALL_LOCAL.filter((f) => !V173_NEW.includes(f));
 
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 function countRules(sheet) { let n = 0; (function walk(rs) { for (const r of rs) { n++; if (r.cssRules) walk(r.cssRules); } })(sheet.cssRules); return n; }
@@ -292,18 +295,18 @@ function tokensOf(c) {
 
 /* ================================================================ [A] index 링크 수 · 순서 · 잔재 0 */
 section('[A] index.html 정적 <link> 72 → 12 · 순서 · 최후미 v172 3종 유지');
-ok('index.html 로컬 스타일시트 <link> 수 = 12 (기존 72 → 12, 목표 ≤15)', NEW_ORDER.length === 12 && NEW_ORDER.length <= 15, NEW_ORDER.length);
-ok('링크 순서 = 기대 12링크(번들7 + v96 + arcade-play + v172 3종)', JSON.stringify(NEW_ORDER) === JSON.stringify(EXPECTED_NEW_ORDER), NEW_ORDER);
-ok('모든 링크 파일 존재', NEW_ORDER.every((f) => fs.existsSync(P(f))), NEW_ORDER.filter((f) => !fs.existsSync(P(f))));
-ok('중복 링크 0', new Set(NEW_ORDER).size === NEW_ORDER.length);
-ok('원본 67파일 index.html 잔재 0', BASELINE_72.filter((f) => !KEPT_STANDALONE.includes(f)).every((f) => !HTML.includes(f + '?v=172') && !HTML.includes('"' + f + '"')));
+ok('index.html 로컬 스타일시트 <link> 수 = 14 (기존 72 → 기준 12 + v173 2, 목표 ≤15)', ALL_LOCAL.length === 14 && NEW_ORDER.length === 12 && ALL_LOCAL.length <= 15, ALL_LOCAL.length);
+ok('링크 순서 = 기준 12링크(번들7 + v96 + arcade-play + v172 3종) + 최후미 v173 2종', JSON.stringify(NEW_ORDER) === JSON.stringify(EXPECTED_NEW_ORDER) && JSON.stringify(ALL_LOCAL) === JSON.stringify([...EXPECTED_NEW_ORDER, ...V173_NEW]), ALL_LOCAL);
+ok('모든 링크 파일 존재', ALL_LOCAL.every((f) => fs.existsSync(P(f))), ALL_LOCAL.filter((f) => !fs.existsSync(P(f))));
+ok('중복 링크 0', new Set(ALL_LOCAL).size === ALL_LOCAL.length);
+ok('원본 67파일 index.html 잔재 0', BASELINE_72.filter((f) => !KEPT_STANDALONE.includes(f)).every((f) => !HTML.includes(f + '?v=173') && !HTML.includes('"' + f + '"')));
 ok('병합된 원본 67파일 디스크에서 제거됨(미사용 CSS 정리)', BASELINE_72.filter((f) => !KEPT_STANDALONE.includes(f)).every((f) => !fs.existsSync(P(f))));
-ok('최후미 v172 3종 원본 유지 — cream-sweep → minigame-ui → light-sweep → </head>',
-  HTML.includes('<link rel="stylesheet" href="style-v172-cream-sweep.css?v=172">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=172">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=172">\n</head>'));
+ok('최후미 v172 3종 원본 유지 — cream-sweep → minigame-ui → light-sweep → v173 avatar → quest-tame → </head>',
+  HTML.includes('<link rel="stylesheet" href="style-v172-cream-sweep.css?v=173">\n<link rel="stylesheet" href="style-v172-minigame-ui.css?v=173">\n<link rel="stylesheet" href="style-v172-light-sweep.css?v=173">\n<link rel="stylesheet" href="style-v173-avatar.css?v=173">\n<link rel="stylesheet" id="v173-qt-css" href="style-v173-quest-tame.css?v=173">\n</head>'));
 ok('외부 Google Fonts 링크 + preconnect 유지(블록 A 번들과 블록 B 번들 사이 상대 위치 동일)',
-  /style-bundle-v98-109\.css\?v=172">\n<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">\n<link rel="preconnect" href="https:\/\/fonts\.gstatic\.com" crossorigin>\n<link href="https:\/\/fonts\.googleapis\.com\/css2\?family=/.test(HTML)
-  && HTML.indexOf('style-bundle-v98-109.css?v=172') < HTML.indexOf('fonts.googleapis.com/css2?family=') && HTML.indexOf('fonts.googleapis.com/css2?family=') < HTML.indexOf('arcade-play.css?v=172'));
-ok('캐시버스터 ?v=172 유지', NEW_ORDER.every((f) => HTML.includes('href="' + f + '?v=172"')));
+  /style-bundle-v98-109\.css\?v=173">\n<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">\n<link rel="preconnect" href="https:\/\/fonts\.gstatic\.com" crossorigin>\n<link href="https:\/\/fonts\.googleapis\.com\/css2\?family=/.test(HTML)
+  && HTML.indexOf('style-bundle-v98-109.css?v=173') < HTML.indexOf('fonts.googleapis.com/css2?family=') && HTML.indexOf('fonts.googleapis.com/css2?family=') < HTML.indexOf('arcade-play.css?v=173'));
+ok('캐시버스터 ?v=173 유지', NEW_ORDER.every((f) => HTML.includes('href="' + f + '?v=173"')));
 
 /* ================================================================ [B] 캐스케이드 순서 100% 동일 */
 section('[B] 캐스케이드 순서 100% 동일 — 새 링크를 번들 원본으로 펼치면 기존 72순서와 동치');
@@ -356,7 +359,7 @@ section('[D] 제외 계약 — 동적 주입 17 CSS 유지 · @import 단독 유
   ok('style-v96.css 단독 링크 유지 + @import 2줄 최상단 유효(앞에 주석만)', /^(?:\/\*[\s\S]*?\*\/\s*)?@import\s/.test(read('style-v96.css')) && NEW_ORDER.includes('style-v96.css'));
   ok('arcade-play.css 단독 링크 유지(원본 무수정 · 381,278 B)', NEW_ORDER.includes('arcade-play.css') && fs.statSync(P('arcade-play.css')).size === 381278);
   ok('v172 3종 중 cream-sweep · light-sweep 원본 유지', fs.existsSync(P('style-v172-cream-sweep.css')) && fs.existsSync(P('style-v172-light-sweep.css')));
-  ok('남은 CSS = 번들7 + 단독5 + 동적17 = 29장', fs.readdirSync(ROOT).filter((f) => f.endsWith('.css')).length === 29, fs.readdirSync(ROOT).filter((f) => f.endsWith('.css')).length);
+  ok('남은 CSS = 번들7 + 단독5 + 동적17 + v173 2 = 31장', fs.readdirSync(ROOT).filter((f) => f.endsWith('.css')).length === 31, fs.readdirSync(ROOT).filter((f) => f.endsWith('.css')).length);
   ok('docs/CLEANUP-PLAN-V173.md 기록 존재', fs.existsSync(P('docs/CLEANUP-PLAN-V173.md')));
 }
 

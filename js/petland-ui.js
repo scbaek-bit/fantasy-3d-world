@@ -390,7 +390,7 @@ UI.renderBag = function(){
      v131까지는 hg.icon 5키 매핑이라 신규 7클래스(성기사·닌자·마녀·흑기사·드루이드·사제)가 엉뚱한 무기를 보여 줬다. */
   const _hcls = (g.hero && g.hero.cls) || 'knight';
   const _weq = (hg && hg.equipWeapon) || (_hcls + '_w0');
-  let wpn3d = D.equipIconSrc ? D.equipIconSrc(_weq) : ('assets/icons/chibi/128/' + (D.equipIcon ? D.equipIcon(_weq) : 'sword') + '.png?v=172');
+  let wpn3d = D.equipIconSrc ? D.equipIconSrc(_weq) : ('assets/icons/chibi/128/' + (D.equipIcon ? D.equipIcon(_weq) : 'sword') + '.png?v=173');
   /* v124: 등급별 3D 무기 webp → 모험가 클래스 무기 치비 PNG 1종으로 통일 (그림체 100% 일치) */
   const heroHtml = hg ? '<div class="bag-sec"><h4>모험가 · 장비</h4><div class="bag-hero"><span class="bh-ico"><img class="bh-wpn-3d" src="' + wpn3d + '" alt="" draggable="false"></span><div class="bh-info"><b>' + hg.ko + ' <em>Lv.' + hg.gearLv + '</em></b><small>' + esc(hg.weapon) + ' · ATK <b>' + hg.atk + '</b>' + heroDeltaHtml + ' · 사거리 ' + hg.range + 'm</small></div><div class="bh-btns"><button type="button" class="v9-btn small solid" id="bagAutoEquipBtn">' + (UI.icon ? UI.icon('spark') : '') + '최적 장착</button><button type="button" class="v9-btn small" id="bagHeroBtn">' + (UI.icon ? UI.icon('swap') : '') + '변경</button></div></div></div>' : '';
   const a = g.arcade || {};
@@ -406,7 +406,7 @@ UI.renderBag = function(){
       '<div class="bag-item">' + (UI.icon ? UI.icon('wave') : '') + '<b>버프 티켓</b><span>' + (a.buffTickets || 0) + '</span></div>' +
       '<div class="bag-item">' + (UI.icon ? UI.icon('aura') : '') + '<b>전설 오라 조각</b><span>' + (a.shards || 0) + '</span></div>' +
     '</div></div>' +
-    '<div class="bag-sec"><h4>결투장 트로피</h4><div class="bag-trophies">' + D.CUPS.map(c => '<div class="bag-trophy cup-' + c.id + (g.trophies[c.id] ? ' on' : '') + '"><i class="bag-trophy-ico"><img src="assets/icons/chibi/128/trophy.png?v=172" alt="" draggable="false"></i><b>' + c.ko + '</b><small>' + (g.trophies[c.id] ? '우승 ' + (g.cupsWon[c.id] || 1) + '회' : '미획득') + '</small></div>').join('') + '</div></div>';
+    '<div class="bag-sec"><h4>결투장 트로피</h4><div class="bag-trophies">' + D.CUPS.map(c => '<div class="bag-trophy cup-' + c.id + (g.trophies[c.id] ? ' on' : '') + '"><i class="bag-trophy-ico"><img src="assets/icons/chibi/128/trophy.png?v=173" alt="" draggable="false"></i><b>' + c.ko + '</b><small>' + (g.trophies[c.id] ? '우승 ' + (g.cupsWon[c.id] || 1) + '회' : '미획득') + '</small></div>').join('') + '</div></div>';
 };
 
 /* ------------------------------------------------------------------ 설정 모달 */
@@ -498,7 +498,7 @@ UI.ARENA_WIN_POLL_MS = 40;
 /* v163(#44259): 결과 카드 «새 친구 합류!» 썸네일 — 이름과 1:1 인 종 아트.
    원인: 여우(fox)의 3D 모델이 v121 몬스터 매핑에서 날개 몹(flying/alpaking)으로 바뀌어 W.portrait('fox') 가
    «여우» 옆에 날개 몹을 그렸다 → 도감·카페 VIP 가 쓰는 진짜 여우 아트(apple_fox)를 썸네일로 쓴다. 없으면 3D 포트레이트. */
-UI.PET_JOIN_ART = { fox: 'assets/artpack/suika/apple_fox.webp?v=172' };
+UI.PET_JOIN_ART = { fox: 'assets/artpack/suika/apple_fox.webp?v=173' };
 UI.petJoinArt = function(key){ return (key && UI.PET_JOIN_ART[key]) || ''; };
 UI.showArenaResult = function(res, st, _now){
   const Ar = W.arena; const cup = D.CUP_BY_ID[res.cup];
