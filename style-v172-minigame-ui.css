@@ -1,0 +1,1594 @@
+/* ============================================================================
+   ✨ 팡팡 펫 월드 (PANGPANG PET WORLD) ?v=172 — v172 병렬 2
+   미니게임 4종(팡팡 러시! · 스위트 팡팡! · 타일 트리오! · 몬스터 웨이브!)
+   인게임 HUD · 일시정지 · 결과/보상 카드 · 상세 드로어 · 첫 팁 「원신 느낌」 다크 슬레이트 대통일
+
+   ■ 사용자 지시: "아니 uiux 전면 수정 왜다안해" · "싹다 해야제"
+   ■ 승인 톤 (v169 · v170 · v171 과 100% 동일 토큰)
+     · 배경: 다크 슬레이트 글래스 rgba(16, 24, 38, .90~.96)
+     · HUD 칩: rgba(12, 20, 30, .68) + 얇은 골드 림 rgba(232, 199, 122, .44)
+     · 크림 #F5ECD6 · 골드 #FFE27A · 보조 #B9C5D6 · 잉크 #231A08
+     · 주 CTA: 골드 그라디언트 #FFE58C → #F3C65B → #D9A23C
+     · 60fps 보호 — backdrop-filter: none !important (모바일 GPU 블러 0)
+   ■ 범위
+     · 공통 셸: #arcadePlay · #v59Hud(4게임, 아쿠아 제외) · #arcadePause.v59m · #v59InfoDrawer(4게임) · #arcadeResult
+     · 팡팡 러시!: #rushBoss · 경고 힌트 · #rushComboBadge · #rush143Hud(무기 칩 · 진화 배너 · 사이드 배지 · 웨이브 · 보너스 게이지)
+       · #lwProg(우측 진행도) · #lwBossBar · #lwFx 팝
+     · 스위트 팡팡!: 상단 페이드 리본 · v59 HUD · 별 게이지 · 힌트/도움말 버튼 · 부스터 독 · 콤보 팝
+     · 타일 트리오!: v59 HUD · #v160TkTop(FEVER·경고) · 빈칸 배지 · 트레이 홈 · 하단 도구 5종 · 안내 줄
+       + 실기기 44607: 보드 뒤 거대한 크림 매트(.v96-stage) 완전 제거 → 배경 일러스트 풀블리드
+     · 몬스터 웨이브!: v59 HUD · #vsSlots · #vsWaveChip · 배너 2종 · #svDraft(레벨업 카드)
+       · #svChest(보물상자 룰렛) · #svOffer(이어가기 제안)
+     · 첫 방문 1줄 팁: #cplFtueTip (4게임)
+   ■ 무접촉
+     · 아쿠아([data-game="aqua"]) 규칙 0 · style-v171-aqua-root.css z-index 사다리 무접촉
+     · style-v172-cream-sweep.css 담당(#arenaLadder · #dungeonUI · #dgMapPanel · #m3HelpSheet · LAST WAR 영구 강화 보드 .lw-board)는
+       이 파일에서 타깃 0 (#m3HelpSheet 는 도움말 '버튼' #m3HelpBtn 만 담당)
+     · 기존 CSS/JS 무수정 · 신규 이미지 0 (url() 0) · 레이아웃(위치·크기) 불변 — 색·테두리·그림자만 교체
+   ■ 특이도
+     · 모든 셀렉터가 `html body:not(#v170ga):not(#v170gb):not(#v170gc)` 접두사 + id 반복(7~11개)
+       → arcade-play.css · 런타임 주입 style-v153-match-tile-skins.css · style-v153-vs-classic.css · style-v163-chest-gothic.css
+         · petland-arcade.js 주입 <style> 보다 "로드 순서와 무관하게" 승리
+   ============================================================================ */
+
+/* ================================================================ 0) 공통 토큰 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) {
+  --v172m-slate: rgba(16, 24, 38, .94);
+  --v172m-slate-hi: rgba(26, 38, 60, .95);
+  --v172m-slate-lo: rgba(11, 17, 29, .97);
+  --v172m-deep: rgba(12, 19, 32, .90);
+  --v172m-chip: rgba(12, 20, 30, .68);
+  --v172m-chip-solid: rgba(12, 20, 30, .86);
+  --v172m-tile: rgba(30, 44, 68, .86);
+  --v172m-tile-2: rgba(18, 28, 46, .92);
+  --v172m-tile-soft: rgba(255, 255, 255, .06);
+  --v172m-rim: rgba(232, 199, 122, .44);
+  --v172m-rim-hi: rgba(240, 216, 150, .82);
+  --v172m-rim-soft: rgba(232, 199, 122, .24);
+  --v172m-rim-faint: rgba(232, 199, 122, .16);
+  --v172m-cream: #F5ECD6;
+  --v172m-cream-dim: rgba(245, 236, 214, .72);
+  --v172m-sub: #B9C5D6;
+  --v172m-gold: #FFE27A;
+  --v172m-gold-soft: #FFE9AE;
+  --v172m-gold-ink: #231A08;
+  --v172m-cta: linear-gradient(180deg, #FFE58C 0%, #F3C65B 52%, #D9A23C 100%);
+  --v172m-edge: #8A6420;
+  --v172m-slate-btn: linear-gradient(180deg, rgba(42, 58, 86, .96) 0%, rgba(26, 38, 60, .96) 100%);
+  --v172m-shadow: 0 14px 38px rgba(4, 8, 16, .55);
+  --v172m-hudsh: 0 2px 8px rgba(6, 10, 18, .40), inset 0 1px 0 rgba(255, 255, 255, .10);
+}
+
+/* 60fps 보장 — 4게임 #arcadePlay 내부 backdrop-filter 전면 0 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]),
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) *,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) *::before,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ================================================================ 1) 공통 초슬림 HUD (#v59Hud) — 4게임 (아쿠아 제외) */
+/* 1-① 상단 진행 바 — 얇은 골드 필 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-bar {
+  background-color: rgba(8, 14, 24, .58) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-bar b {
+  background-color: #E8C77A !important;
+  background-image: linear-gradient(90deg, #C9A75C 0%, #E8C77A 45%, #FFF0C4 100%) !important;
+  box-shadow: 0 0 6px rgba(255, 226, 140, .6) !important;
+}
+
+/* 1-② 좌측 Lv/스테이지 칩 — 다크 슬레이트 글래스 + 얇은 골드 림 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-lv {
+  background-color: var(--v172m-chip) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .72) 0%, rgba(12, 20, 30, .64) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+  color: #FFE9AE !important;
+  text-shadow: none !important;
+}
+
+/* 1-③ 중앙 큰 숫자 (타이머·진행률) — 밝은 하늘·황혼 위에서도 또렷 (44595) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-center b {
+  color: #FFF7E4 !important;
+  text-shadow: 0 1px 0 rgba(6, 10, 18, .92), 0 2px 8px rgba(6, 10, 18, .70), 0 0 14px rgba(6, 10, 18, .55) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-center span {
+  color: #F3E7C9 !important;
+  text-shadow: 0 1px 2px rgba(6, 10, 18, .92), 0 0 8px rgba(6, 10, 18, .6) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-center b.low {
+  color: #FF9A8A !important;
+}
+
+/* 1-④ 우측 칩 2개 — rgba(12, 20, 30, .68) + 골드 림 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-chip {
+  background-color: var(--v172m-chip) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .72) 0%, rgba(12, 20, 30, .64) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-chip em {
+  color: #D9C9A3 !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-chip b {
+  color: var(--v172m-gold) !important;
+  text-shadow: none !important;
+}
+
+/* 1-⑤ ← · ▾ 원형 버튼 — 같은 글라스 + 골드 림 · 크림 골드 아이콘 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) :is(.v59-back, .v59-more) {
+  background-color: var(--v172m-chip) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .72) 0%, rgba(12, 20, 30, .64) 100%) !important;
+  background-size: 100% 100% !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+  color: #FFE9AE !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) :is(.v59-back, .v59-more) svg {
+  color: #FFE9AE !important;
+  filter: none !important;
+}
+
+/* 1-⑥ 슬롯 줄 — 무기/버프 칩 · 타일 트리오 ▾ */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-slots .v59-slot {
+  background-color: var(--v172m-chip) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .72) 0%, rgba(12, 20, 30, .64) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-slot.buff b {
+  color: #E7DCC0 !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-slot.buff i {
+  color: var(--v172m-gold) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-slot.wpill b {
+  color: var(--v172m-cream) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-slot .v59-slot-lv {
+  background-color: #D9A23C !important;
+  background-image: linear-gradient(180deg, #FFE58C 0%, #F3C65B 52%, #D9A23C 100%) !important;
+  color: var(--v172m-gold-ink) !important;
+  border-color: rgba(255, 246, 220, .92) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-slot.evo {
+  border: 0 !important;
+  background-color: rgba(46, 36, 14, .84) !important;
+  background-image: linear-gradient(180deg, rgba(70, 52, 18, .90) 0%, rgba(32, 24, 8, .92) 100%) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-slot.evo .v59-slot-lv {
+  background-image: linear-gradient(180deg, #FFE58C 0%, #D9A23C 100%) !important;
+  color: var(--v172m-gold-ink) !important;
+}
+
+/* 1-⑦ 매치-3 목표 칩 (슬롯 줄에 미러링된 .m3-goal) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-slots .m3-goal {
+  background-color: var(--v172m-chip) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .72) 0%, rgba(12, 20, 30, .64) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-slots .m3-goal .m3-goal-ico {
+  background: rgba(255, 255, 255, .10) !important;
+  border: 0 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-slots .m3-goal b {
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-slots .m3-goal small {
+  color: #D9C9A3 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-slots .m3-goal.done {
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), 0 0 10px rgba(255, 226, 122, .28), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-slots .m3-goal.done b,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-slots .m3-goal.done small {
+  color: #FFF3C4 !important;
+}
+
+/* 1-⑧ FEVER / OVERDRIVE 게이지 — 다크 트랙 + 골드 필 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-fever {
+  background-color: var(--v172m-chip) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .72) 0%, rgba(12, 20, 30, .64) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-fever em {
+  color: var(--v172m-gold) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-fever .v59-fever-track {
+  background: rgba(10, 16, 26, .66) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-fever .v59-fever-track i {
+  background-color: #E8C77A !important;
+  background-image: linear-gradient(90deg, #C9A75C 0%, #E8C77A 45%, #FFF0C4 100%) !important;
+  box-shadow: 0 0 6px rgba(255, 226, 140, .55) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-fever b {
+  color: var(--v172m-gold-soft) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-fever.on {
+  background-color: rgba(64, 46, 14, .90) !important;
+  background-image: linear-gradient(180deg, rgba(78, 56, 16, .92) 0%, rgba(42, 30, 8, .94) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), 0 0 14px rgba(255, 220, 120, .55), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-fever.on em,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-fever.on b {
+  color: #FFF6C8 !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-fever.on .v59-fever-track i {
+  background-image: linear-gradient(90deg, #FFF6C8, #FFD23A) !important;
+}
+
+/* 1-⑨ 하단 HP 바 (몬스터 웨이브 · 러시 분대) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-hp .v59-hp-track {
+  background: rgba(10, 16, 26, .70) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-hp .v59-hp-track i {
+  background: linear-gradient(180deg, #FF6A6A 0%, #E84545 55%, #D23636 100%) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-hp b {
+  color: var(--v172m-cream) !important;
+  text-shadow: 0 1px 2px rgba(6, 10, 18, .92) !important;
+}
+
+/* 1-⑩ 보스 바 (#rushBoss · #svBoss) — 하단 슬림 캡슐 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #rushHud#rushHud #rushBoss#rushBoss,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #survivalHud#survivalHud #svBoss#svBoss {
+  background-color: rgba(12, 20, 30, .86) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .90) 0%, rgba(12, 20, 30, .80) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #rushHud#rushHud #rushBoss#rushBoss b,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #survivalHud#survivalHud #svBoss#svBoss b {
+  color: var(--v172m-gold) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #rushHud#rushHud #rushBoss#rushBoss .rb-phase {
+  color: #D9C9A3 !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #rushHud#rushHud #rushBoss#rushBoss .bar,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #survivalHud#survivalHud #svBoss#svBoss .bar {
+  background: rgba(10, 16, 26, .74) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #rushHud#rushHud #rushBoss#rushBoss .bar i,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #survivalHud#survivalHud #svBoss#svBoss .bar i {
+  background: linear-gradient(90deg, #C92A2A 0%, #E84545 55%, #FF7A6E 100%) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #rushHud#rushHud #rushBoss#rushBoss span:last-child,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #survivalHud#survivalHud #svBoss#svBoss span:last-child {
+  color: var(--v172m-cream) !important;
+  text-shadow: none !important;
+}
+
+/* ================================================================ 2) 공통 일시정지 모달 (#arcadePause.v59m) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m {
+  background-color: rgba(16, 24, 38, .96) !important;
+  background-image:
+    radial-gradient(86% 46% at 50% 0%, rgba(232, 199, 122, .16) 0%, rgba(232, 199, 122, 0) 72%),
+    linear-gradient(170deg, rgba(28, 41, 64, .97) 0%, rgba(14, 22, 36, .98) 100%) !important;
+  border: 0 !important;
+  color: var(--v172m-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), 0 24px 64px rgba(4, 8, 16, .62), 0 0 26px rgba(255, 226, 122, .08) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m::backdrop {
+  background: rgba(4, 8, 15, .64) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m small {
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m h2 {
+  color: var(--v172m-cream) !important;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .5) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m p {
+  color: var(--v172m-cream-dim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-stat {
+  background-color: rgba(30, 44, 68, .86) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-stat em {
+  color: var(--v172m-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-stat b {
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-sec-t {
+  color: var(--v172m-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-sec-t em {
+  color: var(--v172m-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-item,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-row {
+  background-color: rgba(30, 44, 68, .86) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-item b,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-row-lb b {
+  color: var(--v172m-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-item i {
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-row-lb em {
+  color: var(--v172m-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-empty {
+  color: rgba(185, 197, 214, .72) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-mini {
+  background: rgba(255, 255, 255, .14) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-mini i {
+  background: linear-gradient(90deg, #C9A75C 0%, #E8C77A 45%, #FFF0C4 100%) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-buy {
+  background: rgba(30, 44, 68, .86) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+  color: rgba(245, 236, 214, .62) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-buy.can {
+  background: var(--v172m-cta) !important;
+  color: var(--v172m-gold-ink) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 2px 0 var(--v172m-edge) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-tag {
+  background: rgba(255, 226, 122, .12) !important;
+  color: var(--v172m-gold) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-note {
+  background: rgba(255, 255, 255, .06) !important;
+  color: var(--v172m-cream-dim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m .v59m-act {
+  background: var(--v172m-slate-btn) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), 0 2px 0 rgba(0, 0, 0, .35) !important;
+  color: var(--v172m-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m > button {
+  background: var(--v172m-slate-btn) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), 0 2px 0 rgba(0, 0, 0, .35) !important;
+  color: var(--v172m-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m > button.v59m-go {
+  background: var(--v172m-cta) !important;
+  background-image: var(--v172m-cta) !important;
+  border: 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 4px 0 var(--v172m-edge), 0 8px 18px rgba(4, 8, 16, .40) !important;
+  color: var(--v172m-gold-ink) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m > button.v59m-leave {
+  background: linear-gradient(180deg, rgba(22, 32, 50, .96) 0%, rgba(12, 19, 32, .96) 100%) !important;
+  color: var(--v172m-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m button:focus-visible {
+  outline: 2px solid var(--v172m-gold) !important;
+  outline-offset: 2px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m::-webkit-scrollbar {
+  width: 4px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m::-webkit-scrollbar-thumb {
+  background: rgba(232, 199, 122, .40) !important;
+  border-radius: 999px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePause#arcadePause.v59m::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+/* ================================================================ 3) 상세 정보 드로어 (#v59InfoDrawer) — 4게임 (아쿠아 제외) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer {
+  background: rgba(4, 8, 15, .64) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59-info-sheet {
+  background-color: rgba(16, 24, 38, .96) !important;
+  background-image: linear-gradient(170deg, rgba(28, 41, 64, .97) 0%, rgba(14, 22, 36, .98) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), 0 -18px 54px rgba(4, 8, 16, .58) !important;
+  color: var(--v172m-cream) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59-info-head {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(232, 199, 122, .22) !important;
+  position: relative !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59-info-ttl small {
+  color: var(--v172m-gold) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59-info-ttl h3 {
+  color: var(--v172m-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59-info-close {
+  background: rgba(255, 255, 255, .08) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim) !important;
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59-info-close svg {
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59-info-body {
+  padding-top: 12px !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  touch-action: pan-y !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59-info-body > * {
+  flex: 0 0 auto !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59-info-foot {
+  background: transparent !important;
+  border-top: 1px solid rgba(232, 199, 122, .20) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59-info-resume {
+  background-color: #D9A23C !important;
+  background-image: var(--v172m-cta) !important;
+  border: 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 0 var(--v172m-edge), 0 8px 18px rgba(4, 8, 16, .40) !important;
+  color: var(--v172m-gold-ink) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59m-stats {
+  margin-top: 0 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59m-stat {
+  background-color: rgba(30, 44, 68, .86) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59m-stat em {
+  color: var(--v172m-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59m-stat b {
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59m-sec-t {
+  color: var(--v172m-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59m-sec-t em {
+  color: var(--v172m-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer :is(.v59m-item, .v59m-row) {
+  background-color: rgba(30, 44, 68, .86) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer :is(.v59m-item, .v59m-row-lb) b {
+  color: var(--v172m-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59m-item i {
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59m-row-lb em {
+  color: var(--v172m-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59m-empty {
+  color: rgba(185, 197, 214, .72) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59m-mini {
+  background: rgba(255, 255, 255, .14) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59m-mini i {
+  background: linear-gradient(90deg, #C9A75C 0%, #E8C77A 45%, #FFF0C4 100%) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59m-note {
+  background: rgba(255, 255, 255, .06) !important;
+  border: 0 !important;
+  color: var(--v172m-cream-dim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59m-note.goal {
+  background: rgba(255, 226, 122, .10) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+  color: #FFE9AE !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59m-buy {
+  background: rgba(30, 44, 68, .86) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+  color: rgba(245, 236, 214, .62) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59m-buy.can {
+  background: var(--v172m-cta) !important;
+  color: var(--v172m-gold-ink) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 2px 0 var(--v172m-edge) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer .v59m-tag {
+  background: rgba(255, 226, 122, .12) !important;
+  color: var(--v172m-gold) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer *::-webkit-scrollbar {
+  width: 4px !important;
+  height: 4px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer *::-webkit-scrollbar-thumb {
+  background: rgba(232, 199, 122, .40) !important;
+  border-radius: 999px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) #v59InfoDrawer#v59InfoDrawer *::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+/* ================================================================ 4) 결과·보상 카드 (#arcadeResult) — v170 이 못 덮은 잔여 크림/틸 요소 보강 (아쿠아 카드 제외) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .res-emblem {
+  background-color: rgba(14, 22, 36, .88) !important;
+  background-image: radial-gradient(circle at 50% 42%, rgba(255, 226, 122, .20) 0%, rgba(255, 226, 122, 0) 70%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), 0 4px 14px rgba(4, 8, 16, .45) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .res-halo {
+  border-color: rgba(232, 199, 122, .42) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .res-kicker {
+  background-color: rgba(255, 255, 255, .06) !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+  color: var(--v172m-cream) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .res-kicker em {
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .res-stars .st {
+  color: rgba(240, 222, 170, .30) !important;
+  filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .res-stars .st.on {
+  color: #FFE27A !important;
+  filter: drop-shadow(0 1px 1px rgba(6, 10, 18, .55)) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card.survival .res-stars .st svg,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card.survival .res-stars .st svg path {
+  fill: rgba(240, 222, 170, .16) !important;
+  stroke: rgba(232, 199, 122, .44) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card.survival .res-stars .st.on svg,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card.survival .res-stars .st.on svg path {
+  fill: #FFE27A !important;
+  stroke: #FFF0C4 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .res-pet small {
+  color: #D9C9A3 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .res-master-up {
+  background: rgba(255, 226, 122, .12) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim) !important;
+  color: var(--v172m-gold-soft) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .res-btns .v9-btn:active {
+  transform: translateY(1px) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .res-btns .v9-btn.alt {
+  background: var(--v172m-cta) !important;
+  background-image: var(--v172m-cta) !important;
+  color: var(--v172m-gold-ink) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 0 var(--v172m-edge) !important;
+  border: 0 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card.rush .res-chips .chip.rush-hot,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card.rush .res-chips .chip.rush-od {
+  background-color: rgba(60, 46, 16, .92) !important;
+  background-image: linear-gradient(180deg, rgba(84, 62, 20, .94) 0%, rgba(44, 32, 10, .96) 100%) !important;
+  color: #FFE9AE !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), 0 0 10px rgba(255, 226, 122, .25) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .svu-panel {
+  background: rgba(12, 19, 32, .84) !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .svu-panel :is(.svu-chip, .svu-item) {
+  background-color: rgba(30, 44, 68, .86) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+  color: var(--v172m-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .svu-panel .svu-chip.on {
+  background-color: rgba(54, 42, 16, .92) !important;
+  background-image: linear-gradient(180deg, rgba(70, 52, 18, .92) 0%, rgba(36, 28, 10, .94) 100%) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi) !important;
+  color: #FFE9AE !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .svu-panel .svu-chip em {
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .svu-panel .svu-chip b {
+  color: var(--v172m-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .svu-panel .svu-gold {
+  color: #D9C9A3 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .svu-panel .svu-gold b {
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .svu-panel .svu-next {
+  color: var(--v172m-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .svu-panel .svu-next.can {
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .svu-panel .svu-shop-btn {
+  background: var(--v172m-slate-btn) !important;
+  background-image: var(--v172m-slate-btn) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), 0 2px 0 rgba(0, 0, 0, .35) !important;
+  color: var(--v172m-cream) !important;
+}
+
+/* ================================================================ 5) 팡팡 러시! — 인게임 HUD */
+/* 5-① 돌진 경고 힌트 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #rushHud#rushHud .rush-hint.warning {
+  background-color: rgba(12, 20, 30, .88) !important;
+  background-image: linear-gradient(160deg, rgba(44, 24, 30, .92) 0%, rgba(16, 20, 30, .86) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 150, 130, .70), var(--v172m-hudsh) !important;
+  color: #FFE7DA !important;
+  text-shadow: none !important;
+}
+/* 5-② COMBO 배지 — 다크 슬레이트 + 골드 림 (티어가 오를수록 골드 글로우만 강해진다) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay.v59 #rushComboBadge#rushComboBadge.v96-rushcombo {
+  background-color: rgba(12, 20, 30, .80) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .84) 0%, rgba(12, 20, 30, .76) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay.v59 #rushComboBadge#rushComboBadge.v96-rushcombo b {
+  color: var(--v172m-gold) !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: 0 2px 6px rgba(4, 8, 16, .6) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay.v59 #rushComboBadge#rushComboBadge.v96-rushcombo span {
+  color: #D9C9A3 !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay.v59 #rushComboBadge#rushComboBadge.v96-rushcombo:is([data-tier="1"],[data-tier="2"]) {
+  background-color: rgba(12, 20, 30, .80) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .84) 0%, rgba(12, 20, 30, .76) 100%) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay.v59 #rushComboBadge#rushComboBadge.v96-rushcombo:is([data-tier="1"],[data-tier="2"],[data-tier="3"]) span {
+  color: #D9C9A3 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay.v59 #rushComboBadge#rushComboBadge.v96-rushcombo[data-tier="3"] {
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), 0 0 12px rgba(255, 226, 122, .30), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay.v59 #rushComboBadge#rushComboBadge.v96-rushcombo[data-tier="4"] {
+  background-color: rgba(54, 40, 14, .88) !important;
+  background-image: linear-gradient(180deg, rgba(78, 56, 18, .92) 0%, rgba(36, 26, 8, .94) 100%) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), 0 0 16px rgba(255, 220, 120, .50), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay.v59 #rushComboBadge#rushComboBadge.v96-rushcombo[data-tier="5"] {
+  background-color: rgba(64, 46, 14, .90) !important;
+  background-image: linear-gradient(135deg, rgba(96, 70, 22, .94) 0%, rgba(46, 32, 10, .96) 100%) !important;
+  box-shadow: inset 0 0 0 1.5px #FFF0C4, 0 0 20px rgba(255, 226, 122, .62), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay.v59 #rushComboBadge#rushComboBadge.v96-rushcombo:is([data-tier="4"],[data-tier="5"]) b,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay.v59 #rushComboBadge#rushComboBadge.v96-rushcombo:is([data-tier="4"],[data-tier="5"]) span {
+  color: #FFF3C4 !important;
+}
+
+/* 5-③ #rush143Hud — 무기 칩 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushWpnChip#rushWpnChip {
+  background-color: var(--v172m-chip) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .82) 0%, rgba(12, 20, 30, .74) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushWpnChip#rushWpnChip:is([data-tier="1"],[data-tier="2"],[data-tier="3"],[data-tier="4"]) {
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushWpnChip#rushWpnChip[data-tier="3"],
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushWpnChip#rushWpnChip[data-tier="4"] {
+  background-color: rgba(44, 34, 14, .86) !important;
+  background-image: linear-gradient(160deg, rgba(70, 52, 18, .90) 0%, rgba(26, 20, 8, .92) 100%) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), 0 0 12px rgba(255, 226, 122, .28), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushWpnChip#rushWpnChip .r143-ico {
+  background: rgba(255, 255, 255, .08) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushWpnChip#rushWpnChip .r143-txt b {
+  color: var(--v172m-cream) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushWpnChip#rushWpnChip .r143-txt i {
+  color: var(--v172m-gold) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushWpnChip#rushWpnChip .r143-stars i {
+  background: rgba(255, 255, 255, .22) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushWpnChip#rushWpnChip .r143-stars i.on {
+  background: #FFE27A !important;
+  box-shadow: 0 0 4px rgba(255, 226, 122, .9) !important;
+}
+/* 5-④ 진화 컷인 배너 — 다크 슬레이트 + 골드 림 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushEvoBanner#rushEvoBanner {
+  background-color: rgba(16, 24, 38, .95) !important;
+  background-image: linear-gradient(170deg, rgba(30, 42, 66, .97) 0%, rgba(12, 19, 32, .98) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), 0 6px 20px rgba(4, 8, 16, .55), 0 0 22px rgba(255, 226, 122, .22) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushEvoBanner#rushEvoBanner:is([data-tier="1"],[data-tier="2"],[data-tier="3"],[data-tier="4"]) {
+  background-color: rgba(16, 24, 38, .95) !important;
+  background-image: linear-gradient(170deg, rgba(30, 42, 66, .97) 0%, rgba(12, 19, 32, .98) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), 0 6px 20px rgba(4, 8, 16, .55), 0 0 22px rgba(255, 226, 122, .22) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushEvoBanner#rushEvoBanner small {
+  color: #E9DCBE !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushEvoBanner#rushEvoBanner b {
+  color: var(--v172m-gold) !important;
+  text-shadow: 0 2px 6px rgba(4, 8, 16, .6) !important;
+}
+/* 5-⑤ 사이드 배지 · 웨이브 · 보너스 게이지 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushSideBadge#rushSideBadge {
+  background-color: rgba(12, 20, 30, .86) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .90) 0%, rgba(12, 20, 30, .80) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), var(--v172m-hudsh) !important;
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushSideBadge#rushSideBadge.gamble {
+  background-color: rgba(60, 44, 14, .90) !important;
+  background-image: linear-gradient(180deg, rgba(84, 62, 20, .92) 0%, rgba(40, 30, 10, .94) 100%) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), 0 0 14px rgba(255, 226, 122, .40), var(--v172m-hudsh) !important;
+  color: #FFF3C4 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushSideBadge#rushSideBadge.crisis {
+  background-color: rgba(96, 26, 24, .92) !important;
+  background-image: linear-gradient(180deg, rgba(140, 40, 36, .94) 0%, rgba(80, 22, 20, .95) 100%) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 170, 150, .82), 0 0 14px rgba(255, 90, 70, .45), var(--v172m-hudsh) !important;
+  color: #FFE7DA !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushWaveBadge#rushWaveBadge {
+  background-color: var(--v172m-chip) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .82) 0%, rgba(12, 20, 30, .74) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushBonusGauge#rushBonusGauge {
+  background-color: rgba(12, 20, 30, .86) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .90) 0%, rgba(12, 20, 30, .80) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushBonusGauge#rushBonusGauge span {
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushBonusGauge#rushBonusGauge > i {
+  background: rgba(10, 16, 26, .70) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #rush143Hud#rush143Hud #rushBonusGauge#rushBonusGauge > i > b {
+  background: linear-gradient(90deg, #C9A75C 0%, #E8C77A 45%, #FFF0C4 100%) !important;
+  box-shadow: 0 0 8px rgba(255, 226, 122, .6) !important;
+}
+
+/* 5-⑥ LAST WAR 진행도(#lwProg) · 보스 바(#lwBossBar) · 팝(#lwFx) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #lwProg#lwProg .lw-prog-boss {
+  background-color: rgba(16, 24, 38, .94) !important;
+  color: #FFE9AE !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), 0 2px 8px rgba(6, 10, 18, .40) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #lwProg#lwProg .lw-prog-crown {
+  color: #FFE27A !important;
+  filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #lwProg#lwProg .lw-prog-start {
+  background-color: rgba(12, 20, 30, .80) !important;
+  color: #FFE9AE !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), 0 2px 8px rgba(6, 10, 18, .40) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #lwProg#lwProg .lw-prog-track {
+  background: rgba(10, 16, 26, .74) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), 0 2px 8px rgba(6, 10, 18, .40) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #lwProg#lwProg .lw-prog-fill {
+  background: linear-gradient(180deg, #FFF0C4 0%, #E8C77A 45%, #C9A75C 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 0 8px rgba(255, 226, 140, .6) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #lwProg#lwProg .lw-prog-tick {
+  background: rgba(232, 199, 122, .55) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #lwProg#lwProg .lw-prog-pet {
+  background-color: rgba(16, 24, 38, .94) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), 0 2px 8px rgba(6, 10, 18, .45) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #lwProg#lwProg .lw-prog-pct {
+  background-color: rgba(12, 20, 30, .86) !important;
+  color: #FFE9AE !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), 0 2px 8px rgba(6, 10, 18, .40) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #lwProg#lwProg .lw-newbest {
+  background-color: #D9A23C !important;
+  background-image: var(--v172m-cta) !important;
+  border: 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 2px 0 var(--v172m-edge) !important;
+  color: var(--v172m-gold-ink) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #lwBossBar#lwBossBar .lw-boss-head b {
+  background-color: rgba(12, 20, 30, .86) !important;
+  color: var(--v172m-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #lwBossBar#lwBossBar .lw-boss-warn {
+  background-color: rgba(30, 44, 68, .90) !important;
+  color: #E9DCBE !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #lwBossBar#lwBossBar.warn .lw-boss-warn {
+  background-color: rgba(120, 32, 28, .94) !important;
+  color: #FFE7DA !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 170, 150, .82) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #lwBossBar#lwBossBar .lw-boss-bar {
+  background: rgba(10, 16, 26, .78) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), 0 2px 8px rgba(6, 10, 18, .40) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #lwBossBar#lwBossBar .lw-boss-fill {
+  background: linear-gradient(180deg, #F87171 0%, #DC2626 55%, #B91C1C 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #lwBossBar#lwBossBar .lw-boss-hp {
+  background-color: rgba(12, 20, 30, .86) !important;
+  color: var(--v172m-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #lwFx#lwFx .lw-pop b {
+  background-color: rgba(16, 24, 38, .96) !important;
+  background-image: linear-gradient(170deg, rgba(28, 41, 64, .97) 0%, rgba(14, 22, 36, .98) 100%) !important;
+  color: var(--v172m-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), 0 4px 14px rgba(4, 8, 16, .50) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #lwFx#lwFx .lw-pop span {
+  background-color: rgba(12, 20, 30, .86) !important;
+  color: var(--v172m-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay #lwFx#lwFx .lw-pop.victory b {
+  background-color: #D9A23C !important;
+  background-image: var(--v172m-cta) !important;
+  color: var(--v172m-gold-ink) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 4px 0 var(--v172m-edge), 0 0 22px rgba(255, 226, 122, .45) !important;
+}
+
+/* ================================================================ 6) 스위트 팡팡! — 인게임 HUD */
+/* 6-① 상단 페이드 리본 — 웜 화이트 → 다크 슬레이트 페이드 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v153M3Ribbon#v153M3Ribbon {
+  background-color: transparent !important;
+  background-image: linear-gradient(180deg, rgba(10, 16, 28, .78) 0%, rgba(10, 16, 28, .52) 48%, rgba(10, 16, 28, .22) 76%, rgba(10, 16, 28, 0) 100%) !important;
+  box-shadow: none !important;
+}
+/* 6-② 남은 이동수 알약 — 다크 슬레이트 + 골드 림 + 크림 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="match3"] .v59-center b {
+  background-color: var(--v172m-chip) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .72) 0%, rgba(12, 20, 30, .64) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+  color: var(--v172m-cream) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="match3"] .v59-center b.low {
+  background-color: rgba(110, 30, 26, .88) !important;
+  background-image: linear-gradient(180deg, rgba(150, 46, 38, .92) 0%, rgba(96, 26, 22, .94) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 170, 150, .78), var(--v172m-hudsh) !important;
+  color: #FFE7DA !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="match3"] .v59-center span {
+  color: #E9DCBE !important;
+  text-shadow: 0 1px 2px rgba(6, 10, 18, .92) !important;
+}
+/* 6-③ 별 1/2/3 진행 게이지 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="match3"] #v153M3Stars#v153M3Stars .v153-m3-star {
+  color: #C9B98E !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="match3"] #v153M3Stars#v153M3Stars .v153-m3-star.on {
+  color: #FFE27A !important;
+  filter: drop-shadow(0 0 3px rgba(255, 226, 122, .6)) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="match3"] #v153M3Stars#v153M3Stars .v153-m3-star-track {
+  background: rgba(10, 16, 26, .66) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="match3"] #v153M3Stars#v153M3Stars .v153-m3-star-track i {
+  background-color: #E8C77A !important;
+  background-image: linear-gradient(90deg, #C9A75C 0%, #E8C77A 45%, #FFF0C4 100%) !important;
+}
+/* 6-④ 하단 안내 · 힌트 · 도움말 버튼 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Hint.m3-hint {
+  background-color: var(--v172m-chip) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .78) 0%, rgba(12, 20, 30, .70) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft), var(--v172m-hudsh) !important;
+  color: var(--v172m-cream-dim) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Actions #m3HintBtn {
+  background-color: rgba(12, 20, 30, .80) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .84) 0%, rgba(12, 20, 30, .76) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+  color: var(--v172m-gold) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Actions #m3HelpBtn {
+  background-color: var(--v172m-chip) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .78) 0%, rgba(12, 20, 30, .70) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+  color: var(--v172m-cream) !important;
+  text-shadow: none !important;
+}
+/* 6-⑤ 하단 부스터 독 — 다크 슬레이트 캡슐 + 골드 림 · 원형 부스터 버튼 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #v153M3Dock#v153M3Dock {
+  background-color: rgba(16, 24, 38, .92) !important;
+  background-image: linear-gradient(170deg, rgba(28, 41, 64, .94) 0%, rgba(14, 22, 36, .95) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), 0 6px 16px rgba(4, 8, 16, .50) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #v153M3Dock#v153M3Dock .v153-m3-booster {
+  background-color: rgba(12, 20, 30, .68) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .78) 0%, rgba(12, 20, 30, .70) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #v153M3Dock#v153M3Dock .v153-m3-booster .v153-m3-bs-count {
+  background-color: #D9A23C !important;
+  background-image: var(--v172m-cta) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 246, 220, .86), 0 1px 3px rgba(6, 10, 18, .45) !important;
+  color: var(--v172m-gold-ink) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #v153M3Dock#v153M3Dock .v153-m3-booster.empty {
+  opacity: .44 !important;
+  filter: grayscale(.5) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #v153M3Dock#v153M3Dock .v153-m3-booster.armed {
+  background-color: rgba(54, 42, 16, .92) !important;
+  background-image: linear-gradient(180deg, rgba(72, 54, 20, .94) 0%, rgba(36, 28, 10, .95) 100%) !important;
+  box-shadow: inset 0 0 0 1.5px var(--v172m-rim-hi), 0 0 12px rgba(255, 226, 122, .40) !important;
+}
+/* 6-⑥ 콤보/특수 매치 팝 배지 — 다크 슬레이트 + 골드 림 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud .v153-m3-combo {
+  background-color: rgba(16, 24, 38, .95) !important;
+  background-image: linear-gradient(170deg, rgba(30, 42, 66, .97) 0%, rgba(12, 19, 32, .98) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), 0 4px 12px rgba(4, 8, 16, .50) !important;
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud .v153-m3-combo b {
+  color: var(--v172m-gold) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud .v153-m3-combo span {
+  background: var(--v172m-cta) !important;
+  color: var(--v172m-gold-ink) !important;
+}
+
+/* ================================================================ 7) 타일 트리오! — 인게임 HUD */
+/* 7-① 실기기 44607 — 보드 뒤 거대한 크림 매트(.v96-stage) 완전 제거 → 일러스트 풀블리드 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud .v96-stage {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* 7-② 상단 FEVER 바 · 경고 알약 (#v160TkTop) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="tileking"] #v160TkTop#v160TkTop .v160-tk-fever {
+  background-color: var(--v172m-chip) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .74) 0%, rgba(12, 20, 30, .66) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="tileking"] #v160TkTop#v160TkTop .v160-tk-fever em {
+  color: var(--v172m-gold) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="tileking"] #v160TkTop#v160TkTop .v160-tk-fever .v160-tk-fever-track {
+  background: rgba(10, 16, 26, .66) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="tileking"] #v160TkTop#v160TkTop .v160-tk-fever .v160-tk-fever-track i {
+  background-color: #E8C77A !important;
+  background-image: linear-gradient(90deg, #C9A75C 0%, #E8C77A 45%, #FFF0C4 100%) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="tileking"] #v160TkTop#v160TkTop .v160-tk-fever b {
+  color: #FFE9AE !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="tileking"] #v160TkTop#v160TkTop .v160-tk-fever.on {
+  background-color: rgba(64, 46, 14, .90) !important;
+  background-image: linear-gradient(180deg, rgba(78, 56, 16, .92) 0%, rgba(42, 30, 8, .94) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), 0 0 12px rgba(255, 220, 120, .50), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="tileking"] #v160TkTop#v160TkTop .v160-tk-fever.on em,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="tileking"] #v160TkTop#v160TkTop .v160-tk-fever.on b {
+  color: #FFF6C8 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="tileking"] #v160TkTop#v160TkTop .v160-tk-warn {
+  background-color: rgba(12, 20, 30, .86) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .90) 0%, rgba(12, 20, 30, .80) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), var(--v172m-hudsh) !important;
+  color: var(--v172m-gold) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="tileking"] #v160TkTop#v160TkTop .v160-tk-warn.warn2 {
+  background-color: rgba(70, 48, 10, .92) !important;
+  background-image: linear-gradient(180deg, rgba(88, 62, 18, .94) 0%, rgba(46, 32, 8, .95) 100%) !important;
+  box-shadow: inset 0 0 0 1px #F5C36B, 0 0 10px rgba(245, 195, 107, .40) !important;
+  color: #FFE9AE !important;
+}
+/* 7-③ 빈칸 배지 · 트레이 홈 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v153TkOverlay#v153TkOverlay .v160-tk-free {
+  background-color: rgba(12, 20, 30, .78) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .82) 0%, rgba(12, 20, 30, .74) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v153TkOverlay#v153TkOverlay .v160-tk-free.warn2 {
+  background-color: rgba(70, 48, 10, .92) !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 1px #F5C36B !important;
+  color: #FFE9AE !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v153TkOverlay#v153TkOverlay .v160-tk-free.danger {
+  background-color: rgba(96, 24, 22, .94) !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 1px #FF9A8C !important;
+  color: #FFE1DA !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v153TkOverlay#v153TkOverlay .v153-tk-slot {
+  border: 1.5px solid rgba(232, 199, 122, .34) !important;
+  box-shadow: inset 0 1px 2px rgba(6, 10, 18, .30) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v153TkOverlay#v153TkOverlay .v153-tk-slot.is-filled {
+  border-color: rgba(232, 199, 122, .58) !important;
+  box-shadow: inset 0 1px 2px rgba(6, 10, 18, .35) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v153TkOverlay#v153TkOverlay .v153-tk-hint-mark {
+  border-color: #FFE27A !important;
+  background: rgba(255, 226, 122, .16) !important;
+  box-shadow: 0 0 10px rgba(255, 226, 122, .6), inset 0 0 6px rgba(255, 226, 122, .40) !important;
+}
+/* 7-④ 하단 도구 버튼 5종(되돌리기·마법봉·섞기·올리기·힌트) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-tkbtn.v96-tkbtn {
+  background-color: rgba(12, 20, 30, .72) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .78) 0%, rgba(12, 20, 30, .70) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+  opacity: 1 !important;
+  filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-tkbtn.v96-tkbtn i {
+  background-color: #D9A23C !important;
+  background-image: var(--v172m-cta) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 246, 220, .86), 0 1px 3px rgba(6, 10, 18, .45) !important;
+  color: var(--v172m-gold-ink) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-tkbtn.v96-tkbtn.on {
+  background-color: rgba(54, 42, 16, .92) !important;
+  background-image: linear-gradient(180deg, rgba(72, 54, 20, .94) 0%, rgba(36, 28, 10, .95) 100%) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), 0 0 10px rgba(255, 226, 122, .35) !important;
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-tkbtn.v96-tkbtn.on i {
+  background-image: var(--v172m-cta) !important;
+  color: var(--v172m-gold-ink) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #tileHud#tileHud#tileHud#tileHud .v96-tkbtn.v96-tkbtn.off {
+  opacity: .42 !important;
+  filter: grayscale(.45) !important;
+}
+/* 7-⑤ 하단 안내 줄 (목표 · 빈칸/위험 안내) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #tileHud#tileHud .v96-foot .tk-footline {
+  background-color: rgba(12, 20, 30, .68) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .74) 0%, rgba(12, 20, 30, .66) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #tileHud#tileHud .v96-foot .tk-footline > span {
+  color: var(--v172m-cream) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #tileHud#tileHud .v96-foot .tk-footline > b {
+  background-color: #D9A23C !important;
+  background-image: var(--v172m-cta) !important;
+  color: var(--v172m-gold-ink) !important;
+  box-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #tileHud#tileHud .v96-foot.tight .tk-footline > b {
+  background-color: rgba(150, 44, 38, .94) !important;
+  background-image: none !important;
+  color: #FFE7DA !important;
+}
+
+/* ================================================================ 8) 몬스터 웨이브! — 인게임 HUD · 배너 · 레벨업 카드 · 보물상자 · 이어가기 */
+/* 8-① 무기/패시브 슬롯 바 (#vsSlots) · 웨이브 칩 (#vsWaveChip) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #vsSlots#vsSlots .vs-sq {
+  background-color: rgba(12, 20, 30, .70) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .76) 0%, rgba(12, 20, 30, .68) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #vsSlots#vsSlots .vs-sq.vs-empty {
+  background-color: rgba(12, 20, 30, .40) !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-faint) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #vsSlots#vsSlots .vs-sq .vs-lv {
+  background-color: #D9A23C !important;
+  background-image: var(--v172m-cta) !important;
+  color: var(--v172m-gold-ink) !important;
+  border-color: rgba(255, 246, 220, .86) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #vsSlots#vsSlots .vs-sq :is(.vs-ready, .vs-evo-tag) {
+  color: var(--v172m-gold) !important;
+  text-shadow: 0 1px 2px rgba(6, 10, 18, .80) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #vsSlots#vsSlots .vs-row-w {
+  border-right: 1px solid rgba(232, 199, 122, .24) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #vsWaveChip#vsWaveChip.vs-wavebar {
+  background-color: rgba(12, 20, 30, .86) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .90) 0%, rgba(12, 20, 30, .80) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), var(--v172m-hudsh) !important;
+  color: var(--v172m-gold) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #vsWaveChip#vsWaveChip.vs-wavebar[data-kind="boss"] {
+  background-color: rgba(96, 26, 24, .92) !important;
+  background-image: linear-gradient(180deg, rgba(140, 40, 36, .94) 0%, rgba(80, 22, 20, .95) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 170, 150, .82), var(--v172m-hudsh) !important;
+  color: #FFE7DA !important;
+}
+/* 8-② 웨이브 · 진화 배너 2종 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svBanner#svBanner {
+  background-color: rgba(12, 20, 30, .86) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .90) 0%, rgba(12, 20, 30, .80) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svBanner#svBanner b {
+  color: var(--v172m-cream) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svBanner#svBanner span {
+  color: #D9C9A3 !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svBanner#svBanner:is(.fever, .rush, .final, .chapter) {
+  background-color: rgba(54, 42, 16, .92) !important;
+  background-image: linear-gradient(180deg, rgba(74, 56, 18, .94) 0%, rgba(36, 28, 10, .95) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), 0 0 14px rgba(255, 220, 120, .35), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svBanner#svBanner:is(.fever, .rush, .final, .chapter) b {
+  color: #FFE9AE !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svBanner#svBanner.final {
+  background-color: rgba(96, 26, 24, .92) !important;
+  background-image: linear-gradient(180deg, rgba(140, 40, 36, .94) 0%, rgba(80, 22, 20, .95) 100%) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 170, 150, .82), 0 0 14px rgba(255, 90, 70, .40), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svBanner#svBanner.final b {
+  color: #FFE7DA !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svEvoBanner#svEvoBanner {
+  background-color: rgba(54, 42, 16, .92) !important;
+  background-image: linear-gradient(180deg, rgba(74, 56, 18, .94) 0%, rgba(36, 28, 10, .95) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), 0 0 14px rgba(255, 220, 120, .35), var(--v172m-hudsh) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svEvoBanner#svEvoBanner b {
+  color: #FFE9AE !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svEvoBanner#svEvoBanner span {
+  color: var(--v172m-cream) !important;
+  text-shadow: none !important;
+}
+/* 8-③ LEVEL UP! 레벨업 카드 시트 (#svDraft) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft.sv-draft.on {
+  background: rgba(8, 13, 24, .94) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft .svd-head b {
+  color: var(--v172m-gold) !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: 0 3px 10px rgba(4, 8, 16, .70), 0 0 18px rgba(255, 226, 122, .30) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft .svd-head span {
+  color: #D9C9A3 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft .svd-head .vs-draft-lv {
+  background-color: rgba(30, 44, 68, .86) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  color: var(--v172m-gold) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo {
+  background-color: rgba(16, 24, 38, .94) !important;
+  background-image: linear-gradient(180deg, rgba(26, 38, 60, .95) 0%, rgba(12, 19, 32, .96) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo .svf-head span {
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo .svf-head em {
+  color: var(--v172m-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo .svf-more {
+  background: var(--v172m-slate-btn) !important;
+  background-image: var(--v172m-slate-btn) !important;
+  color: var(--v172m-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo .svf-chip {
+  background-color: rgba(30, 44, 68, .86) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo .svf-chip.own {
+  box-shadow: inset 0 0 0 1px var(--v172m-rim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo .svf-chip.ready {
+  background-color: rgba(54, 42, 16, .92) !important;
+  background-image: linear-gradient(180deg, rgba(72, 54, 20, .94) 0%, rgba(36, 28, 10, .95) 100%) !important;
+  box-shadow: inset 0 0 0 1.5px var(--v172m-rim-hi) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo .svf-chip i {
+  color: var(--v172m-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo .svf-detail {
+  background-color: rgba(12, 19, 32, .92) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row {
+  background-color: rgba(30, 44, 68, .86) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row:is(.hot, .is-ready) {
+  box-shadow: inset 0 0 0 1.5px var(--v172m-rim-hi) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row.is-evo {
+  background-color: rgba(54, 42, 16, .92) !important;
+  background-image: linear-gradient(180deg, rgba(72, 54, 20, .94) 0%, rgba(36, 28, 10, .95) 100%) !important;
+  box-shadow: inset 0 0 0 1.5px #FFF0C4 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row b {
+  color: var(--v172m-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row b em {
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row :is(small, i) {
+  color: var(--v172m-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ol.on {
+  background-color: rgba(30, 44, 68, .86) !important;
+  color: var(--v172m-gold) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ol.evo,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftEvo#svDraftEvo .svf-row .svf-ready {
+  background-color: #D9A23C !important;
+  background-image: var(--v172m-cta) !important;
+  color: var(--v172m-gold-ink) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftCards#svDraftCards {
+  background-color: rgba(16, 24, 38, .95) !important;
+  background-image: linear-gradient(180deg, rgba(26, 38, 60, .95) 0%, rgba(12, 19, 32, .96) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft), 0 12px 30px rgba(4, 8, 16, .55) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftCards#svDraftCards .sv-card,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftCards#svDraftCards .sv-card:first-child {
+  background-color: rgba(30, 44, 68, .86) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  color: var(--v172m-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), 0 4px 0 rgba(4, 8, 16, .55) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftCards#svDraftCards .sv-card.k-wup,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftCards#svDraftCards .sv-card.k-wnew {
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), 0 4px 0 rgba(4, 8, 16, .55) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftCards#svDraftCards .sv-card.k-pup {
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), 0 4px 0 rgba(4, 8, 16, .55) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftCards#svDraftCards .sv-card.k-evo {
+  background-color: rgba(60, 46, 16, .94) !important;
+  background-image: linear-gradient(180deg, rgba(80, 60, 20, .95) 0%, rgba(40, 30, 10, .96) 100%) !important;
+  box-shadow: inset 0 0 0 1.5px #FFF0C4, 0 0 16px rgba(255, 226, 122, .40), 0 4px 0 rgba(4, 8, 16, .55) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftCards#svDraftCards .sv-card > b {
+  color: var(--v172m-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftCards#svDraftCards .sv-card > span {
+  color: var(--v172m-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftCards#svDraftCards .sv-card :is(em, .vs-lvb) {
+  background-color: #D9A23C !important;
+  background-image: var(--v172m-cta) !important;
+  color: var(--v172m-gold-ink) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftCards#svDraftCards .sv-card .vs-lvb[data-kind="passive"] {
+  background-color: rgba(42, 58, 86, .96) !important;
+  background-image: var(--v172m-slate-btn) !important;
+  color: var(--v172m-cream) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftCards#svDraftCards .sv-card.k-pup em {
+  background-color: rgba(42, 58, 86, .96) !important;
+  background-image: var(--v172m-slate-btn) !important;
+  color: var(--v172m-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft #svDraftCards#svDraftCards .sv-card .sv-pair {
+  background-color: rgba(96, 26, 24, .92) !important;
+  color: #FFE7DA !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svDraft#svDraft#svDraft .svd-more {
+  background-color: rgba(12, 20, 30, .80) !important;
+  color: var(--v172m-gold) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+}
+/* 8-④ 보물 상자 룰렛 (#svChest) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svChest#svChest.sv-chest.on {
+  background: rgba(8, 13, 24, .94) !important;
+  background-image: linear-gradient(170deg, rgba(24, 36, 56, .96) 0%, rgba(10, 16, 28, .97) 100%) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svChest#svChest .svc-title {
+  color: var(--v172m-gold) !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: 0 3px 10px rgba(4, 8, 16, .70), 0 0 18px rgba(255, 226, 122, .30) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svChest#svChest .vs-chest-mult {
+  background-color: rgba(30, 44, 68, .86) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  color: var(--v172m-gold) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svChest#svChest[data-count="5"] .vs-chest-mult {
+  background-color: #D9A23C !important;
+  background-image: var(--v172m-cta) !important;
+  color: var(--v172m-gold-ink) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 14px rgba(255, 226, 122, .45) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svChest#svChest .sv-reels {
+  background-color: rgba(12, 19, 32, .90) !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), 0 6px 18px rgba(4, 8, 16, .50) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svChest#svChest .sv-reels .reel {
+  background-color: rgba(30, 44, 68, .86) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .90) 0%, rgba(18, 28, 46, .92) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim-soft) !important;
+  color: var(--v172m-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svChest#svChest .sv-reels .reel.won {
+  background-color: rgba(54, 42, 16, .92) !important;
+  background-image: linear-gradient(180deg, rgba(72, 54, 20, .94) 0%, rgba(36, 28, 10, .95) 100%) !important;
+  box-shadow: inset 0 0 0 1.5px var(--v172m-rim-hi), 0 0 12px rgba(255, 226, 122, .40) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svChest#svChest .sv-reels .reel .reel-lb {
+  color: var(--v172m-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svChest#svChest .sv-reels .reel.won .reel-lb {
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svChest#svChest .sv-jackpot {
+  color: var(--v172m-gold) !important;
+  text-shadow: 0 2px 8px rgba(4, 8, 16, .70), 0 0 14px rgba(255, 226, 122, .35) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svChest#svChest .sv-jackpot.hot {
+  color: #FFF3C4 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svChest#svChest .sv-evolved {
+  color: var(--v172m-gold-soft) !important;
+  text-shadow: 0 2px 8px rgba(4, 8, 16, .70) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svChest#svChest .sv-rw.pop {
+  background-color: rgba(30, 44, 68, .90) !important;
+  background-image: linear-gradient(180deg, rgba(32, 46, 70, .92) 0%, rgba(18, 28, 46, .94) 100%) !important;
+  color: var(--v172m-cream) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), 0 5px 0 rgba(4, 8, 16, .55), 0 0 18px rgba(255, 226, 122, .22) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svChest#svChest .sv-rw.pop b {
+  color: var(--v172m-cream) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svChest#svChest .sv-rw.pop em {
+  color: var(--v172m-gold) !important;
+  text-shadow: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svChest#svChest .sv-rw.pop small {
+  color: var(--v172m-sub) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svChest#svChest .sv-rw.pop .sv-rw-halo {
+  background: radial-gradient(circle, rgba(255, 226, 122, .34) 0%, rgba(255, 226, 122, 0) 70%) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svChest#svChest .sv-reveal .sv-goldburst {
+  background: radial-gradient(circle, rgba(255, 226, 122, .50) 0%, rgba(232, 199, 122, .22) 36%, rgba(232, 199, 122, 0) 68%) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svChest#svChest #svChestSpin#svChestSpin.cp-btn.big {
+  background-color: #D9A23C !important;
+  background-image: var(--v172m-cta) !important;
+  border: 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 4px 0 var(--v172m-edge), 0 8px 18px rgba(4, 8, 16, .40) !important;
+  color: var(--v172m-gold-ink) !important;
+  text-shadow: none !important;
+}
+/* 8-⑤ 이어가기 제안 (#svOffer) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svOffer#svOffer {
+  background: rgba(4, 8, 15, .64) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svOffer#svOffer .svo-card {
+  background-color: rgba(16, 24, 38, .96) !important;
+  background-image:
+    radial-gradient(86% 46% at 50% 0%, rgba(232, 199, 122, .18) 0%, rgba(232, 199, 122, 0) 72%),
+    linear-gradient(170deg, rgba(28, 41, 64, .97) 0%, rgba(14, 22, 36, .98) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), 0 18px 44px rgba(4, 8, 16, .60) !important;
+  color: var(--v172m-cream) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svOffer#svOffer .svo-card .res-emblem {
+  background-color: rgba(14, 22, 36, .88) !important;
+  background-image: radial-gradient(circle at 50% 42%, rgba(255, 226, 122, .20) 0%, rgba(255, 226, 122, 0) 70%) !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svOffer#svOffer h3 {
+  color: var(--v172m-gold) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svOffer#svOffer p {
+  color: var(--v172m-cream-dim) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svOffer#svOffer .cp-btn {
+  background: var(--v172m-slate-btn) !important;
+  background-image: var(--v172m-slate-btn) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), 0 3px 0 rgba(4, 8, 16, .45) !important;
+  color: var(--v172m-cream) !important;
+  filter: none !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay[data-game="survival"] #svOffer#svOffer .cp-btn[data-sv-offer="regular"] {
+  background: var(--v172m-cta) !important;
+  background-image: var(--v172m-cta) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 0 var(--v172m-edge), 0 6px 16px rgba(4, 8, 16, .40) !important;
+  color: var(--v172m-gold-ink) !important;
+}
+
+/* ================================================================ 9) 첫 방문 1줄 팁 (#cplFtueTip) — 4게임 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc):has(#arcadePlay.show:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"])) #cplFtueTip#cplFtueTip {
+  background-color: rgba(12, 20, 30, .86) !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 52, .90) 0%, rgba(12, 20, 30, .80) 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--v172m-rim), var(--v172m-hudsh) !important;
+  color: var(--v172m-cream) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc):has(#arcadePlay.show:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"])) #cplFtueTip#cplFtueTip .cplftue-tip-tag {
+  background-color: #D9A23C !important;
+  background-image: var(--v172m-cta) !important;
+  color: var(--v172m-gold-ink) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc):has(#arcadePlay.show:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"])) #cplFtueTip#cplFtueTip .cplftue-tip-txt {
+  color: var(--v172m-cream) !important;
+}
+
+/* ================================================================ 10) 저사양 · 모션 최소화 */
+@media (prefers-reduced-motion: reduce) {
+  html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud:is([data-game="rush"],[data-game="match3"],[data-game="tileking"],[data-game="survival"]) .v59-fever.on {
+    animation: none !important;
+  }
+  html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay.v59 #rushComboBadge#rushComboBadge.v96-rushcombo:is([data-tier="4"],[data-tier="5"]) {
+    animation: none !important;
+  }
+}
