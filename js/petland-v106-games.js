@@ -1664,7 +1664,7 @@ function aqBanner(G, text, sub, color, dur){
   G.banner = { text: String(text), sub: sub || '', color: color || '#FFE066', t: 0, dur: dur || 1.9 };
 }
 /* v91(?v=92)·v111: 배지 기준 y — 상단 초슬림 HUD(168px) 바로 아래 '상단 안전 영역' · 물고기 중앙 시야 비침범 */
-function aqBannerY(){ const _vh = Math.max(1, window.innerHeight || 844); return Math.max(168 * AQH / _vh + 20, 110); }
+function aqBannerY(){ const _vh = Math.max(1, window.innerHeight || 844); return Math.max(202 * AQH / _vh + 20, 110); } /* v168(44432): 상단 HUD 가 안전영역+먹이 폭주 카운트다운 캡슐까지 200css 로 자라 배너를 그 아래(222css~)로 — 캡슐·FRENZY 바와 겹침 0 */
 /* v135(#43842): 킬 피드('A → B 삼킴!') 안전 y — FRENZY 바(상단 HUD ~168css) 아래 자리로 내려 배지·광란 바와 겹침 0 */
 function aqKillFeedY(){ return aqBannerY() + 30; }
 /* v127: 포식 성장 손맛 — 3D 메시 확대 탄성(scale 팝) + 짧은 파티클/링 피드백

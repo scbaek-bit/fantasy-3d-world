@@ -1,33 +1,47 @@
 /* 🐾 팡팡 펫 월드 — v168 병렬 1: 『오션 먹방!』 로블루스 Fish Eat Fish 원작(Fish Eat Fish 44391·44393) 레이아웃 재스타일
    -------------------------------------------------------------------------------------------
+   [0] 안전영역(Status bar · Nav bar) 바닥값 — --aq168-st / --aq168-sb, 아쿠아 --v59-top 에 적용
    [1] 좌측 소형 사각 아이콘 칩 3개(물고기 로그 · 상점 · 퀘스트) — #aqV168Chips
+       · 빨간 배지를 카드 안쪽 우상단(top 4 · right 6)에 안착 + 카드 overflow visible → 잘림 0 · 라벨과 겹침 0
    [2] 하단 보물 상자 스폰 카운트다운 — #aqChestTimer  "(00:33) 후에 생성됩니다"
    [3] 황금알 배지 ×N + 원터치 「알 부화하기」 — #aqGoldEggBar / #aqHatchBtn
-   [4] 재스타일: 상단 중앙 먹이 폭주 타이머(#aqFrenzyCd) · 우상단 반투명 1~5위 순위표(#aqRankMini)
-                · 하단 중앙 행운/XP 바(#aqSlimBar) · 우하단 큼직한 부스트(#v59Boost)
+   [4] 상단 HUD v168(44432) —
+       ① .v59-center: 타이머 + 단계 부제 → 반투명 딥틸 캡슐(과한 검은 외곽선 제거 · tabular-nums)
+       ② #aqFrenzyCd: 「먹이 폭주까지 남은 시간 00:40」 → FRENZY 바 아래 독립 캡슐(겹침 0)
+       ③ #aqRankMini 우상단 순위표 · #aqSlimBar 행운/XP 바 · #v59Boost 부스트 — 또렷한 숫자
    · 겹침 0px² · 글씨 잘림 0 · text-box-trim: none · word-break: keep-all · 다크 강제반전 없음(color-scheme 아님)
    ------------------------------------------------------------------------------------------- */
 
-/* ================================================================ 0) v168 컨테이너 — #aquaHud 안 (게임 종료 시 루트째 제거) */
+/* ================================================================ 0) 안전영역 바닥값 · 아쿠아 컨테이너 */
+html {
+  /* 44432 실기기: 상태표시줄(SKT 10:25 · 배터리)과 내비게이션 3버튼이 웹뷰 위로 겹친다.
+     env() 가 0 으로 오는 웹뷰에서도 최소 26px(상단) / 28px(하단) 확보 — env 가 더 크면 그 값을 따른다. */
+  --aq168-st: max(26px, env(safe-area-inset-top, 0px));
+  --aq168-sb: max(28px, env(safe-area-inset-bottom, 0px));
+}
+/* 아쿠아만 --v59-top 을 바닥값으로 승격 — Lv · 타이머 · ← · 슬롯 · FRENZY 바가 한꺼번에 안전영역 아래로 내려간다 */
+html body #arcadePlay.v59[data-game="aqua"] { --v59-top: max(26px, env(safe-area-inset-top, 0px)); }
+/* 상단 6px 진행 바는 화면 맨 위(상태표시줄 뒤)에 그대로 — 혼자만 내려오면 떠 있는 막대로 보인다 */
+html body #arcadePlay.v59[data-game="aqua"] #v59Hud .v59-bar { top: 0 !important; }
+
 html body #aqV168 {
   position: fixed; inset: 0; z-index: 94; pointer-events: none;
   font-family: 'Jalnan', 'yg-jalnan', sans-serif; color: #F4FCFF;
   text-box-trim: none !important; text-edge: normal !important; word-break: keep-all;
 }
 html body #aqV168 * { box-sizing: border-box !important; text-box-trim: none !important; text-edge: normal !important; }
-html body #aqV168.off, html body #aqV168.off * { display: none !important; visibility: hidden !important; opacity: 0 !important; }
-/* 로딩 커튼 · 알까기 모달 · 물고기 선택창에서는 원작 HUD 도 함께 숨김 — JS(#aqV168.off)가 켠다.
-   (:has() 는 문서 전체 스타일 재계산을 유발해 저사양 폰 부팅이 느려진다 — v168 은 클래스 하나로만 처리) */
 html body #aqV168.off, html body #aqV168.off * { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
 
 /* ================================================================ 1) 좌측 소형 사각 아이콘 칩 3개 */
 html body #aqV168 #aqV168Chips {
-  position: fixed; left: max(10px, env(safe-area-inset-left, 0px)); top: calc(env(safe-area-inset-top, 0px) + 206px);
+  position: fixed; left: max(10px, env(safe-area-inset-left, 0px)); top: calc(var(--aq168-st) + 218px);
   display: flex; flex-direction: column; gap: 6px; pointer-events: auto; margin: 0; padding: 0;
 }
 html body #aqV168 #aqV168Chips .aqv168-chip {
   position: relative; display: flex; align-items: center; gap: 6px; width: 118px; height: 48px; min-height: 38px;
-  margin: 0; padding: 6px 10px 6px 6px; border: 0; border-radius: 14px; cursor: pointer;
+  margin: 0; padding: 5px 8px 5px 6px; border: 0; border-radius: 14px; cursor: pointer;
+  /* v109-clean 의 `html body :is(button...){overflow:hidden}` 가 배지를 반토막 냈다 → visible */
+  overflow: visible !important;
   background: linear-gradient(180deg, rgba(255, 255, 255, .95) 0%, rgba(228, 246, 255, .9) 100%);
   box-shadow: 0 3px 0 rgba(11, 60, 88, .22), inset 0 0 0 2px rgba(63, 186, 224, .5);
   font-family: inherit; color: #0E3E56; text-align: left; -webkit-tap-highlight-color: transparent;
@@ -35,45 +49,47 @@ html body #aqV168 #aqV168Chips .aqv168-chip {
 html body #aqV168 #aqV168Chips .aqv168-chip:active { transform: translateY(1px); }
 html body #aqV168 #aqV168Chips .aqv168-chip-ic { flex: 0 0 auto; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; }
 html body #aqV168 #aqV168Chips .aqv168-chip-ic img { width: 30px; height: 30px; object-fit: contain; }
+/* 라벨은 칩 아래쪽에 정렬 — 우상단 안쪽 배지(top 4 · right 6)와 세로로 분리되어 겹침 0px² */
 html body #aqV168 #aqV168Chips .aqv168-chip-lb {
-  flex: 1 1 auto; min-width: 0; font-size: 10px; font-weight: 900; line-height: 1.25; letter-spacing: -0.02em;
+  flex: 1 1 auto; min-width: 0; align-self: flex-end; margin-bottom: 3px;
+  font-size: 10px; font-weight: 900; line-height: 1.2; letter-spacing: -0.02em;
   white-space: normal; overflow-wrap: anywhere; color: #0E3E56;
 }
 html body #aqV168 #aqV168Chips .aqv168-chip-n {
-  position: absolute; top: -7px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: 999px; background: #E5342B; color: #FFFFFF; border: 2px solid #FFFFFF;
-  font-size: 10px; font-weight: 900; font-style: normal; line-height: 1.2; letter-spacing: -0.02em;
-  box-shadow: 0 2px 4px rgba(80, 10, 0, .3); white-space: nowrap;
+  position: absolute; top: 4px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px; background: #E5342B; color: #FFFFFF; border: 1.5px solid #FFFFFF;
+  font-size: 10px; font-weight: 900; font-style: normal; line-height: 1; letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums; box-shadow: 0 1px 3px rgba(80, 10, 0, .3); white-space: nowrap;
 }
 
 /* ================================================================ 2) 보물 상자 스폰 카운트다운 — 하단 왼쪽 */
 html body #aqV168 #aqChestTimer {
-  position: fixed; left: max(10px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 146px);
-  display: flex; align-items: center; gap: 5px; height: 30px; padding: 5px 10px; margin: 0;
-  border-radius: 999px; background: rgba(255, 250, 232, .94); border: 2px solid rgba(255, 195, 60, .8);
-  color: #5A4326; font-size: 11px; font-weight: 900; line-height: 1.25; white-space: nowrap;
-  box-shadow: 0 3px 8px rgba(40, 26, 0, .22); pointer-events: none;
+  position: fixed; left: max(10px, env(safe-area-inset-left, 0px)); bottom: calc(var(--aq168-sb) + 146px);
+  display: flex; align-items: center; gap: 5px; height: 30px; padding: 4px 10px; margin: 0;
+  border-radius: 999px; background: rgba(255, 250, 232, .96); border: 2px solid rgba(255, 195, 60, .85);
+  color: #4A3A1F; font-size: 11px; font-weight: 800; line-height: 1.25; white-space: nowrap;
+  font-variant-numeric: tabular-nums; box-shadow: 0 3px 8px rgba(40, 26, 0, .22); pointer-events: none;
 }
 html body #aqV168 #aqChestTimer .aqchest168-ic { flex: 0 0 auto; width: 20px; height: 20px; object-fit: contain; }
-html body #aqV168 #aqChestTimer b { font-size: 11.5px; font-weight: 900; line-height: 1.25; color: #B5640B; font-variant-numeric: tabular-nums; }
-html body #aqV168 #aqChestTimer span { font-size: 11px; font-weight: 900; line-height: 1.25; color: #5A4326; }
+html body #aqV168 #aqChestTimer b { font-size: 12px; font-weight: 900; line-height: 1.2; color: #B5640B; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+html body #aqV168 #aqChestTimer span { font-size: 11px; font-weight: 800; line-height: 1.25; color: #4A3A1F; }
 html body #aqV168 #aqChestTimer b:empty { display: none; }
 html body #aqV168 #aqChestTimer.hot { background: rgba(255, 226, 140, .97); border-color: #FF8A00; color: #6B2A00; animation: aqchest168Pulse .8s ease-in-out infinite; }
 @keyframes aqchest168Pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 
 /* ================================================================ 3) 황금알 배지 + 원터치 알 부화하기 — 하단 오른쪽 */
 html body #aqV168 #aqGoldEggBar {
-  position: fixed; right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 146px);
+  position: fixed; right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(var(--aq168-sb) + 146px);
   display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; pointer-events: auto;
 }
 html body #aqV168 #aqGoldEggBar .aqegg168-badge {
-  display: flex; align-items: center; gap: 3px; height: 30px; padding: 5px 10px;
-  border-radius: 999px; background: rgba(255, 250, 232, .95); border: 2px solid rgba(255, 195, 60, .85);
+  display: flex; align-items: center; gap: 3px; height: 30px; padding: 4px 10px;
+  border-radius: 999px; background: rgba(255, 250, 232, .96); border: 2px solid rgba(255, 195, 60, .9);
   box-shadow: 0 3px 8px rgba(40, 26, 0, .22);
 }
 html body #aqV168 #aqGoldEggBar .aqegg168-badge img { width: 18px; height: 18px; object-fit: contain; }
-html body #aqV168 #aqGoldEggBar .aqegg168-badge b { font-size: 12px; font-weight: 900; line-height: 1.25; color: #B5640B; font-variant-numeric: tabular-nums; white-space: nowrap; }
+html body #aqV168 #aqGoldEggBar .aqegg168-badge b { font-size: 12px; font-weight: 900; line-height: 1.2; color: #B5640B; font-variant-numeric: tabular-nums; white-space: nowrap; }
 html body #aqV168 #aqGoldEggBar #aqHatchBtn {
   height: 38px; min-height: 38px; padding: 9px 14px; border: 0; border-radius: 999px; cursor: pointer;
   background: linear-gradient(180deg, #FFE98A 0%, #FFD04A 52%, #F5A81C 100%);
@@ -86,53 +102,124 @@ html body #aqV168 #aqGoldEggBar #aqHatchBtn.dim { filter: saturate(.55) brightne
 html body #aqV168 #aqGoldEggBar #aqHatchBtn.pop { animation: aqegg168Pop .3s ease; }
 @keyframes aqegg168Pop { 0% { transform: scale(1); } 45% { transform: scale(1.12); } 100% { transform: scale(1); } }
 
-/* ================================================================ 4-A) 상단 중앙 — 먹이 폭주 타이머(원작: 흰 글씨 + 진한 외곽선, 화면 상단 중앙) */
+/* ================================================================ 4-0) 상단 HUD 한 줄(44432) — Lv · 타이머 캡슐 · 랭킹/크기 칩
+   숫자가 뭉개져 보이던 원인: 흰 글씨 + 두꺼운 검은 외곽선/다층 그림자 + 비례폭 숫자.
+   → 반투명 딥틸 캡슐 배경, 그림자 최소화, tabular-nums 고정폭 숫자, 또렷한 대비. */
+html body #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="aqua"] .v59-lv {
+  font-variant-numeric: tabular-nums !important; letter-spacing: 0 !important;
+}
+/* 우상단 랭킹/크기 칩 — 딥틸 반투명 + 밝은 라벨/골드 숫자 */
+html body #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="aqua"] .v59-chips { right: 8px !important; gap: 4px !important; }
+html body #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="aqua"] .v59-chip {
+  padding: 0 8px !important; gap: 4px !important;
+  background: rgba(7, 44, 64, .84) !important; border: 1.5px solid rgba(120, 224, 255, .45) !important;
+  box-shadow: 0 3px 8px rgba(2, 20, 34, .3) !important;
+}
+html body #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="aqua"] .v59-chip em {
+  font-size: 11px !important; font-weight: 800 !important; color: #D6F4FF !important; text-shadow: none !important;
+  font-variant-numeric: tabular-nums !important; letter-spacing: 0 !important;
+}
+html body #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="aqua"] .v59-chip b {
+  font-size: 12.5px !important; font-weight: 900 !important; color: #FFE27A !important; text-shadow: none !important;
+  font-variant-numeric: tabular-nums !important; letter-spacing: 0 !important;
+}
+/* 상단 중앙 타이머 + 단계 부제 — 좌(Lv) ↔ 우(랭킹/크기) 사이 딥틸 캡슐
+   (arcade-play.css 의 `html body:not(#x1..x4) ... .v59-center { background: transparent !important }` 6-id 규칙을 이기려고 #v59Hud 4중 id) */
+html body #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud#v59Hud#v59Hud[data-game="aqua"] .v59-center {
+  left: 68px !important; right: 174px !important; top: calc(var(--v59-top) + 16px) !important;
+  transform: none !important; width: auto !important; max-width: none !important;
+  height: 44px !important; padding: 2px 8px !important; gap: 0 !important;
+  justify-content: center !important; align-items: center !important; box-sizing: border-box !important;
+  background: rgba(8, 40, 62, .84) !important; background-color: rgba(8, 40, 62, .84) !important;
+  border: 1.5px solid rgba(120, 224, 255, .55) !important; border-radius: 14px !important;
+  box-shadow: 0 4px 12px rgba(2, 20, 34, .28) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="aqua"] .v59-center b {
+  font-size: clamp(20px, 5.2vw, 21px) !important; line-height: 1.05 !important;
+  font-variant-numeric: tabular-nums !important; font-feature-settings: 'tnum' 1 !important;
+  letter-spacing: .01em !important; color: #FFFFFF !important;
+  text-shadow: 0 1px 1px rgba(2, 20, 34, .6) !important;
+}
+html body #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="aqua"] .v59-center span {
+  font-size: 11px !important; font-weight: 800 !important; line-height: 1.25 !important; max-width: 100% !important;
+  color: #D9F4FF !important; letter-spacing: -0.01em !important;
+  text-shadow: 0 1px 1px rgba(2, 20, 34, .5) !important;
+}
+/* FRENZY 바 숫자/라벨도 고정폭으로 또렷하게 */
+html body #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="aqua"] .v59-fever em,
+html body #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="aqua"] .v59-fever b {
+  font-variant-numeric: tabular-nums !important; letter-spacing: 0 !important;
+}
+
+/* ================================================================ 4-А) 먹이 폭주 카운트다운 — FRENZY 바 바로 아래 독립 딥틸 캡슐 (겹침 0) */
 html body #aqTraitsFx .aqfc,
 html body #aqTraitsFx .aqfc.on {
-  left: 50% !important; top: calc(env(safe-area-inset-top, 0px) + 112px) !important;
+  left: 50% !important; top: calc(var(--aq168-st) + 146px) !important;
   transform: translateX(-50%) !important;
-  max-width: calc(100vw - 24px) !important; height: 28px !important; padding: 3px 10px !important;
+  max-width: calc(100vw - 24px) !important; height: 28px !important; padding: 0 12px !important;
   display: inline-flex !important; align-items: center !important; justify-content: center !important;
-  overflow: visible !important; text-overflow: clip !important;
-  font-size: 12.5px !important; font-weight: 900 !important; line-height: 1.28 !important;
-  color: #FFFFFF !important; -webkit-text-stroke: 3.5px rgba(6, 30, 48, .92) !important; paint-order: stroke fill !important;
-  text-shadow: 0 2px 0 rgba(6, 30, 48, .55) !important; letter-spacing: -0.01em !important;
-  text-align: center !important; white-space: nowrap !important;
+  overflow: visible !important; text-overflow: clip !important; box-sizing: border-box !important;
+  border-radius: 999px !important;
+  background: rgba(8, 40, 62, .84) !important; border: 1.5px solid rgba(120, 224, 255, .55) !important;
+  box-shadow: 0 4px 12px rgba(2, 20, 34, .28) !important;
+  font-size: 12px !important; font-weight: 800 !important; line-height: 1.25 !important;
+  color: #FFFFFF !important; -webkit-text-stroke: 0 !important; paint-order: normal !important;
+  text-shadow: 0 1px 1px rgba(2, 20, 34, .55) !important; letter-spacing: 0 !important;
+  font-variant-numeric: tabular-nums !important; text-align: center !important; white-space: nowrap !important;
 }
 html body #aqTraitsFx .aqfc.act { color: #FFE066 !important; }
-html body #aqTraitsFx .aqfc.on.act { color: #FFF3B0 !important; background: linear-gradient(180deg, #FFB020 0%, #FF8A00 100%) !important; -webkit-text-stroke: 3px rgba(70, 24, 0, .92) !important; }
+html body #aqTraitsFx .aqfc.on.act {
+  color: #3A1E00 !important; background: linear-gradient(180deg, #FFE066 0%, #FFB020 100%) !important;
+  border-color: #FFF6C8 !important; text-shadow: none !important;
+}
+/* 순위표를 접었을 때(1위 슬림 칩)도 카운트다운은 중앙 그대로 — 슬림 칩은 순위표 자리(아래)로 내려간다
+   (:has() 금지 규칙 때문에 JS 가 body.aq168-rank-off 클래스를 토글한다) */
+html body #aqTraitsFx #aqRankChip {
+  top: calc(var(--aq168-st) + 218px) !important;
+  background: rgba(9, 44, 66, .8) !important; border: 1.5px solid rgba(120, 224, 255, .45) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+html body.aq168-rank-off #aqTraitsFx#aqTraitsFx#aqTraitsFx .aqfc,
+html body.aq168-rank-off #aqTraitsFx#aqTraitsFx#aqTraitsFx .aqfc.on {
+  left: 50% !important; transform: translateX(-50%) !important;
+  max-width: calc(100vw - 24px) !important; overflow: visible !important; text-overflow: clip !important;
+}
 
 /* ================================================================ 4-B) 우상단 — 반투명 1~5위 순위표 (큰 숫자·가독성) */
 html body #arcadePlay #aqRankMini {
-  right: max(8px, env(safe-area-inset-right, 0px)) !important; top: calc(env(safe-area-inset-top, 0px) + 148px) !important;
+  right: max(8px, env(safe-area-inset-right, 0px)) !important;
+  top: calc(var(--aq168-st) + 218px) !important;
   width: 172px !important; max-width: 172px !important;
   padding: 4px 0 5px !important; border-radius: 14px !important;
-  background: rgba(9, 44, 66, .62) !important; border: 2px solid rgba(120, 224, 255, .45) !important;
+  background: rgba(9, 44, 66, .74) !important; border: 2px solid rgba(120, 224, 255, .5) !important;
   box-shadow: 0 6px 18px rgba(2, 20, 34, .32) !important;
+  font-variant-numeric: tabular-nums !important;
 }
 html body #arcadePlay #aqRankMini .aqrm-head { height: 22px !important; padding: 0 4px 0 9px !important; }
-html body #arcadePlay #aqRankMini .aqrm-title { font-size: 10.5px !important; line-height: 1.25 !important; color: #D6F4FF !important; letter-spacing: 0.02em !important; }
+html body #arcadePlay #aqRankMini .aqrm-title { font-size: 11px !important; font-weight: 900 !important; line-height: 1.25 !important; color: #E6F8FF !important; letter-spacing: 0.01em !important; text-shadow: none !important; }
 html body #arcadePlay #aqRankMini .aqrm-x {
   width: 20px !important; height: 20px !important; padding: 0 !important; font-size: 10.5px !important; line-height: 20px !important;
   background: rgba(255, 255, 255, .18) !important; color: #EAF8FF !important;
 }
-html body #arcadePlay #aqRankMini .aqrm-list { max-height: 116px !important; }
+html body #arcadePlay #aqRankMini .aqrm-list { max-height: 120px !important; }
 html body #arcadePlay #aqRankMini .aqrm-row {
-  height: 23px !important; padding: 0 7px 0 4px !important; gap: 3px !important;
-  font-size: 11px !important; font-weight: 800 !important; line-height: 23px !important; color: #F4FCFF !important;
+  height: 24px !important; padding: 0 8px 0 4px !important; gap: 3px !important;
+  font-size: 11.5px !important; font-weight: 900 !important; line-height: 24px !important; color: #F7FDFF !important;
+  font-variant-numeric: tabular-nums !important;
 }
 html body #arcadePlay #aqRankMini .aqrm-row > b {
-  flex: 0 0 16px !important; width: 16px !important; font-size: 12px !important; line-height: 23px !important;
-  color: #BFE8FF !important; text-shadow: 0 1px 0 rgba(3, 24, 38, .6) !important;
+  flex: 0 0 16px !important; width: 16px !important; font-size: 12.5px !important; line-height: 24px !important;
+  color: #BFE8FF !important; text-shadow: none !important; font-variant-numeric: tabular-nums !important;
 }
 html body #arcadePlay #aqRankMini .aqrm-row:nth-child(1) > b { color: #FFD23A !important; }
 html body #arcadePlay #aqRankMini .aqrm-row:nth-child(2) > b { color: #DFE9F2 !important; }
 html body #arcadePlay #aqRankMini .aqrm-row:nth-child(3) > b { color: #FFAB5E !important; }
 html body #arcadePlay #aqRankMini .aqrm-row > img.aqrm-ic { flex: 0 0 15px !important; width: 15px !important; height: 15px !important; }
-html body #arcadePlay #aqRankMini .aqrm-row > span { font-size: 11px !important; line-height: 23px !important; color: inherit !important; text-overflow: ellipsis !important; overflow: hidden !important; }
+html body #arcadePlay #aqRankMini .aqrm-row > span { font-size: 11.5px !important; font-weight: 800 !important; line-height: 24px !important; color: inherit !important; text-overflow: ellipsis !important; overflow: hidden !important; }
 html body #arcadePlay #aqRankMini .aqrm-row > em {
-  font-size: 11px !important; font-weight: 900 !important; line-height: 23px !important; color: #9FE6FF !important;
-  font-variant-numeric: tabular-nums !important;
+  font-size: 11.5px !important; font-weight: 900 !important; line-height: 24px !important; color: #BDF1FF !important;
+  font-variant-numeric: tabular-nums !important; letter-spacing: 0 !important; text-shadow: none !important;
 }
 html body #arcadePlay #aqRankMini .aqrm-row.me { background: rgba(255, 216, 74, .26) !important; box-shadow: inset 2px 0 0 #FFE066 !important; }
 html body #arcadePlay #aqRankMini .aqrm-row.me > em { color: #FFF3B0 !important; }
@@ -140,16 +227,17 @@ html body #arcadePlay #aqRankMini .aqrm-row.me > em { color: #FFF3B0 !important;
 /* ================================================================ 4-C) 하단 중앙 — 행운 N% + XP 배율 ×N.N 한 줄 바 */
 html body #aqTraitsFx .aqsl {
   left: 50% !important; right: auto !important; transform: translateX(-50%) !important;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 100px) !important;
+  bottom: calc(var(--aq168-sb) + 100px) !important;
   width: 238px !important; max-width: calc(100vw - 24px) !important;
   flex-direction: row !important; align-items: center !important; gap: 6px !important;
   padding: 6px 10px !important; border-radius: 999px !important;
-  background: rgba(9, 44, 66, .58) !important; border: 2px solid rgba(120, 224, 255, .42) !important;
+  background: rgba(9, 44, 66, .7) !important; border: 2px solid rgba(120, 224, 255, .45) !important;
   box-shadow: 0 4px 12px rgba(2, 20, 34, .28) !important;
+  font-variant-numeric: tabular-nums !important;
 }
 html body #aqTraitsFx .aqsl .aqsl-row { flex: 0 0 auto !important; gap: 4px !important; font-size: 11px !important; line-height: 1.25 !important; color: #EAF8FF !important; }
-html body #aqTraitsFx .aqsl .aqsl-row > span { font-size: 10.5px !important; line-height: 1.25 !important; color: #CFEAF7 !important; }
-html body #aqTraitsFx .aqsl .aqsl-row > b { font-size: 11.5px !important; font-weight: 900 !important; line-height: 1.25 !important; color: #7CFFB2 !important; }
+html body #aqTraitsFx .aqsl .aqsl-row > span { font-size: 10.5px !important; line-height: 1.25 !important; color: #D6EEFA !important; }
+html body #aqTraitsFx .aqsl .aqsl-row > b { font-size: 11.5px !important; font-weight: 900 !important; line-height: 1.25 !important; color: #7CFFB2 !important; text-shadow: none !important; font-variant-numeric: tabular-nums !important; }
 html body #aqTraitsFx .aqsl .aqsl-track { flex: 1 1 auto !important; width: auto !important; min-width: 40px; height: 8px !important; border-radius: 999px !important; background: rgba(6, 32, 48, .62) !important; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .18) !important; }
 html body #aqTraitsFx .aqsl .aqsl-track > b { height: 100% !important; border-radius: 999px !important; background: linear-gradient(90deg, #35E36B, #9CFF6A) !important; }
 html body #aqTraitsFx .aqsl .aqsl-row:last-child > b { color: #FFE887 !important; }
@@ -157,31 +245,84 @@ html body #aqTraitsFx .aqsl .aqsl-row:last-child > b { color: #FFE887 !important
 /* ================================================================ 4-D) 우하단 — 큼직한 부스트 버튼(원작: 큰 사각 라운드 + 번개) */
 html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-boost {
   width: 76px !important; height: 76px !important; right: max(10px, env(safe-area-inset-right, 0px)) !important;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 18px) !important; border-radius: 24px !important;
+  bottom: calc(var(--aq168-sb) + 18px) !important; border-radius: 24px !important;
+  font-variant-numeric: tabular-nums !important;
 }
 html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-boost span { font-size: 14px !important; font-weight: 900 !important; line-height: 1.25 !important; letter-spacing: -0.02em !important; }
 html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-boost b { font-size: 11px !important; font-weight: 900 !important; line-height: 1.25 !important; }
 html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-boost::before { border-radius: 22px !important; }
 
+/* ================================================================ 4-E) 하단 좌측 알약 2개 — 내비게이션 바 위로 */
+html body #arcadePlay.v59#arcadePlay.v59 #aquaHud#aquaHud #aquaRoomBar#aquaRoomBar { bottom: calc(var(--aq168-sb) + 18px) !important; }
+/* v120 규칙(6-id · bottom 58)을 이기려고 #aquaEggBar 3중 id — 방(18+32=50) 위 8px → 58 유지 */
+html body #arcadePlay.v59#arcadePlay.v59 #aquaHud#aquaHud #aquaEggBar#aquaEggBar#aquaEggBar { bottom: calc(var(--aq168-sb) + 58px) !important; }
+html body #arcadePlay.v59#arcadePlay.v59 #aquaHud#aquaHud #aquaRoomBtn,
+html body #arcadePlay.v59#arcadePlay.v59 #aquaHud#aquaHud #aquaEggBtn { font-variant-numeric: tabular-nums !important; }
+
+/* 단계 승격 배지 — 칩·순위표(하단 ~400px) 아래 중앙으로 (44432: 176px 자리는 카운트다운과 겹친다) */
+html body #aqTraitsFx .aqsb { top: calc(var(--aq168-st) + 406px) !important; }
+
 /* ================================================================ 5) 가로(짧은 높이) — 원작처럼 한 줄에 정리, 겹침 0 */
 @media (max-height: 520px), (orientation: landscape) {
-  html body #aqV168 #aqV168Chips { top: calc(env(safe-area-inset-top, 0px) + 100px); gap: 5px; }
-  html body #aqV168 #aqV168Chips .aqv168-chip { width: 96px; height: 40px; padding: 5px 8px 5px 5px; border-radius: 12px; }
-  html body #aqV168 #aqV168Chips .aqv168-chip-ic, html body #aqV168 #aqV168Chips .aqv168-chip-ic img { width: 26px; height: 26px; }
-  html body #aqV168 #aqV168Chips .aqv168-chip-lb { font-size: 10px; }
-  html body #aqV168 #aqChestTimer { bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); left: max(10px, env(safe-area-inset-left, 0px)); }
-  html body #aqV168 #aqGoldEggBar { bottom: calc(env(safe-area-inset-bottom, 0px) + 132px); }
-  html body #aqTraitsFx .aqfc, html body #aqTraitsFx .aqfc.on { top: calc(env(safe-area-inset-top, 0px) + 74px) !important; height: 26px !important; font-size: 12px !important; left: calc((100vw - 180px) / 2) !important; max-width: calc(100vw - 204px) !important; }
-  html body #arcadePlay #aqRankMini { top: calc(env(safe-area-inset-top, 0px) + 112px) !important; width: 168px !important; max-width: 168px !important; }
-  html body #arcadePlay #aqRankMini .aqrm-row { height: 21px !important; line-height: 21px !important; }
-  html body #arcadePlay #aqRankMini .aqrm-list { max-height: 106px !important; }
-  html body #aqTraitsFx .aqsl { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px) !important; left: auto !important; right: max(12px, env(safe-area-inset-right, 0px)) !important; transform: none !important; width: 208px !important; }
-  html body #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-boost { width: 66px !important; height: 66px !important; border-radius: 20px !important; }
+  html { --aq168-sb: env(safe-area-inset-bottom, 0px); }
+
+  /* 상단 한 줄: Lv(34~58) · 타이머 캡슐(34~68) · 랭킹/크기 칩(34~64) · 슬롯(75~115) · FRENZY(117~137) */
+  html body #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud#v59Hud#v59Hud[data-game="aqua"] .v59-center {
+    left: 50% !important; right: auto !important; transform: translateX(-50%) !important;
+    width: auto !important; max-width: none !important;
+    top: calc(var(--v59-top) + 8px) !important; height: 34px !important; padding: 2px 12px !important;
+    flex-direction: row !important; align-items: center !important; justify-content: center !important; gap: 6px !important;
+    border-radius: 999px !important;
+  }
+  html body #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="aqua"] .v59-center b { font-size: 22px !important; line-height: 1 !important; }
+  html body #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="aqua"] .v59-center span { font-size: 11px !important; line-height: 1.25 !important; max-width: 140px !important; }
+
+  /* 먹이 폭주 카운트다운 — FRENZY 바(117~137) 아래 6px 띠 */
+  html body #aqTraitsFx .aqfc, html body #aqTraitsFx .aqfc.on {
+    top: calc(var(--aq168-st) + 117px) !important; height: 26px !important; padding: 0 10px !important; font-size: 11.5px !important;
+  }
+  html body #aqTraitsFx .aqsb { top: calc(var(--aq168-st) + 144px) !important; max-width: 340px !important; }
+
+  /* 좌측 칩 3개 — 143~259 (높이 36 · 간격 4 · 한 줄 라벨) */
+  html body #aqV168 #aqV168Chips { top: calc(var(--aq168-st) + 117px); gap: 4px; }
+  html body #aqV168 #aqV168Chips .aqv168-chip { width: 112px; height: 36px; min-height: 36px !important; padding: 4px 6px 4px 5px; border-radius: 12px; gap: 6px; }
+  html body #aqV168 #aqV168Chips .aqv168-chip-ic, html body #aqV168 #aqV168Chips .aqv168-chip-ic img { width: 24px; height: 24px; }
+  html body #aqV168 #aqV168Chips .aqv168-chip-lb { font-size: 10px; line-height: 1.2; margin-bottom: 2px; }
+  html body #aqV168 #aqV168Chips .aqv168-chip-n { top: 1px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 9.5px; border-width: 1.5px; }
+
+  /* 보물상자 카운트다운 · 황금알 — 하단 좌/우 기존 자리 유지 */
+  html body #aqV168 #aqChestTimer { bottom: calc(var(--aq168-sb) + 96px); left: max(10px, env(safe-area-inset-left, 0px)); }
+  html body #aqV168 #aqGoldEggBar { bottom: calc(var(--aq168-sb) + 44px); right: 74px; }
+
+  /* 우측 세로 적층: 순위표 169~260 → 행운/XP 268~298 → 알 부화 308~346 · 부스트 294~350 */
+  html body #arcadePlay #aqRankMini {
+    top: calc(var(--aq168-st) + 143px) !important; width: 168px !important; max-width: 168px !important;
+    padding: 3px 0 4px !important; border-radius: 12px !important;
+  }
+  html body #arcadePlay #aqRankMini .aqrm-head { height: 20px !important; }
+  html body #arcadePlay #aqRankMini .aqrm-title { font-size: 10.5px !important; }
+  html body #arcadePlay #aqRankMini .aqrm-row { height: 20px !important; line-height: 20px !important; font-size: 10.5px !important; }
+  html body #arcadePlay #aqRankMini .aqrm-row > b,
+  html body #arcadePlay #aqRankMini .aqrm-row > span,
+  html body #arcadePlay #aqRankMini .aqrm-row > em { font-size: 10.5px !important; line-height: 20px !important; }
+  html body #arcadePlay #aqRankMini .aqrm-list { max-height: 60px !important; }
+  html body #aqTraitsFx #aqRankChip { top: calc(var(--aq168-st) + 145px) !important; }
+
+  html.is-landscape body #aqTraitsFx#aqTraitsFx .aqsl {
+    bottom: calc(var(--aq168-sb) + 92px) !important; left: auto !important; right: 74px !important;
+    transform: none !important; width: 230px !important; max-width: calc(100vw - 24px) !important;
+    padding: 5px 9px !important; gap: 5px !important;
+  }
+  html body #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="aqua"] .v59-boost {
+    width: 56px !important; height: 56px !important; right: 10px !important; bottom: calc(var(--aq168-sb) + 40px) !important; border-radius: 18px !important;
+  }
+  html body #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="aqua"] .v59-boost span { font-size: 11.5px !important; }
+  html body #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="aqua"] .v59-boost b { font-size: 9.5px !important; }
 }
 
 /* ================================================================ 6) 아주 좁은 세로(≤359px) — 칩 폭·버튼 글씨 축소 */
 @media (max-width: 359px) {
-  html body #aqV168 #aqV168Chips .aqv168-chip { width: 94px; }
+  html body #aqV168 #aqV168Chips .aqv168-chip { width: 104px; }
   html body #aqV168 #aqGoldEggBar #aqHatchBtn { font-size: 11.5px; padding: 9px 12px; }
   html body #aqTraitsFx .aqsl { width: 216px !important; }
 }

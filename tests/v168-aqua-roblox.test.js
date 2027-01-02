@@ -374,8 +374,18 @@ section('[I] HUD — 좌측 칩 3개 · 보물상자 카운트다운 · 황금�
   ok('알 부화하기 클릭 → 엔진 aquaV168.hatch 호출', HUD.hatched === 1);
   ok('로딩 커튼 중에는 .off 로 숨김 · 걷히면 복귀', HUD.offLoading === true && HUD.offAfter === false);
   ok('낙하/착륙 문구 — "보물상자 낙하!" · "보물상자 착륙 — 먹어 치우세요!"', /낙하!/.test(HUD.fallTxt) && /착륙/.test(HUD.landedTxt), [HUD.fallTxt, HUD.landedTxt]);
-  ok('CSS — 상단 타이머(112px·중앙·흰 글씨+진한 외곽선) · 순위표 172px 반투명 · 행운/XP 한 줄 바 · 부스트 76px', /top: calc\(env\(safe-area-inset-top, 0px\) \+ 112px\) !important/.test(CSS) && /width: 172px !important/.test(CSS) && /flex-direction: row !important/.test(CSS) && /width: 76px !important; height: 76px !important/.test(CSS));
-  ok('CSS — 좌측 칩(206px) · 카운트다운/황금알(하단 146px) · 가로 전용 배치', /top: calc\(env\(safe-area-inset-top, 0px\) \+ 206px\)/.test(CSS) && /bottom: calc\(env\(safe-area-inset-bottom, 0px\) \+ 146px\)/.test(CSS) && /@media \(max-height: 520px\), \(orientation: landscape\)/.test(CSS));
+  ok('CSS — 상단 타이머 딥틸 캡슐(좌 68·우 174·높이 44·tabular-nums) · 순위표 172px 반투명 · 행운/XP 한 줄 바 · 부스트 76px',
+    /left: 68px !important; right: 174px !important/.test(CSS) && /height: 44px !important/.test(CSS) && /font-variant-numeric: tabular-nums !important/.test(CSS) && /width: 172px !important/.test(CSS) && /flex-direction: row !important/.test(CSS) && /width: 76px !important; height: 76px !important/.test(CSS));
+  ok('CSS — 좌측 칩(top --aq168-st+218px) · 카운트다운/황금알(하단 --aq168-sb+146px) · 가로 전용 배치',
+    /top: calc\(var\(--aq168-st\) \+ 218px\)/.test(CSS) && /bottom: calc\(var\(--aq168-sb\) \+ 146px\)/.test(CSS) && /@media \(max-height: 520px\), \(orientation: landscape\)/.test(CSS));
+  ok('CSS — 44432 배지 잘림 0: 칩 overflow visible + 배지 카드 안쪽(top 4 · right 6) + 라벨 하단 정렬',
+    (() => { const c = CSS.replace(/\/\*[\s\S]*?\*\//g, ''); return /\.aqv168-chip \{[^}]*overflow: visible !important/.test(c) && /\.aqv168-chip-n \{\s*position: absolute; top: 4px; right: 6px;/.test(c) && /\.aqv168-chip-lb \{[^}]*align-self: flex-end/.test(c); })());
+  ok('CSS — 안전영역 바닥값(--aq168-st ≥26px · --aq168-sb ≥28px) · 아쿠아 --v59-top 승격 · 상단 6px 바 top 0',
+    /--aq168-st: max\(26px, env\(safe-area-inset-top, 0px\)\)/.test(CSS) && /--aq168-sb: max\(28px, env\(safe-area-inset-bottom, 0px\)\)/.test(CSS) && /#arcadePlay\.v59\[data-game="aqua"\] \{ --v59-top: max\(26px, env\(safe-area-inset-top, 0px\)\)/.test(CSS) && /#v59Hud \.v59-bar \{ top: 0 !important/.test(CSS));
+  ok('CSS — 먹이 폭주 카운트다운: FRENZY 바 아래 독립 캡슐(--aq168-st+146px) · text-stroke 0 · tabular-nums · 순위 접힘 시 중앙 유지(body.aq168-rank-off)',
+    /html body #aqTraitsFx \.aqfc,[\s\S]{0,220}?top: calc\(var\(--aq168-st\) \+ 146px\) !important/.test(CSS) && /-webkit-text-stroke: 0 !important/.test(CSS) && /body\.aq168-rank-off #aqTraitsFx#aqTraitsFx#aqTraitsFx \.aqfc/.test(CSS));
+  ok('JS — 순위 접힘 body.aq168-rank-off 토글(:has 없이 캡슐 중앙 유지)', /document\.body\.classList\.toggle\('aq168-rank-off', _off\)/.test(SHUD));
+  ok('엔진 — aqBannerY 안전 y 가 v168 상단 HUD(안전영역+캡슐 200css) 아래(202*AQH/vh+20)로 이동', /Math\.max\(202 \* AQH \/ _vh \+ 20, 110\)/.test(S106));
   ok('CSS — text-box-trim none · word-break keep-all · 다크 강제반전 없음', /text-box-trim: none !important/.test(CSS) && /word-break: keep-all/.test(CSS) && !/filter: invert/.test(CSS));
   ok('게이트 편입 — aqua 스코프에 #aqV168Chips · #aqChestTimer · #aqGoldEggBar · #aqHatchBtn', /'aqua':\s*\['#arcadePlay', '#cplFtueTip', '#aqTraitsFx', '#aqSlimBar', '#aquaRoomBtn', '#aqEggBtn', '#aqRankChip', '#aqV168Chips', '#aqChestTimer', '#aqGoldEggBar', '#aqHatchBtn'\]/.test(SGATE));
 }

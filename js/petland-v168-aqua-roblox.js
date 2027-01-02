@@ -146,6 +146,14 @@ window.CPL = window.CPL || {};
     try { if (document.getElementById('aquaFishPick') && document.getElementById('aquaFishPick').classList.contains('open')) overlay = true; } catch (e) {}
     var hidden = loading || overlay;
     try { if (root.classList) { if (root.classList.contains('off') !== hidden) root.classList.toggle('off', hidden); } } catch (e) {}
+    /* v168(44432): 순위표 접힘 상태를 body 클래스로 — :has() 없이 카운트다운 캡슐 중앙 고정 (글자 잘림 0) */
+    try {
+      var _rm = document.getElementById('aqRankMini');
+      var _off = !!(_rm && _rm.classList && _rm.classList.contains('collapsed'));
+      if (document.body && document.body.classList && (RUN.rankOff !== _off)) {
+        RUN.rankOff = _off; document.body.classList.toggle('aq168-rank-off', _off);
+      }
+    } catch (e) {}
 
     /* ① 칩 배지 — 로그: 먹은 수 · 상점: 코인 · 퀘스트: 목표까지 남은 레벨 */
     var nLog = document.querySelector ? document.querySelector('[data-aq168n="log"]') : null;
