@@ -1626,7 +1626,10 @@ function hookEvents() {
     if (e.stopPropagation) e.stopPropagation();
     try { var WH = root.WorldHub || D.WorldHub; if (WH && typeof WH.close === 'function') WH.close(); } catch (er) {}
     try { if (D.UI && D.UI.arcade && typeof D.UI.arcade.closeWorldMap === 'function') D.UI.arcade.closeWorldMap(); } catch (er) {}
-    enterOurZone(id, { via: (card.closest && card.closest('#worldMapModal')) ? 'worldMap' : 'worldHub' });
+    var viaCard = (card.closest && card.closest('#worldMapModal')) ? 'worldMap' : 'worldHub';
+    /* 전체 디스패처 경유 — 들판·유적 등 다른 구역 모듈이 활성이면 먼저 정리한 뒤 진입 */
+    if (Z && typeof Z.enterZone === 'function') Z.enterZone(id, { via: viaCard });
+    else enterOurZone(id, { via: viaCard });
   }, true);
   /* WorldHub 모달 열림 뒤 버블 단계 — 버튼 클릭(내부 toggle)으로 열린 직후 카드를 동기 주입(MutationObserver 백업) */
   doc.addEventListener('click', function () {

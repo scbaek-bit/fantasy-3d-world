@@ -992,7 +992,8 @@ function enterZone(id, opts) {
     return orig.enterZone.call(Z, id, opts);
   }
   if (z.id !== 'meadow') {
-    if (myActive === 'meadow') leaveMeadow({ silent: true });
+    /* 미개방 구역(planned/instance 등)으로의 전환 시도는 현재 구역을 유지한 채 상위 체인의 not-built 안내로 위임 */
+    if (myActive === 'meadow' && z.playable !== false) leaveMeadow({ silent: true });
     return orig.enterZone.call(Z, id, opts);
   }
   /* ---- meadow ---- */
@@ -1354,7 +1355,10 @@ function hookEvents() {
           if (e.stopPropagation) e.stopPropagation();
           try { var WH = root.WorldHub || D.WorldHub; if (WH && typeof WH.close === 'function') WH.close(); } catch (er) {}
           try { if (D.UI && D.UI.arcade && typeof D.UI.arcade.closeWorldMap === 'function') D.UI.arcade.closeWorldMap(); } catch (er) {}
-          enterZone('meadow', { via: (card.closest && card.closest('#worldMapModal')) ? 'worldMap' : 'worldHub' });
+          var viaMeadow = (card.closest && card.closest('#worldMapModal')) ? 'worldMap' : 'worldHub';
+          /* 전체 디스패처 경유 — 고대 유적 등 상위 모듈이 활성이면 먼저 정리한 뒤 진입 */
+          if (Z && typeof Z.enterZone === 'function') Z.enterZone('meadow', { via: viaMeadow });
+          else enterZone('meadow', { via: viaMeadow });
           return;
         }
         var other = t.closest('[data-v173-zone]');
