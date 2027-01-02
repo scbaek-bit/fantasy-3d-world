@@ -650,6 +650,45 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res
   color: #FFE9AE !important;
   box-shadow: inset 0 0 0 1px var(--v172m-rim-hi), 0 0 10px rgba(255, 226, 122, .25) !important;
 }
+/* ================================================================ 4-b) v179(44669) 「팡팡 러시!」 결과창
+   ① 한 번 더 + 보조 버튼(.res-btns)을 요약 칩(최고 분대·처치·점수) 바로 아래 · LAST WAR 강화 보드 위로 (flex order)
+   ② 흰 알약 3개 → 다크 슬레이트 rgba(15,25,38,.85) + 얇은 골드 림 + #F5ECD6 라벨 / #FDE68A 숫자
+   ③ 상단 카드 모험가 EXP · 진화 사탕 모서리 잘림 0 — 카드 내부 padding-top + safe-area 여유 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult {
+  padding-top: max(14px, calc(env(safe-area-inset-top, 0px) + 12px)) !important;
+}
+/* 결과 카드가 화면보다 길 때에도 상단(모험가 EXP · 진화 사탕)이 잘리지 않고 스크롤로 닿도록 — 자식 .res-card 는 margin:auto 유지 */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult:has(.res-card.rush) {
+  justify-content: flex-start !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card.rush {
+  padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 12px)) !important;
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px)) !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card.rush > .res-btns {
+  order: 40 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card.rush > .lw-board-wrap {
+  order: 50 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card.rush .v163-jp-sumitem {
+  background-color: rgba(15, 25, 38, .85) !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .38) !important;
+  color: #F5ECD6 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card.rush .v163-jp-sumitem em {
+  color: #F5ECD6 !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card.rush .v163-jp-sumitem b {
+  color: #FDE68A !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card.rush .v163-jp-sumitem .v163-jp-sumi {
+  color: #FDE68A !important;
+}
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeResult#arcadeResult .res-card:not(.aqua) .svu-panel {
   background: rgba(12, 19, 32, .84) !important;
   background-image: none !important;

@@ -1154,6 +1154,13 @@ html body.mode-field #hud#hud #actionCluster#actionCluster #btnContext {
   color: var(--v169-cream) !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .7) !important;
 }
+/* v179(44665): 「강아지 · 간식」 라벨 — v54-125 의 딥틸(#0F766E) 글씨가 다크 글라스 위에서 대비 ~2.4:1 로 뭉개지던 것 완치.
+   라벨 직접 지정(v54-125 특이도 4,1,2)을 이기는 (6,2,2) + 고대비 크림 #F5ECD6 (대비 ≥ 10:1). 던전 배지 제목(.v152-de-title)은 제외. */
+html body.mode-field #hud#hud #actionCluster#actionCluster #btnContext #ctxLabel:not(.v152-de-title) {
+  color: var(--v169-cream) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .72) !important;
+  opacity: 1 !important;
+}
 
 /* ================================================================ 7) 펼침 상태(카드) — 어두운 글라스 카드 + 크림 글씨 (기존 지오메트리 유지) */
 html body.mode-field:not(.chips-collapsed):not(.hud-edit) #hud#hud #hudTL#hudTL .v9-tl-col {
@@ -3129,6 +3136,8 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#
   color: var(--v170g-cream) !important;
   border: 0 !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .30), 0 3px 10px rgba(0, 0, 0, .26) !important;
+  /* v179(44667): 44667 「첫 도전! · ★ 0/90 칩이 카드 하단 테두리에 0~1px 딱 붙음」 — 상하 12/14px 여유 */
+  padding: 12px 12px 14px !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row.open {
   box-shadow: inset 0 0 0 1px var(--v170g-rim), 0 0 16px rgba(255, 226, 122, .12), 0 3px 10px rgba(0, 0, 0, .26) !important;
@@ -3175,6 +3184,13 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-detail {
   border-top-color: rgba(232, 199, 122, .22) !important;
 }
+/* v179(44667): 펼침 구분선(Ch.1 …)이 헤더 칩 아래 ≥10px 여유 — 칩과 선이 붙지 않는다 (접힘 카드 여백은 그대로) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row.open .v98-detail {
+  margin-top: 10px !important;
+}
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row.open .v98-detail > .v120-roll {
+  padding-top: 10px !important;
+}
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-sel {
   background: rgba(12, 19, 32, .78) !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .24) !important;
@@ -3206,11 +3222,12 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-stg.lock,
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v120-stg[disabled] {
+  /* v179(44667): 잠긴 단계 숫자(2·3·4·5) — opacity .7 × 크림 .68 → 읽히지 않던 것 → rgba(245,236,214,.72) · opacity 1 (대비 ≥ 5:1) */
   background: rgba(18, 27, 44, .70) !important;
   background-image: none !important;
-  color: var(--v170g-cream-faint) !important;
+  color: rgba(245, 236, 214, .72) !important;
   box-shadow: inset 0 0 0 1px rgba(232, 199, 122, .12) !important;
-  opacity: .7 !important;
+  opacity: 1 !important;
 }
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-desc,
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v117-theme-tx b {
@@ -3252,7 +3269,14 @@ html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#
   color: var(--v170g-gold-ink) !important;
   box-shadow: 0 2px 0 var(--v170g-gold-edge) !important;
 }
-/* [전체 지도] ↔ [▶ 바로 플레이] — 골드 CTA / 슬레이트 아웃라인 */
+/* [전체 지도] ↔ [바로 플레이] — 골드 CTA / 슬레이트 아웃라인 */
+/* v179(44667): 「▶ 바로 플레이」 유니코드 삼각형 기호 제거 — 텍스트만 「바로 플레이」 (런타임 HUB_CSS 의 inline-block 보다 특이도 우위) */
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-play .v120-playico,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-play .v120-playico::before,
+html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-play .v120-playico::after {
+  display: none !important;
+  content: none !important;
+}
 html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadeHubModal#arcadeHubModal#arcadeHubModal #arcadeBody#arcadeBody#arcadeBody.v117-hub .arc-card.v98-row .v98-play {
   background: var(--v170g-gold-btn) !important;
   background-image: var(--v170g-gold-btn) !important;
