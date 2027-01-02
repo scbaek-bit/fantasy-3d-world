@@ -1301,14 +1301,36 @@ AUI.zoneInfo = function(){
 AUI.updateZoneChip = function(){ const el = $('#zoneChip'); if (!el) return; const zi = AUI.zoneInfo(); const tx = el.querySelector('#zoneChipTx') || el; if (tx.textContent !== zi.text) tx.textContent = zi.text; try { if (el.getAttribute('data-phase') !== zi.phase) el.setAttribute('data-phase', zi.phase); const al = zi.zone + ' · ' + zi.day + '일차 · ' + zi.phase + ' · 월드 맵 열기'; if (el.getAttribute('aria-label') !== al) el.setAttribute('aria-label', al); el.classList.toggle('zc-long', zi.text.length >= 14); } catch (e) {} };
 
 /* ---------------- 초기화 · 바인딩 ---------------- */
+/* v182 병렬 1 (#44711·#44713): 중앙 팝(.lw-pop) ↔ 상단 토스트(#arcadeFloatLayer) 분리 상태 적용/원복 */
+AUI._v182PopApply = function(on){
+  on = !!on; if (AUI._v182PopOn === on) return;
+  AUI._v182PopOn = on;
+  try {
+    const ap = document.getElementById('arcadePlay'); if (ap && ap.classList) ap.classList.toggle('lw-pop-on', on);
+    const fl = document.getElementById('arcadeFloatLayer'); if (fl && fl.style) { if (on) fl.style.setProperty('top', 'calc(30% + 52px)', 'important'); else fl.style.removeProperty('top'); }
+  } catch (e0) {}
+};
 AUI.updateArcadeUI = function(dt){
-  if (!W.arcade || !W.arcade.active) return;
+  if (!W.arcade || !W.arcade.active) { AUI._v182PopApply(false); return; }
   const hud = W.arcadeHud(); const gid = W.arcade.active;
   // 플로팅 텍스트 (매 프레임 가벼운 DOM)
   const fl = $('#arcadeFloatLayer');
   if (fl) { /* v103(#43637): 거대 플로팅 나열 → 동시 1개 · 작은 1줄 알약(top safe+118px · 13px) — 도로·게이트 시야 100% 확보. id 가 바뀔 때만 innerHTML 갱신(매 프레임 churn 0) */ const _fls = hud.floats || []; const _last = _fls.length ? _fls[_fls.length - 1] : null; const _fh = _last ? '<span class="af-' + (_last.big ? 'big' : 'sm') + '" data-fid="' + (_last.id || 0) + '" style="color:' + _last.color + '">' + esc(_last.text) + '</span>' : ''; if (AUI._flHtml !== _fh) { AUI._flHtml = _fh; fl.innerHTML = _fh; } }
   /* v56(기준표 §14-3): 팡팡 러시! 피격 레드 비네트 플래시 — 감쇠가 빠르므로 10Hz 스로틀 밖에서 매 프레임 반영 */
+  if (gid !== 'rush') AUI._v182PopApply(false);
   if (gid === 'rush') {
+    /* v182 병렬 1 (#44711·#44713): 중앙 팝(.lw-pop.on)이 떠 있는 동안 상단 토스트(#arcadeFloatLayer · '빗나감!' 등)가
+       같은 줄에서 글씨를 덮던 문제 — 팝이 보일 때만 토스트를 팝 아래(30% + 52px)로 내리고, 보스전에서는 기존 계층을 유지한다.
+       무변화 시 즉시 반환(매 프레임 querySelector 0 — 활성 팝 엘리먼트를 캐시해 재사용) */
+    try {
+      const _R = W.arcade.rush; const _fx = document.getElementById('lwFx');
+      let _pe = AUI._v182PopEl;
+      if (_pe && (!_pe.parentNode || !_pe.classList || !_pe.classList.contains('on'))) _pe = null;
+      if (!_pe && _fx && _fx.querySelector) _pe = _fx.querySelector('.lw-pop.on:not(.lw-bossline)');
+      AUI._v182PopEl = _pe;
+      const _want = !!_pe && !(_R && _R.boss && _R.boss.alive);
+      AUI._v182PopApply(_want);
+    } catch (e0) {}
     const df = $('#rushDamageFlash'); const R = W.arcade.rush;
     if (df) {
       /* v80: 게이트 통과 컬러 플래시(골드/시안) — 피격 레드 비네트보다 우선, 끝나면 CSS 레드 비네트로 원복 */

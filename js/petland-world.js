@@ -2869,6 +2869,33 @@ W.updateBoothBadges = function(dt){
 };
 /* ================================================================ v67(#50132): 적 머리 위 초슬림 #E84545 붉은 HP 바
    — 필드(wildV93) · 던전(dungeon) 몬스터 공용 DOM 오버레이. 가득 찬 HP + 멀리 있으면 숨김(화면 깨끗) */
+/* v182 병렬 1 (#44709): 오락실 모달 위로 빨간 몹 HP 바가 뚫고 나오던 원인 —
+   #hud(z-index 30 · position:fixed)가 스태킹 컨텍스트를 만들어 그 안의 .v9-modal(z 100)은 전부 z 30 층에 갇히는데,
+   #enemyHpLayer 는 body 직속(z 30)으로 #hud 보다 뒤에 append 돼 같은 z 30 에서 DOM 순서로 이겨 모든 모달 위에 그려졌다.
+   → ① #enemyHpLayer z-index 를 #hud(30) 미만 28 로 내리고 ② 어떤 모달/시트가 열려 있으면 월드 HP 바를 100% 숨긴다. */
+function _ehpModalOpen(){
+  try {
+    if (typeof document === 'undefined' || !document.querySelector) return false;
+    if (document.querySelector('.v9-modal.open, #arcadeHubModal.open, #creatorScr.open, #v96Cutscene, [data-modal-open="1"], .mh-modal.on, #arcadeResult.show, #arcadePlay.show')) return true;
+    if (document.body && document.body.classList && document.body.classList.contains('cutting')) return true;
+  } catch (e) {}
+  return false;
+}
+function _ehpHideAll(){
+  try {
+    const Fd = F; if (!Fd || !Fd._ehpLayer) return;
+    if (Fd._ehpLayer.style.display !== 'none') Fd._ehpLayer.style.display = 'none';
+    const items = Fd._ehpItems || []; for (let i = 0; i < items.length; i++) if (items[i].wrap.style.opacity !== '0') items[i].wrap.style.opacity = '0';
+  } catch (e) {}
+}
+/* v182 병렬 1 (#44709): 모달 열림 상태를 body 클래스로도 내보내 CSS 가 던전·서바이벌·러시 몹 HP 바(#v96HpBars · z 95 body 직속)까지 100% 숨긴다 */
+function _ehpSyncModalClass(open){
+  try {
+    const b = document.body; if (!b || !b.classList) return;
+    const want = !!open, has = b.classList.contains('v182-modal-hide-hp');
+    if (has !== want) b.classList.toggle('v182-modal-hide-hp', want);
+  } catch (e) {}
+}
 function _ehpEnsureHook(){
   if (W.updateDungeon && !W.updateDungeon._ehpWrapped) {
     const _orig = W.updateDungeon;
@@ -2879,14 +2906,15 @@ function _ehpEnsureHook(){
     try {
       _ehpEnsureHook();
       const m = D.app && D.app.mode;
-      if (m !== 'field' && m !== 'dungeon' && F._ehpLayer && F._ehpLayer.style.display !== 'none') F._ehpLayer.style.display = 'none';
+      if (((m !== 'field' && m !== 'dungeon') || _ehpModalOpen()) && F._ehpLayer && F._ehpLayer.style.display !== 'none') F._ehpLayer.style.display = 'none';
+      _ehpSyncModalClass(_ehpModalOpen());
     } catch (e) {}
   }, 300);
 }
 W.ensureEnemyHpBars = function(){
   const Fd = F; if (Fd._ehpLayer) return Fd._ehpLayer;
   const layer = document.createElement('div'); layer.id = 'enemyHpLayer';
-  layer.style.cssText = 'position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden;display:none;';
+  layer.style.cssText = 'position:fixed;inset:0;z-index:28;pointer-events:none;overflow:hidden;display:none;';
   document.body.appendChild(layer);
   Fd._ehpLayer = layer; Fd._ehpItems = [];
   return layer;
@@ -2903,7 +2931,10 @@ function _ehpTake(){
 }
 W.updateEnemyHpBars = function(dt){
   const Fd = F; const mode = D.app && D.app.mode;
+  const _mo = _ehpModalOpen(); _ehpSyncModalClass(_mo);
   if (mode !== 'field' && mode !== 'dungeon') { if (Fd._ehpLayer && Fd._ehpLayer.style.display !== 'none') Fd._ehpLayer.style.display = 'none'; return; }
+  /* v182 병렬 1 (#44709): 모달(오락실 허브·가방·상점·메뉴·월드맵·코덱스 등)이 열려 있으면 월드 몹 HP 바를 그리지 않는다 */
+  if (_mo) { _ehpHideAll(); return; }
   const layer = W.ensureEnemyHpBars(); layer.style.display = '';
   const items = Fd._ehpItems; for (let i = 0; i < items.length; i++) items[i].used = false;
   const cam = mode === 'field' ? Fd.cam : (W.dungeon && W.dungeon.cam);

@@ -325,7 +325,9 @@ html body.mode-dungeon #dungeonUI .dg-clear .res-card.dg-down-card .res-title { 
    · 말풍선 z 26 < 몹 HP 바 z 30 → HP 바가 말풍선 안에 파묻히지 않는다
    · 말풍선 앵커는 js(dgSay)에서 h+1.15 (HP 바 h+0.34 위로 0.81m) · 좌표도 v151 던전 레이아웃으로 비겹침 보장 */
 html body.mode-dungeon #emoteLayer { z-index: 26 !important; }
-html body.mode-dungeon #enemyHpLayer { z-index: 30 !important; }
+/* v182 병렬 1 (#44709): 몹 HP 바 z 30 → 28 — #hud(z 30) 안의 .v9-modal(z 100)이 스태킹 컨텍스트에 갇혀 있어
+   body 직속 HP 바가 같은 z 30 에서 DOM 순서로 모달 위에 그려졌다. #hud(30) 미만으로 내려 모달·HUD 아래로 고정(말풍선 26 위는 유지) */
+html body.mode-dungeon #enemyHpLayer { z-index: 28 !important; }
 
 /* ================================================================ ⑨ 좁은 화면(≤360px) 미세 보정 */
 @media (max-width: 360px) {
