@@ -1474,6 +1474,8 @@ function v59SurvivalMenu(sv){
          '<div class="v59m-sec-t"><span>패시브</span><em>' + nP + ' / 6</em></div>' + (prow ? '<div class="v59m-grid">' + prow + '</div>' : '<div class="v59m-empty">아직 패시브가 없어요</div>')
   };
 }
+/* v168(69640): 무한 성장 크기 표기 — 100cm 미만 '13.7cm', 그 이상 '1.2m'·'3.79k'·'10.72M'… */
+function aqSizeText(cm){ try { const r = D.V106 && D.V106.aquaRel; if (r && typeof r.formatAqSize === 'function') return r.formatAqSize(cm); } catch (e) {} const v = +cm; return (isFinite(v) ? Math.max(0, v) : 0).toFixed(1) + 'cm'; }
 function v59AquaMenu(a, slim){
   const coins = a.coins || 0;
   const defs = [['growth', '성장', '성장 +10%'], ['speed', '속도', '이동 +7%'], ['xpMul', 'XP 배율', 'XP +15%']];
@@ -1487,7 +1489,7 @@ function v59AquaMenu(a, slim){
   const fr = a.frenzy || {};
   return {
     title: (a.biome.idx + 1) + '장 ' + a.biome.name + ' · Lv.' + a.lv,
-    stats: [['크기', (+a.cm || 0).toFixed(1) + 'cm'], ['랭킹', a.rank + '위' + (total ? ' / ' + total + '명' : '')], ['점수', a.score], ['콤보', '×' + (a.combo || 0)], ['먹은 수', a.eats || 0], ['생존', V59_CLK(a.t)]],
+    stats: [['크기', aqSizeText(a.cm)], ['랭킹', a.rank + '위' + (total ? ' / ' + total + '명' : '')], ['점수', a.score], ['콤보', '×' + (a.combo || 0)], ['먹은 수', a.eats || 0], ['생존', V59_CLK(a.t)]],
     sec: '<div class="v59m-sec-t"><span>성장 강화</span><em>코인 ' + coins + '</em></div>' + rows + (buffs ? '<div class="v59m-tags">' + buffs + '</div>' : '') +
          '<div class="v59m-sec-t"><span>바다 정보</span><em>목표 Lv.' + (a.goalLv || 30) + '</em></div><div class="v59m-note">' +
          (fr.active ? 'FRENZY 광란 중! 성장·XP ×2 (' + (fr.remain || 0).toFixed(1) + '초 남음)' : 'FRENZY 게이지 ' + (fr.gauge || 0) + '% — 연속 포식 콤보로 충전!') +
@@ -1547,7 +1549,7 @@ V59.model = function(gid){
       game: 'aqua', alert: false,
       bar: goalPct, lv: 'Lv.' + a.lv, big: V59_CLK(a.t),
       sub: (a.biome.idx + 1) + '장 ' + (a.biome.short || a.biome.name),
-      chips: [['랭킹', a.rank + '위', 'rank'], ['크기', (+a.cm || 0).toFixed(1) + 'cm']], /* v93(#55059): 랭킹 칩 탭 → TOP 10 순위표 카드 · v160(#44178): 크기 소수점 1자리 */
+      chips: [['랭킹', a.rank + '위', 'rank'], ['크기', aqSizeText(a.cm)]], /* v93(#55059): 랭킹 칩 탭 → TOP 10 순위표 카드 · v160(#44178): 크기 소수점 1자리 · v168(69640): 무한 성장 포맷(cm→m→k→M) */
       fever: (a.frenzy ? { label: a.frenzy.active ? 'FRENZY!' : 'FRENZY', p: a.frenzy.active ? Math.min(100, ((a.frenzy.t || 0) / (a.frenzy.dur || 6)) * 100) : (a.frenzy.gauge || 0), txt: a.frenzy.active ? (a.frenzy.t || 0).toFixed(1) + 's' : (a.frenzy.gauge || 0) + '%', on: !!a.frenzy.active } : null),
       slots: buffs + v59MoreHtml(),
       hp: null,

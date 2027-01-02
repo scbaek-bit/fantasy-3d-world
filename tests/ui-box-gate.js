@@ -563,7 +563,7 @@ const STATE_SCOPES = {
   'survival':       ['#arcadePlay', '#cplFtueTip'],
   /* v148(#44008·#65804): 아쿠아 하단 4요소(부스트 · 행운/XP 슬림 바 · 알까기 · 아쿠아 방) + 접힌 1위 칩까지 전쌍 검사 —
      #aqSlimBar·#aqTraitsFx·#aqRankChip 은 #arcadePlay 바깥(body 직속)이라 명시적으로 포함해야 쌍 검사에 들어온다 */
-  'aqua':           ['#arcadePlay', '#cplFtueTip', '#aqTraitsFx', '#aqSlimBar', '#aquaRoomBtn', '#aqEggBtn', '#aqRankChip'],
+  'aqua':           ['#arcadePlay', '#cplFtueTip', '#aqTraitsFx', '#aqSlimBar', '#aquaRoomBtn', '#aqEggBtn', '#aqRankChip', '#aqV168Chips', '#aqChestTimer', '#aqGoldEggBar', '#aqHatchBtn'],
   /* v142: 보스 HP 바 실전 상태 — 펫 러시 보스 바(#rushBoss) ↔ 상단 부제, 펫 서바이벌 보스 바(#svBoss) ↔ FEVER·HP 바 비겹침 영구 검증 */
   'rush-boss':      ['#arcadePlay', '#cplFtueTip'],
   'survival-boss':  ['#arcadePlay', '#cplFtueTip'],

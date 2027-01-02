@@ -239,7 +239,7 @@ console.log('\n[3] 과도한 자석 제거 — 평소 자동 흡입 0 · 별가�
 console.log('\n[4] 초록 원 제거 + 이름표 등에 밀착 + 킬 피드 FRENZY 바 아래');
 {
   ok('내 물고기 둘러싸던 거대한 원(방패 rr2·별가사리 rr1·자석 rr0) 드로잉 제거', !/rr2 = pr9 \* 1\.38/.test(S106) && !/rr1 = pr9 \* 1\.42/.test(S106) && !/rr0 = pr9 \* 2\.15/.test(S106) && !/x\.arc\(psc9\[0\], psc9\[1\]/.test(S106));
-  ok('지속 효과는 이름표 표시로 — 방패·×2', /function aqPlayerLabelText\(G\)\{ return '나 · ' \+ aqFmtCm\(G\.cm\) \+ 'cm' \+ \(G\.hidden \? ' · 숨음' : ''\) \+ \(\(G\.shieldN \|\| 0\) > 0 \? ' · 방패' : ''\) \+ \(\(G\.starT > 0\) \? ' · ×2' : ''\); \}/.test(S106));
+  ok('지속 효과는 이름표 표시로 — 방패·×2', /function aqPlayerLabelText\(G\)\{ return '나 · ' \+ formatAqSize\(G\.cm\) \+ \(G\.hidden \? ' · 숨음' : ''\) \+ \(\(G\.shieldN \|\| 0\) > 0 \? ' · 방패' : ''\) \+ \(\(G\.starT > 0\) \? ' · ×2' : ''\); \}/.test(S106));
   const g = startGame(404);
   const dbg = g.dbg;
   dbg.grantXp(4000); dbg.movePlayer(9000, 5000); g.step(240, 1 / 60);
@@ -350,7 +350,7 @@ console.log('\n[9] 내 물고기 사라짐 불변식 — 매 프레임 visible/o
   ok('은신 전환 라인 유지 (v127 회귀) · HIDDEN_OPACITY 0.70', /m\.opacity = _hidNow \? HIDDEN_OPACITY : 1/.test(S108) && /const HIDDEN_OPACITY = 0\.70/.test(S108));
   ok('새 엔티티 먼저 생성 → 성공했을 때만 교체 (실패 시 기존 유지 · pe null 창 0)', /let _ne = null;\s*try \{ _ne = buildFishEntity\(_tplNow, \{\}\); \} catch \(eN\) \{ _ne = null; \}\s*if \(_ne\) \{/.test(S108) && /if \(A3\.playerEnt\) \{ const old = A3\.playerEnt; A3\.playerEnt = null; try \{ disposeEnt\(old\)/.test(S108));
   ok('템플릿 객체 교체 감지 (늦게 로드된 전설 GLB 반영) · 템플릿 없으면 기존 유지', /A3\.playerEnt\.tpl !== _tplNow\) && _tplNow\)/.test(S108));
-  ok('비정상 len(0/NaN) 방어 — 기본 26px 스케일로 복구', /if \(!\(len > 0\) \|\| !isFinite\(len\)\) len = fishLenOf\(26\);/.test(S108));
+  ok('비정상 len(0/NaN) 방어 — 기본 26px 스케일로 복구', /if \(!\(_rawLen > 0\) \|\| !isFinite\(_rawLen\)\) _rawLen = fishLenOf\(26\);/.test(S108));
   const g = startGame(909);
   const pr = g.a3dDbg.playerProbe();
   ok('playerProbe 헬퍼 — 엔티티 없을 때 {ent:false} (3D 미로드 환경 안전)', pr && pr.ent === false, pr);

@@ -184,13 +184,13 @@ console.log('\n[C] 소수점 1자리 표시 — 이름표 · HUD · 순위 전�
   const p = s0.player; g.dbg.spawnAt('shrimp', p.x + 3, p.y + 2); g.step(2);
   const lbl1 = g.dbg.playerLabel(); const s1 = g.state();
   ok('한입 뒤 이름표 — 「' + lbl1 + '」 (cm ' + s0.cm + ' → ' + s1.cm + ')', lbl1 === '나 · 14.0cm', { lbl: lbl1, cm: s1.cm });
-  ok('이름표 글자 폭 — 소수점 포함 최대 8글자(나 · 123.4cm)도 기존 배치 계산 그대로', /function aqFmtCm\(cm\)\{ const v = \+cm; return \(isFinite\(v\) \? Math\.max\(0, v\) : 0\)\.toFixed\(1\); \}/.test(S106) && /function aqPlayerLabelText\(G\)\{ return '나 · ' \+ aqFmtCm\(G\.cm\) \+ 'cm'/.test(S106));
-  ok('라이벌·친구 이름표도 aqFmtCm', /nm: r\.name \+ ' ' \+ aqFmtCm\(rel\.rCm\) \+ 'cm'/.test(S106) && /nm: \(fr\.name \|\| '친구'\) \+ ' ' \+ aqFmtCm\(fcm\) \+ 'cm'/.test(S106));
-  ok('상단 HUD 크기 칩 — arcade-ui 가 (+a.cm).toFixed(1) + cm', /\['크기', \(\+a\.cm \|\| 0\)\.toFixed\(1\) \+ 'cm'\]/.test(SARC) && /stats: \[\['크기', \(\+a\.cm \|\| 0\)\.toFixed\(1\) \+ 'cm'\]/.test(SARC));
-  ok('실시간 순위 — 보드·미니 행·1위 칩 모두 소수점 1자리(aquaState cm 은 0.1 단위 숫자 · cmTxt 동봉)', /aqrm-row[\s\S]{0,200}?aqFmtCm\(r\.cm\) \+ 'cm<\/em>/.test(S106) && /function fmtCm\(cm\) \{ var v = \+cm; return \(isFinite\(v\) \? Math\.max\(0, v\) : 0\)\.toFixed\(1\); \}/.test(SAT) && /'<em>' \+ fmtCm\(e\.cm\) \+ 'cm<\/em>'/.test(SAT) && /cm: G\.cm, cmTxt: aqFmtCm\(G\.cm\)/.test(S106));
+  ok('이름표 글자 폭 — 소수점 1자리(나 · 123.4cm) 그대로 · v168 은 formatAqSize(무한 성장: cm→m→k→M)', /function aqFmtCm\(cm\)\{ const v = \+cm; return \(isFinite\(v\) \? Math\.max\(0, v\) : 0\)\.toFixed\(1\); \}/.test(S106) && /function formatAqSize\(cm\)\{/.test(S106) && /function aqPlayerLabelText\(G\)\{ return '나 · ' \+ formatAqSize\(G\.cm\)/.test(S106));
+  ok('라이벌·친구 이름표도 formatAqSize (같은 포맷)', /nm: r\.name \+ ' ' \+ formatAqSize\(rel\.rCm\)/.test(S106) && /nm: \(fr\.name \|\| '친구'\) \+ ' ' \+ formatAqSize\(fcm\)/.test(S106));
+  ok('상단 HUD 크기 칩 — arcade-ui 가 aqSizeText(cm) (무한 성장 포맷 · 100cm 미만은 소수점 1자리)', /aqSizeText\(a\.cm\)/.test(SARC) && /function aqSizeText\(cm\)/.test(SARC));
+  ok('실시간 순위 — 보드·미니 행·1위 칩 모두 같은 표시 포맷(aquaState cm 은 0.1 단위 숫자 · cmTxt 동봉)', /aqrm-row[\s\S]{0,400}?formatAqSize\(r\.cm\) \+ '<\/em>/.test(S106) && /function fmtCm\(cm\) \{ var v = \+cm; return \(isFinite\(v\) \? Math\.max\(0, v\) : 0\)\.toFixed\(1\); \}/.test(SAT) && /function fmtSize\(cm\) \{ try \{ var r = api\(\)\.aquaRel/.test(SAT) && /'<em>' \+ fmtSize\(e\.cm\) \+ '<\/em>'/.test(SAT) && /cm: G\.cm, cmTxt: formatAqSize\(G\.cm\)/.test(S106));
   const rk = s1.allRanks || [];
   ok('순위 데이터 자체가 소수점 — 내 항목 cm ' + s1.cm + ' · 0.1 단위', rk.length > 0 && rk.some(r => r.isPlayer && r.cm === s1.cm) && Math.abs(s1.cm * 10 - Math.round(s1.cm * 10)) < 1e-6, { me: rk.find(r => r.isPlayer), cm: s1.cm });
-  ok('결과 카드 cm 도 aqFmtCm', /aqFmtCm\(meta\.cm\) \+ 'cm/.test(S106));
+  ok('결과 카드 cm 도 formatAqSize (무한 성장 포맷)', /formatAqSize\(meta\.cm\) \+ ' · ' \+ meta\.rank/.test(S106));
   ok('a9 compare/aqRelOf — 소수점 cm 비교(같은 값만 대등, 큰 쪽만 포식) — 33.2 vs 33.4 는 33.4 가 먹는다', (function(){ const R = g.D.V106.aquaRel; const r1 = R.relOf ? R.relOf(33.4 / 1.25, 33.2 / 1.25) : null; const r2 = R.relOf ? R.relOf(33.2 / 1.25, 33.4 / 1.25) : null; const r3 = R.relOf ? R.relOf(33.2 / 1.25, 33.2 / 1.25) : null; return !!r1 && r1.ownerCm === 33.4 && r1.otherCm === 33.2 && r1.canEat === true && r2.canEat === false && r2.dangerous === true && r3.equal === true && r3.canEat === false; })());
 }
 
