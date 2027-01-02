@@ -1524,6 +1524,8 @@ function _aqVpH(){ try { const vv = window.visualViewport; if (vv && vv.height >
 function _aqSyncCanvasCss(cv, Wp, Hp){ try { cv.style.setProperty('width', Wp + 'px', 'important'); cv.style.setProperty('height', Hp + 'px', 'important'); cv.style.setProperty('max-width', 'none', 'important'); cv.style.setProperty('max-height', 'none', 'important'); cv.style.aspectRatio = 'auto'; } catch (e) {} }
 /* v179 DPR: 모바일 = clamp(devicePixelRatio, 1.25, 1.75) · 적응형 dprMul(0.5~1)을 곱하되 하한 1.25 유지(0.9 DPR 계단현상 방지) */
 function _aquaDprV179(mob, baseDpr, dprMul){
+  /* v182(병렬3): 실기기 <10fps — 모바일은 DPR 1.0 고정(W.__v182AquaDpr 는 v182 FPS HUD 모듈이 모바일에서만 세팅) */
+  try { if (mob && W && W.__v182AquaDpr) return 1; } catch (e) {}
   const dev = Math.max(1, +window.devicePixelRatio || 1);
   const m = dprMul == null ? 1 : Math.max(0.5, Math.min(1, +dprMul || 1));
   if (mob) { const hi = Math.max(1.25, Math.min(1.75, dev)); return Math.max(1.25, Math.min(1.75, hi * m)); }

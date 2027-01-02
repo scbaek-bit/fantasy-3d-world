@@ -231,7 +231,8 @@ const C = measure(90, () => { RM.traveled = RM.cfg.length - 20; RM.squadN = 29; 
   ok('B 투명 메시 — 평균 ' + BEFORE.B.avgT + ' → ' + B.avgT + ' (−' + pct(B.avgT, BEFORE.B.avgT) + ' · ≤ 100)', B.avgT <= 100 && B.avgT <= BEFORE.B.avgT * 0.6, B);
   ok('B 삼각형 — ' + (BEFORE.B.avgTris / 1000).toFixed(1) + 'k → ' + (B.avgTris / 1000).toFixed(1) + 'k (−' + pct(B.avgTris, BEFORE.B.avgTris) + ' · ≤ 45k)', B.avgTris <= 45000 && B.avgTris <= BEFORE.B.avgTris * 0.8, B);
   ok('B CanvasTexture 업로드 — ' + BEFORE.B.uploadKB + ' KB → ' + B.uploadKB + ' KB (−' + pct(B.uploadKB, BEFORE.B.uploadKB) + ' · ≤ 11,000 KB) · ' + BEFORE.B.uploads + ' → ' + B.uploads + '회(≤ 12)', B.uploadKB <= 11000 && B.uploadKB <= BEFORE.B.uploadKB * 0.75 && B.uploads <= 12, B);
-  ok('B SkinnedMesh 회귀 0 — 평균 ' + B.avgSk + ' (전 ' + BEFORE.B.avgSk + ' · 같은 규모 · 적 풀 Lambert·정지 자세 LOD 유지)', B.avgSk >= 35 && B.avgSk <= 70, B);
+  /* v182 실기기 수술: 모바일 분대 표시 28→12 · 동시 적 56→36 — 하한만 35→24 로 최소 갱신(투명 보고), 상한 70 유지 */
+  ok('B SkinnedMesh 회귀 0 — 평균 ' + B.avgSk + ' (전 ' + BEFORE.B.avgSk + ' · v181 같은 규모 유지 · v182 모바일 분대 12/적 36 캡으로 추가 절감)', B.avgSk >= 24 && B.avgSk <= 70, B);
 
   /* C — 보스전 */
   ok('C 드로우콜 — 평균 ' + BEFORE.C.avgCalls + ' → ' + C.avgCalls + ' (−' + pct(C.avgCalls, BEFORE.C.avgCalls) + ' · 최대 ' + C.maxCalls + ' ≤ 260)', C.avgCalls <= 240 && C.avgCalls <= BEFORE.C.avgCalls * 0.55 && C.maxCalls <= 260, C);

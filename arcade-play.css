@@ -4266,3 +4266,319 @@ html body #v59InfoDrawer#v59InfoDrawer .v59m-item { padding: 5px 8px 5px 5px !im
 html body #v59InfoDrawer#v59InfoDrawer .v59m-item img { width: 30px !important; height: 30px !important; }
 html body #v59InfoDrawer#v59InfoDrawer .v59m-note { font-size: 11.5px !important; line-height: 1.42 !important; padding: 6px 10px !important; border-radius: 12px !important; }
 html body #v59InfoDrawer#v59InfoDrawer .v59-info-resume { height: 44px !important; min-height: 44px !important; max-height: 44px !important; }
+
+/* ================================================================ v182 실기기 <10fps 근본 수술 — 미니게임 플레이 중 DOM 합성 폭주 차단
+   · body.mg-exclusive(미니게임 5종 진입) 동안 정적 CSS 의 filter: drop-shadow → none (188규칙)
+   · 무한 반복(infinite) 애니메이션 111규칙 animation-play-state: paused (숨김·배경 레이어 재래스터라이즈 0)
+   · 특이도 html body.mg-exclusive.mg-exclusive + !important → 원본 파일 무수정으로 100% 덮음. blur 0 · text-stroke 0 */
+html body.mg-exclusive.mg-exclusive #svChest .sv-reveal .sv-beam { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #svChest .sv-rw.pop .sv-boost-ic { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #aquaEggBtn span.egg-ico { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .dg-chest-pop .dg-cp-beam { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .dg-chest-pop img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #codexModal .v96-charcard .vc-ico img, html body.mg-exclusive.mg-exclusive #codexModal .v96-gearcard .vg-ico img, html body.mg-exclusive.mg-exclusive #codexModal .v96-furncard .vf-ico img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay #tileHud .v96-tkbtn .tk-ico img.tk-img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadeResult .res-card.survival .res-emblem-img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #aquaEggBtn span.egg-ico img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #aquaEggModal .aeg-tier .aeg-egg img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadeResult .res-card.rush .res-emblem-img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay[data-game="match3"] .m3-arc { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay[data-game="match3"] .m3-fly { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay[data-game="match3"] .m3-tile.sp-prop:not(.pop) { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadeResult .res-card.m3 .res-emblem-img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay.v59 #v59Hud .v59-back svg { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay.v59 #v59Hud .v59-slot img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay.v59 #v59Hud .v59-more svg { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay.v59 #tileHud .v96-tkbtn .tk-ico img.tk-img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePause.v59m .v59m-item img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #v59InfoDrawer .v59m-item img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadeResult .res-stars .st.st3d img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadeResult .res-stars .st.st3d:not(.on) img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadeResult .res-card.aqua .res-emblem-img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arenaUI .abtn.skill img.i3d, html body.mg-exclusive.mg-exclusive #arenaUI .abtn.rush img.i3d { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadeResult .res-emblem-img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #cafeOrderLayer .co-badge img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arenaUI .arena-streak::before, html body.mg-exclusive.mg-exclusive #arenaLadder .arena-ladder-streak::before { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arenaUI #arenaResult .res-emblem .res-emblem-img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #aquaEggModal .aeg-play-egg img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .pet-emote { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .res-stars .st.on { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .pd-cell img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .m3-tile svg { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .m3-tile.sp-rainbow > svg { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .m3-tile.sp-row, html body.mg-exclusive.mg-exclusive .m3-tile.sp-col { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .m3-tile.sp-bomb { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .m3-tile { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .m3-zap { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .ct-card img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .mole-crit.skel { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .mk-stage.fever .mk-board { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #petdokuHud .pd-cell img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #gachaModal #gachaStage .gacha-chest .gc-img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #gachaModal .gacha-btns .cp-btn .gb-ico { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #gachaModal #gachaGo .gb-ico { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .gds-title .gds-brand-logo { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay #rush143Hud #rushWpnChip .r143-ico img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay #rush143Hud #rushWpnChip[data-tier="4"] .r143-ico img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #v105Quick .v105-qslot img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #hud #actionCluster :is(#btnAttack,#btnSkill,#btnSkill2,#btnSkill3,#btnUlt,#btnDodge,#btnJump)::before { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #svDraftCards .sv-card .svc-evo .svc-ic { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #cplArcadePark .pk-prop { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #cafeCook .cck-dish { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #cafeCook.stage-play .cck-dish { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #cafeCook.stage-fail .cck-dish { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #loading #loadFullscreen.gds-full-btn .gds-full-icon { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #loading .gds-brand-small .gds-brand-logo { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #titleScr .title-emblem { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #titleScr .gds-title-toolbar .gds-full-btn .gds-full-icon { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .gds-title #btnStart.title-start.gds-action .gds-start-ico img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #hud#hud #hudTR#hudTR :is(.v9-iconbtn, .v9-iconbtn.arcade)::before, html body.mg-exclusive.mg-exclusive #hud#hud #hudTL#hudTL :is(#chatBtn, #codexChip).v9-roundbtn::before { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #hud#hud #hudTR#hudTR #petRing.v9-petring img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #v153WorldBtn#v153WorldBtn.v153-wh-btn .v153-wh-globe { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #v105Quick#v105Quick .v105-qslot img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #hud#hud #actionCluster#actionCluster :is(#btnAttack, #btnSkill, #btnSkill2, #btnSkill3, #btnUlt, #btnDodge, #btnJump)::before { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #hud#hud #actionCluster#actionCluster #btnDodge::before, html body.mg-exclusive.mg-exclusive #hud#hud #actionCluster#actionCluster #btnDodge[data-art]::before { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #v153WorldBtn#v153WorldBtn.v153-wh-btn::before { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #hud#hud #hudTL#hudTL .v9-chiprow #chipsToggle::before { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #aqV168#aqV168#aqV168#aqV168#aqV168 #aqV168Chips#aqV168Chips .aqv168-chip-ic img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #cplArcadePark .pk-tab.is-on img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #cplArcadePark .pk-machine { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #cplArcadePark .pk-pull-main img, html body.mg-exclusive.mg-exclusive #cplArcadePark .pk-pull-alt img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #cplArcadePark .pk-reveal-ico img.pk-reward-ico { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #aquaEggModal .aeg-egg-hd { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #aquaEggModal .aeg-tab img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #aquaEggModal .aeg-tab.on img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #aquaEggModal .aeg-capsule-egg img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #aquaEggModal .aeg-pf img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #aquaEggModal .aeg-mmat img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #worldMapPins#worldMapPins .v63-pin .v63-pin-art { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #worldMapModal#worldMapModal .v63-wm-card img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #aqTraitsFx#aqTraitsFx .aqsc { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #aqTraitsFx#aqTraitsFx .aqsc.s3 { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #aqTraitsFx#aqTraitsFx .aqsc.s4 { filter: none !important; }
+html body.mg-exclusive.mg-exclusive :is(#hudTR #btnArcade, #hudTR #btnArena, #hudTR #btnCafe, #hudTR #btnBag, #hudTR #optFullscreenTop, #hudTR #btnMenu, #hudTR #btnHudMenu, #hudTL #chatBtn, #hudTL #codexChip)::before { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #bagModal .bag-tab .bag-tab-ico { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #worldMapPins .v63-pin .v63-pin-art { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #worldMapModal .v63-wm-card img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .v105-qslot img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadeHubModal #arcadeBody .arc-card.v98-row .v114-route-props img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arenaUI.v9-arena .arena-acts .abtn.attack img.i3d { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arenaUI.v9-arena .arena-acts .abtn.skill img.i3d { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arenaUI.v9-arena .arena-acts .abtn.dash img.i3d, html body.mg-exclusive.mg-exclusive #arenaUI.v9-arena .arena-acts .abtn.heal img.i3d, html body.mg-exclusive.mg-exclusive #arenaUI.v9-arena .arena-acts .abtn.swap img.i3d { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arenaUI.v9-arena .arena-acts .abtn.rush img.i3d { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #hudTR :is(#btnArcade,#btnArena,#btnCafe,#btnBag,#optFullscreenTop,#btnMenu,#btnHudMenu)::before { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #hudTL #chipsToggle svg.v118-chev { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #hudTR #trToggle svg.v119-chev { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #hudTR #optFullscreenTop::before { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay.v59 #tileHud#tileHud .v96-tkbtn .tk-ico img.tk-img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #v105Quick .v105-qtoggle img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay[data-game="survival"] .sv-sq .sv-ic { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .m3-tile .m3-candy-img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .v9-iconbtn { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .v9-roundbtn { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #zoneChip, html body.mg-exclusive.mg-exclusive #questLine { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #chipsToggle { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #heroHud { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #petRing { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .v9-act.main { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .v9-act.sub.skill { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .v9-act.sub.dodge { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .v9-act.sub.jump { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #worldMapPins.v101-wm .wm-pin { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadeResult .res-stars svg { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .v101-rad-ico { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .cr-card.on .cr-medallion::before { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .cr-card .cr-portrait { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .cr-start { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .cr-start:hover { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #actionCluster .v9-act[data-art] > .gds-combat-art { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .v9-act.sub .gds-combat-art { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .svf-chip img.ev { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .route-landmark { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay[data-game="mole"] .mole-crit img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #svPrepModal .svp-art .svp-img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #svChest .sv-reels .reel .reel-ic { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #creatorScr .cr-card .cr-portrait { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #bagModal .bag-item > .bag-thumb { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #bagModal .bag-trophy.cup-bronze i.bag-trophy-ico img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #bagModal .bag-trophy.cup-silver i.bag-trophy-ico img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #bagModal .bag-trophy.cup-gold i.bag-trophy-ico img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #bagModal .bag-trophy.cup-master i.bag-trophy-ico img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #bagModal .bag-hero .bh-ico img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #codexModal .cx-pic img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #svDraftCards .sv-card .svc-ico img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #bagModal .bag-items .bag-item:nth-child(1)::before, html body.mg-exclusive.mg-exclusive #bagModal .bag-items .bag-item:nth-child(2)::before, html body.mg-exclusive.mg-exclusive #bagModal .bag-items .bag-item:nth-child(3)::before, html body.mg-exclusive.mg-exclusive #bagModal .bag-items .bag-item:nth-child(7)::before, html body.mg-exclusive.mg-exclusive #bagModal .bag-items .bag-item:nth-child(8)::before, html body.mg-exclusive.mg-exclusive #bagModal .bag-items .bag-item:nth-child(9)::before { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #chatBtn::before, html body.mg-exclusive.mg-exclusive #codexChip::before { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #hudTR .v9-iconbtn::before { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #hud #actionCluster .v9-act > svg { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #hud #actionCluster .v9-act::before { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #hudTL #chatBtn::before, html body.mg-exclusive.mg-exclusive #hudTL #codexChip::before { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #worldMapPins.v101-wm .wm-pin .ico::before { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .v101-rm-stats .ico.rm-ic img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #aqTraitsFx .aqsc { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #aqTraitsFx .aqsc.s3 { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #aqTraitsFx .aqsc.s4 { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #aqTraitsFx .aqda-tri { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #hud #actionCluster #btnContext.v152-de-badge .v152-de-ico svg { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #lwProg .lw-prog-crown { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #aqTraitsFx #aqRankChip::before { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v153-m3-stars .v153-m3-star.on { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board .m3-cell .m3-tile:is(.sp-row,.sp-col,.sp-bomb,.sp-rainbow,.sp-prop) { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay[data-game="survival"].vs-classic #vsSlots .vs-sq img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay[data-game="survival"].vs-classic #svDraftCards .sv-card .svc-ico img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay[data-game="survival"].vs-classic #svChest .sv-reels .reel .reel-ic { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #v153WorldBtn.v153-wh-btn .v153-wh-globe { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #v153WorldModal .v153-wh-emblem { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay[data-game="survival"] #svChest#svChest .sv-rw.pop .sv-boost-ic { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .lw-board-wrap .lw-wallet img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #dgMapPanel#dgMapPanel .dgm-legend img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadeResult#arcadeResult .res-card:not(.aqua) .res-stars .st.on { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay.v59#arcadePlay.v59 #v59Hud#v59Hud[data-game="match3"] #v153M3Stars#v153M3Stars .v153-m3-star.on { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #m3Board .m3-cage .mc-icon { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .v96-cut .cut-b1 span.cb-emoji { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .v96-cut .cb-king i { filter: none !important; }
+html body.mg-exclusive.mg-exclusive .v96-cut .cb-anger { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #emoteLayer .float3d { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay[data-game="match3"] #m3Board .m3-cell .m3-tile, html body.mg-exclusive.mg-exclusive #arcadePlay[data-game="match3"] #m3Board .m3-cell .m3-tile.sp-born, html body.mg-exclusive.mg-exclusive #arcadePlay[data-game="match3"] .m3-goal-fly, html body.mg-exclusive.mg-exclusive #arcadePlay[data-game="match3"] .m3-heart, html body.mg-exclusive.mg-exclusive #cplPopLayer .cplp-main, html body.mg-exclusive.mg-exclusive #cplPopLayer .cplp-star, html body.mg-exclusive.mg-exclusive #arcadePlay #rushComboBadge.v96-rushcombo[data-tier="4"], html body.mg-exclusive.mg-exclusive #arcadePlay #rushComboBadge.v96-rushcombo[data-tier="5"], html body.mg-exclusive.mg-exclusive #arcadePlay.v59 #tileHud .v96-tkbtn .tk-ico img.tk-img, html body.mg-exclusive.mg-exclusive #arcadePlay.v59 #tileHud .v96-tkbtn.on .tk-ico img.tk-img, html body.mg-exclusive.mg-exclusive #aquaEggBtn .egg-ico img, html body.mg-exclusive.mg-exclusive #aquaEggBtn span.egg-ico, html body.mg-exclusive.mg-exclusive #aquaEggModal .aeg-capsule-egg, html body.mg-exclusive.mg-exclusive #aquaEggModal .aeg-pf img, html body.mg-exclusive.mg-exclusive #aquaEggModal .aeg-play-egg img, html body.mg-exclusive.mg-exclusive #arcadeHubModal #arcadeBody.v117-hub .v98-toprow .v98-top-btn .v117-die, html body.mg-exclusive.mg-exclusive #arcadeHubModal #arcadeBody.v117-hub .arc-card.v98-row .v117-theme-ico { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #svChest .sv-reveal .sv-beam { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #dungeonUI .dg-top .dg-room.mq > span { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay .sv-banner.on { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #match3Hud.fever-on .m3-wrap { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay[data-game="match3"] #match3Hud #m3Moves.low { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay[data-game="match3"] .m3-tile.sp-prop:not(.pop) { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay[data-game="match3"] .m3-tile.sp-prop .m3-candy-img { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay.v59 #v59Hud .v59-center b.low { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay.v59 #v59Hud .v59-slot.ready { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay.v59 #v59Hud .v59-hp.low .v59-hp-track i { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay.v59 #v59Hud .v59-boost.ready { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay #match3Hud #m3Board .m3-cell.m3-auto-hint { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay #match3Hud #m3Board .m3-cell.m3-auto-hint .m3-tile { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arenaUI .arena-streak.hot { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay.v59 #v59Hud .v59-fever.on { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadeResult .res-card.rush .res-chips .chip.rush-hot { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay.v59 #v59Hud[data-game="aqua"] .v59-fever.on { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .a3-fz-glow { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #aquaEggModal .aeg-play-egg img { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .hot-badge.on { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v9-iconbtn.pulse, html body.mg-exclusive.mg-exclusive .v9-petring.pulse { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .poi-label.door { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .arena-counter-hint { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .res-halo { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .sv-jackpot.hot { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v9-act.skill.ready { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .gacha-card.r-legendary.on { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .gacha-btns .cp-btn.skip:not(:disabled).ready { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .arena-acts .abtn.skill.ready { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .arena-acts .abtn.rush.ready { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .sv-sq.w.ready { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .sv-star { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .m3-moves.last { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .m3-combo.on { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .m3-board.win-pulse { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .mk-feverbar.ready .mk-fevertrack { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .mole-crit.gold .gold-ring { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .mole-hole.tele .mole-mound { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .mole-hole.tele .mole-crumb { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .mole-hole.up.type-bomb .mole-crit.bomb { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #petdokuHud .pd-cell.pd-first { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #gachaModal #gachaStage .gacha-chest .gc-img { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #gachaModal #gachaStage .gacha-chest.shake .gc-img { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #gachaModal #gachaStage .gacha-chest .gc-glow { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #gachaModal #gachaStage .gacha-chest .gc-rays { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #gachaModal #gachaStage .gacha-chest .gc-spark { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #gachaModal .v96-gcard.on:is(.t-rare, .t-epic, .t-legend, .t-mythic) { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #gachaModal .v96-gcard.on.t-mythic { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #gachaModal .v96-gcard.on:is(.t-rare, .t-epic, .t-legend, .t-mythic) .vg-beam::before { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #gachaModal .v96-gcard.on:is(.t-rare, .t-epic, .t-legend, .t-mythic)::after { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #gachaModal#gachaModal #gachaStage .gacha-chest .gc-rays { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #hud #hudTL #heroHud.low-hp .hh-bars i.hh-hp { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #titleScr #btnStart.pp-pulse { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #v143StoryLayer .v143st-step.is-cur .v143st-dot { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #hud #actionCluster #btnUlt.ready::after { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay .sv-banner.wave.on { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay #svBossWarn.sv-boss-warn.pre { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #cplArcadePark .pk-token.is-idle { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #cplArcadePark .pk-dome.is-shuffle .pk-ball { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay.v59 #v59Hud#v59Hud#v59Hud[data-game="survival"] .v59-center b.low { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #cafeCook .cck-steam i:nth-child(1) { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #cafeCook .cck-steam i:nth-child(2) { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #cafeCook .cck-steam i:nth-child(3) { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #cafeCook.stage-play .cck-dish { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #cafeCook.stage-play .cck-zone.gold { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #titleScr .title-emblem { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #titleScr .title-motto { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #cplArcadePark .pk-vdome.is-shuffle .pk-vcap { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #cplArcadePark .pk-vspark { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arenaUI.v9-arena .arena-streak.hot { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arenaUI.v9-arena .arena-acts .abtn.skill.ready { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arenaUI.v9-arena .arena-acts .abtn.rush.ready { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-cut .cb-emotes .cb-vemo:nth-child(1) { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-cut .cb-emotes .cb-vemo:nth-child(2) { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-cut .cb-emotes .cb-vemo:nth-child(3) { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-cut .cb-emotes .cb-vemo:nth-child(4) { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-cut .cb-vemo.cb-alert { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-cut .cut-b2 .cb-vemo.emo-anger { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-cut .cut-b3 .cb-vemo:nth-child(1) { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-cut .cut-b3 .cb-vemo:nth-child(2) { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-cut .cut-b3 .cb-vemo:nth-child(3) { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-cut .cut-b3 .cb-vemo:nth-child(4) { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .m3-tile.sp-row .m3-candy-img, html body.mg-exclusive.mg-exclusive .m3-tile.sp-col .m3-candy-img, html body.mg-exclusive.mg-exclusive .m3-tile.sp-bomb .m3-candy-img, html body.mg-exclusive.mg-exclusive .m3-tile.sp-rainbow .m3-candy-img { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v101-rm-node.cur circle:first-of-type { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay[data-game="mole"] .mole-hole.up.type-bomb .mole-crit { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay[data-game="rush"] .rush-boss.p2 { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #aquaCurtain::before { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #aquaCurtain .aqc-bubbles i { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #aquaCurtain .aqc-dots i { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #aqTraitsFx .aqsc { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #aqTraitsFx .aqdp.on { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #hud #actionCluster #btnContext.v152-de-badge[data-type="dungeon"]::after { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #hud #flMini.v152-fl-chip.claim { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #hud #flCard.v152-fl-card .v152-fl-claimbtn { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #hud #flCard.v152-fl-card .v152-fl-att-btn { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #lwProg .lw-newbest.on { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #lwBossBar.warn .lw-boss-warn { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #aqTraitsFx .aqfc.on.act { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #aqTraitsFx #aqRankChip::before { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #v59Hud#v59Hud[data-game="match3"] .v59-center b.low { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #v153M3Dock.v153-m3-dock .v153-m3-booster.armed { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop .v160-tk-fever.on { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop .v160-tk-warn.warn2 { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] #v59Hud#v59Hud[data-game="tileking"] #v160TkTop .v160-tk-warn.on:not(.warn2) { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay.is-danger .v153-tk-slot { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay.is-warn .v153-tk-slot:not(.is-filled) { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay.is-chain .v153-tk-slot.is-filled { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-danger.on { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay[data-game="tileking"] .v153-tk-overlay .v153-tk-hint-mark { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay[data-game="survival"].vs-classic #vsSlots .vs-sq.ready { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #aqV168 #aqChestTimer.hot { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #v178Intro .v178-intro-emblem { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-fever .v96-screen { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadeResult .res-card.v96-fever-card { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-drop.mythic { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-loginday.next { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #gachaModal .gacha-chest.shake { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-beam.b-mythic { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-gcard.t-mythic { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .m3-lava.hot i { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-cut .cut-b1 span.cb-emoji { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-cut .cb-king { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-cut .cb-react b { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-cut .cb-anger { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-rushcombo { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive .v96-hpbar.low .hb-track { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #hudTL, html body.mg-exclusive.mg-exclusive #hudTR, html body.mg-exclusive.mg-exclusive #hudBottom, html body.mg-exclusive.mg-exclusive #heroHud, html body.mg-exclusive.mg-exclusive #actionCluster, html body.mg-exclusive.mg-exclusive #joyZone, html body.mg-exclusive.mg-exclusive #joyBase, html body.mg-exclusive.mg-exclusive #poiLayer, html body.mg-exclusive.mg-exclusive #poke, html body.mg-exclusive.mg-exclusive #codexChip, html body.mg-exclusive.mg-exclusive #minimap, html body.mg-exclusive.mg-exclusive #fieldHurtVig, html body.mg-exclusive.mg-exclusive #fieldFlash, html body.mg-exclusive.mg-exclusive #evoFlash, html body.mg-exclusive.mg-exclusive #v143UltFx, html body.mg-exclusive.mg-exclusive #hudSnapGuides, html body.mg-exclusive.mg-exclusive #hudEditBar, html body.mg-exclusive.mg-exclusive #comboHud, html body.mg-exclusive.mg-exclusive #v105Quick, html body.mg-exclusive.mg-exclusive #v105MiniFeed, html body.mg-exclusive.mg-exclusive #v105ChatLayer, html body.mg-exclusive.mg-exclusive #v105LootPopLayer, html body.mg-exclusive.mg-exclusive #v101Radial, html body.mg-exclusive.mg-exclusive #v96Retort, html body.mg-exclusive.mg-exclusive #v96Npc, html body.mg-exclusive.mg-exclusive #v96StoryChip, html body.mg-exclusive.mg-exclusive #v96HubBar, html body.mg-exclusive.mg-exclusive #enemyHpLayer, html body.mg-exclusive.mg-exclusive #fieldRaidBanner, html body.mg-exclusive.mg-exclusive #v163vlLayer, html body.mg-exclusive.mg-exclusive #cafeOrderLayer, html body.mg-exclusive.mg-exclusive #flMini, html body.mg-exclusive.mg-exclusive #flPop, html body.mg-exclusive.mg-exclusive #v153WorldBtn, html body.mg-exclusive.mg-exclusive #trToggle, html body.mg-exclusive.mg-exclusive #v173WdAvatarBtn, html body.mg-exclusive.mg-exclusive #titleScr, html body.mg-exclusive.mg-exclusive #loading, html body.mg-exclusive.mg-exclusive #openingScr { animation-play-state: paused !important; }
+/* v182 부스트 — JS 주입 <style> 의 고특이도(반복 ID)·!important 규칙까지 덮는 강화 셀렉터 */
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay#arcadePlay #match3Hud#match3Hud #m3Board#m3Board .m3-cell .m3-tile,
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay#arcadePlay #match3Hud#match3Hud #m3Board#m3Board .m3-cell .m3-tile.sp-born,
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay#arcadePlay #match3Hud#match3Hud #m3Board#m3Board .m3-cell .m3-tile.sp-prop,
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay#arcadePlay .m3-goal-fly,
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay#arcadePlay .m3-heart { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Board#m3Board { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #match3Hud#match3Hud #m3Moves.low { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #m3Board#m3Board .m3-cell .m3-tile.sp-prop { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay#arcadePlay[data-game="match3"] #m3Board#m3Board .m3-cell .m3-tile.sp-prop .m3-candy-img { animation-play-state: paused !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay#arcadePlay.v59 #tileHud#tileHud#tileHud#tileHud .v96-tkbtn.v96-tkbtn .tk-ico img.tk-img { filter: none !important; }
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay#arcadePlay #rushComboBadge.v96-rushcombo[data-tier="4"],
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay#arcadePlay #rushComboBadge.v96-rushcombo[data-tier="5"],
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay#arcadePlay #rushComboBadge.v96-rushcombo[data-tier="4"]::after,
+html body.mg-exclusive.mg-exclusive #arcadePlay#arcadePlay#arcadePlay#arcadePlay #rushComboBadge.v96-rushcombo[data-tier="5"]::after { animation-play-state: paused !important; filter: none !important; }
