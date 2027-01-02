@@ -97,7 +97,7 @@ html body #arcadePlay #lwFx.on { display: block; }
    body 직속 적 HP 라벨 레이어(.v96-hpbars.rush-hp z 91)를 이길 수 없다.
    팝업(.lw-pop)이 떠 있는 동안에만 HP 라벨 레이어를 #arcadePlay 아래(87)로 내려
    '정예 빅 디노' 같은 세계 라벨이 배너 위에 비침/겹침 없게 차단한다. */
-html body:has(#arcadePlay #lwFx .lw-pop) .v96-hpbars.rush-hp { z-index: 87 !important; }
+html body:is(#v184none#v184none.v184-h-lw-pop, .v184-h-lw-pop) .v96-hpbars.rush-hp { z-index: 87 !important; }
 #lwFx .lw-pop {
   position: absolute; left: 50%; top: 27%; transform: translate(-50%, -50%); z-index: 98;
   display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center;

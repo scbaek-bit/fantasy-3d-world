@@ -4393,10 +4393,10 @@ const AQ_V116_CSS = [
   '#aquaFishPick .aqpk-tx em { font-style: normal; font-size: 9.5px; font-weight: 800; color: #5C6B68; line-height: 1.2; }',
   '#aquaFishPick .aqpk-go { width: 100%; margin-top: 12px; min-height: 50px; border: 0; border-radius: 999px; background: #0D7A70; color: #FFFFFF; font-family: inherit; font-weight: 900; font-size: 15px; cursor: pointer; box-shadow: 0 4px 0 #085A52; }',
   /* ④ v150(#66469): 알까기 모달·물고기 선택창이 열려 있는 동안 인게임 아쿠아 HUD(먹이폭주 카운트다운·행운/XP 슬림 바·1위 칩·왕관 별·미니 순위·부스트)가 모달 위로 관통하지 않게 100% 숨김 */
-  'html body.aeg-open #aqTraitsFx, html body.aeg-open #aqTraitsFx *, html body:has(#aquaEggModal.open) #aqTraitsFx, html body:has(#aquaEggModal.open) #aqTraitsFx * { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }',
-  'html body.aeg-open #aqRankMini, html body:has(#aquaEggModal.open) #aqRankMini { display: none !important; }',
-  'html body.aeg-open #arcadePlay #v59Hud, html body:has(#aquaEggModal.open) #arcadePlay #v59Hud { display: none !important; }',
-  'html body:has(#aquaFishPick.open) #aqTraitsFx, html body:has(#aquaFishPick.open) #aqRankMini, html body:has(#aquaFishPick.open) #arcadePlay #v59Hud { display: none !important; }',
+  'html body.aeg-open #aqTraitsFx, html body.aeg-open #aqTraitsFx *, html body:is(#v184none.v184-h-aqua-egg-open, .v184-h-aqua-egg-open) #aqTraitsFx, html body:is(#v184none.v184-h-aqua-egg-open, .v184-h-aqua-egg-open) #aqTraitsFx * { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }',
+  'html body.aeg-open #aqRankMini, html body:is(#v184none.v184-h-aqua-egg-open, .v184-h-aqua-egg-open) #aqRankMini { display: none !important; }',
+  'html body.aeg-open #arcadePlay #v59Hud, html body:is(#v184none.v184-h-aqua-egg-open, .v184-h-aqua-egg-open) #arcadePlay #v59Hud { display: none !important; }',
+  'html body:is(#v184none.v184-h-aqua-fish-open, .v184-h-aqua-fish-open) #aqTraitsFx, html body:is(#v184none.v184-h-aqua-fish-open, .v184-h-aqua-fish-open) #aqRankMini, html body:is(#v184none.v184-h-aqua-fish-open, .v184-h-aqua-fish-open) #arcadePlay #v59Hud { display: none !important; }',
   /* ⑤ v150(#66491 · 44077): 알까기 · 내 물고기 헤더(제목·닫기) + 탭 줄을 상단 고정(sticky) — 100% 불투명 웜크림 + 얇은 하단 구분선 */
   'html body #aquaEggModal .aeg-card { padding-top: 0 !important; }',
   'html body #aquaEggModal .aeg-sticky { position: sticky !important; top: 0 !important; z-index: 7 !important; margin: 0 -12px 2px !important; padding: 10px 12px 6px !important; background: #FAF8F4 !important; background-color: #FAF8F4 !important; opacity: 1 !important; border-bottom: 1px solid rgba(30, 91, 82, .14) !important; box-shadow: 0 4px 8px -6px rgba(15, 23, 42, .18) !important; box-sizing: border-box !important; }',

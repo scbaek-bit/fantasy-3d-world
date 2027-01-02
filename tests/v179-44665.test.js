@@ -224,7 +224,7 @@ section('[4] 44669 러시 결과창 — 한 번 더 버튼 상향(order) · 흰 
   ok('상단 잘림 방지 — .res-card.rush padding-top max(16px, safe+12px) · #arcadeResult padding-top max(14px, safe+12px) · justify-content flex-start + overflow-y auto (:has(.res-card.rush))',
     /#arcadeResult#arcadeResult \.res-card\.rush \{\s*padding-top:\s*max\(16px, calc\(env\(safe-area-inset-top, 0px\) \+ 12px\)\) !important/.test(mguiCss) &&
     /#arcadeResult#arcadeResult \{\s*padding-top:\s*max\(14px, calc\(env\(safe-area-inset-top, 0px\) \+ 12px\)\) !important/.test(mguiCss) &&
-    /#arcadeResult#arcadeResult:has\(\.res-card\.rush\) \{\s*justify-content:\s*flex-start !important/.test(mguiCss) && /overflow-y:\s*auto !important/.test(mguiCss));
+    /#arcadeResult#arcadeResult\.v184-h-res-card-rush\.v184-h-res-card-rush \{\s*justify-content:\s*flex-start !important/.test(mguiCss) && /overflow-y:\s*auto !important/.test(mguiCss));
   ok('흰 배경 알약 잔재 0 — 러시 결과창 v163-jp-sumitem 의 rgba(255,255,255,.88) 은 v179 다크 규칙이 덮는다', /\.v163-jp-sumitem\{\s*\n?\s*display:inline-flex[\s\S]*?background:rgba\(255,255,255,\.88\)/.test(strip(read('style-v163-juice-pack.css'))) && /\.res-card\.rush \.v163-jp-sumitem \{[\s\S]*?background-color:\s*rgba\(15, 25, 38, \.85\) !important/.test(mguiCss));
 }
 

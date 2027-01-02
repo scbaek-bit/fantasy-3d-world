@@ -521,9 +521,9 @@ function ensureRushV120Style(){
 /* v171(44595): OVERDRIVE 스피드 라인 오버레이(CSS radial·repeating-conic, blur 0) + 러시 중 글래스 backdrop-filter 제거 + 채팅 말풍선 겹침 차단 */
 const RUSH_V171_CSS = [
   'html body #rushOdSpeed{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .16s linear;background:repeating-conic-gradient(from 0deg at 50% 56%, rgba(255,255,255,0) 0deg, rgba(255,255,255,0) 2.86deg, rgba(255,246,208,.5) 3.0deg, rgba(255,255,255,0) 3.14deg, rgba(255,255,255,0) 6deg);-webkit-mask-image:radial-gradient(ellipse 62% 58% at 50% 56%, rgba(0,0,0,0) 74%, rgba(0,0,0,.45) 88%, rgba(0,0,0,.9) 100%);mask-image:radial-gradient(ellipse 62% 58% at 50% 56%, rgba(0,0,0,0) 74%, rgba(0,0,0,.45) 88%, rgba(0,0,0,.9) 100%);filter:blur(0);-webkit-filter:blur(0);overflow:hidden;}',
-  'html body:has(#arcadePlay.show) #hud *, html body:has(#arcadePlay.show) #hud *::before, html body:has(#arcadePlay.show) #hud *::after, html body:has(#arcadePlay.show) #arcadePlay *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}',
+  'html body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #hud *, html body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #hud *::before, html body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #hud *::after, html body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #arcadePlay *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}',
   'html body #v105ChatLayer{pointer-events:none;}',
-  'html body:has(#arcadePlay.show) #v105ChatLayer{display:none!important;visibility:hidden!important;}'
+  'html body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #v105ChatLayer{display:none!important;visibility:hidden!important;}'
 ].join('\n');
 function ensureRushV171Style(){
   try {

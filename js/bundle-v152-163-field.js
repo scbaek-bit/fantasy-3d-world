@@ -9545,10 +9545,9 @@ function applyLighting(st, t, player, dt) {
 
 /* ================================================================ 6) 말풍선 (DOM 1개 풀 · LayerLock 이중 잠금) */
 function buildLockCss() {
-  var states = LOCK_SELECTORS.join(', ');
   var modeSel = [];
   for (var mi = 0; mi < NON_FIELD_BODY_CLASSES.length; mi++) modeSel.push('html body.' + NON_FIELD_BODY_CLASSES[mi] + ' #v163vlLayer#v163vlLayer');
-  var line = 'html body:has(' + states + ') #v163vlLayer#v163vlLayer,\nhtml body.v152-fl-open #v163vlLayer#v163vlLayer,\n' + modeSel.join(',\n');
+  var line = 'html body:is(#v184none.v184-h-modal-open-27, .v184-h-modal-open-27) #v163vlLayer#v163vlLayer,\nhtml body.v152-fl-open #v163vlLayer#v163vlLayer,\n' + modeSel.join(',\n');
   return '' +
     '/* v163 병렬 3 — 마을 주민 말풍선 레이어 (전역 레이어 잠금과 동일한 열림 상태에서 100% 숨김) */\n' +
     '#v163vlLayer{position:fixed;left:0;top:0;right:0;bottom:0;z-index:28;pointer-events:none;overflow:hidden;}\n' +

@@ -10,10 +10,10 @@ html:not(.is-landscape) body #arcadePlay#arcadePlay.v59[data-game="rush"] #arcad
   top: calc(env(safe-area-inset-top, 0px) + 160px) !important;
 }
 /* ①-보스전 — LAST WAR 보스 바(r2+56 .. r2+126) 아래 r2+130 (기존 계층 보존) */
-html:not(.is-landscape) body:has(#arcadePlay #lwBossBar.on) #arcadePlay#arcadePlay.v59[data-game="rush"] #arcadeFloatLayer#arcadeFloatLayer {
+html:not(.is-landscape) body:is(#v184none#v184none.v184-h-lw-boss-on, .v184-h-lw-boss-on) #arcadePlay#arcadePlay.v59[data-game="rush"] #arcadeFloatLayer#arcadeFloatLayer {
   top: calc(var(--hud-r2, 100px) + 130px) !important;
 }
 /* ①-웨이브 — 좌측 웨이브 배지(r2+56)와 같은 줄 중심, 토스트는 그 아래 r2+90 (기존 계층 보존) */
-html:not(.is-landscape) body:has(#arcadePlay #rushWaveBadge.on):not(:has(#arcadePlay #lwBossBar.on)) #arcadePlay#arcadePlay.v59[data-game="rush"] #arcadeFloatLayer#arcadeFloatLayer {
+html:not(.is-landscape) body:is(#v184none#v184none.v184-h-rush-wave-on, .v184-h-rush-wave-on):not(:is(#v184none#v184none.v184-h-lw-boss-on, .v184-h-lw-boss-on)) #arcadePlay#arcadePlay.v59[data-game="rush"] #arcadeFloatLayer#arcadeFloatLayer {
   top: calc(var(--hud-r2, 100px) + 90px) !important;
 }

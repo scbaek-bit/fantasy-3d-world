@@ -81,12 +81,12 @@ html body #aquaFishPick .aqpk-go:active { transform: translateY(1px); box-shadow
 #aqTraitsFx { position: fixed; inset: 0; z-index: 89; pointer-events: none; font-family: 'Jalnan', sans-serif; text-box-trim: none; }
 #aqTraitsFx, #aqTraitsFx * { text-box-trim: none !important; text-edge: normal !important; }
 /* v146(#65518): 로딩 커튼이 떠 있는 동안 HUD 오버레이(카운트다운·슬림 바·왕관 별)가 커튼 위로 새지 않게 완전히 숨김 */
-html body:has(#aquaCurtain:not(.off)) #aqTraitsFx { display: none !important; }
+html body:is(#v184none.v184-h-aqua-curtain-nonoff, .v184-h-aqua-curtain-nonoff) #aqTraitsFx { display: none !important; }
 /* v146(#65518): 로딩 중에는 조이스틱 안내 코치마크(#poke · .v9-poke)도 커튼 위로 뜨지 않는다 */
-html body:has(#aquaCurtain:not(.off)) #poke, html body:has(#aquaCurtain:not(.off)) .v9-poke { display: none !important; }
+html body:is(#v184none.v184-h-aqua-curtain-nonoff, .v184-h-aqua-curtain-nonoff) #poke, html body:is(#v184none.v184-h-aqua-curtain-nonoff, .v184-h-aqua-curtain-nonoff) .v9-poke { display: none !important; }
 /* v147: 로딩 커튼이 걷히기 전에는 우상단 실시간 순위 박스(#aqRankMini)도 뜨지 않는다 — v144 aqua-traits 가 새 판 시작 시
    rankOpen(true) 를 커튼 체크보다 먼저 호출해, 커튼 중 닫기 버튼(20×20 ✕)이 HUD 후보로 잡히던 360×640 게이트 패딩 위반 5건 해소 */
-html body:has(#aquaCurtain:not(.off)) #aqRankMini { display: none !important; }
+html body:is(#v184none.v184-h-aqua-curtain-nonoff, .v184-h-aqua-curtain-nonoff) #aqRankMini { display: none !important; }
 #aqTraitsFx .aqsc {
   position: absolute; left: 0; top: 0; width: 17px; height: 17px; object-fit: contain;
   transform: translate(-50%, -100%); transform-origin: 50% 100%;
@@ -219,8 +219,8 @@ html body #aqRankMini .aqrm-row.me > em { color: #FFE9A6 !important; }
   box-shadow: 0 4px 12px rgba(4, 12, 24, .28); -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   word-break: keep-all; text-box-trim: none !important; text-edge: normal !important; -webkit-tap-highlight-color: transparent;
 }
-html body:has(#aqRankMini.collapsed) #aqTraitsFx #aqRankChip.on { display: inline-flex; }
-html body:has(#aquaCurtain:not(.off)) #aqTraitsFx #aqRankChip { display: none !important; }
+html body:is(#v184none.v184-h-aqrank-collapsed, .v184-h-aqrank-collapsed) #aqTraitsFx #aqRankChip.on { display: inline-flex; }
+html body:is(#v184none.v184-h-aqua-curtain-nonoff, .v184-h-aqua-curtain-nonoff) #aqTraitsFx #aqRankChip { display: none !important; }
 #aqTraitsFx #aqRankChip > b { flex: 0 0 auto; font-size: 11px; font-weight: 900; line-height: 1.25; color: #FFE066; }
 #aqTraitsFx #aqRankChip .aqrc-ic { flex: 0 0 16px; width: 16px; height: 16px; object-fit: contain; }
 #aqTraitsFx #aqRankChip .aqrc-nm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
@@ -230,19 +230,19 @@ html body:has(#aquaCurtain:not(.off)) #aqTraitsFx #aqRankChip { display: none !i
 /* v162(#68762·44248): 접힌 1위 칩이 떠 있을 때는 오른쪽 예약 178px(칩 최대 162 + right 8 + 여백 8)을 비운다 —
    먹이 폭주 카운트다운을 남은 왼쪽 영역의 중앙으로 보내 같은 줄에서 겹침 0px²
    (360px: 가용 182px 중앙 91 → 타이머 ≈169px(gap 12) 6.5..175.5 · 칩 왼쪽 ≥190 / 390px: 가용 212px 중앙 106 → ≈14.5..197.5 · 칩 왼쪽 ≥220) */
-html body:has(#aqRankMini.collapsed) #aqTraitsFx .aqfc {
+html body:is(#v184none.v184-h-aqrank-collapsed, .v184-h-aqrank-collapsed) #aqTraitsFx .aqfc {
   left: calc((100vw - 178px) / 2);
   transform: translateX(-50%);
   max-width: calc(100vw - 178px - 12px);
   overflow: hidden; text-overflow: ellipsis;
 }
 @media (max-width: 374px) {
-  html body:has(#aqRankMini.collapsed) #aqTraitsFx .aqfc.on { font-size: 11px !important; padding: 4px 8px !important; }
+  html body:is(#v184none.v184-h-aqrank-collapsed, .v184-h-aqrank-collapsed) #aqTraitsFx .aqfc.on { font-size: 11px !important; padding: 4px 8px !important; }
 }
 @media (max-width: 339px) {
   html body #aqTraitsFx #aqRankChip { max-width: min(46vw, 134px); }
-  html body:has(#aqRankMini.collapsed) #aqTraitsFx .aqfc { left: calc((100vw - 150px) / 2); max-width: calc(100vw - 150px - 8px); }
-  html body:has(#aqRankMini.collapsed) #aqTraitsFx .aqfc.on { font-size: 10px !important; padding: 3px 6px !important; }
+  html body:is(#v184none.v184-h-aqrank-collapsed, .v184-h-aqrank-collapsed) #aqTraitsFx .aqfc { left: calc((100vw - 150px) / 2); max-width: calc(100vw - 150px - 8px); }
+  html body:is(#v184none.v184-h-aqrank-collapsed, .v184-h-aqrank-collapsed) #aqTraitsFx .aqfc.on { font-size: 10px !important; padding: 3px 6px !important; }
 }
 
 /* ================================================================ [E-4] 하단 슬림 바 — 행운 100% · XP 배율
@@ -270,15 +270,15 @@ html body.mode-arcade #hudTL, html body.mode-arcade #hudTR, html body.mode-arcad
 html body.cpl-aqua-on #v105Quick, html body.cpl-aqua-on #v105Quick *, html body.cpl-aqua-on #v105Quick[role="group"], html body.cpl-aqua-on #v105Quick[role="group"] *,
 html body.cpl-aqua-on #heroHud, html body.cpl-aqua-on #heroHud.glass, html body.cpl-aqua-on #hud #hudTL #heroHud.glass,
 html body.cpl-aqua-on #hudTL, html body.cpl-aqua-on #hudTR, html body.cpl-aqua-on #hudBottom,
-html body:has(#arcadePlay.show) #v105Quick, html body:has(#arcadePlay.show) #v105Quick *, html body:has(#arcadePlay.show) #v105Quick[role="group"], html body:has(#arcadePlay.show) #v105Quick[role="group"] *,
-html body:has(#arcadePlay.show) #heroHud, html body:has(#arcadePlay.show) #heroHud.glass, html body:has(#arcadePlay.show) #hud #hudTL #heroHud.glass,
-html body:has(#arcadePlay.show) #hudTL, html body:has(#arcadePlay.show) #hudTR, html body:has(#arcadePlay.show) #hudBottom,
-html body:has(#aquaHud.on) #v105Quick, html body:has(#aquaHud.on) #v105Quick *, html body:has(#aquaHud.on) #v105Quick[role="group"], html body:has(#aquaHud.on) #v105Quick[role="group"] *,
-html body:has(#aquaHud.on) #heroHud, html body:has(#aquaHud.on) #heroHud.glass, html body:has(#aquaHud.on) #hud #hudTL #heroHud.glass,
-html body:has(#aquaHud.on) #hudTL, html body:has(#aquaHud.on) #hudTR, html body:has(#aquaHud.on) #hudBottom,
-html body:has(#arcadePlay[data-game="aqua"].show) #v105Quick, html body:has(#arcadePlay[data-game="aqua"].show) #v105Quick *, html body:has(#arcadePlay[data-game="aqua"].show) #v105Quick[role="group"], html body:has(#arcadePlay[data-game="aqua"].show) #v105Quick[role="group"] *,
-html body:has(#arcadePlay[data-game="aqua"].show) #heroHud, html body:has(#arcadePlay[data-game="aqua"].show) #heroHud.glass, html body:has(#arcadePlay[data-game="aqua"].show) #hud #hudTL #heroHud.glass,
-html body:has(#arcadePlay[data-game="aqua"].show) #hudTL, html body:has(#arcadePlay[data-game="aqua"].show) #hudTR, html body:has(#arcadePlay[data-game="aqua"].show) #hudBottom {
+html body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #v105Quick, html body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #v105Quick *, html body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #v105Quick[role="group"], html body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #v105Quick[role="group"] *,
+html body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #heroHud, html body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #heroHud.glass, html body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #hud #hudTL #heroHud.glass,
+html body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #hudTL, html body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #hudTR, html body:is(#v184none.v184-h-arcade-show, .v184-h-arcade-show) #hudBottom,
+html body:is(#v184none.v184-h-aqua-hud-on, .v184-h-aqua-hud-on) #v105Quick, html body:is(#v184none.v184-h-aqua-hud-on, .v184-h-aqua-hud-on) #v105Quick *, html body:is(#v184none.v184-h-aqua-hud-on, .v184-h-aqua-hud-on) #v105Quick[role="group"], html body:is(#v184none.v184-h-aqua-hud-on, .v184-h-aqua-hud-on) #v105Quick[role="group"] *,
+html body:is(#v184none.v184-h-aqua-hud-on, .v184-h-aqua-hud-on) #heroHud, html body:is(#v184none.v184-h-aqua-hud-on, .v184-h-aqua-hud-on) #heroHud.glass, html body:is(#v184none.v184-h-aqua-hud-on, .v184-h-aqua-hud-on) #hud #hudTL #heroHud.glass,
+html body:is(#v184none.v184-h-aqua-hud-on, .v184-h-aqua-hud-on) #hudTL, html body:is(#v184none.v184-h-aqua-hud-on, .v184-h-aqua-hud-on) #hudTR, html body:is(#v184none.v184-h-aqua-hud-on, .v184-h-aqua-hud-on) #hudBottom,
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #v105Quick, html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #v105Quick *, html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #v105Quick[role="group"], html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #v105Quick[role="group"] *,
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #heroHud, html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #heroHud.glass, html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #hud #hudTL #heroHud.glass,
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #hudTL, html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #hudTR, html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #hudBottom {
   display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
 }
 
@@ -291,16 +291,16 @@ html body:has(#arcadePlay[data-game="aqua"].show) #hudTL, html body:has(#arcadeP
 /* ================================================================ [F] v144 통합 마감 — 물고기 선택 창(#aquaFishPick)이 열려 있는 동안
    상단 TIP 알약(#cplFtueTip, '초록=먹이')이 선택 창 제목 줄 위에 겹치지 않도록 숨긴다.
    · v106 선택 창은 class "open" 을 붙이고, 혹시 "on" 을 쓰는 경로가 있어도 함께 막는다. */
-html body:has(#aquaFishPick.open) #cplFtueTip,
-html body:has(#aquaFishPick.on) #cplFtueTip {
+html body:is(#v184none.v184-h-aqua-fish-open, .v184-h-aqua-fish-open) #cplFtueTip,
+html body:is(#v184none.v184-h-aqua-fish-on, .v184-h-aqua-fish-on) #cplFtueTip {
   display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
 }
 
 /* ================================================================ [G] v148(#44008): 아쿠아 플레이 중 1줄 온보딩 팁(#cplFtueTip) 숨김
    상단 「① 조이스틱을 움직여… 건너뛰기」 칩이 우상단 「크기 14cm」 알약 위로 겹치던 문제(실기기 · v147 캡처 확인) —
    조작 안내는 하단 코치마크가 담당하므로 플레이 중에는 띄우지 않는다(선택 창 숨김 규칙과 같은 원칙). */
-html body:has(#arcadePlay.show[data-game="aqua"]) #cplFtueTip,
-html body:has(#aquaHud.on) #cplFtueTip {
+html body:is(#v184none.v184-h-aqua-play-show.v184-h-aqua-play-show, .v184-h-aqua-play-show.v184-h-aqua-play-show) #cplFtueTip,
+html body:is(#v184none.v184-h-aqua-hud-on, .v184-h-aqua-hud-on) #cplFtueTip {
   display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
 }
 
@@ -329,6 +329,6 @@ html body #aqTraitsFx .aqsl {
   bottom: calc(env(safe-area-inset-bottom, 0px) + 92px) !important;
 }
 html body.aeg-open #aqTraitsFx, html body.aeg-open #aqTraitsFx *,
-html body:has(#aquaEggModal.open) #aqTraitsFx, html body:has(#aquaEggModal.open) #aqTraitsFx * {
+html body:is(#v184none.v184-h-aqua-egg-open, .v184-h-aqua-egg-open) #aqTraitsFx, html body:is(#v184none.v184-h-aqua-egg-open, .v184-h-aqua-egg-open) #aqTraitsFx * {
   display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
 }

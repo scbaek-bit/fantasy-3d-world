@@ -9,7 +9,7 @@
 }
 #arcadeResult .res-btns { gap:8px!important; flex-wrap:wrap }
 #arcadeResult .res-btns button { flex:1 1 42%; min-width:0 }
-#arcadeResult .res-btns:has([data-res-next]) [data-res-again] { background:#e4f3ef!important; color:#135e54!important }
+#arcadeResult .res-btns.v184-h-res-next [data-res-again] { background:#e4f3ef!important; color:#135e54!important }
 
 /* Prioritize game selection above the rewards toolbar. */
 html body #arcadeHubModal #arcadeBody { display:flex!important; flex-direction:column; gap:10px!important; padding-bottom:18px!important }
@@ -134,7 +134,7 @@ html body #arcadePlay #aquaHud .v96-head .v96-exit,html body #arcadePlay #aquaHu
 #arcadePlay #tileHud .v96-tkbtn i[hidden] { display:none!important }
 @media(max-width:355px),(orientation:landscape) and (max-width:800px) and (max-height:520px) {
   #arcadePlay #survivalHud #svZone:not(.low) { display:none }
-  #arcadePlay #survivalHud .sv-top:has(#svZone.low) .sv-tbar { display:none }
+  #arcadePlay #survivalHud .sv-top:is(#v184none.v184-h-svzone-low, .v184-h-svzone-low) .sv-tbar { display:none }
 }
 @media(min-width:740px) and (min-height:521px) {
   #arcadePlay #tileHud :is(.v96-head,.v96-subhead,.v96-foot) {
@@ -1380,8 +1380,8 @@ html body #arcadeResult .res-card.survival .res-btns button { min-height: 44px !
 html body #arcadeResult .res-card.survival .res-btns.plain .v101-res-rm::before { content: ''; display: inline-block; width: 20px; height: 20px; margin-right: 4px; vertical-align: -5px; background: url('assets/ui/menu-map.png?v=57') center / contain no-repeat; }
 
 /* v53: 레벨업 드래프트·상자 모달이 열려 있을 땐 적 HP 바/배너를 가려 모달 가독성 보장 */
-html body:has(#svDraft.sv-draft.on) #v96HpBars,
-html body:has(#svChest.sv-chest.on) #v96HpBars { display: none !important; }
+html body:is(#v184none.v184-h-svdraft-svdraft-on.v184-h-svdraft-svdraft-on, .v184-h-svdraft-svdraft-on.v184-h-svdraft-svdraft-on) #v96HpBars,
+html body:is(#v184none.v184-h-svchest-svchest-on.v184-h-svchest-svchest-on, .v184-h-svchest-svchest-on.v184-h-svchest-svchest-on) #v96HpBars { display: none !important; }
 /* v53 (#50606): 결과창 통합 보상 칩의 EXP 별 — 단색 라인 SVG → 3D 컬러 별 */
 html body #arcadeResult .res-card.survival .vu-chip.exp > i svg { display: none !important; }
 html body #arcadeResult .res-card.survival .vu-chip.exp > i::before { content: ''; display: block; width: 22px; height: 22px; background: url('assets/artpack/suika/star.webp?v=57') center / contain no-repeat; }
@@ -1455,7 +1455,7 @@ html body #arcadePlay:not([data-game="rush"]) #rushDamageFlash { display: none !
 
 /* ③ 펫 러시 전용 적·보스 머리 위 슬림 HP 바 — 두꺼운 검정 판 금지 · #E84545 단색 · Jalnan (다른 모드 HP 바 불변) */
 html body .v96-hpbars.rush-hp { z-index: 87 !important; } /* v160(44164·44202): 91 → 87 — #arcadePlay(z 88) 안의 무기 칩·진행도 바·상세 모달 밑으로(서바이벌 survival-hp 와 동일 · #scene 캔버스 위) */
-html body:has(#v59InfoDrawer.on) .v96-hpbars.rush-hp { display: none !important; } /* v160(44166): 상세 정보 열림 중에는 몹 HP 바를 아예 숨김 */
+html body:is(#v184none.v184-h-info-drawer-on, .v184-h-info-drawer-on) .v96-hpbars.rush-hp { display: none !important; } /* v160(44166): 상세 정보 열림 중에는 몹 HP 바를 아예 숨김 */
 html body .v96-hpbars.rush-hp .v96-hpbar { gap: 1px !important; }
 html body .v96-hpbars.rush-hp .v96-hpbar .hb-track {
   width: 34px !important; height: 5px !important; background: rgba(20, 26, 34, .5) !important;
@@ -2656,7 +2656,7 @@ html body #arcadePlay.v59 #v59Hud .v59-boost {
 }
 /* 아쿠아 레벨업 버스트(Lv.N)가 결과 모달 위에 겹치지 않게 — 모달 열림 동안 FX 레이어를 모달 아래(97 < 98)로 */
 html body.fx-under-modal #fxBoomLayer { z-index: 97 !important; }
-html body:has(#arcadeResult.show) #fxBoomLayer { z-index: 97 !important; }
+html body:is(#v184none.v184-h-arcade-result-show, .v184-h-arcade-result-show) #fxBoomLayer { z-index: 97 !important; }
 
 /* ④ 펫 타일 킹 — 도구 4종 발동 토스트(전용 색) + 콤보/피버 배너 가독성 */
 html body #tileHud .v96-banner.tk-tool { top: 30% !important; font-size: 32px !important; padding: 4px 14px; }
@@ -4236,7 +4236,7 @@ html body #codexModal .cd-aq b{ font-size:12.5px!important; font-weight:900!impo
 html body #codexModal .cd-aq em{ font-style:normal!important; font-size:12px!important; font-weight:700!important; color:#6E787C!important; line-height:1.25!important; word-break:keep-all!important; }
 html body #codexModal .cd-btn.on{ box-shadow:none!important; background:#1E5B52!important; color:#FCFAF7!important; }
 /* ⑤ 전체 메뉴 열림 동안 전투 퀵슬롯(물약/간식/부적) 숨김 — v105Quick 이 메뉴 1행 아이콘 위를 덮던 겹침 완치 */
-html body:has(#hudMenu.open) #v105Quick{ opacity:0!important; pointer-events:none!important; }
+html body:is(#v184none.v184-h-hudmenu-open, .v184-h-hudmenu-open) #v105Quick{ opacity:0!important; pointer-events:none!important; }
 
 /* ================================================================ v160(44166·44174) — 상세 정보 드로어: 불투명 카드 · 압축 레이아웃 · 내부 스크롤 + 계속하기 하단 고정
    · 배경 100% 불투명(#1B2534→#121A26) — 뒤 HUD·3D 비침 0

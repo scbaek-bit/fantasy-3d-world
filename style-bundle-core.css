@@ -1252,7 +1252,7 @@ body.mode-arena #arenaExit{ z-index:41; }
 /* v167 F1: 승리 배너가 상단 ROUND 칩·HP 카드를 덮던 문제 — 배너 표시 중(.on) 상단 전투 HUD(트레이너·ROUND·HP 카드)를 페이드아웃하고
    배너는 그 아래 안전 밴드(top 27%/37%)에 반응형 크기로 배치한다. 결과 모달이 뜨면 #arenaUI.result 가 배너·전투 HUD 를 함께 숨긴다. */
 html body #arenaUI .arena-top{ transition:opacity .16s ease; }
-html body #arenaUI:has(#arenaVictoryFx.on) .arena-top{ opacity:0 !important; transition:none !important; pointer-events:none !important; }
+html body #arenaUI:is(#v184none.v184-h-arena-victory-on, .v184-h-arena-victory-on) .arena-top{ opacity:0 !important; transition:none !important; pointer-events:none !important; }
 @media (orientation:landscape) and (max-height:500px){
   .arena-vfx.win .avf-emblem{ top:25%; font-size:40px; -webkit-text-stroke-width: 0; text-shadow: 0 2px 0 rgba(15,23,38,.85), 0 4px 14px rgba(0,0,0,.55); }
   .arena-vfx.win .avf-sub{ top:34%; font-size:12px; letter-spacing:3px; }

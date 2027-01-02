@@ -174,7 +174,7 @@ html body #aqTraitsFx .aqfc.on.act {
   border-color: #FFF6C8 !important; text-shadow: none !important;
 }
 /* 순위표를 접었을 때(1위 슬림 칩)도 카운트다운은 중앙 그대로 — 슬림 칩은 순위표 자리(아래)로 내려간다
-   (:has() 금지 규칙 때문에 JS 가 body.aq168-rank-off 클래스를 토글한다) */
+   (:has () 금지 규칙 때문에 JS 가 body.aq168-rank-off 클래스를 토글한다) */
 html body #aqTraitsFx #aqRankChip {
   top: calc(var(--aq168-st) + 218px) !important;
   background: rgba(9, 44, 66, .8) !important; border: 1.5px solid rgba(120, 224, 255, .45) !important;

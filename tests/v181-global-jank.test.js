@@ -73,7 +73,8 @@ section('[1] 전수 감사 — 전 → 후 수치 (전: v180 f72146e)');
 
   /* [1-2] setInterval — 54 유지(신규 0) · 고빈도(≤350ms) 전수 가드 */
   const ivTotal = count(/\bsetInterval\s*\(/g, jsFiles);
-  ok('setInterval 54개 유지(전 54 → 후 54 · 신규 타이머 0)', ivTotal === 54, ivTotal);
+  /* v184 병렬 1: :has() 박멸 상태 미러 250ms 체크 1개 추가(54→55) · document.hidden 스킵 가드 보유 */
+  ok('setInterval 55개 — 전 54 + v184 상태 미러 1개(250ms · document.hidden 스킵 가드)', ivTotal === 55 && /if \(dd && dd\.hidden\)/.test(read('js/petland-v184-no-has.js')), ivTotal);
   ok('[120ms] 러시 콤보 배지 — rush 활성일 때만 DOM(그 외 조회·생성·토글 0)',
     /if \(!AR \|\| AR\.active !== 'rush'\) \{\n      if \(_rcbShown\)/.test(V96) && /if \(on !== _rcbShown\) \{ _rcbShown = on; b\.classList\.toggle\('on', on\); \}/.test(V96));
   ok('[300ms] 받아치기 바 — 카페 전용(필드·미니게임에서 전체 문서 querySelector 0)',
@@ -87,7 +88,8 @@ section('[1] 전수 감사 — 전 → 후 수치 (전: v180 f72146e)');
   /* [1-3] CSS :has() — 총량 불변(신규 0) · 배타 모드는 body.class(hide 36 ID) 로 대체 */
   const hasTotal = count(/:has\(/g, cssFiles);
   const bodyHas = count(/body\s*:has\(/g, cssFiles);
-  ok('CSS :has( 294 · body:has( 187 — 그대로(신규 0 · 기존 규칙 무수정)', hasTotal === 294 && bodyHas === 187, { hasTotal, bodyHas });
+  /* v184 병렬 1: 활성 :has() 294(주석 8 포함) → 0 박멸 · body.v184-h-* 상태 클래스 미러로 1:1 치환 */
+  ok('CSS :has( 0 · body:has( 0 — v184 병렬 1 전량 박멸(294→0) · 주석 잔존 0', hasTotal === 0 && bodyHas === 0, { hasTotal, bodyHas });
   ok('배타 모드 hide 규칙은 :has 없이 body.mg-exclusive class 로만(모듈 내 :has 0 · hide ID ≥ 30)',
     !/:has\(/.test(MX_SRC) && (MX_SRC.match(/'[a-zA-Z0-9]+'/g) || []).length > 50 && /'hudTL', 'hudTR', 'hudBottom', 'heroHud', 'actionCluster'/.test(MX_SRC) && /'flMini', 'flPop'/.test(MX_SRC));
   ok('러시·서바이벌 캔버스 공유 — CANVAS_HIDE = match3·tileking·aqua 만', /var CANVAS_HIDE = \['match3', 'tileking', 'aqua'\];/.test(MX_SRC));

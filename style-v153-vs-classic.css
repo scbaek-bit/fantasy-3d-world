@@ -826,7 +826,7 @@ html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx {
 html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx.on {
   display: block !important; animation: svEvoFxLife 3.2s ease-out forwards !important;
 }
-html body #arcadePlay[data-game="survival"].vs-classic:has(.sv-evofx.on) #svEvoBanner.sv-evobanner { opacity: 0 !important; }
+html body #arcadePlay[data-game="survival"].vs-classic.v184-h-sv-evofx-on.v184-h-sv-evofx-on #svEvoBanner.sv-evobanner { opacity: 0 !important; }
 html body #arcadePlay[data-game="survival"].vs-classic .sv-evofx .ef-glow {
   position: absolute !important; left: 50% !important; top: 50% !important; width: 170vmax !important; height: 170vmax !important;
   transform: translate(-50%, -50%) !important; border-radius: 50% !important;

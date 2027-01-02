@@ -76,7 +76,7 @@ html body.mode-field #v152mhCtx.v152mh-ctx.show:active {
 }
 
 /* 기존 상황 버튼(#btnContext.show)이 같은 슬롯에 함께 뜨면 48px 위로 (겹침 0) */
-html body.mode-field:has(#btnContext.show) #v152mhCtx.v152mh-ctx.show {
+html body.mode-field:is(#v184none.v184-h-btncontext-show, .v184-h-btncontext-show) #v152mhCtx.v152mh-ctx.show {
   bottom: calc(env(safe-area-inset-bottom, 0px) + var(--v118-vvbot, 0px) + 350px) !important;
 }
 /* 좌/우 손 반전 — 미러 배치 */
@@ -159,8 +159,8 @@ html body #v152mhCtx.v152mh-ctx[data-kind="empty"] .v152mh-ctx-title { color: #6
 html body #v152mhCtx.v152mh-ctx[data-kind="empty"] .v152mh-ctx-ico { background-color: #F3EFE8 !important; border-color: #E3DAC8 !important; }
 
 /* 온보딩 말풍선 #poke — 컨텍스트 버튼 위로 (기존 306 / 350 → 424 / 468) */
-html body.mode-field:has(#v152mhCtx.v152mh-ctx.show) #poke { --guide-clearance: 424px !important; }
-html body.mode-field:has(#v152mhCtx.v152mh-ctx.show):has(#btnContext.show) #poke { --guide-clearance: 478px !important; }
+html body.mode-field:is(#v184none.v184-h-mhctx-show.v184-h-mhctx-show, .v184-h-mhctx-show.v184-h-mhctx-show) #poke { --guide-clearance: 424px !important; }
+html body.mode-field:is(#v184none.v184-h-mhctx-show.v184-h-mhctx-show, .v184-h-mhctx-show.v184-h-mhctx-show):is(#v184none.v184-h-btncontext-show, .v184-h-btncontext-show) #poke { --guide-clearance: 478px !important; }
 
 /* ================================================================ ② 방문 미니 모달 — #v152mhModal */
 html body #v152mhModal.v9-modal {

@@ -284,17 +284,17 @@ html body #hud #qtTameBadge.v173-qt-tame-badge .qt-tb-ico { width: 14px !importa
 html body #hud #qtTameBadge.v173-qt-tame-badge .qt-tb-txt { display: block !important; color: inherit !important; font-family: inherit !important; font-size: inherit !important; font-weight: inherit !important; line-height: inherit !important; white-space: nowrap !important; }
 
 /* ================================================================ 4) 숨김 — 모달 · 시트 · 미니게임 · 메뉴 · 대화 · HUD 편집 중 (표시 규칙 뒤) */
-html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay) #hud#hud #qtChip#qtChip.v173-qt-chip,
+html body:is(#v184none.v184-h-modal-open-27, .v184-h-modal-open-27) #hud#hud #qtChip#qtChip.v173-qt-chip,
 html body.v152-fl-open #hud#hud #qtChip#qtChip.v173-qt-chip,
 html body.hud-edit #hud#hud #qtChip#qtChip.v173-qt-chip,
-html body.mode-field:has(#poke.on) #hud#hud #qtChip#qtChip.v173-qt-chip,
+html body.mode-field:is(#v184none.v184-h-poke-on, .v184-h-poke-on) #hud#hud #qtChip#qtChip.v173-qt-chip,
 html body.v173-qt-open #hud#hud #qtChip#qtChip.v173-qt-chip {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
 }
-html body:has(.v9-modal.open, .v9-modal[aria-hidden="false"], .v96-modal.open, .sheet.open, .modal.open, .mh-modal.on, [data-modal-open="1"], #arcadeHubModal.open, #arcadePlay.show, #arcadeResult.show, #arenaUI.show, #svDraft.on, #svChest.show, #hudMenu.open, #chatDrawer.open, #creatorScr.open, #menuDrawer.open, #drawer.open, #shopPanel.open, #dialog.open, #v105SkillSheet.open, #v143SkillSheet.open, #aquaEggModal.open, #aquaRoomModal.open, #dgMapPanel.open, #cplArcadePark, #cplRetOverlay, #poke.on) #hud#hud #qtTameBadge#qtTameBadge.v173-qt-tame-badge,
+html body:is(#v184none.v184-h-modal-open-28, .v184-h-modal-open-28) #hud#hud #qtTameBadge#qtTameBadge.v173-qt-tame-badge,
 html body.hud-edit #hud#hud #qtTameBadge#qtTameBadge.v173-qt-tame-badge {
   display: none !important;
   visibility: hidden !important;
@@ -308,29 +308,29 @@ html body.mode-field #v152mhCtx#v152mhCtx.v152mh-ctx { z-index: 28 !important; }
 /* ② 모험 안내서(#qtDrawer.open · body.v173-qt-open) 가 열려 있는 동안 필드 부유 카드 전부 숨김
    — 집 방문(#v152mhCtx) · 미션 0/3(#flMini · #flPop) · 월드 버튼(#v153WorldBtn) · 월드 말풍선(#emoteLayer · #fairyBubble · .fairy-say · .bubble3d · .v105-chatb) · 채팅(#v105ChatLayer) · 가이드(#poke) · 포획 배지(#qtTameBadge) */
 html body.v173-qt-open #v152mhCtx#v152mhCtx.v152mh-ctx,
-html body:has(#qtDrawer.open) #v152mhCtx#v152mhCtx.v152mh-ctx,
+html body:is(#v184none.v184-h-qt-drawer-open, .v184-h-qt-drawer-open) #v152mhCtx#v152mhCtx.v152mh-ctx,
 html body.v173-qt-open #hud#hud #flMini#flMini.v152-fl-chip,
-html body:has(#qtDrawer.open) #hud#hud #flMini#flMini.v152-fl-chip,
+html body:is(#v184none.v184-h-qt-drawer-open, .v184-h-qt-drawer-open) #hud#hud #flMini#flMini.v152-fl-chip,
 html body.v173-qt-open #hud#hud #flPop#flPop.v152-fl-pop,
-html body:has(#qtDrawer.open) #hud#hud #flPop#flPop.v152-fl-pop,
+html body:is(#v184none.v184-h-qt-drawer-open, .v184-h-qt-drawer-open) #hud#hud #flPop#flPop.v152-fl-pop,
 html body.v173-qt-open #v153WorldBtn#v153WorldBtn.v153-wh-btn,
-html body:has(#qtDrawer.open) #v153WorldBtn#v153WorldBtn.v153-wh-btn,
+html body:is(#v184none.v184-h-qt-drawer-open, .v184-h-qt-drawer-open) #v153WorldBtn#v153WorldBtn.v153-wh-btn,
 html body.v173-qt-open #emoteLayer#emoteLayer,
-html body:has(#qtDrawer.open) #emoteLayer#emoteLayer,
+html body:is(#v184none.v184-h-qt-drawer-open, .v184-h-qt-drawer-open) #emoteLayer#emoteLayer,
 html body.v173-qt-open #v105ChatLayer#v105ChatLayer,
-html body:has(#qtDrawer.open) #v105ChatLayer#v105ChatLayer,
+html body:is(#v184none.v184-h-qt-drawer-open, .v184-h-qt-drawer-open) #v105ChatLayer#v105ChatLayer,
 html body.v173-qt-open #fairyBubble#fairyBubble,
-html body:has(#qtDrawer.open) #fairyBubble#fairyBubble,
+html body:is(#v184none.v184-h-qt-drawer-open, .v184-h-qt-drawer-open) #fairyBubble#fairyBubble,
 html body.v173-qt-open .fairy-say.fairy-say,
-html body:has(#qtDrawer.open) .fairy-say.fairy-say,
+html body:is(#v184none.v184-h-qt-drawer-open, .v184-h-qt-drawer-open) .fairy-say.fairy-say,
 html body.v173-qt-open .bubble3d.bubble3d,
-html body:has(#qtDrawer.open) .bubble3d.bubble3d,
+html body:is(#v184none.v184-h-qt-drawer-open, .v184-h-qt-drawer-open) .bubble3d.bubble3d,
 html body.v173-qt-open .v105-chatb.v105-chatb,
-html body:has(#qtDrawer.open) .v105-chatb.v105-chatb,
+html body:is(#v184none.v184-h-qt-drawer-open, .v184-h-qt-drawer-open) .v105-chatb.v105-chatb,
 html body.v173-qt-open #poke#poke,
-html body:has(#qtDrawer.open) #poke#poke,
+html body:is(#v184none.v184-h-qt-drawer-open, .v184-h-qt-drawer-open) #poke#poke,
 html body.v173-qt-open #hud#hud #qtTameBadge#qtTameBadge.v173-qt-tame-badge,
-html body:has(#qtDrawer.open) #hud#hud #qtTameBadge#qtTameBadge.v173-qt-tame-badge {
+html body:is(#v184none.v184-h-qt-drawer-open, .v184-h-qt-drawer-open) #hud#hud #qtTameBadge#qtTameBadge.v173-qt-tame-badge {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;
