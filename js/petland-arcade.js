@@ -5670,7 +5670,9 @@ function svMakePlazaTex(key){
     ? ['#d9a45c', '#d29a50', '#e2b06a', '#c88f47', '#ddab64', '#d6a259', '#e6b672']
     : k === 'ruins'
       ? ['#5d5497', '#554d8f', '#675ea3', '#4d4684', '#61599c', '#595193', '#4a437e']
-      : ['#454c5d', '#4d5465', '#3f4657', '#52596a', '#42495a', '#4a5162', '#474e5f'];
+      : ['#3f4c44', '#47554b', '#3b4740', '#4d5b50', '#42504a', '#47564d', '#3d4a43'];   /* v170(#44549): 회색 슬레이트 → 이끼 낀 짙은 초록빛 돌(잔디에 묻혀 시인성 방해 0) */
+  /* v170(#44549): 숲 잔디 광장 — 낱판 돌 조각을 16% · 1/3 크기로 대폽 줄이고 여백은 잔디가 주인공 */
+  const _sparse = (k === 'forest');
   const G = 12, cell = 880 / G;
   const stones = [];
   for (let gy = 0; gy < G; gy++) for (let gx = 0; gx < G; gx++) {
@@ -5682,12 +5684,14 @@ function svMakePlazaTex(key){
     let keep = 1; if (t > 0.88) keep = Math.max(0.04, 1 - (t - 0.88) / 0.13 * 0.96);
     if (rng() > keep) continue;
     if (rng() < (k === 'ruins' ? 0.09 : 0.045)) continue;
-    const r = cell * (0.52 + rng() * 0.15) * (t > 0.94 ? 0.86 : 1);
+    if (_sparse && rng() > 0.16) continue;   /* v170(#44549): 숲 잔디 — 납작 돌 조각 16%만 남김(나머지 칸은 잔디) */
+    const _rK = _sparse ? (0.17 + rng() * 0.09) : (0.52 + rng() * 0.15);
+    const r = cell * _rK * (t > 0.94 ? 0.86 : 1);
     const n = 5 + ((rng() * 3) | 0);
     stones.push({ cx: px, cy: py, r: r, t: t, ang: ang, col: pal[(rng() * pal.length) | 0], pts: svStonePts(r, n, 0.25, rng, rng() * TAU) });
   }
-  /* 돌 그림자 → 돌 윗면 */
-  stones.forEach(s => { x.save(); x.translate(s.cx + 3, s.cy + 4); x.fillStyle = 'rgba(6,10,24,.32)'; x.beginPath(); s.pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fill(); x.restore(); });
+  /* 돌 그림자 → 돌 윗면 (v170(#44549): 숲의 작은 잔돌은 그림자도 함께 축소) */
+  stones.forEach(s => { const shk = _sparse ? (s.r / (cell * 0.60)) : 1; x.save(); x.translate(s.cx + 3 * shk, s.cy + 4 * shk); x.fillStyle = 'rgba(6,10,24,' + (_sparse ? 0.20 : 0.32) + ')'; x.beginPath(); s.pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fill(); x.restore(); });
   stones.forEach(s => svDrawStone(x, s.pts.map(p => [p[0] + s.cx, p[1] + s.cy]), s.col));
   /* 3) 테마별 풍화·침식 블렌딩 + 잔돌·꽃 디테일 */
   if (k === 'forest') {

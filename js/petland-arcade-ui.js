@@ -1882,6 +1882,8 @@ AUI.exitGameToField = function(){ try { V59.hide(); } catch (e) {} return _v59Ex
 const _v59ExitHub = AUI.exitGameToHub;
 AUI.exitGameToHub = function(){ try { V59.hide(); } catch (e) {} return _v59ExitHub.apply(this, arguments); };
 AUI.v59 = V59;
+/* v170(#44563): D.V59 가 slim 플래그만 담은 별도 객체라 V59.openInfo/openMenu 가 없어 칩(상점·퀘스트)이 무반응 + 토스트만 뛰었던 것 — 같은 API 객체를 공유 */
+D.V59 = V59; D.V59.slim = true; AUI.v59 = V59;
 
 function applyAudio(){ try { const s = D.game.settings; Sfx().setVolumes && Sfx().setVolumes({ bgm: s.bgm, sfx: s.sfx, voice: s.voice }); Sfx().setMuted && Sfx().setMuted(!!s.muted); } catch (e) {} }
 

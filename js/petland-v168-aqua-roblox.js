@@ -119,16 +119,28 @@ window.CPL = window.CPL || {};
   }
   function CHIPS_ICON(n) { return CHIBI + n + '.png?v=169'; }
 
+  /* v170(#44563): 좌측 칩 3개 — 진짜 패널이 열린다. (v59 API 객체를 arcade-ui 가 D.V59 로 공유하게 고침)
+     로그 → 실시간 순위 펼침 · 상점 → v59 상세/강화 패널(openInfo) · 퀘스트 → 상세 목표 패널(openInfo, 없으면 questToast) */
   function chipTap(key) {
     try {
+      var V59 = D.V59 || {};
       if (key === 'log') { if (api().aquaRankToggle) { api().aquaRankToggle(); return; } }
-      if (key === 'shop') { var V59 = D.V59; if (V59 && V59.openInfo) { V59.openInfo(); return; } }
+      if (key === 'shop') {
+        if (V59 && typeof V59.openInfo === 'function') { V59.openInfo(); return; }
+        if (V59 && typeof V59.openMenu === 'function') { V59.openMenu(); return; }
+      }
       if (key === 'quest') {
         var v = api().aquaV168;
+        if (V59 && typeof V59.openInfo === 'function') {
+          try { V59.openInfo(); } catch (e0) {}
+          var op = false; try { op = !!(V59.info && V59.info.classList && V59.info.classList.contains('on')); } catch (e1) {}
+          if (op) return;   /* 상세 패널이 열렸다 — 패널 안에 목표·강화·팁이 한 화면에 보인다 */
+        }
         if (v && v.questToast) { v.questToast(); return; }
         if (v && v.toast) { v.toast('퀘스트 — 이번 판 목표를 향해 계속 먹어요!'); return; }
       }
-      var v2 = api().aquaV168; if (v2 && v2.toast) v2.toast(key === 'shop' ? '상점 — 코인으로 성장·속도를 강화해요!' : '이번 판 목표를 향해 계속 먹어요!');
+      /* 열 수 없는 상태(결과 화면 등)에만 짧은 안내 — 칩·배지 줄을 가리지 않는 짧은 문구 */
+      var v2 = api().aquaV168; if (v2 && v2.toast) v2.toast(key === 'shop' ? '상점 — 지금은 열 수 없어요' : '퀘스트 — 이번 판 목표를 향해 계속 먹어요!');
     } catch (e) {}
   }
 
@@ -194,10 +206,15 @@ window.CPL = window.CPL || {};
   }
   function stopPoll() { try { if (_timer) clearInterval(_timer); } catch (e) {} _timer = 0; }
 
+  /* v170(#44563): 칩 탭의 실제 연결 상태 — 열 수 있는 패널 핸들러가 있는지 · 왜 안 열렸는지 진단 */
+  function chipDiag(key) {
+    var V59 = D.V59 || {};
+    return { key: key, openInfo: typeof V59.openInfo === 'function', openMenu: typeof V59.openMenu === 'function', rankToggle: typeof api().aquaRankToggle === 'function', questToast: !!(api().aquaV168 && api().aquaV168.questToast), slim: !!V59.slim };
+  }
   D.AquaRoblox168 = {
     __v168: true, CSS_HREF: CSS_HREF, CHIPS: CHIPS.slice(), POLL_MS: POLL_MS, fmtMMSS: fmtMMSS, fmtCnt: fmtCnt,
     ensureCss: ensureCss, ensureDom: ensureDom, tick: tick, resetRun: resetRun, startPoll: startPoll, stopPoll: stopPoll,
-    chipTap: chipTap,
+    chipTap: chipTap, chipDiag: chipDiag,
     state: function () { return { built: !!RUN.root, hud: !!RUN.hud, bound: RUN.bound, pollN: RUN.pollN, text: Object.assign({}, RUN.text) }; }
   };
   /* 자동 시작 — 아쿠아 HUD 가 생기면 스스로 얹힌다(다른 모듈 무접촉) */

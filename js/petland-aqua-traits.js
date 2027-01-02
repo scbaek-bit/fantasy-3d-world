@@ -576,20 +576,46 @@ window.CPL = window.CPL || {};
   function frenzyCountdown(st, dtSec, mem) {
     mem = mem || {};
     var fz = (st && st.frenzy) || {}; var gauge = +fz.gauge || 0; var active = !!fz.active; var cd = +fz.cd || 0;
-    var dt = +dtSec || 0;
-    if (mem.prevGauge != null && !active && !(cd > 0) && gauge >= mem.prevGauge - 0.01 && dt > 0 && dt < 2.0) {
-      var inst = clamp((gauge - mem.prevGauge) / dt, 0, 10);
-      mem.rate = (mem.rate == null) ? inst : (mem.rate * 0.85 + inst * 0.15);
+    var dt = clamp(+dtSec || 0, 0, 1.5);
+    /* v170(#70894): 광란 중엔 남은 광란 시간만 */
+    if (active) {
+      mem.rate = null; mem.est = null; mem.tgt = null; mem.prevGauge = 0; mem.wasActive = true;
+      var sA = Math.max(0, +fz.remain || 0); if (!isFinite(sA) || sA < 0) sA = 0; if (sA > 5999) sA = 5999;
+      return { sec: +sA.toFixed(1), mmss: fmtMMSS(sA), text: '먹이 폭주!! ' + fmtMMSS(sA), active: true, gauge: gauge, rate: FRENZY_BASE_PER_SEC };
     }
-    mem.prevGauge = active ? 0 : gauge;
-    if (active) mem.rate = null;
-    var rate = (mem.rate != null && mem.rate > 0.35) ? mem.rate : FRENZY_BASE_PER_SEC;
-    var sec, label;
-    if (active) { sec = Math.max(0, +fz.remain || 0); label = '먹이 폭주!!'; }
-    else { sec = cd + Math.max(0, (100 - gauge) / rate); label = '먹이 폭주까지 남은 시간'; }
+    /* 게이지가 새 사이클로 리셋(급락)되거나 광란에서 막 돌아오면 추정치를 새로 잡는다 */
+    if (mem.wasActive || (mem.prevGauge != null && gauge < mem.prevGauge - 6)) { mem.est = null; mem.rate = null; mem.tgt = null; mem.prevGauge = null; }
+    mem.wasActive = false;
+    /* v170(#70894): 게이지 상승률은 천천히(EMA 0.93/0.07) — 순간 버스트로 추정 속도가 출렁여 시간이 00:20↔02:14 로 튀던 원인 제거 */
+    if (mem.prevGauge != null && gauge >= mem.prevGauge - 0.01 && dt > 0) {
+      var inst = clamp((gauge - mem.prevGauge) / dt, 0, 10);
+      mem.rate = (mem.rate == null) ? inst : (mem.rate * 0.88 + inst * 0.12);
+    }
+    mem.prevGauge = gauge;
+    var rate = (mem.rate != null && mem.rate > 0.5) ? clamp(mem.rate, 0.5, 8) : FRENZY_BASE_PER_SEC;
+    var target = cd + Math.max(0, (100 - gauge) / rate);
+    var sec;
+    if (mem.est == null || !isFinite(target) || !isFinite(mem.est)) {
+      sec = mem.est = target; mem.tgt = target;
+    } else {
+      var nat = mem.est - dt;                          /* 1초에 정확히 1초씩 자연 감소 */
+      var pT = mem.tgt;
+      if (nat > target) {
+        /* 실제 남은 시간이 더 짧다(빠르게 차는 중) → 위로 튀기 없이 빠르게 따라 내려간다 */
+        sec = Math.max(target, nat - (nat - target) * Math.min(1, dt * 8));
+      } else if (pT != null && target <= pT + 0.25) {
+        /* 추정 목표가 그대로거나 짧아지는 중 — 오직 1초에 1초씩 자연 감소(상승 0) */
+        sec = nat;
+      } else {
+        /* 추정 목표가 실제로 길어졌다(먹이를 잠시 못 먹음) → 큰 폭 상승 금지. 1초당 최대 0.30초만 천천히 회복 */
+        sec = nat + Math.min(target - nat, dt * 0.30);
+      }
+      if (sec < 0) sec = 0;
+      mem.est = sec; mem.tgt = target;
+    }
     if (!isFinite(sec) || sec < 0) sec = 0; if (sec > 5999) sec = 5999;
     var mmss = fmtMMSS(sec);
-    return { sec: +sec.toFixed(1), mmss: mmss, text: label + ' ' + mmss, active: active, gauge: gauge, rate: +rate.toFixed(2) };
+    return { sec: +sec.toFixed(1), mmss: mmss, text: '먹이 폭주까지 남은 시간 ' + mmss, active: false, gauge: gauge, rate: +rate.toFixed(2) };
   }
 
   /* ---- [E-2] 위험 감지 — 나보다 큰 물고기 근접 ---- */

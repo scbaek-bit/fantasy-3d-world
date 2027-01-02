@@ -112,9 +112,10 @@ let FENCE = null, FIELD = null, V = null;
   const box = { Math, isFinite }; vm.createContext(box);
   vm.runInContext(m[0] + '\nthis.B = fenceArcBlocked; this.R = fenceArcResolve;', box);
   const arcBlocked = box.B, arcResolve = box.R;
+  /* v170(#44541): fenceArcBlocked/Resolve 는 점프 높이(jy) 인자를 받고 canWalk·pushOutSolid 가 점프 중엔 낮은(≤1.1m) 원호를 건너뛴다 */
   ok('world.js 배선 — Fd.fenceArcs 초기화 · canWalk 원호 차단 · pushOutSolid 원호 밀어내기 · W.fenceArc* 노출',
-    WORLD.includes('Fd.fenceArcs = [];') && WORLD.includes('fenceArcBlocked(Fd.fenceArcs, x, z, 0.28)') &&
-    WORLD.includes('fenceArcResolve(Fd.fenceArcs, px, pz, rad)') && WORLD.includes('W.fenceArcBlocked = function') && WORLD.includes('W.fenceArcResolve = function'));
+    WORLD.includes('Fd.fenceArcs = [];') && WORLD.includes('fenceArcBlocked(Fd.fenceArcs, x, z, 0.28, _jy)') &&
+    WORLD.includes('fenceArcResolve(Fd.fenceArcs, px, pz, rad, _jy)') && WORLD.includes('W.fenceArcBlocked = function') && WORLD.includes('W.fenceArcResolve = function'));
 
   /* village-expand 실제 빌드 (실제 THREE · 가짜 필드) */
   const grab = (re) => { const q = WORLD.match(re); return q ? q.slice(1).map(Number) : null; };
@@ -209,39 +210,37 @@ let FENCE = null, FIELD = null, V = null;
     }
     ok('대문(270°) 통과 — 45.5m 안쪽에서 출발해 울타리 47.2m 를 지나 48.4m 바깥까지 막힘 없이 통과', reached, { r: +Math.hypot(px, pz).toFixed(2) });
   }
-  /* 집 정원 울타리 — 문 방향 출입구 열림 · 옆면 막힘 · 밀어내기 */
-  let plotGateOpenAll = true, plotSideBlockedAll = true, plotResolveOk = true, plotOpening = 0;
+  /* 집 정원 울타리 — v170(#44541): 가로대가 실제로 놓인 구간만 차단(보이지 않는 벽 0) · 문 방향 출입구 열림 · 밀어내기 */
+  let plotGateOpenAll = true, plotSideBlockedAll = true, plotResolveOk = true, plotOpening = 0, plotCov = [];
   for (const arc of plotsA) {
-    const span = arc.spans[0], len = span[1] - span[0];
-    const midBlock = (span[0] + len / 2) % 360;                       /* 막힌 원호의 중앙 = 출입구 반대쪽(뒤) */
-    const doorMid = (midBlock + 180) % 360;                           /* 출입구 중앙(문 방향) */
-    const gp = [arc.x + Math.cos(doorMid * Math.PI / 180) * 3.05, arc.z + Math.sin(doorMid * Math.PI / 180) * 3.05];
+    /* 스팬은 실제 가로대 구간 여러 개 — 가장 큰 빈 구간(문 출입구)의 중앙을 계산 */
+    const ss = arc.spans.map((s) => [((s[0] % 360) + 360) % 360, s[1] - s[0]]).sort((a, b) => a[0] - b[0]);
+    let gap0 = 0, gapLen = 0;
+    for (let q = 0; q < ss.length; q++) { const a0 = ss[q][0] + ss[q][1]; const a1 = q + 1 < ss.length ? ss[q + 1][0] : ss[0][0] + 360; const g = a1 - a0; if (g > gapLen) { gapLen = g; gap0 = a0; } }
+    const doorMid = ((gap0 + gapLen / 2) % 360 + 360) % 360;          /* 가장 큰 틈의 중앙 = 문 방향 출입구 */
+    const midBlock = ((ss[0][0] + ss[0][1] / 2) % 360 + 360) % 360;     /* 막힌 원호(가로대)의 중앙 */
     const sp = [arc.x + Math.cos(midBlock * Math.PI / 180) * 3.0, arc.z + Math.sin(midBlock * Math.PI / 180) * 3.0];
     const inP = [arc.x + Math.cos(midBlock * Math.PI / 180) * 2.8, arc.z + Math.sin(midBlock * Math.PI / 180) * 2.8];
-    if (arcBlocked([arc], gp[0], gp[1], 0.28) !== false) plotGateOpenAll = false;
+    for (const dd of [doorMid, (doorMid + 24) % 360, (doorMid + 336) % 360]) { const q = [arc.x + Math.cos(dd * Math.PI / 180) * 3.0, arc.z + Math.sin(dd * Math.PI / 180) * 3.0]; if (arcBlocked([arc], q[0], q[1], 0.28) !== false) plotGateOpenAll = false; }
     if (arcBlocked([arc], sp[0], sp[1], 0.28) !== true) plotSideBlockedAll = false;
     const rp = arcResolve([arc], inP[0], inP[1], 0.42);
     if (!near(Math.hypot(rp[0] - arc.x, rp[1] - arc.z), 3.0 - 0.52, 0.02)) plotResolveOk = false;
-    /* 실제 문 방향과 출입구 정합 — 문(door) 방향이 열린 각도 안에 있어야 한다 */
-    const dv = Math.atan2(Math.sin(doorMid * Math.PI / 180), Math.cos(doorMid * Math.PI / 180)) * 180 / Math.PI;
-    if (Math.hypot(gp[0] - arc.x, gp[1] - arc.z) < 3.1) plotOpening++;
+    let cov = 0; for (const s of arc.spans) cov += s[1] - s[0]; plotCov.push(+cov.toFixed(1));
+    if (arc.spans.length >= 2 && cov >= 250 && cov <= 310 && gapLen >= 55 && gapLen <= 65) plotOpening++;
   }
-  ok('집 정원 울타리 8채 — 문 방향 출입구 열림 · 나머지 원호 차단 · 안쪽에서 부딪히면 2.48m 로 밀려남', plotGateOpenAll && plotSideBlockedAll && plotResolveOk && plotOpening === 8,
-    { gateOpen: plotGateOpenAll, sideBlocked: plotSideBlockedAll, resolve: plotResolveOk });
-  /* 문 방향 정합 — 각 집 문(door)이 정확히 출입구 중앙 방향(스팬 앞 ±32° 여백)에 있는지 */
+  ok('집 정원 울타리 8채 — 가로대 선 구간만 차단(스팬 2+ · 합 ≒270°) · 문 방향 출입구 열림 · 안쪽에서 부딪히면 2.48m 로 밀려남', plotGateOpenAll && plotSideBlockedAll && plotResolveOk && plotOpening === 8,
+    { gateOpen: plotGateOpenAll, sideBlocked: plotSideBlockedAll, resolve: plotResolveOk, cov: plotCov });
+  /* 문 방향 정합 — 각 집 문(door) 방향 ±25° 는 열리고 ±45° 는 막힌다(문 = 가로대가 없는 자리) */
   {
     let okDoor = true;
     for (let i = 0; i < V.plots.length; i++) {
       const p = V.plots[i], arc = plotsA.filter((a) => a.x === +p.x.toFixed(2) && a.z === +p.z.toFixed(2))[0];
       if (!arc) { okDoor = false; break; }
       const doorDeg = ((Math.atan2(p.door.z - p.z, p.door.x - p.x) * 180 / Math.PI) % 360 + 360) % 360;
-      const s0 = arc.spans[0][0];
-      const gapCenter = (s0 - 32 + 360) % 360;   /* 열린 구간은 [s0-64°, s0] (360 기준) — 그 중앙이 s0-32 */
-      let diff = Math.abs(doorDeg - gapCenter); if (diff > 180) diff = 360 - diff;
-      if (diff > 0.5) { okDoor = false; break; }
-      if (arcBlocked([arc], p.x + (p.door.x - p.x) / 1.45 * 3.05, p.z + (p.door.z - p.z) / 1.45 * 3.05, 0.28) !== false) { okDoor = false; break; }
+      const dq = (dd) => { const q = [p.x + Math.cos(dd * Math.PI / 180) * 3.0, p.z + Math.sin(dd * Math.PI / 180) * 3.0]; return arcBlocked([arc], q[0], q[1], 0.28); };
+      if (dq(doorDeg) !== false || dq((doorDeg + 25) % 360) !== false || dq((doorDeg + 335) % 360) !== false || dq((doorDeg + 45) % 360) !== true) { okDoor = false; break; }
     }
-    ok('집 정원 출입구 정합 — 8채 모두 문(door) 방향이 출입구 중앙과 일치하고 대문(3.05m) 지점이 열려 있음', okDoor);
+    ok('집 정원 출입구 정합 — 8채 모두 문(door) 방향 ±25° 열림 · ±45° 가로대 차단', okDoor);
   }
   /* 꽃길 울타리 — 실제 선 구간 차단 · 길(북쪽 대문 270° · 호수 길 교차 132.9° · 집 7 출입구 241.4°) 열림 */
   ok('꽃길 목재 울타리(22.8m, 2구간) — 실제 선 스팬 존재 · 북쪽 대문 270° 통로 열림 · 호수 길(≈133°)·집 출입구(≈241°) 열림',

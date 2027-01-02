@@ -244,7 +244,9 @@ console.log('\n[4] #68803 — 경고(!) 포식자 예고 확대 + 돌진 속도 
   const fd = g.dbg.forceDash(0);
   ok('forceDash — warn 상태 · dashT = 1.0초', fd && fd.phase === 'warn' && near(fd.t, 1.0, 1e-6), fd);
   /* 플레이어를 옆으로 비켜 — 돌진 방향은 이미 고정(공정 측정) */
-  g.dbg.movePlayer(spot[0], spot[1] - 1000);
+  g.dbg.movePlayer(spot[0], spot[1] - 420);   /* v170: -1000 은 경계(y=19)로 클램프돼 지나가던 낌입자에게 먹혀 게임오버 → 울타리 안(-420)으로 안전하게 비켜 */
+  /* v170 #44555: 먹이 밀도 상향으로 다른 봇이 거대해져 1km 밖까지 쫓아와 게임오버 → 측정 전 봇 0 외에는 멀리 치운다 */
+  { const rvN = g.dbg.state().rivals.length; const fx = Math.min(17600, spot[0] + 3200), fy = Math.max(400, spot[1] - 4200); for (let i = 1; i < rvN; i++) g.dbg.setRival(i, Math.max(300, Math.min(17700, fx + (i % 4) * 260)), Math.max(300, Math.min(9700, fy + (i % 3) * 220))); }
   let warnF = 0, dashF = 0, maxStep = 0, total = 0, prev = null, phase = 'warn';
   for (let f = 0; f < 120; f++) {
     g.dbg.step(1, 1 / 60);
@@ -265,8 +267,8 @@ console.log('\n[4] #68803 — 경고(!) 포식자 예고 확대 + 돌진 속도 
 /* ================================================================ [5] #68803 — Lv.1 시작 직후 작은 먹이 밀집 */
 console.log('\n[5] #68803 — 초반 작은 먹이 밀집 (Lv.1 시작 직후 플레이어 주변)');
 {
-  ok('소스 계약 — 시작 33마리 중 앞 16마리는 새우/흰동가리/파랑돔 보장 · 110~300px 근거리 배치(나머지 17마리 원거리 220~2400px, 총 수 33 유지)',
-    /const _fryTypes = \['shrimp', 'clown', 'blue_tang', 'shrimp', 'clown', 'blue_tang'\];/.test(S106) && /const near = i < 16; const _t = near \? _fryTypes\[i % _fryTypes\.length\] : t; const a0 = Math\.random\(\) \* TAU, d0 = near \? rnd\(110, 300\) : rnd\(220, 2400\);/.test(S106) && /for \(let i = 0; i < 33; i\+\+\) \{ const t = aqPickType\(G\)/.test(S106) && /for \(let i = 0; i < 12; i\+\+\) \{ const t = \['shrimp', 'clown', 'blue_tang', 'shrimp'\]\[i % 4\]/.test(S106));
+  ok('소스 계약 — 시작 42마리 중 앞 24마리는 새우/흰동가리/파랑돔 보장 · 110~300px 근거리 배치(나머지 18마리 원거리 220~2400px, v170 #44555 밀도 상향)',
+    /const _fryTypes = \['shrimp', 'clown', 'blue_tang', 'shrimp', 'clown', 'blue_tang'\];/.test(S106) && /const near = i < _nearN; const _t = near \? _fryTypes\[i % _fryTypes\.length\] : t; const a0 = Math\.random\(\) \* TAU, d0 = near \? rnd\(110, 300\) : rnd\(220, 2400\);/.test(S106) && /const _startN = 42, _nearN = 24;/.test(S106) && /for \(let i = 0; i < _startN; i\+\+\)/.test(S106) && /for \(let i = 0; i < 18; i\+\+\) \{ const t = \['shrimp', 'clown', 'blue_tang', 'shrimp'\]\[i % 4\]/.test(S106));
   let worstNear = 999, worstView = 999, allRingOk = true; const rows = [];
   for (const seed of [6881, 6882, 6883, 6884]) {
     const g = startGame(seed, 'clownfish_common', {});
@@ -276,12 +278,12 @@ console.log('\n[5] #68803 — 초반 작은 먹이 밀집 (Lv.1 시작 직후 �
     const nearSmall = fish.filter(f => Math.hypot(f.x - p.x, f.y - p.y) <= 320 && ['shrimp', 'clown', 'blue_tang'].indexOf(f.type) >= 0 && f.cm < st.cm);
     const viewEdible = fish.filter(f => f.cm < st.cm && Math.abs(f.x - st.cam.x) <= st.zoom.viewW / 2 && Math.abs(f.y - st.cam.y) <= st.zoom.viewH / 2);
     worstNear = Math.min(worstNear, nearSmall.length); worstView = Math.min(worstView, viewEdible.length);
-    if (fish.length !== 45) allRingOk = false;
+    if (fish.length !== 60) allRingOk = false;
     rows.push({ seed, cm: st.cm, fish: fish.length, nearSmall: nearSmall.length, viewEdible: viewEdible.length });
   }
   ok('Lv.1 시작(치어 13.7cm) — 플레이어 320px 안 바로 먹을 수 있는 작은 먹이(새우/흰동가리/파랑돔) 최소 ' + worstNear + '마리 ≥ 22 (수정 전 10~13마리)', worstNear >= 22, rows);
   ok('Lv.1 시작 화면 안(in-view) 먹을 수 있는 먹이 최소 ' + worstView + '마리 ≥ 22 (수정 전 16~20마리)', worstView >= 22, rows);
-  ok('시작 물고기 총 수 45(33+12) 유지 — v146/v150 밀도 계약 불변', allRingOk, rows.map(r => r.fish));
+  ok('시작 물고기 총 수 60(42+18) — v170 #44555 초반 밀도 상향 계약', allRingOk, rows.map(r => r.fish));
 }
 
 /* ================================================================ [6] #68813 — 알까기 번쩍 부화 타이밍 싱크 */

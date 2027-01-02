@@ -32,6 +32,8 @@ const GROW_ZOOM_START = 77, GROW_ZOOM_END = 136.5;  /* G.size(px): Lv.7 복어 �
 const CAM_PITCH = 0.22;              /* 수평선 아래 약 12.6° 내려다보는 3/4 옆뷰 (12~20° 범위) */
 const FLOOR_LOOK = 0.16;             /* v116(#58484·#58546): 카메라 하한을 수조 바닥 아래로 16% viewH — Lv.1 첫 화면에서도 해저 바닥이 하단에 보인다 (v106 AQ_FLOOR_LOOK 과 1:1) */
 const HIDDEN_OPACITY = 0.70;         /* v116(#58484): 은신 중에도 작은 물고기가 명확히 보이도록 반투명 0.55 → 0.70 */
+const HIDDEN_OPACITY_MIN = 0.62;     /* v170(#44551): 숨음 중 내 물고기 투명도 절대 하한 — 이보다 투명해지면 골드 하이라이트와 함께 즉시 복구 */
+const HIDDEN_GOLD_EM = 0xFFC24A;     /* v170(#44551): 숨음 중 은은한 골드 하이라이트(자체발광) — 밝은 배경·잔디에 묻히지 않는다 */
 const FOG_REF_DIST = 16.2;           /* v95(#55298): 기준 카메라 거리(기본 440×720·zoom 1×) — 안개 밀도를 camZ 에 반비례시켜 어느 줌에서도 z=0 수영 평면의 안개 농도가 같게 유지된다 */
 /* v55(#43309): 6챕터 바이옴 — 5스테이지마다 물빛·안개·조명·햇빛 기둥·코스틱 팔레트 로테이션 */
 const BIOMES = [
@@ -951,8 +953,8 @@ function shieldShaderMat(){
       '  float ang = atan(vP.z, vP.x) + uT * 1.6;',
       '  float band = pow(max(0.0, cos(ang * 2.0)), 14.0) * (0.35 + 0.65 * smoothstep(-0.7, 0.8, vP.y));',
       '  float shine = pow(max(0.0, dot(N, normalize(vec3(0.45, 0.75, 0.5)))), 18.0);',
-      '  float a = (rim * 0.95 + band * 0.60 + shine * 0.60 + 0.10) * uPulse;',
-      '  gl_FragColor = vec4(uCol * (0.50 + rim * 1.05 + band * 0.95 + shine * 0.65), clamp(a, 0.0, 0.95));',
+      '  float a = (rim * 0.80 + band * 0.42 + shine * 0.36 + 0.04) * uPulse * 0.55;',
+      '  gl_FragColor = vec4(uCol * (0.26 + rim * 0.58 + band * 0.42 + shine * 0.30), clamp(a, 0.0, 0.55));',
       '}'
     ].join('\n'),
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false
@@ -966,7 +968,7 @@ function ensureShieldDome(){
     const mat = shieldShaderMat(); A3.sessionMats.push(mat);
     const mesh = new THREE.Mesh(geo, mat); mesh.visible = false; mesh.renderOrder = 6; mesh.frustumCulled = false; mesh.name = 'shieldDome';
     /* 밝은 테두리 림 — 살짝 큰 뒷면 구체(Additive)가 돔 가장자리를 또렷하게 살린다 */
-    const rimMat = new THREE.MeshBasicMaterial({ color: 0xB8FBFF, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, fog: false });
+    const rimMat = new THREE.MeshBasicMaterial({ color: 0xB8FBFF, transparent: true, opacity: 0.10, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, fog: false });
     A3.sessionMats.push(rimMat);
     const rim = new THREE.Mesh(geo, rimMat); rim.scale.setScalar(1.045); mesh.add(rim);
     A3.scene.add(mesh);
@@ -1015,7 +1017,7 @@ function updateShieldEffects(wx, wy, R, on, dt, t){
       d.mesh.scale.setScalar(R * (1 + 0.035 * Math.sin(t * 4.2)));
       d.mat.uniforms.uT.value = t; d.mat.uniforms.uPulse.value = 0.86 + 0.14 * Math.sin(t * 4.6);
       d.rim.rotation.y = t * 1.25; d.rim.rotation.z = t * 0.6;
-      d.rimMat.opacity = 0.16 + 0.10 * Math.sin(t * 5.2);
+      d.rimMat.opacity = 0.07 + 0.05 * Math.sin(t * 5.2);
     }
   } else if (d && d.mesh.visible) {
     d.mesh.visible = false;
@@ -1036,37 +1038,44 @@ function updateShieldEffects(wx, wy, R, on, dt, t){
 /* v153 병렬6: 모바일 GPU 병목 패치 헬퍼 — js/petland-v153-perf-fixes.js(window.CPL.PERF_FIXES)가 있으면 위임, 없으면 안전 폴백 */
 function _perfFixes(){ try { return (window.CPL && window.CPL.PERF_FIXES) || null; } catch (e) { return null; } }
 function _aquaIsMobile(){ try { const pf = _perfFixes(); if (pf && typeof pf.isMobileDevice === 'function') return !!pf.isMobileDevice(W); } catch (e) {} return !!(W && W.isMobile); }
+/* v170(#44553·#44555): 사용자 화질 설정이 '고화질(high)'이면 아쿠아도 최대 Math.min(devicePixelRatio || 1, 2) 까지 선명하게 그린다.
+   PERF_FIXES 의 모바일 DPR 1.75 캡이 '최고화질' 선택보다 우선해 픽셀 계단이 생기던 문제. 그 외 등급(mid·low·ultra·auto)은 기존 캡 유지 */
+function _aquaHighQuality(){
+  try {
+    var mode = (W && W.qualityMode) || null; var tier = null;
+    try { var ls = window.CPL_LOWSPEC; if (ls && typeof ls.status === 'function') { var st = ls.status(); tier = st && st.tier; if (!mode) mode = st && st.mode; } } catch (e0) {}
+    if (mode === 'high') return true;
+    if ((!mode || mode === 'auto') && tier === 'high') return true;
+  } catch (e) {}
+  return false;
+}
+function _aquaDprQualityCap(baseDpr){
+  try {
+    if (!_aquaHighQuality()) return baseDpr;
+    var dev = Math.min((+window.devicePixelRatio || 1), 2);
+    return Math.max(+baseDpr || 1, dev);
+  } catch (e) { return baseDpr; }
+}
 
 /* ================================================================ v168(44391): 로블록스 Fish Eat Fish 감성 — 거대 유리 수조 디오라마
    밝은 아쿠아리움 대기실/창문 배경 + 유리 수조 프레임·천장 조명 + 공중 부유 바위섬 3종 + 노란 잠수함 + 침몰선 + 선명한 미역/산호/불가사리.
    전부 로우폴리 병합 Mesh + InstancedMesh(드로우콜 소수) — Sprite 0 · Sakuga 0 · NormalBlending(화이트아웃 0). */
 function mkTankLobbyTex(){
-  /* v168(44391): 밝은 유리 수조 바깥 대기실 — 큰 아쿠아리움 창문 + 관람객 실루엣 + 하단 카운터/사물함 + 천장 조명.
-     카메라 중심이 항상 텍스처 세로 중앙(창문 띠)을 보도록 배경판이 카메라 y 를 따라간다. */
+  /* v170(#44551·#44565): 하얗게 날아가던 대기실 창문·천장 조명·카운터 배경 → 끊김 없는 수중 에메랄드/하늘 블루 그라디언트.
+     흰 띠·직사각형 경계 0 — 수조 위·중간 어디로 올라가도 같은 톤이 이어진다(배경판이 카메라 y 를 따라감). */
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#d8f6ff'); g.addColorStop(0.45, '#a9e4fb'); g.addColorStop(1, '#63c6ea'); x.fillStyle = g; x.fillRect(0, 0, 1024, 512);
-  /* 창문 띠 — 세로 1/3 ~ 2/3 구간에 큼직한 3연 창 (관람객 실루엣 + 물고기 실루엣) */
-  for (let i = 0; i < 3; i++) {
-    const wx = 44 + i * 320, wy = 150, ww = 286, wh = 214;
-    x.fillStyle = '#ffffff'; x.fillRect(wx - 10, wy - 10, ww + 20, wh + 20);
-    const wg = x.createLinearGradient(0, wy, 0, wy + wh); wg.addColorStop(0, '#f2fdff'); wg.addColorStop(1, '#7fd0ef');
-    x.fillStyle = wg; x.fillRect(wx, wy, ww, wh);
-    /* 창밖 수조의 물고기 실루엣 */
-    x.fillStyle = 'rgba(34, 104, 140, .34)';
-    for (let f = 0; f < 3; f++) { x.beginPath(); x.ellipse(wx + 52 + f * 92, wy + 46 + (f % 2) * 116, 26, 12, 0.16 * f, 0, Math.PI * 2); x.fill(); }
-    /* 관람객 실루엣 2명 */
-    x.fillStyle = 'rgba(26, 74, 104, .55)';
-    for (let pI = 0; pI < 2; pI++) { const px0 = wx + 82 + pI * 118, py0 = wy + 118 + pI * 14; x.beginPath(); x.arc(px0, py0, 19, 0, Math.PI * 2); x.fill(); x.beginPath(); x.ellipse(px0, py0 + 74, 33, 58, 0, 0, Math.PI * 2); x.fill(); }
-    x.fillStyle = '#ffffff'; x.fillRect(wx + ww / 2 - 6, wy, 12, wh); x.fillRect(wx, wy + wh / 2 - 5, ww, 10);
+  const g = x.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, '#35a8cc'); g.addColorStop(0.30, '#43bcd9'); g.addColorStop(0.55, '#2f9ac4'); g.addColorStop(0.80, '#2383b1'); g.addColorStop(1, '#1b6f9f');
+  x.fillStyle = g; x.fillRect(0, 0, 1024, 512);
+  /* 은은한 사선 빛줄기 4개 — 흰색이 아니라 옅은 하늘빛 하이라이트 */
+  for (let i = 0; i < 4; i++) {
+    const bx = 110 + i * 255; const lg = x.createLinearGradient(bx, 0, bx + 80, 512);
+    lg.addColorStop(0, 'rgba(186,244,255,.22)'); lg.addColorStop(0.55, 'rgba(186,244,255,.07)'); lg.addColorStop(1, 'rgba(186,244,255,0)');
+    x.fillStyle = lg; x.beginPath(); x.moveTo(bx, 0); x.lineTo(bx + 62, 0); x.lineTo(bx + 176, 512); x.lineTo(bx + 66, 512); x.closePath(); x.fill();
   }
-  /* 창틀 위 카운터 + 사물함 줄 (하단 1/5) */
-  x.fillStyle = '#ffe9b8'; x.fillRect(0, 372, 1024, 26);
-  x.fillStyle = '#2f8ed0'; x.fillRect(0, 398, 1024, 114);
-  for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#4aa8e2' : '#2378bb'; x.fillRect(26 + i * 124, 410, 108, 94); x.fillStyle = '#bfe9ff'; x.fillRect(46 + i * 124, 424, 66, 12); x.fillStyle = 'rgba(0,0,0,.14)'; x.fillRect(46 + i * 124, 448, 66, 3); }
-  /* 천장 조명 패널 (상단) */
-  x.fillStyle = 'rgba(255,255,255,.95)';
-  for (let i = 0; i < 6; i++) x.fillRect(36 + i * 170, 14, 132, 30);
-  x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(0, 44, 1024, 8);
+  /* 옅은 수중 입자 — 경계 없는 작은 점들(대비 낮게) */
+  const rng = seedRng(44551);
+  for (let i = 0; i < 90; i++) { x.fillStyle = 'rgba(210,250,255,' + (0.05 + rng() * 0.08).toFixed(3) + ')'; x.beginPath(); x.arc(rng() * 1024, rng() * 512, 1 + rng() * 2.4, 0, Math.PI * 2); x.fill(); }
   const tx = new THREE.CanvasTexture(c); try { tx.encoding = THREE.sRGBEncoding; } catch (e) {} return tx;
 }
 function seedRng(sd){ let s = sd || 1; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
@@ -1142,12 +1151,12 @@ function buildDiorama(scene, trackGeo, trackMat, track){
   try {
     const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler();
     const pilGeo = trackGeo(new THREE.BoxGeometry(0.8, 112, 0.45));
-    const pilMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xeafcff, transparent: true, opacity: 0.42, depthWrite: false, fog: false, toneMapped: false }));
+    const pilMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xcdf4ff, transparent: true, opacity: 0.20, depthWrite: false, fog: false, toneMapped: false }));
     const NP = 21; const pil = new THREE.InstancedMesh(pilGeo, pilMat, NP); pil.frustumCulled = false; pil.renderOrder = -18;
     for (let i = 0; i < NP; i++) { _p.set(-90 + i * 9, (SURF_Y + BED_Y) / 2, -13.6); _s.set(1, 1, 1); _m.compose(_p, _q, _s); pil.setMatrixAt(i, _m); }
     pil.instanceMatrix.needsUpdate = true; scene.add(pil); D.pillars = NP;
     const lGeo = trackGeo(new THREE.BoxGeometry(9, 0.4, 3.2));
-    const lMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.82, depthWrite: false, fog: false, toneMapped: false }));
+    const lMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xbdf2ff, transparent: true, opacity: 0.30, depthWrite: false, fog: false, toneMapped: false }));
     const NL = 48; const lights = new THREE.InstancedMesh(lGeo, lMat, NL); lights.frustumCulled = false; lights.renderOrder = -17;
     let li = 0;
     for (let ix = 0; ix < 16 && li < NL; ix++) for (let iz = 0; iz < 3 && li < NL; iz++) { _p.set(-84 + ix * 11.2, SURF_Y - 1.1, -11 + iz * 6.4); _s.set(1, 1, 1); _m.compose(_p, _q, _s); lights.setMatrixAt(li++, _m); }
@@ -1231,8 +1240,8 @@ function buildScene(G){
   } catch (e) { try { cv.parentNode && cv.parentNode.removeChild(cv); } catch (er) {} A3.failed = true; A3.reason = 'webgl'; A3.webglDead = true; return false; }
   if (!renderer || (renderer.getContext && renderer.getContext().isContextLost && renderer.getContext().isContextLost())) { try { cv.parentNode && cv.parentNode.removeChild(cv); } catch (er) {} A3.failed = true; A3.reason = 'webgl-lost'; return false; }
   const Wp = Math.max(320, window.innerWidth || 390), Hp = Math.max(480, window.innerHeight || 844);
-  const _dprBase = Math.min(W.dprCap || 2, window.devicePixelRatio || 1, 1700 / Math.max(Wp, Hp)); /* v90: 모바일 1.5 캡 → v153: 모바일 상한 1.75 */
-  const dpr = (function(){ try { const pf = _perfFixes(); if (pf && typeof pf.dprCap === 'function') return pf.dprCap(_dprBase, _isMob); } catch (e) {} return Math.min(_dprBase, _isMob ? 1.75 : 2); })();
+  const _dprBase = _aquaDprQualityCap(Math.min(W.dprCap || 2, window.devicePixelRatio || 1, 1700 / Math.max(Wp, Hp))); /* v90: 모바일 1.5 캡 → v153: 모바일 상한 1.75 · v170(#44555): 고화질 선택 시 DPR 2× 까지 */
+  const dpr = (function(){ try { const pf = _perfFixes(); if (pf && typeof pf.dprCap === 'function') return _aquaDprQualityCap(pf.dprCap(Math.min(W.dprCap || 2, window.devicePixelRatio || 1, 1700 / Math.max(Wp, Hp)), _isMob)); } catch (e) {} return Math.min(_dprBase, _isMob ? 1.75 : 2); })();
   renderer.setPixelRatio(dpr); renderer.setSize(Wp, Hp, false);
   A3._w = Wp; A3._h = Hp; A3._dpr = dpr;
   try { renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.06; /* v66(#52295): 본게임 43338 ACES + 그림자 */ renderer.shadowMap.enabled = true; renderer.shadowMap.type = (function(){ try { const pf = _perfFixes(); if (pf && typeof pf.aquaShadowType === 'function') return pf.aquaShadowType(THREE, _isMob); } catch (e) {} return _isMob ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; })(); /* v153 병렬6: 모바일 PCFShadowMap */ } catch (e) {}
@@ -1627,9 +1636,9 @@ function frame(dt){
   }
   /* --- 화면 크기/논리해상도 동기화 --- */
   const Wp = Math.max(200, window.innerWidth || 390), Hp = Math.max(300, window.innerHeight || 844);
-  const _baseDprRaw = Math.min(W.dprCap || 2, window.devicePixelRatio || 1, 1700 / Math.max(Wp, Hp)); /* v90: 모바일 1.5 캡 → v153: 모바일 상한 1.75 */
-  const baseDpr = (function(){ try { const pf = _perfFixes(); if (pf && typeof pf.dprCap === 'function') return pf.dprCap(_baseDprRaw, _aquaIsMobile()); } catch (e) {} return Math.min(_baseDprRaw, _aquaIsMobile() ? 1.75 : 2); })();
-  const dpr = Math.max(Math.min(0.9, baseDpr), baseDpr * P.dprMul);
+  const _baseDprRaw = _aquaDprQualityCap(Math.min(W.dprCap || 2, window.devicePixelRatio || 1, 1700 / Math.max(Wp, Hp))); /* v90: 모바일 1.5 캡 → v153: 모바일 상한 1.75 · v170(#44555): 고화질 선택 시 최대 DPR 2× */
+  const baseDpr = (function(){ try { const pf = _perfFixes(); if (pf && typeof pf.dprCap === 'function') return _aquaDprQualityCap(pf.dprCap(Math.min(W.dprCap || 2, window.devicePixelRatio || 1, 1700 / Math.max(Wp, Hp)), _aquaIsMobile())); } catch (e) {} return Math.min(_baseDprRaw, _aquaIsMobile() ? 1.75 : 2); })();
+  const dpr = (function(){ let d0 = Math.max(Math.min(0.9, baseDpr), baseDpr * P.dprMul); if (_aquaHighQuality()) d0 = Math.max(baseDpr * 0.85, d0); return d0; })();
   if (A3._w !== Wp || A3._h !== Hp || Math.abs((A3._dpr || 0) - dpr) > 0.012) {
     A3._w = Wp; A3._h = Hp; A3._dpr = dpr;
     renderer.setPixelRatio(dpr); renderer.setSize(Wp, Hp, false); cam.aspect = Wp / Hp; cam.updateProjectionMatrix();
@@ -1680,6 +1689,8 @@ function frame(dt){
   const camZ = H * Math.cos(CAM_PITCH);
   cam.position.set(cx + shx, cy + camYOff + shy, camZ);
   cam.lookAt(cx + shx, cy + shy, 0);
+  /* v170(#44565): 수중 그라디언트 배경판이 카메라 y 를 따라간다 — 위로 올라가도 흰 띠·경계 없이 같은 톤이 이어진다 */
+  try { if (A3.diorama && A3.diorama.back) A3.diorama.back.position.y = cy + shy; } catch (eBd) {}
   cam.fov = 38; cam.near = 0.1; cam.far = Math.max(90, H * 3.2); cam.updateProjectionMatrix();
   /* v141(#43897): 이번 프레임의 실제 카메라 상태 — 이름표(labelAnchors)가 같은 값으로 투영한다(shake 포함) */
   A3.camNow = { cx: cx + shx, cy: cy + shy, camOff: camYOff, camZ: camZ, tanHalf: Math.tan(fovRad / 2), aspect: cam.aspect || (Wp / Hp) };
@@ -1841,7 +1852,7 @@ function frame(dt){
         });
         ne._fogMats = fogMats;
         /* v115: 은신 중 반투명 표시(0.55)용 — transparent 를 미리 켜 두고 opacity 만 전환 */
-        try { fogMats.forEach(m => { if (m && m.name !== 'Eyes') { m.transparent = true; m.opacity = 1; m.depthWrite = true; m.visible = true; } }); } catch (e5) {}
+        try { fogMats.forEach(m => { if (m && m.name !== 'Eyes') { m.transparent = true; m.opacity = 1; m.depthWrite = true; m.visible = true; m.userData._v170Em = (m.emissive && m.emissive.getHex) ? m.emissive.getHex() : null; m.userData._v170EmI = (m.emissiveIntensity != null) ? m.emissiveIntensity : 1; } }); } catch (e5) {}
       } catch (e2) {}
       /* v114(#57745·#57748): 변종 재질 — 희귀 진주/전설 금색/신화 홀로그램 (일반은 원색 그대로) */
       try { applyVariantMats(ne, wantVar); } catch (e4) {}
@@ -1890,10 +1901,13 @@ function frame(dt){
     const _hidNow = !!G.hidden;
     if (A3._hidVis !== _hidNow) {
       A3._hidVis = _hidNow; A3.hidden = _hidNow;
-      try { if (pe._fogMats) pe._fogMats.forEach(m => { if (!m || m.name === 'Eyes') return; m.opacity = _hidNow ? HIDDEN_OPACITY : 1; m.depthWrite = !_hidNow; }); } catch (e8) {}
+      try { if (pe._fogMats) pe._fogMats.forEach(m => { if (!m || m.name === 'Eyes') return; m.opacity = _hidNow ? HIDDEN_OPACITY : 1; m.depthWrite = !_hidNow;
+        /* v170(#44551): 숨음 중엔 은은한 골드 자체발광으로 내 물고기를 또렷하게(해제 시 원래 emissive 복원) */
+        if (m.emissive && m.userData && m.userData._v170Em != null) { if (_hidNow) { m.emissive.setHex(HIDDEN_GOLD_EM); m.emissiveIntensity = 0.42; } else { m.emissive.setHex(m.userData._v170Em); m.emissiveIntensity = m.userData._v170EmI; } }
+      }); } catch (e8) {}
     }
     /* v135(#43838): 매 프레임 불변식 재확인 — 은신 중에도 0.70 미만 0(완전 투명 0), 다른 경로로 opacity 가 내려가면 즉시 복구 */
-    try { const _hidOp = _hidNow ? HIDDEN_OPACITY : 1; if (pe._fogMats) pe._fogMats.forEach(m => { if (!m || m.name === 'Eyes') return; if (m.visible === false) m.visible = true; if (!(m.opacity >= _hidOp - 0.001)) m.opacity = _hidOp; if (m.depthWrite === _hidNow) m.depthWrite = !_hidNow; }); } catch (e9) {}
+    try { const _hidOp = _hidNow ? Math.max(HIDDEN_OPACITY_MIN, HIDDEN_OPACITY) : 1; if (pe._fogMats) pe._fogMats.forEach(m => { if (!m || m.name === 'Eyes') return; if (m.visible === false) m.visible = true; if (!(m.opacity >= _hidOp - 0.001)) m.opacity = _hidOp; if (m.depthWrite === _hidNow) m.depthWrite = !_hidNow; }); } catch (e9) {}
     /* v75(#53507): 플레이어 주변 골드 발광 링(A3.playerRing) 완전 제거 — 링을 만들지도 표시하지도 않는다 (골드 '나 · XXcm' 배지는 v106 2D 라벨로 그대로 유지) */
     A3.playerRing = null;
     /* 클립: 먹방(Attack) > 부스트/빠름(Fast) > 기본(Normal) */
@@ -1924,9 +1938,10 @@ function frame(dt){
         A3.sessionMats.push(sm); A3.skinSprite = new THREE.Mesh(aq3dGeo('orb'), sm); A3.skinSprite.renderOrder = 5; A3.scene.add(A3.skinSprite); A3.skinKey = 'halo';
       }
       const _HS = A3.skinSprite; _HS.visible = true; _HS.position.set(wx, wy + Math.sin(t * 2.4) * 0.05, -0.04);
-      _HS.scale.setScalar(Math.max(0.7, len * 1.9)); _HS.rotation.z = Math.sin(t * 0.8) * 0.16; /* v166: 후광 축소·저투명 — 물고기 몸통 100% 노출 */
-      _HS.material.opacity = 0.12 + 0.03 * Math.sin(t * 3.1);
-      _HS.material.color.setHex(G.boostT > 0 ? 0xBFF6FF : (G.feverT > 0 ? 0xFFF0C0 : 0xFFE9BC));
+      /* v170(#44555): 후광이 작은 물고기 주변에 거대한 회색 원(0.7 world)으로 보이던 것 → 몸집 비례(1.25×)로 조이고 더 투명하게 */
+      _HS.scale.setScalar(Math.max(0.16, len * 1.25)); _HS.rotation.z = Math.sin(t * 0.8) * 0.16;
+      _HS.material.opacity = _hidNow ? (0.20 + 0.04 * Math.sin(t * 5.2)) : (0.085 + 0.02 * Math.sin(t * 3.1));
+      _HS.material.color.setHex(_hidNow ? 0xFFD45E : (G.boostT > 0 ? 0xBFF6FF : (G.feverT > 0 ? 0xFFF0C0 : 0xFFE9BC)));   /* v170(#44551): 숨음 중엔 은은한 골드 하이라이트로 내 물고기가 배경에 묻히지 않게 */
       /* v114(#57748): 변종별 후광 — 희귀 사파이어 · 전설 금색 · 신화에는 프레임마다 무지개 hue 회전 */
       if (wantVar === 'rare') { _HS.material.color.setHex(0x9FE6FF); }
       else if (wantVar === 'legendary') { _HS.material.color.setHex(0xFFD14D); _HS.material.opacity = 0.14 + 0.03 * Math.sin(t * 4.2); }
@@ -1950,8 +1965,8 @@ function frame(dt){
         }
       }
     }
-    /* v148(#65816): 방패 거품 — 또렷한 3D 유리 보호막 돔(shieldN>0) · 깨지면 즉시 숨김 + 파편 버스트 */
-    try { updateShieldEffects(wx, wy + Math.sin(t * 2.4) * 0.05, Math.max(0.30, len * 1.08), (G.shieldN || 0) > 0, dt, t); } catch (eSh) {}
+    /* v170(#44553): 방패 거품 — 화면을 덮던 거대 회색 원 → 몸집에 딱 맞는 작은 시안 유리 보호막(len × 0.80)으로 축소 */
+    try { updateShieldEffects(wx, wy + Math.sin(t * 2.4) * 0.05, Math.max(0.18, len * 0.80), (G.shieldN || 0) > 0, dt, t); } catch (eSh) {}
   }
 
   /* --- 먹이 물고기 --- */
@@ -2200,13 +2215,15 @@ function frame(dt){
   };
   for (let i = 0; i < G.bubbles.length; i++) {
     const b = G.bubbles[i]; const u = Math.min(1, b.t / b.dur); const al = Math.sin(u * Math.PI);
-    useBubble(W2X(b.x), W2Y(b.y) + u * 1.2, 0.35, (b.r * S) * 5.5, al * 0.85);
+    /* v170(#44555): 먹기·부스트·방패 때 화면을 덮던 거대 회색 반투명 원형 구체 → 작고 투명한 진짜 기포로 축소(최대 0.20 world ≈ 4cm) */
+    const bsz = Math.min(0.20, Math.max(0.03, (b.r * S) * 1.25));
+    useBubble(W2X(b.x), W2Y(b.y) + u * 1.2, 0.35, bsz, Math.min(0.55, al * 0.55));
   }
-  /* 상승 기포 기둥 — 해저에서 수면까지 뽀글뽀글 */
+  /* 상승 기포 기둥 — 해저에서 수면까지 뽀글뽀글 (v170(#44555): 크기·투명도 축소로 시야 가림 0) */
   for (let i = 0; i < 56; i++) {
     const sp = 0.12 + (i % 5) * 0.03; const ph = (t * sp + i * 0.37) % 1;
     const bx = ((i * 73) % 25 - 12) + Math.sin(t * 1.4 + i) * 0.3, bz = -1.6 + ((i * 37) % 8) * 0.4;
-    useBubble(bx, -7.4 + ph * 14.8, bz, 0.1 + (i % 4) * 0.045 + ph * 0.02, Math.sin(ph * Math.PI) * 0.82);
+    useBubble(bx, -7.4 + ph * 14.8, bz, 0.045 + (i % 4) * 0.018 + ph * 0.010, Math.sin(ph * Math.PI) * 0.46);
   }
   if (bim) {
     if (bim.count !== bi) { bim.count = bi; bim.visible = bi > 0; }

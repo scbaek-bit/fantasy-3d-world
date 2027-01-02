@@ -624,9 +624,12 @@ function subtractSpanCuts(spans, cuts) {
   }
   return spans;
 }
-function pushFenceArc(kind, cx, cz, r, spans) {
+/* v170(#44541): 울타리 높이(h) — 점프(jumpY > 0.35) 중 height ≤ 1.1m 인 낮은 울타리는 뛰어넘을 수 있다(외곽 1.32m 는 불가) */
+var FENCE_H = { plotFence: 0.92, flowerFence: 0.92, outerFence: 1.32 };
+function pushFenceArc(kind, cx, cz, r, spans, h) {
   if (!spans || !spans.length) return;
-  state.fenceArcs.push({ tag: 'v170', kind: kind, x: +cx.toFixed(2), z: +cz.toFixed(2), r: r, half: FENCE_HALF, spans: spans });
+  var hh = (h != null) ? h : (FENCE_H[kind] != null ? FENCE_H[kind] : 0.92);
+  state.fenceArcs.push({ tag: 'v170', kind: kind, x: +cx.toFixed(2), z: +cz.toFixed(2), r: r, half: FENCE_HALF, h: hh, spans: spans });
 }
 
 /* ================================================================ 5) 집 터 해석 (실제 장애물 피해 살짝 비켜서기) */
@@ -738,7 +741,7 @@ function buildPlot(p, low) {
   add('lamp', zone, 'lampBulb', lp[0], 1.08, lp[1], { sx: 0.15, sy: 0.19, sz: 0.15, color: 0xFFF0C4 });
   /* 울타리 정원 — 앞문(90°) 쪽을 비워 출입구, 기둥 사이(짧은 간격)만 가로대로 연결 */
   var fenceAngles = low ? [0, 180, 225, 270, 315] : [0, 30, 60, 120, 150, 180, 210, 240, 270, 300, 330];
-  var prev = null;
+  var prev = null, railSegs = [];   /* v170(#44541): 실제로 놓인 가로대 구간(로컬 각도)만 충돌 원호로 만든다 */
   for (var fi = 0; fi < fenceAngles.length; fi++) {
     var fa = fenceAngles[fi] * D2R;
     var fp = W(Math.cos(fa) * 3.0, Math.sin(fa) * 3.0);
@@ -752,15 +755,22 @@ function buildPlot(p, low) {
         if (freeSpot(mx, mz, 0.16, false)) {
           add('box', zone, 'fenceRail', mx, 0.72, mz, { ry: ry2, sx: len, sy: 0.07, sz: 0.06, color: 0xA9743F });
           if (!low) add('box', zone, 'fenceRail', mx, 0.42, mz, { ry: ry2, sx: len, sy: 0.06, sz: 0.055, color: 0x9C6B3C });
+          railSegs.push([prev.deg, fenceAngles[fi]]);
         }
       }
     }
-    prev = { x: fp[0], z: fp[1] };
+    prev = { x: fp[0], z: fp[1], deg: fenceAngles[fi] };
   }
-  /* v170(#44508): 정원 울타리(반지름 3.0m) 슬라이딩 충돌 — 문 방향 출입구(±32°)만 열고 나머지 원호는 막는다 */
-  var doorDeg = ((Math.atan2(p.door.z - p.z, p.door.x - p.x) * 180 / Math.PI) % 360 + 360) % 360;
-  var fStart = (doorDeg + 32) % 360;
-  pushFenceArc('plotFence', p.x, p.z, 3.0, [[+fStart.toFixed(2), +(fStart + 296).toFixed(2)]]);
+  /* v170(#44508): 정원 울타리(반지름 3.0m) 슬라이딩 충돌. v170(#44541): 이제 "기둥+가로대가 실제로 선 구간" 만 막는다 —
+     freeSpot 실패로 기둥/가로대가 빠진 자리는 충돌 원호도 없다(보이지 않는 벽 0). 문 방향 큰 틈(60°→120° · len 3.0 > 2.45)은 자동으로 열린다 */
+  { var fSpans = [], yawDeg = (yaw * 180 / Math.PI);
+    for (var rs2 = 0; rs2 < railSegs.length; rs2++) {
+      var a0d = railSegs[rs2][0], a1d = railSegs[rs2][1];
+      var w0 = (((a0d - yawDeg) % 360) + 360) % 360;
+      fSpans.push([+w0.toFixed(2), +(w0 + (a1d - a0d)).toFixed(2)]);
+    }
+    pushFenceArc('plotFence', p.x, p.z, 3.0, fSpans, FENCE_H.plotFence);
+  }
   /* 울타리 기둥 사이 여유 각도(중간점) — 출입구 쪽은 제외 */
   var sortedF = fenceAngles.slice().sort(function (a, b) { return a - b; });
   var gaps = [];
@@ -977,10 +987,10 @@ function genFlowerLane(low) {
   }, 1);
   /* 목재 울타리 — 꽃길 바깥 둘레(22.8m) 두 구간 */
   var stretches = [[236, 284, low ? 5.0 : 2.5], [100, 142, low ? 5.0 : 2.5]];
-  var flDegs = [], flFlags = [];
+  var flDegs = [], flFlags = [], flRail = [];   /* v170(#44541): 실제로 가로대가 놓인 구간만 충돌 원호로 만든다(저사양 5° 스텝처럼 가로대 없이 기둥만 선 자리의 보이지 않는 벽 0) */
   for (var si = 0; si < stretches.length; si++) {
     var st = stretches[si], prev = null;
-    var sDegs = [], sFlags = [];
+    var sDegs = [], sFlags = [], sRail = [];
     for (var ad = st[0]; ad <= st[1] + 0.01; ad += st[2]) {
       var a3 = ad * D2R, fr = 22.8;
       var fx = Math.cos(a3) * fr, fz = Math.sin(a3) * fr;
@@ -995,11 +1005,12 @@ function genFlowerLane(low) {
           var mx = (fx + prev.x) / 2, mz = (fz + prev.z) / 2, ry2 = Math.atan2(-dz, dx);
           add('box', zone, 'fenceRail', mx, 0.72, mz, { ry: ry2, sx: len, sy: 0.07, sz: 0.06, color: 0xA9743F });
           if (!low) add('box', zone, 'fenceRail', mx, 0.4, mz, { ry: ry2, sx: len, sy: 0.06, sz: 0.055, color: 0x9C6B3C });
+          sRail.push([prev.deg, ad]);
         }
       }
-      prev = { x: fx, z: fz };
+      prev = { x: fx, z: fz, deg: ad };
     }
-    flDegs.push(sDegs); flFlags.push(sFlags);
+    flDegs.push(sDegs); flFlags.push(sFlags); flRail.push(sRail);
   }
   /* v170(#44508): 꽃길 목재 울타리(22.8m) 충돌 — 실제로 선 기둥 사이만 막고, 길·대문·집 출입구가 지나는 각도는 연다 */
   var flCuts = [{ o: 270, h: 4.5 }];                 /* 북쪽 대문(270°) 보도블록 길 */
@@ -1022,10 +1033,11 @@ function genFlowerLane(low) {
       }
     }
   }
-  for (var fsi = 0; fsi < flDegs.length; fsi++) {
-    var fsp = circleSpansFromFlags(flFlags[fsi], flDegs[fsi]);
+  for (var fsi = 0; fsi < flRail.length; fsi++) {
+    var fsp = [];
+    for (var rsi2 = 0; rsi2 < flRail[fsi].length; rsi2++) fsp.push([flRail[fsi][rsi2][0], flRail[fsi][rsi2][1]]);
     fsp = subtractSpanCuts(fsp, flCuts);
-    pushFenceArc('flowerFence', 0, 0, 22.8, fsp);
+    pushFenceArc('flowerFence', 0, 0, 22.8, fsp, FENCE_H.flowerFence);
   }
   /* 간판 3 */
   scatter(zone, 'sign', cap(3), 0.55, flowerSampler, true, function (x, z, k) {
@@ -1110,7 +1122,7 @@ function genVillageOuter(low) {
     valid.push(nearOuterGate(ad) < 0 && !outerBlocked(px, pz, 0.22)); degs.push(ad);
   }
   /* v170(#44508): 외곽 나무 울타리(47.2m) 슬라이딩 충돌 원호 — 기둥·가로대가 실제로 선 구간만 막는다(대문 6곳·자연 개구부는 열림) */
-  pushFenceArc('outerFence', 0, 0, OUTER_FENCE_R, circleSpansFromFlags(valid, degs));
+  pushFenceArc('outerFence', 0, 0, OUTER_FENCE_R, circleSpansFromFlags(valid, degs), FENCE_H.outerFence);
   for (i = 0; i < N; i++) {
     if (!valid[i]) continue;
     ad = degs[i]; a = ad * D2R;
