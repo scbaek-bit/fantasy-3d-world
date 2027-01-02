@@ -1,6 +1,6 @@
 # V142 AQUA BOT GROWTH — 3D 아쿠아 '살아 숨쉬는 바다' 일반 봇 성장·순위 경쟁
 
-- 대상: `scbaek-bit/fantasy-3d-world` `origin/main` `13ec572` (**?v=178**) → 작업 브랜치 `dev/pickle-v142-aqua-bot-growth-and-living-sea` (`main` 무접촉 · 로컬 커밋만)
+- 대상: `scbaek-bit/fantasy-3d-world` `origin/main` `13ec572` (**?v=179**) → 작업 브랜치 `dev/pickle-v142-aqua-bot-growth-and-living-sea` (`main` 무접촉 · 로컬 커밋만)
 - 수정 파일: `js/petland-v106-games.js` **한정** (CSS · 타 게임 · 무기 파일 무접촉) + 테스트 2개(`tests/v141-aqua-deep-sim.test.js` 계약 갱신, `tests/v142-aqua-bot-growth.test.js` 신규)
 - 계기: `docs/V141-AQUA-AUDIT.md` §3-5 실측 결함 — 바다가 `18000×10000`(4.46×)으로 넓어진 뒤에도 봇 탐지 반경 `foodR` 300~560 · 먹이 상한 64~84 그대로라 **일반 봇 9마리가 3분 내내 레벨업 0 · 43~44cm 고정**. 3분 순위표 상위는 내 크기를 따라오는 난입(`aqSpawnIntruder`)이 채웠다.
 

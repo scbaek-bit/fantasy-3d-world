@@ -16,7 +16,7 @@ if (!D) return;
 if (D.V175PauseCard && D.V175PauseCard.__installed) return;
 var doc = root.document || null;
 
-var AV = '?v=178';
+var AV = '?v=179';
 var VERSION = 175;
 var NAME = 'PauseCard';
 

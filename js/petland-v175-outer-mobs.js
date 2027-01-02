@@ -40,7 +40,7 @@
         meadowMobsStats() · forestMobsStats() · pondMobsStats()
         canTameNearest(zone) · tryTameNearest(zone, opts) · defeatMob(mobOrIdx) · interactFromContext(e)
         install() · state()
-   ※ index.html 한 줄 : <script src="js/petland-v175-outer-mobs.js?v=178"></script> (petland-v174-zones-ruins.js 뒤)
+   ※ index.html 한 줄 : <script src="js/petland-v175-outer-mobs.js?v=179"></script> (petland-v174-zones-ruins.js 뒤)
    ════════════════════════════════════════════════════════════════════════════ */
 (function (root) {
 'use strict';

@@ -1,7 +1,7 @@
 /* 🃏 v175 병렬 6 — 위키형 상세 정보 창(#v59InfoDrawer) → 상용 모바일 게임형 컴팩트 게임 카드 리디자인 검증
    실행: node tests/v175-pause-card.test.js   (순수 Node + jsdom · Chromium/스크린샷 0 · 결정적)
 
-   [A] 정적 — 문법(node --check) · 신규 3파일 · index.html 링크/스크립트 1줄씩(?v=178 최후미) · 기존 파일 무접촉
+   [A] 정적 — 문법(node --check) · 신규 3파일 · index.html 링크/스크립트 1줄씩(?v=179 최후미) · 기존 파일 무접촉
        · CSS: 중괄호 균형 · blur( 0 · backdrop-filter 전부 none · 전 셀렉터 접두사 · 78dvh · 내부 스크롤 · padding-bottom
        · 원신 다크 슬레이트 + 골드 림/CTA · 오션 가격 #fde68a · 신규 클래스 실재 · url()/@import 0
    [B] jsdom 동작 — 가짜 V59(원본 petland-arcade-ui.js fillInfo 마크업 재현)에 모듈 설치 후 5종 미니게임 검증
@@ -39,7 +39,7 @@ const CSS_RAW = read(CSS_PATH);
 const CSS = CSS_RAW.replace(/\/\*[\s\S]*?\*\//g, '');
 const HTML = read('index.html');
 const BASE = '47a4ab1';
-const BR_TIP = 'f37873d'; /* v176 통합: 이 브랜치 자체 커밋(f37873d)의 변경 범위만 검사 — 타 브랜치 머지·캐시버스터 승격(?v=178)은 제외 */
+const BR_TIP = 'f37873d'; /* v176 통합: 이 브랜치 자체 커밋(f37873d)의 변경 범위만 검사 — 타 브랜치 머지·캐시버스터 승격(?v=179)은 제외 */
 const PREFIX = 'html body:not(#v170ga):not(#v170gb):not(#v170gc) #arcadePlay#arcadePlay#arcadePlay #v59InfoDrawer#v59InfoDrawer#v59InfoDrawer';
 
 /* ================================================================ [A] 정적 검증 */
@@ -54,15 +54,15 @@ section('[A] 문법 · 신규 3파일 · index.html · 기존 파일 무접촉')
   ok('신규 독립 3파일 존재 — js · style · tests', fs.existsSync(P(MOD_PATH)) && fs.existsSync(P(CSS_PATH)) && fs.existsSync(P(TEST_PATH)));
   ok('모듈 크기 — js ' + MOD.split('\n').length + '줄(' + MOD.length + '자) · css ' + CSS_RAW.split('\n').length + '줄(' + CSS_RAW.length + '자)', MOD.length > 12000 && CSS_RAW.length > 12000);
 
-  ok('index.html — style-v175-pause-card.css?v=178 정확히 1줄 · id="v175-pc-css" · </head> 직전(v173-quest-tame 뒤)',
-    (HTML.match(/style-v175-pause-card\.css\?v=178/g) || []).length === 1 &&
-    /<link rel="stylesheet" id="v175-pc-css" href="style-v175-pause-card\.css\?v=178">/.test(HTML) &&
-    HTML.indexOf('style-v173-quest-tame.css?v=178') < HTML.indexOf('style-v175-pause-card.css?v=178') &&
-    HTML.indexOf('style-v175-pause-card.css?v=178') < HTML.indexOf('</head>'));
-  ok('index.html — js/petland-v175-pause-card.js?v=178 정확히 1줄 · 최후미(v174-zones-ruins 뒤 · </body> 직전)',
-    (HTML.match(/petland-v175-pause-card\.js\?v=178/g) || []).length === 1 &&
-    HTML.indexOf('js/petland-v174-zones-ruins.js?v=178') < HTML.indexOf('js/petland-v175-pause-card.js?v=178') &&
-    HTML.indexOf('js/petland-v175-pause-card.js?v=178') < HTML.indexOf('</body>'));
+  ok('index.html — style-v175-pause-card.css?v=179 정확히 1줄 · id="v175-pc-css" · </head> 직전(v173-quest-tame 뒤)',
+    (HTML.match(/style-v175-pause-card\.css\?v=179/g) || []).length === 1 &&
+    /<link rel="stylesheet" id="v175-pc-css" href="style-v175-pause-card\.css\?v=179">/.test(HTML) &&
+    HTML.indexOf('style-v173-quest-tame.css?v=179') < HTML.indexOf('style-v175-pause-card.css?v=179') &&
+    HTML.indexOf('style-v175-pause-card.css?v=179') < HTML.indexOf('</head>'));
+  ok('index.html — js/petland-v175-pause-card.js?v=179 정확히 1줄 · 최후미(v174-zones-ruins 뒤 · </body> 직전)',
+    (HTML.match(/petland-v175-pause-card\.js\?v=179/g) || []).length === 1 &&
+    HTML.indexOf('js/petland-v174-zones-ruins.js?v=179') < HTML.indexOf('js/petland-v175-pause-card.js?v=179') &&
+    HTML.indexOf('js/petland-v175-pause-card.js?v=179') < HTML.indexOf('</body>'));
   ok('기존 JS/CSS 무접촉 — ' + BASE + ' 대비 변경 파일은 index.html(+2/-0) + 신규 3파일뿐', (() => {
     let out = '';
     try { out = execFileSync('git', ['diff', '--name-only', BASE + '..' + BR_TIP], { cwd: ROOT, stdio: 'pipe' }).toString(); } catch (e) { return false; }
@@ -134,7 +134,7 @@ function statsHtml(cells) {
 const TIP = (t) => '<div class="v59m-sec-t"><span>플레이 팁</span><em></em></div><div class="v59m-note">' + t + '</div>';
 const GOAL = (t) => '<div class="v59m-sec-t"><span>스테이지 목표</span><em></em></div><div class="v59m-note goal">' + t + '</div>';
 const ITEM = (src, name, lv, cls) => '<div class="v59m-item' + (cls ? ' ' + cls : '') + '"><img src="' + src + '" alt="" draggable="false"><b>' + name + '</b><i>' + lv + '</i></div>';
-const BUY = (k, cost, can) => '<button type="button" class="v59m-buy' + (can ? ' can' : '') + '" data-v59m="buy" data-k="' + k + '"' + (can ? '' : ' disabled') + '><img src="assets/artpack/boosters-a/bonus_coins.webp?v=178" alt="" draggable="false">' + cost + '</button>';
+const BUY = (k, cost, can) => '<button type="button" class="v59m-buy' + (can ? ' can' : '') + '" data-v59m="buy" data-k="' + k + '"' + (can ? '' : ' disabled') + '><img src="assets/artpack/boosters-a/bonus_coins.webp?v=179" alt="" draggable="false">' + cost + '</button>';
 
 const WIKI = {
   rush: {
@@ -143,7 +143,7 @@ const WIKI = {
       GOAL('파란 게이트를 통과해 진행도를 100% 채우고 보스를 격파하세요.') +
       '<div class="v59m-sec">' +
         '<div class="v59m-sec-t"><span>보유 무기</span><em>게이트로 교체</em></div>' +
-        '<div class="v59m-grid">' + ITEM('assets/artpack/survival-aqua/orb.webp?v=178', '낡은 단검', '전용 무기') + '</div>' +
+        '<div class="v59m-grid">' + ITEM('assets/artpack/survival-aqua/orb.webp?v=179', '낡은 단검', '전용 무기') + '</div>' +
         '<div class="v59m-sec-t"><span>스테이지 규칙</span><em></em></div>' +
         '<div class="v59m-note">좌우 드래그로 분대를 움직여 파란 게이트(+·×)를 통과하세요. 무기 게이트로 산탄·화염·성검·쌍도끼·레이저를 얻고, 보스 돌진 예고가 뜨면 화력을 집중하세요.</div>' +
       '</div>' + TIP('좌우로 움직여 파란 게이트를 통과하세요. 보스의 돌진 예고가 보이면 보스 앞에 화력을 모으세요.')
@@ -154,15 +154,15 @@ const WIKI = {
       GOAL('제한 시간 05:00 동안 생존하고 보스를 격파해 스테이지를 클리어하세요.') +
       '<div class="v59m-sec">' +
         '<div class="v59m-sec-t"><span>보유 무기</span><em>2 / 6</em></div><div class="v59m-grid">' +
-          ITEM('assets/artpack/survival-aqua/holy_slash.webp?v=178', '성스러운 베기', 'Lv.2') +
-          ITEM('assets/artpack/survival-aqua/celestial_sword.webp?v=178', '천상의 대검', '★ 진화', 'evo') +
+          ITEM('assets/artpack/survival-aqua/holy_slash.webp?v=179', '성스러운 베기', 'Lv.2') +
+          ITEM('assets/artpack/survival-aqua/celestial_sword.webp?v=179', '천상의 대검', '★ 진화', 'evo') +
         '</div>' +
         '<div class="v59m-sec-t"><span>진화 조합</span><em>2종</em></div>' +
-        '<div class="v59m-row evo done"><span class="v59m-goal-ic"><img src="assets/artpack/survival-aqua/holy_slash.webp?v=178" alt=""></span><span class="v59m-row-lb"><b>성스러운 베기 → 천상의 검기</b><em>진화 완료</em></span><span class="v59m-mini"><i style="width:100%"></i></span></div>' +
-        '<div class="v59m-row evo"><span class="v59m-goal-ic"><img src="assets/artpack/survival-aqua/sword.webp?v=178" alt=""></span><span class="v59m-row-lb"><b>회전 성검 → 천상의 대검</b><em>무기 Lv.1/3 · 힘의 문장 0/2</em></span><span class="v59m-mini"><i style="width:17%"></i></span></div>' +
+        '<div class="v59m-row evo done"><span class="v59m-goal-ic"><img src="assets/artpack/survival-aqua/holy_slash.webp?v=179" alt=""></span><span class="v59m-row-lb"><b>성스러운 베기 → 천상의 검기</b><em>진화 완료</em></span><span class="v59m-mini"><i style="width:100%"></i></span></div>' +
+        '<div class="v59m-row evo"><span class="v59m-goal-ic"><img src="assets/artpack/survival-aqua/sword.webp?v=179" alt=""></span><span class="v59m-row-lb"><b>회전 성검 → 천상의 대검</b><em>무기 Lv.1/3 · 힘의 문장 0/2</em></span><span class="v59m-mini"><i style="width:17%"></i></span></div>' +
         '<div class="v59m-sec-t"><span>패시브</span><em>2 / 6</em></div><div class="v59m-grid">' +
-          ITEM('assets/artpack/survival-aqua/power.webp?v=178', '힘의 문장', 'Lv.1', 'p') +
-          ITEM('assets/artpack/survival-aqua/boots.webp?v=178', '바람의 장화', 'Lv.2', 'p') +
+          ITEM('assets/artpack/survival-aqua/power.webp?v=179', '힘의 문장', 'Lv.1', 'p') +
+          ITEM('assets/artpack/survival-aqua/boots.webp?v=179', '바람의 장화', 'Lv.2', 'p') +
           '<div class="v59m-empty">아직 패시브가 없어요</div>' +
         '</div>' +
       '</div>' + TIP('드래그로 이동하고 공격은 자동으로 맡기세요. 바닥의 젬을 모으면 새 능력을 고를 수 있어요.')
@@ -187,8 +187,8 @@ const WIKI = {
       GOAL('남은 이동 횟수 안에 스테이지 목표 간식을 모두 모으세요.') +
       '<div class="v59m-sec">' +
         '<div class="v59m-sec-t"><span>스테이지 목표</span><em>1 / 2 완료</em></div>' +
-        '<div class="v59m-row goal done"><span class="v59m-goal-ic"><img src="assets/minigames/sweet-cookie.png?v=178" alt=""></span><span class="v59m-row-lb"><b>목표 간식 1</b><em>8 / 8</em></span><span class="v59m-mini"><i style="width:100%"></i></span></div>' +
-        '<div class="v59m-row goal"><span class="v59m-goal-ic"><img src="assets/minigames/sweet-cake.png?v=178" alt=""></span><span class="v59m-row-lb"><b>목표 간식 2</b><em>1 / 4</em></span><span class="v59m-mini"><i style="width:25%"></i></span></div>' +
+        '<div class="v59m-row goal done"><span class="v59m-goal-ic"><img src="assets/minigames/sweet-cookie.png?v=179" alt=""></span><span class="v59m-row-lb"><b>목표 간식 1</b><em>8 / 8</em></span><span class="v59m-mini"><i style="width:100%"></i></span></div>' +
+        '<div class="v59m-row goal"><span class="v59m-goal-ic"><img src="assets/minigames/sweet-cake.png?v=179" alt=""></span><span class="v59m-row-lb"><b>목표 간식 2</b><em>1 / 4</em></span><span class="v59m-mini"><i style="width:25%"></i></span></div>' +
         '<div class="v59m-sec-t"><span>특수 간식 규칙</span><em></em></div>' +
         '<div class="v59m-note">4개 일렬 = 로켓 · L/T 모양 = 폭탄 · 5개 일렬 = 무지개 간식 · 2×2 = 프로펠러. 콤보를 쌓으면 FEVER 타임 ×2!</div>' +
       '</div>' + TIP('두 간식의 위치를 바꿔 목표를 채우세요. 특수 간식끼리 바꾸면 함께 터져요.')
@@ -199,10 +199,10 @@ const WIKI = {
       GOAL('제한 시간 안에 모든 타일을 같은 그림 3개씩 맞춰 없애세요.') +
       '<div class="v59m-sec">' +
         '<div class="v59m-sec-t"><span>보유 도구</span><em></em></div><div class="v59m-grid">' +
-          ITEM('assets/ui/tileking-tools/tk-undo.webp?v=178', '되돌리기', '2개', 't') +
-          ITEM('assets/ui/tileking-tools/tk-wand.webp?v=178', '마법봉', '1개', 't') +
-          ITEM('assets/ui/tileking-tools/tk-shuffle.webp?v=178', '섞기', '0개', 't') +
-          ITEM('assets/ui/tileking-tools/tk-raise.webp?v=178', '올리기', '1개', 't') +
+          ITEM('assets/ui/tileking-tools/tk-undo.webp?v=179', '되돌리기', '2개', 't') +
+          ITEM('assets/ui/tileking-tools/tk-wand.webp?v=179', '마법봉', '1개', 't') +
+          ITEM('assets/ui/tileking-tools/tk-shuffle.webp?v=179', '섞기', '0개', 't') +
+          ITEM('assets/ui/tileking-tools/tk-raise.webp?v=179', '올리기', '1개', 't') +
         '</div>' +
         '<div class="v59m-sec-t"><span>스테이지 규칙</span><em></em></div>' +
         '<div class="v59m-note">같은 타일 3개를 나란히 모으면 팝! 트레이는 7칸이고, 빈칸이 부족하면 실패예요. 되돌리기·마법봉·섞기·올리기로 위기를 넘기세요.</div>' +
@@ -326,7 +326,7 @@ function notesVisible(doc) {
 
   const wImg = drawer.querySelector('#v59InfoBody .v59m-item img');
   const wName = drawer.querySelector('#v59InfoBody .v59m-item b');
-  ok('낡은 단검 아이콘 1:1 교정 — rogue_w0.png (파란 구슬 orb.webp 0)', wImg && wImg.getAttribute('src') === 'assets/icons/weapons3d/128/rogue_w0.png?v=178' && (drawer.innerHTML.indexOf('orb.webp') < 0), wImg && wImg.getAttribute('src'));
+  ok('낡은 단검 아이콘 1:1 교정 — rogue_w0.png (파란 구슬 orb.webp 0)', wImg && wImg.getAttribute('src') === 'assets/icons/weapons3d/128/rogue_w0.png?v=179' && (drawer.innerHTML.indexOf('orb.webp') < 0), wImg && wImg.getAttribute('src'));
   ok('낡은 단검 이름 유지 · Lv.1 표기', wName && wName.textContent === '낡은 단검' && drawer.querySelector('#v59InfoBody .v59m-item i').textContent === 'Lv.1');
 
   const help = drawer.querySelector('#v175pcHelp');
@@ -448,7 +448,7 @@ function notesVisible(doc) {
   const drawer = doc.getElementById('v59InfoDrawer');
   const stats = [...drawer.querySelectorAll('.v175pc-stat')].map(c => [c.querySelector('em').textContent, c.querySelector('b').textContent]);
   ok('상태 없음 → 원본 6칸 중 앞 3칸 폴백', stats.length === 3 && stats[0][0] === '진행' && stats[1][0] === '처치' && stats[2][0] === '점수', stats);
-  ok('상태 없음 → 원본 제목에서 STAGE 3 파싱 · 러시 무기 폴백 낡은 단검/rogue_w0.png', drawer.querySelector('#v59InfoTitle').textContent === '팡팡 러시! · STAGE 3' && drawer.querySelector('#v59InfoBody .v59m-item img').getAttribute('src') === 'assets/icons/weapons3d/128/rogue_w0.png?v=178');
+  ok('상태 없음 → 원본 제목에서 STAGE 3 파싱 · 러시 무기 폴백 낡은 단검/rogue_w0.png', drawer.querySelector('#v59InfoTitle').textContent === '팡팡 러시! · STAGE 3' && drawer.querySelector('#v59InfoBody .v59m-item img').getAttribute('src') === 'assets/icons/weapons3d/128/rogue_w0.png?v=179');
 
   /* 중복 로드 — 이미 설치된 모듈을 다시 eval 해도 재래핑 0 */
   const before = D.V59.fillInfo;

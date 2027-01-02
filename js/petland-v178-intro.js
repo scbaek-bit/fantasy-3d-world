@@ -34,7 +34,7 @@ var NAME = 'introTitle';
 var STORAGE_KEY = 'ppw_intro_seen_v178';
 var OPENING_KEY = 'pp-opening-seen-v143';
 var SRC = 'assets/media/intro-15s.mp4';
-var SRC_URL = SRC + '?v=178';
+var SRC_URL = SRC + '?v=179';
 var POSTER = 'assets/media/intro-poster.jpg';
 var EMBLEM = 'assets/ui/title-emblem-v145.webp';
 var EMBLEM_FALLBACK = 'assets/ui/title-emblem-v145.png';

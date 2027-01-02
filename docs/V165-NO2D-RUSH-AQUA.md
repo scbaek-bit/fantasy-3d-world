@@ -1,7 +1,7 @@
 # v165 병렬 2 — 팡팡 러시! · 오션 먹방! · 야생 잔여 2D Sprite/Sakuga 소탕
 
 - **브랜치**: `dev/pickle-v165-no2d-rush-aqua` (워크트리 `/workspace/work-v165-no2d-rush-aqua`)
-- **베이스**: `abdc790a435f504d247552517dbd82de684f71a8` (`?v=178` · `main-v164`) — 로컬 커밋만, 푸시 없음
+- **베이스**: `abdc790a435f504d247552517dbd82de684f71a8` (`?v=179` · `main-v164`) — 로컬 커밋만, 푸시 없음
 - **커밋**: 이 문서·테스트를 포함한 로컬 커밋 1개 (`git log -1` — 최종 SHA 는 작업 보고에 기재 · 푸시 없음)
 - **참고**: `docs/V164-PERF-NO2D.md`(몬스터 웨이브! Sprite 0 · LowPolyVFX 대체 기준) · `v165 병렬 1` `f02fe92` `docs/V165-NO2D-DUNGEON-WORLD.md`(던전·필드)
 - **범위**: `js/petland-arcade.js`(팡팡 러시! 구간만) · `js/petland-v108-aqua3d.js`(오션 먹방!) · `js/petland-wild-v93.js`(야생 필드) · `tests/v153-mobile-perf.test.js`(arcade 해시 핀) · `tests/v155-wardrobe-attach.test.js`(허용 목록) · **신규** `tests/v165-no2d-rush-aqua.test.js` · **신규** 이 문서
