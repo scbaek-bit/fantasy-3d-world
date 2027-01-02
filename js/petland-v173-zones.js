@@ -1223,7 +1223,14 @@ function hookEvents() {
     if (e.stopPropagation) e.stopPropagation();
     try { var WH = root.WorldHub || D.WorldHub; if (WH && typeof WH.close === 'function') WH.close(); } catch (er) {}
     try { if (D.UI && D.UI.arcade && typeof D.UI.arcade.closeWorldMap === 'function') D.UI.arcade.closeWorldMap(); } catch (er) {}
-    if (id === 'snow') enterZone('snow', { via: (card.closest && card.closest('#worldMapModal')) ? 'worldMap' : 'worldHub' });
+    if (id === 'snow') {
+      var viaSnow = (card.closest && card.closest('#worldMapModal')) ? 'worldMap' : 'worldHub';
+      /* v174 구역 모듈이 Z.enterZone 디스패처를 씌운 뒤에는 카드 클릭도 전체 체인으로 위임 —
+         들판·숲·연못·유적이 활성이면 그 구역을 먼저 정리한 뒤 서리 설원으로 전환한다 */
+      var Zsnow = (D && D.Zones) || null;
+      if (Zsnow && typeof Zsnow.enterZone === 'function') Zsnow.enterZone('snow', { via: viaSnow });
+      else enterZone('snow', { via: viaSnow });
+    }
   }, true);
   /* WorldHub 모달 열림 뒤 버블 단계 — 버튼 클릭(내부 toggle)으로 열린 직후 카드를 동기 주입(MutationObserver 백업) */
   doc.addEventListener('click', function () {

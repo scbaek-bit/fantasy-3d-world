@@ -1695,7 +1695,11 @@ function hookEvents() {
     if (e.stopPropagation) e.stopPropagation();
     try { var WH = root.WorldHub || D.WorldHub; if (WH && typeof WH.close === 'function') WH.close(); } catch (er) {}
     try { if (D.UI && D.UI.arcade && typeof D.UI.arcade.closeWorldMap === 'function') D.UI.arcade.closeWorldMap(); } catch (er) {}
-    if (isRuinsId(id)) enterRuins({ via: (card.closest && card.closest('#worldMapModal')) ? 'worldMap' : 'worldHub' });
+    if (isRuinsId(id)) {
+      var viaRuins = (card.closest && card.closest('#worldMapModal')) ? 'worldMap' : 'worldHub';
+      if (Z && typeof Z.enterZone === 'function') Z.enterZone('ruins', { via: viaRuins });
+      else enterRuins({ via: viaRuins });
+    }
   }, true);
   /* WorldHub 모달 열림 직후 동기 주입 (버블) */
   doc.addEventListener('click', function () {
