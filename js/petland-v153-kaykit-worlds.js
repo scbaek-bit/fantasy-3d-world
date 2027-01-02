@@ -1148,11 +1148,13 @@ function moodTargetValues(theme, base) {
   return t;
 }
 /* D.W.updateField 를 1회 래핑 — 하루 시간대(TOD) 계산 뒤에 테마 무드를 덧입힌다 */
+var _moodHookDone = false;   /* v171(44593): 테마 전환 · 재호출 때도 이중 래핑 0 (모듈 스코프 1회) */
 function ensureMoodHook() {
   try {
     var W = D.W;
+    if (_moodHookDone) { if (W && W.updateField && W.updateField.__v153kwMoodHooked) { mood.hookW = W; return true; } return false; }
     if (!W || typeof W.updateField !== 'function') return false;
-    if (W.updateField.__v153kwMoodHooked) { mood.hookW = W; return true; }
+    if (W.updateField.__v153kwMoodHooked) { mood.hookW = W; _moodHookDone = true; return true; }
     var orig = W.updateField;
     var wrapped = function (dt) {
       var r = orig.apply(this, arguments);
@@ -1162,7 +1164,7 @@ function ensureMoodHook() {
     wrapped.__v153kwMoodHooked = true;
     wrapped.__v153kwMoodOrig = orig;
     W.updateField = wrapped;
-    mood.hookW = W;
+    mood.hookW = W; _moodHookDone = true;
     return true;
   } catch (e2) { mood.errors++; return false; }
 }

@@ -742,7 +742,10 @@ function update(dt) {
   return probe(p.x, p.z);
 }
 
+var _mhUpdateHooked = false;   /* v171(44593): 다른 모듈이 W.updateField 위에 래퍼를 얹은 뒤 재시도해도 이중 래핑 0 */
 function wrapUpdateField() {
+  if (_mhUpdateHooked) return true;
+  _mhUpdateHooked = true;
   var c = root.CPL; var W = c && c.W;
   if (!W || typeof W.updateField !== 'function') return false;
   if (W.updateField.__v152mh) return true;
