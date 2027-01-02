@@ -94,7 +94,7 @@ section('[0] 파일 · 문법 · index.html 로드(최후순위 1회) · 불변 
     const v163 = HTML.indexOf('<link rel="stylesheet" href="style-v163-audit-polish.css?v=167">');
     const me = HTML.indexOf('<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=167">');
     const headEnd = HTML.indexOf('</head>');
-    const tail = '<link rel="stylesheet" href="style-v163-audit-polish.css?v=167">\n<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=167">\n</head>';
+    const tail = '<link rel="stylesheet" href="style-v163-audit-polish.css?v=167">\n<link rel="stylesheet" href="style-v167-ui-f6f7.css?v=167">\n<link rel="stylesheet" href="style-v169-genshin-hud.css?v=167">\n</head>';
     return v163 > 0 && me > v163 && me < headEnd && (HTML.match(/style-v167-ui-f6f7\.css/g) || []).length === 1 && HTML.includes(tail);
   })());
   const CORE = read('js/petland-v96-core.js');
