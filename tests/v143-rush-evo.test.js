@@ -283,6 +283,7 @@ console.log('=== [8] 톱날 −2 고정 · 압박 장벽 · 웨이브 · 보너�
   const s0 = R.squadN; const brk = v.pressBreak();
   ok(brk === true && R.press === null && R.squadN === s0 + 2 && R.pressBreaks === 1, '압박 장벽 격파(앞 게이트 통과) → 보너스 +2 분대', { before: s0, after: R.squadN });
   /* 압박 장벽 피해 — 분대 −30% (최소 2) */
+  DBG.rushClearEnemies(); for (const _sh of (R.shots || [])) _sh.alive = false; /* v171: 스크롤 +28% 로 장벽 피격 뒤 남은 틱에 적이 먼저 닿지 않게 격리 */
   R.squadN = 20; R.invulnT = 0; R.gateGuardT = 0; R.pressHits = 0;
   v.spawnEvent('presswall'); DBG.rushStep(280, 0.016, 0);
   ok(R.press === null && R.pressHits === 1 && R.squadN === 14, '장벽에 닿으면 분대 −30%(20→14) · 벽 소모', { squadN: R.squadN, hits: R.pressHits });
