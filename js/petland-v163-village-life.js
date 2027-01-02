@@ -231,7 +231,7 @@ var state = {
   booted: false, built: false, scene: null, group: null,
   walkers: [], routes: null, assets: null, amb: null,
   bubble: null, layer: null, styleEl: null,
-  lamps: [], lampMesh: null, lampMat: null, pool: [], modeObs: null,
+  lamps: [], lampMesh: null, lampMat: null, pool: [], poolSlots: null, modeObs: null,
   owned: newOwned(),
   t: 0, ambFade: 0, insideVillage: true, lastBubbleT: -1e9,
   light: null, locked: false, active: true,
@@ -629,7 +629,13 @@ function findVillageLamps(scene, T) {
   state.lamps = fallbackLamps();
   return -1;
 }
-function applyLighting(st, t, player) {
+/* v171(44579): 풀링 등불 안정화 상수 — 기존에는 매 프레임 최근접 2곳을 다시 골라 등불 사이를 달릴 때
+   빛이 순간이동 · 껐다 켜지며(swapping/popping) 화면이 번쩍였다.
+   · 교체는 새 등불이 지금 등불보다 4m 넘게 가까울 때만, 꺼진(level <= 0.02) 뒤에만 한다
+   · intensity 는 level(0..1) 로 부드럽게 수렴(약 0.4초)
+   · 현재 등불이 18m 넘게 멀어졌다면(카메라 뒤로 한참 빠지거나 순간이동·맵 워프) 조명이 이미 화면 밖 → 페이드 없이 즉시 교체(팝 0) */
+var POOL_SWAP_MARGIN = 4.0, POOL_OUT_RANGE = 18.0, POOL_FADE_RATE = 10;
+function applyLighting(st, t, player, dt) {
   var Fd = (D.W && D.W.field) || null;
   /* 공유 emissiveIntensity — 마을의 모든 등불(가로등·대문·광장)이 같은 값 1개를 공유한다 */
   var sharedI = st.lampIntensity + 0.10 * Math.sin(t * 2.9) * st.warmth;
@@ -656,23 +662,56 @@ function applyLighting(st, t, player) {
       if (g.material.color && typeof g.material.color.setHex === 'function') { try { g.material.color.setHex(LAMP_COLOR); } catch (e) {} }
     }
   }
-  /* ③ PointLight 2개 풀링 — 플레이어와 가장 가까운 등불 2곳만 밤에 켠다 */
+  /* ③ PointLight 2개 풀링 — v171(44579): 히스테리시스(±4m) + intensity 페이드(lerp) + 교체 시 페이드아웃→재배치→페이드인 */
   var pool = state.pool, lamps = state.lamps, p = player || { x: 0, z: 0 };
   if (pool && pool.length) {
-    var b1 = -1, b2 = -1, d1 = 1e18, d2 = 1e18;
-    for (var li = 0; li < lamps.length; li++) {
-      var L = lamps[li]; var dd = (L.x - p.x) * (L.x - p.x) + (L.z - p.z) * (L.z - p.z);
-      if (dd < d1) { d2 = d1; b2 = b1; d1 = dd; b1 = li; } else if (dd < d2) { d2 = dd; b2 = li; }
+    var warmOn = st.warmth > 0.03;
+    var step = (dt != null && +dt > 0 && isFinite(+dt)) ? Math.min(0.05, +dt) : 0.016;
+    if (!state.poolSlots || state.poolSlots.length !== pool.length) {
+      state.poolSlots = [];
+      for (var si = 0; si < pool.length; si++) state.poolSlots.push({ lamp: -1, swapTo: -1, level: 0, fadeIn: false });
     }
-    for (var pi = 0; pi < pool.length; pi++) {
-      var pl = pool[pi]; var idx = pi === 0 ? b1 : b2; var lamp = idx >= 0 ? lamps[idx] : null;
-      if (pl && lamp && st.warmth > 0.03) {
-        pl.position.set(lamp.x, lamp.y + 0.12, lamp.z);
-        pl.intensity = st.poolIntensity * (0.92 + 0.08 * Math.sin(t * 2.7 + pi * 1.9));
-        pl.distance = 8.5; pl.visible = true;
-      } else if (pl) { pl.intensity = 0; pl.visible = false; }
+    var slots = state.poolSlots, nP = pool.length, nL = lamps.length, k;
+    function poolDist2(idx) { var Q = lamps[idx]; var qx = Q.x - p.x, qz = Q.z - p.z; return qx * qx + qz * qz; }
+    var reserved = {};
+    for (k = 0; k < nP; k++) { var sk = slots[k]; if (sk.lamp >= nL) sk.lamp = -1; if (sk.swapTo >= nL) sk.swapTo = -1; if (sk.lamp >= 0) reserved[sk.lamp] = true; if (sk.swapTo >= 0) reserved[sk.swapTo] = true; }
+    for (k = 0; k < nP; k++) {
+      var slot = slots[k];
+      if (!warmOn || slot.swapTo >= 0) continue;   /* 낮: 배치 판단 없이 조용히 꺼진다 · 교체 페이드아웃 중: 유지 */
+      var cur = slot.lamp, best = -1, bestD = 1e18;
+      for (var li = 0; li < nL; li++) {
+        if (li === cur || reserved[li]) continue;
+        var d2 = poolDist2(li); if (d2 < bestD) { bestD = d2; best = li; }
+      }
+      if (cur < 0) {
+        if (best >= 0) { slot.lamp = best; reserved[best] = true; slot.level = 0; slot.fadeIn = false; }
+      } else {
+        var curD = Math.sqrt(poolDist2(cur)), bestR = Math.sqrt(bestD);
+        if (curD > POOL_OUT_RANGE) { if (best >= 0 && bestR < curD - 0.01) { slot.lamp = best; reserved[best] = true; } }   /* 18m 밖(카메라 뒤·맵 워프) = 이미 안 보임 → 더 가까운 등불로 즉시 교체(팝 0) */
+        else if (best >= 0 && bestR < curD - POOL_SWAP_MARGIN) { slot.swapTo = best; reserved[best] = true; }  /* ±4m 히스테리시스 */
+      }
     }
-    state.poolActive = (st.warmth > 0.03) ? Math.min(pool.length, lamps.length) : 0;
+    for (k = 0; k < nP; k++) {
+      var s2 = slots[k], pl = pool[k]; if (!pl) continue;
+      /* 교체 신호 → 먼저 페이드아웃, 완전히 꺼진(<=0.02) 순간 새 등불로 갈아탄 뒤 페이드인 */
+      if (s2.swapTo >= 0 && s2.level <= 0.02) { s2.lamp = s2.swapTo; s2.swapTo = -1; s2.level = 0; s2.fadeIn = true; }
+      var lampNow = (s2.lamp >= 0 && s2.lamp < nL) ? lamps[s2.lamp] : null;
+      var on = !!(warmOn && lampNow && s2.swapTo < 0);
+      if (on) {
+        if (s2.level <= 0.02 && !s2.fadeIn) s2.level = 1;   /* 꺼진 상태에서의 첫 점등(밤 시작)은 즉시 */
+        else { s2.level += (1 - s2.level) * Math.min(1, step * POOL_FADE_RATE); if (s2.level > 0.995) { s2.level = 1; s2.fadeIn = false; } }
+      } else {
+        s2.level += (0 - s2.level) * Math.min(1, step * POOL_FADE_RATE);
+        if (s2.level < 0.02) s2.level = 0;
+      }
+      if (s2.level > 0.004 && lampNow) {
+        pl.position.set(lampNow.x, lampNow.y + 0.12, lampNow.z);
+        pl.distance = 8.5;
+        pl.intensity = st.poolIntensity * s2.level * (0.92 + 0.08 * Math.sin(t * 2.7 + k * 1.9));
+        pl.visible = true;
+      } else { pl.intensity = 0; pl.visible = false; }
+    }
+    state.poolActive = warmOn ? Math.min(pool.length, lamps.length) : 0;
   }
 }
 
@@ -885,7 +924,7 @@ function attach(scene) {
   }
   scene.add(group);
   state.group = group; state.scene = scene; state.built = true;
-  state.assets = assets; state.routes = routes; state.walkers = walkers; state.amb = amb; state.pool = pool;
+  state.assets = assets; state.routes = routes; state.walkers = walkers; state.amb = amb; state.pool = pool; state.poolSlots = null;
   state.npcsLoaded = 0;
   state.t = 0; state.ambFade = 0; state.insideVillage = true; state.lastBubbleT = -1e9;
   state.projV = (typeof T.Vector3 === 'function') ? new T.Vector3(0, 0, 0) : null;
@@ -922,7 +961,7 @@ function dispose() {
   try { if (state.styleEl && state.styleEl.parentNode) state.styleEl.parentNode.removeChild(state.styleEl); } catch (e) {}
   state.layer = null; state.styleEl = null; state.bubble = null;
   state.group = null; state.scene = null; state.built = false;
-  state.walkers = []; state.assets = null; state.amb = null; state.pool = [];
+  state.walkers = []; state.assets = null; state.amb = null; state.pool = []; state.poolSlots = null;
   state.npcsLoaded = 0;
   try { if (state.modeObs) { state.modeObs.disconnect(); state.modeObs = null; } } catch (e) {}
   state.lamps = []; state.lampMesh = null; state.lampMat = null; state.light = null;
@@ -950,7 +989,7 @@ function tick(dt) {
   } else if (state.layer && state.layer.style.display === 'none') state.layer.style.display = '';
   var st = lightStateAt(currentTime());
   state.light = st;
-  applyLighting(st, t, p);
+  applyLighting(st, t, p, d);   /* v171(44579): dt 전달 — 등불 풀링 페이드(lerp) */
   var r = Math.hypot(p.x || 0, p.z || 0);
   if (r <= SAFE_RADIUS) state.insideVillage = true; else if (r > SAFE_EXIT) state.insideVillage = false;
   if (active) updateAmbience(d, t, st, p, state.insideVillage);   /* v167: 마을 밖 모드 = 산책·앰비언스·인사 전부 일시정지 */
