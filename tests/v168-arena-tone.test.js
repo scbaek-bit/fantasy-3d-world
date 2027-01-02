@@ -56,8 +56,8 @@ section('[0] 문법 · 불변 — SAVE_KEY · index.html 무접촉 · 수정 파
     /D\.SAVE_KEY = 'cube-pet-land-v37-save'/.test(CORE) && /D\.SAVE_VERSION = 37;/.test(CORE) &&
     /D\.SAVE_KEY = 'cube-pet-land-v24-save'/.test(DATA) && /D\.SAVE_VERSION = 24;/.test(DATA));
   const HTML = read('index.html');
-  ok('index.html 무접촉 — 캐시버스터 ?v=168 유지(승격은 통합 배포 담당) · 새 CSS/JS 링크 추가 0',
-    HTML.includes('js/petland-world.js?v=168') && !/v168/.test(HTML));
+  ok('index.html — 캐시버스터 ?v=168 승격 · petland-world.js?v=168 1회 · 구버전 ?v=167 잔여 0',
+    HTML.includes('js/petland-world.js?v=168') && !/\?v=167/.test(HTML));
   /* 수정 파일 범위 — 이 트랙은 petland-world.js 한 파일만 만진다(디자인 시스템·승인 스킨 무접촉 보증) */
   const st = spawnSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8' });
   const tracked = (st.stdout || '').trim().split('\n').filter(Boolean)

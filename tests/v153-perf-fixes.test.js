@@ -136,11 +136,11 @@ section('[1] 구문 · index.html 로드 순서 · SAVE_KEY/SAVE_VERSION 불변 
   const untouched = {
     /* v165 통합 기준 — world(v165 병렬1 잔여 2D Sprite → 로우폴리 3D) · lowspec·v143-story(캐시버스터 165 승격) 해시 갱신
        · data·v96-core 는 무접촉 유지 */
-    'js/petland-world.js': '8f37ec224b617c863534d6bd45d2aa944d64244fb29390a749fc3941b5de60a2',
-    'js/petland-lowspec.js': '59db5217537c3fbf2d66b14440200b4237920fe2fe24c7cbc745b664301fad66',
+    'js/petland-world.js': '209f2dd218e230123222b961d673f194f167c53cebefd35575cd24709882d9ad',
+    'js/petland-lowspec.js': 'a268897e35c6d6b51e36a70cc62099ebcf330203a0585ef11bcb8ef389966e3c',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
     'js/petland-v96-core.js': '7fbf79bfb5ffaec7873a2b7aaafdb2f8e27107a0604ccbe155f2175a4126330c',
-    'js/petland-v143-story.js': '82d734f1014ff1bac72eef05bf1704e8cc86063830d6b8ffe1d81655214ebd0b'
+    'js/petland-v143-story.js': 'c1091bb6d7fab403bb61f513f452a0a66de806eb6fca444e1dfe3dba39f717c4'
   };
   const bad = [];
   for (const f of Object.keys(untouched)) if (sha(f) !== untouched[f]) bad.push(f);

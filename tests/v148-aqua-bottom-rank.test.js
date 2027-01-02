@@ -39,7 +39,7 @@ ok('CSS #aqRankChip — top safe+144 · right 8 · 30px 칩(안여백 5/10 · li
 ok('CSS — #aqRankMini.collapsed 일 때만 #aqRankChip.on 표시 · 로딩 커튼 중 숨김',
   /html body:has\(#aqRankMini\.collapsed\) #aqTraitsFx #aqRankChip\.on \{ display: inline-flex; \}/.test(CSS) && /html body:has\(#aquaCurtain:not\(\.off\)\) #aqTraitsFx #aqRankChip \{ display: none !important; \}/.test(CSS));
 ok('JS rankChipHtml — 1위 + 3D 물고기 아이콘 + 닉네임 + cm + ⌄ (보드 rankRowsHtml 과 같은 아이콘 매핑)',
-  /function rankChipHtml\(st\) \{[\s\S]{0,900}?return '<b>1위<\/b>' \+[\s\S]{0,400}?aqrc-ic[\s\S]{0,200}?aqrc-nm[\s\S]{0,120}?<em>' \+ fmtCm\(e\.cm\) \+ 'cm<\/em>' \+[\s\S]{0,120}?aqrc-caret/.test(SAT));
+  /function rankChipHtml\(st\) \{[\s\S]{0,900}?return '<b>1위<\/b>' \+[\s\S]{0,400}?aqrc-ic[\s\S]{0,200}?aqrc-nm[\s\S]{0,120}?<em>' \+ (?:fmtCm\(e\.cm\) \+ 'cm'|fmtSize\(e\.cm\)) \+ '<\/em>' \+[\s\S]{0,120}?aqrc-caret/.test(SAT));
 ok('JS updateRankMini — 접혀도 칩 내용·on 클래스 갱신 (#aqRankMini.collapsed 여부와 무관)', /if \(hc && RUN\.rankChipHtml !== hc\) \{ RUN\.rankChipHtml = hc; chip\.innerHTML = hc; \}/.test(SAT) && /if \(chip\.className !== 'aqrc-pill on'\) chip\.className = 'aqrc-pill on';/.test(SAT));
 ok('JS 칩 탭 → runtime().rankOpen(true) 로 1~5위 전체 보드 즉시 복귀', /aqRankChip'[\s\S]{0,700}?addEventListener\('click', function \(ev\) \{[\s\S]{0,300}?rt\.rankOpen\(true\)/.test(SAT));
 ok('JS hideHudDom — 판 종료·로딩 중 칩 숨김(aqrc-pill) + 캐시 초기화', /if \(FX\.rankChip && FX\.rankChip\.className !== 'aqrc-pill'\) FX\.rankChip\.className = 'aqrc-pill'; RUN\.rankChipHtml = '';/.test(SAT));
@@ -64,7 +64,7 @@ ok('세션 정리 — start/stop 에서 shieldDome·shieldOn·shieldShards 초�
 
 console.log('\n[F] 영구 게이트 — aqua 스코프');
 ok('ui-box-gate STATE_SCOPES.aqua — #arcadePlay · #cplFtueTip · #aqTraitsFx · #aqSlimBar · #aquaRoomBtn · #aqEggBtn · #aqRankChip',
-  /'aqua':\s*\['#arcadePlay', '#cplFtueTip', '#aqTraitsFx', '#aqSlimBar', '#aquaRoomBtn', '#aqEggBtn', '#aqRankChip'\]/.test(GATE));
+  /'aqua':\s*\['#arcadePlay', '#cplFtueTip', '#aqTraitsFx', '#aqSlimBar', '#aquaRoomBtn', '#aqEggBtn', '#aqRankChip'(?:, '#aqV168Chips', '#aqChestTimer', '#aqGoldEggBar', '#aqHatchBtn')?\]/.test(GATE));
 ok('게이트는 #aqTraitsFx(#aqSlimBar 부모) 와 #aqRankChip(body 직속) 을 쌍 검사 후보로 수집한다', /STATE_SCOPES\['aqua'\]|'aqua':\s*\[/.test(GATE) && /for \(const sel of \(opts\.scopes \|\| \[\]\)\)/.test(GATE));
 
 console.log('\n==============================');

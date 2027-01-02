@@ -147,7 +147,11 @@ console.log('\n[0] 문법·파일·보존');
       'tests/v143-3d-slash-vfx.test.js', 'tests/v143-multiskill.test.js', 'tests/v148-hud-ult-cinema.test.js',
       'tests/v151-combo-ult-vfx.test.js', 'tests/v151-dungeon-overhaul.test.js', 'tests/v152-lowpoly-vfx-wire.test.js',
       'tests/v149-whip-3d-vfx.test.js', 'tests/v164-perf-no2d.test.js', 'tests/v153-mobile-perf.test.js',
-      'tests/v153-perf-fixes.test.js', 'tests/v168-zero-2d.test.js', 'docs/V168-ZERO-2D-FIELD.md']);
+      'tests/v153-perf-fixes.test.js', 'tests/v168-zero-2d.test.js', 'docs/V168-ZERO-2D-FIELD.md',
+      /* v168 병렬1·5(아쿠아 로블록스 + 44432) · 병렬3(결투장·카페 색감) · 병렬4(게임 속 세상 44425) 소유 파일 */
+      'docs/V168-AQUA-ROBLOX.md', 'js/petland-v168-aqua-roblox.js', 'style-v168-aqua-roblox.css', 'tests/v168-aqua-roblox.test.js',
+      'tests/v168-arena-tone.test.js', 'docs/V168-WORLDHUB-44425.md', 'style-v168-worldhub-44425.css', 'tests/v168-worldhub-44425.test.js',
+      'shots/v168-worldhub-clean-360.png', 'shots/v168-worldhub-clean-390.png', 'shots/v168-worldhub-clean-844.png']);
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;

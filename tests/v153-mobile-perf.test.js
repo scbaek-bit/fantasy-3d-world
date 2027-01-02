@@ -50,11 +50,11 @@ console.log('\n[1] 구문 · 무접촉 파일 · SAVE_KEY 불변');
     /* v165 통합 기준 — index.html(캐시버스터 165 승격) · js/petland-world.js(v165 병렬1 잔여 2D Sprite → 로우폴리 3D + fx 3D 퍼사드)
        · js/petland-arcade.js(v165 병렬2: 팡팡 러시! 잔여 2D Sprite/Sakuga 소탕 — 러시 구간 3D 교체) · js/petland-lowspec.js(캐시버스터 165 승격)
        · js/petland-data.js 는 무접촉 유지(해시 불변) */
-    'index.html': '85cfbfcb3516c54f7160883f58f3ef492e4689b6e8ed2dd8293904efc5bb7764',
-    'js/petland-world.js': '752d17b4fc0d79f2e2a90531373742e3a37f55043c27aa93ba46de6443361095',
-    'js/petland-arcade.js': '85d1b6c5f9f4ad45b9bd781723035f696427d4ff87eb94bceaef36b04a06dbef',
+    'index.html': '139a309bc18b4bfb9d606064960df77ea60af7a6842d5f74897cf9cb9934b051',
+    'js/petland-world.js': '209f2dd218e230123222b961d673f194f167c53cebefd35575cd24709882d9ad',
+    'js/petland-arcade.js': '863adfb10b33b0a776fa22a947a1f0fe982109acdbd3cd2213e1cf436dddc8bc',
     'js/petland-data.js': '7d75d704a51cf3edad59901fdf419a3f4665b6f6763b04ec29928920fb228308',
-    'js/petland-lowspec.js': '59db5217537c3fbf2d66b14440200b4237920fe2fe24c7cbc745b664301fad66'
+    'js/petland-lowspec.js': 'a268897e35c6d6b51e36a70cc62099ebcf330203a0585ef11bcb8ef389966e3c'
   };
   let same = true; const bad = [];
   for (const f in base) if (sha(f) !== base[f]) { same = false; bad.push(f); }
