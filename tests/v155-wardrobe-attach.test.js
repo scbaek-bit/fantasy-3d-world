@@ -153,7 +153,9 @@ console.log('\n[0] 문법·파일·보존');
       'shots/v168-worldhub-clean-360.png', 'shots/v168-worldhub-clean-390.png', 'shots/v168-worldhub-clean-844.png',
       /* v170 청소 1단계: Dead JS·preview·폐기 테스트 삭제 + 해시 핀/순서 단언 제거로 수정된 파일 */
       'js/petland-cafe-3d.js', 'style-v144-cafe.css', 'tests/v142-combat-juice.test.js', 'tests/v143-story.test.js',
-      'tests/v144-survival-evo.test.js', 'tests/v152-myhome-visit.test.js']);
+      'tests/v144-survival-evo.test.js', 'tests/v152-myhome-visit.test.js',
+      /* v170 2차-3(44525~44529): 원신 모달 대통일 CSS + 오락실 파크 짜잔 연출 + 경품 교환소 마감 + 신규 테스트 */
+      'style-v170-genshin-modals.css', 'tests/v170-genshin-modals.test.js', 'js/petland-arcade-park.js', 'tests/v161-layer-lock.test.js']);
     const onlyBump = (f) => {
       const old = spawnSync('git', ['-C', ROOT, 'show', BASE_COMMIT + ':' + f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       if (old.status !== 0) return false;
