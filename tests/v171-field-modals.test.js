@@ -72,7 +72,7 @@ console.log('\n=== [A] 문법 · style-v171-field-modals.css · index 링크 · 
 
   ok('index.html — style-v171-field-modals.css?v=171 정확히 1회 · v171-hud-map 바로 다음 · aqua-root 바로 앞',
     (HTML.match(/style-v171-field-modals\.css/g) || []).length === 1 &&
-    HTML.includes('<link rel="stylesheet" href="style-v170-aqua-modals.css?v=171">\n<link rel="stylesheet" href="style-v171-hud-map.css?v=171">\n<link rel="stylesheet" href="style-v171-field-modals.css?v=171">\n<link rel="stylesheet" href="style-v171-aqua-root.css?v=171">\n</head>'));
+    HTML.includes('<link rel="stylesheet" href="style-v170-aqua-modals.css?v=171">\n<link rel="stylesheet" href="style-v171-hud-map.css?v=171">\n<link rel="stylesheet" href="style-v171-field-modals.css?v=171">\n<link rel="stylesheet" href="style-v171-aqua-root.css?v=171">\n<link rel="stylesheet" href="style-v172-cream-sweep.css?v=171">\n</head>'));
 
   /* 승인 토큰 — v170 과 동일 */
   ok('다크 슬레이트 글래스 rgba(16, 24, 38, .95)', CSS.includes('rgba(16, 24, 38, .95)'));
